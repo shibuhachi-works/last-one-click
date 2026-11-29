@@ -17,6 +17,7 @@ const HTML = `<!doctype html><meta charset="utf-8">
 <div role="radio" aria-checked="false" aria-label="いいえ、リモートコードは使用していません"></div>
 <button onclick="window.clicked = true">保存</button>
 <div contenteditable="true" role="textbox">隠すべき本文</div>
+<label>概要<textarea>ラベルに混ざる本文</textarea></label>
 <x-panel id="host"></x-panel>
 <script>document.getElementById("host").attachShadow({ mode: "open" }).innerHTML = '<input name="single" value="中身">';</script>`;
 
@@ -62,6 +63,11 @@ describe("store-helper の診断", () => {
   it("ラベルの無い、書き込める role の欄も、中身を出さず長さだけにする", () => {
     assert.doesNotMatch(report, /隠すべき本文/);
     assert.match(report, /role=textbox 「\(6 字\)」/);
+  });
+
+  it("ラベルが欄を囲む形でも、欄の中身をラベルに混ぜない", () => {
+    assert.doesNotMatch(report, /ラベルに混ざる本文/);
+    assert.match(report, /「概要」 type=textarea value=9 字/);
   });
 
   it("何も押さない", async () => {

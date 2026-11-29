@@ -19,6 +19,15 @@
     }
   };
   walk(document);
+  // 要素の文字。中にある入力欄・書き込める欄(contenteditable)の中身は除く(ラベルが欄を囲む形でも、欄の中身を出さない)
+  const FIELD = "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='combobox']";
+  const textOf = (el) => {
+    if (!el) return "";
+    if (el.matches?.(FIELD)) return "";
+    const copy = el.cloneNode(true);
+    copy.querySelectorAll?.(FIELD).forEach((f) => f.remove());
+    return copy.textContent ?? "";
+  };
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
@@ -35,7 +44,7 @@
   const textOfIds = (ids, root) =>
     ids
       .split(/\s+/)
-      .map((id) => root.getElementById?.(id)?.textContent ?? document.getElementById(id)?.textContent ?? "")
+      .map((id) => textOf(root.getElementById?.(id) ?? document.getElementById(id)))
       .join(" ");
   const labelOf = (el) => {
     const root = el.getRootNode();
@@ -43,12 +52,12 @@
     if (el.getAttribute("aria-label")) parts.push(el.getAttribute("aria-label"));
     const by = el.getAttribute("aria-labelledby");
     if (by) parts.push(textOfIds(by, root));
-    for (const l of el.labels ?? []) parts.push(l.textContent);
+    for (const l of el.labels ?? []) parts.push(textOf(l));
     if (!parts.join("").trim()) {
       // 近くの見出し(フォームの枠の中の label・legend など)
       const box = el.closest("fieldset, mat-form-field, [class*='form-field'], label");
       const lab = box?.querySelector("legend, label, mat-label, [class*='label']");
-      if (lab && lab !== el) parts.push(lab.textContent);
+      if (lab && lab !== el) parts.push(textOf(lab));
     }
     if (el.getAttribute("placeholder")) parts.push(`placeholder: ${el.getAttribute("placeholder")}`);
     return clean(parts.join(" / "));
@@ -61,7 +70,7 @@
 
   const heads = all.filter((e) => /^H[1-4]$/.test(e.tagName) || e.getAttribute("role") === "heading").filter(visible);
   lines.push("", `## 見出し (${heads.length})`);
-  for (const h of heads.slice(0, MAX_ITEMS)) lines.push(`- ${h.tagName.toLowerCase()}: ${clean(h.textContent)}`);
+  for (const h of heads.slice(0, MAX_ITEMS)) lines.push(`- ${h.tagName.toLowerCase()}: ${clean(textOf(h))}`);
 
   const fields = all.filter((e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) || e.isContentEditable && e.getAttribute("contenteditable") !== null);
   lines.push("", `## 入力欄 (${fields.length})`);
@@ -86,12 +95,12 @@
   lines.push("", `## role の付いた欄 (${roles.length})`);
   for (const r of roles.slice(0, MAX_ITEMS))
     // 書き込める欄(contenteditable・textbox・combobox)は、中身を出さず長さだけにする
-    lines.push(`- role=${r.getAttribute("role")} 「${labelOf(r) || (r.isContentEditable || /^(textbox|combobox)$/.test(r.getAttribute("role") ?? "") ? `(${(r.textContent ?? "").length} 字)` : clean(r.textContent))}」${r.getAttribute("aria-checked") ? ` aria-checked=${r.getAttribute("aria-checked")}` : ""} ${visible(r) ? "" : "hidden"}`.trimEnd(), `  ${path(r)}`);
+    lines.push(`- role=${r.getAttribute("role")} 「${labelOf(r) || (r.isContentEditable || /^(textbox|combobox)$/.test(r.getAttribute("role") ?? "") ? `(${(r.textContent ?? "").length} 字)` : clean(textOf(r)))}」${r.getAttribute("aria-checked") ? ` aria-checked=${r.getAttribute("aria-checked")}` : ""} ${visible(r) ? "" : "hidden"}`.trimEnd(), `  ${path(r)}`);
 
   const buttons = all.filter((e) => e.tagName === "BUTTON" || e.getAttribute("role") === "button").filter(visible);
   lines.push("", `## ボタン (${buttons.length}。見えているものだけ)`);
   for (const b of buttons.slice(0, MAX_ITEMS))
-    lines.push(`- 「${clean(b.getAttribute("aria-label") || b.textContent)}」${b.disabled || b.getAttribute("aria-disabled") === "true" ? " disabled" : ""}`, `  ${path(b)}`);
+    lines.push(`- 「${clean(b.getAttribute("aria-label") || textOf(b))}」${b.disabled || b.getAttribute("aria-disabled") === "true" ? " disabled" : ""}`, `  ${path(b)}`);
 
   const tags = {};
   for (const e of all) if (e.tagName.includes("-")) tags[e.tagName.toLowerCase()] = (tags[e.tagName.toLowerCase()] ?? 0) + 1;
