@@ -35,6 +35,14 @@ export const FORBIDDEN_CLICK_SUBSTRINGS: readonly string[] = ["投稿する", "�
  */
 export const EXTRA_SITE_FORBIDDEN_CLICK_SUBSTRINGS: readonly string[] = ["確認画面", "下書き保存"];
 
+/**
+ * note のすでにある記事を書き換えているあいだだけ、さらに押さない文字(部分一致。#193)。
+ * 書き換えは「拡張は保存のボタンを押さないので、保存せずに閉じれば記事は変わらない」ことが前提なので、
+ * 記事を保存するボタン(「下書き保存」)と、公開設定の画面へ移るボタン(「公開に進む」。移ると保存される可能性がある)を押さない。
+ * 新しい下書きを作る流れは「公開に進む」を押して公開設定を入れるので、全体の一覧には入れない
+ */
+export const NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS: readonly string[] = ["下書き保存", "公開に進む"];
+
 export class ForbiddenClickError extends Error {
   constructor(label: string, context?: string) {
     super(`公開・投稿ボタンはスクリプトから押しません: 「${label}」${context ? ` (${context})` : ""}`);

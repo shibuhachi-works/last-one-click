@@ -4,6 +4,7 @@ import { after, before, beforeEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Page } from "playwright";
 import { build } from "../extension/node_modules/esbuild/lib/main.js";
+import { NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS } from "./forbidden-click.js";
 
 type SafeClickWindow = Window & {
   safeClickApi: typeof import("../extension/src/lib/safe-click.js");
@@ -13,6 +14,7 @@ type SafeClickWindow = Window & {
 const PAGE = `<!doctype html><html><body>
   <button id="save">保存</button>
   <button id="next">公開に進む</button>
+  <button id="draft">下書き保存</button>
   <button id="publish">投稿する</button>
   <button id="icon" aria-label="記事を公開する"><span></span></button>
   <button id="parent"><span id="inner">公開する</span></button>
@@ -124,4 +126,78 @@ describe("拡張の safeClick / safePress / safeKey (DOM)", () => {
       });
     }
   }
+  // note の書き換えのあいだ(#193): 入口の 1 か所で包むと、中のどの操作も「下書き保存」「公開に進む」を押せない
+  describe("withForbid(書き換えのあいだだけ押さない文字)", () => {
+    /** withForbid の中で(inside)、または終わったあとで、実物の操作を 1 つ行う。fail なら、中で別のエラーを投げてから終える */
+    async function exerciseScoped(selector: string, operation: Operation, when: "inside" | "after" | "after-throw") {
+      return page.evaluate(async ({ selector, operation, when, forbid }) => {
+        const w = window as unknown as SafeClickWindow;
+        const el = document.querySelector<HTMLElement>(selector)!;
+        const at = { x: 20, y: 30 };
+        // 配列に入れて名前を付けない(tsx は名前の付いた関数に、ページには無い補助の呼び出しを足すため)
+        const acts = [() => {
+          switch (operation) {
+            case "click":
+              return w.safeClickApi.safeClick(el, selector);
+            case "click-at":
+              return w.safeClickApi.safeClick(el, selector, { at });
+            case "press":
+              return w.safeClickApi.safePress(el, selector, at).release({ click: true });
+            default:
+              return w.safeClickApi.safeKey(el, selector, operation === "key-enter" ? "Enter" : operation === "key-space" ? " " : "Backspace");
+          }
+        }];
+        let error: string | null = null;
+        try {
+          if (when === "inside") {
+            await w.safeClickApi.withForbid(forbid, async () => {
+              // 工程は待ちをはさむ。待ったあとでも止まること
+              await new Promise((r) => setTimeout(r, 10));
+              acts[0]!();
+            });
+          } else {
+            await w.safeClickApi
+              .withForbid(forbid, async () => {
+                await new Promise((r) => setTimeout(r, 10));
+                if (when === "after-throw") throw new Error("工程の失敗");
+              })
+              .catch(() => undefined);
+            acts[0]!();
+          }
+        } catch (caught) {
+          error = caught instanceof Error ? caught.name : String(caught);
+        }
+        return { error, events: [...w.events] };
+      }, { selector, operation, when, forbid: [...NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS] });
+    }
+
+    for (const selector of ["#draft", "#next"]) {
+      for (const operation of operations) {
+        it(`${selector}: 包んでいるあいだの ${operation} は、イベントを一切起こさずに止まる`, async () => {
+          const result = await exerciseScoped(selector, operation, "inside");
+          assert.equal(result.error, "ForbiddenClickError");
+          assert.deepEqual(result.events, []);
+        });
+      }
+      for (const when of ["after", "after-throw"] as const) {
+        it(`${selector}: 包み終えたあと(${when === "after" ? "普通に終えた" : "中で失敗した"})は、今までどおり押せる`, async () => {
+          const result = await exerciseScoped(selector, "click", when);
+          assert.equal(result.error, null);
+          assert.deepEqual(result.events, ["click"]);
+        });
+      }
+    }
+
+    it("包んでいるあいだも、一覧に無いボタン(保存の確認など)は押せる", async () => {
+      const result = await exerciseScoped("#save", "click", "inside");
+      assert.equal(result.error, null);
+      assert.deepEqual(result.events, ["click"]);
+    });
+
+    it("包んでいるあいだも、全体の一覧(投稿する)は押せないまま", async () => {
+      const result = await exerciseScoped("#publish", "click", "inside");
+      assert.equal(result.error, "ForbiddenClickError");
+      assert.deepEqual(result.events, []);
+    });
+  });
 });

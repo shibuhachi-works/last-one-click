@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   EXTRA_SITE_FORBIDDEN_CLICK_SUBSTRINGS,
+  FORBIDDEN_CLICK_SUBSTRINGS,
+  FORBIDDEN_CLICK_TEXTS,
   ForbiddenClickError,
+  NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS,
   assertClickAllowed,
   isForbiddenClickText,
   isForbiddenClickTextWith,
@@ -105,5 +108,34 @@ describe("追加の対応先のページでだけ押さない文字", () => {
 
   it("記事の設定を開くボタンなどは押せる", () => {
     assert.doesNotThrow(() => assertClickAllowed(["記事の設定", "閉じる", null], "test", EXTRA_SITE_FORBIDDEN_CLICK_SUBSTRINGS));
+  });
+});
+
+describe("note の書き換えのあいだだけ押さない文字(#193)", () => {
+  for (const t of ["下書き保存", "下書き保存する", "公開に進む", " 公開に進む →", "下書き 保存"]) {
+    it(`書き換えのあいだは禁止: ${JSON.stringify(t)}`, () => {
+      assert.equal(isForbiddenClickTextWith(t, NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS), true);
+      assert.throws(() => assertClickAllowed([null, t], "test", NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS), ForbiddenClickError);
+    });
+    it(`一覧を渡さなければ、今までどおり禁止にならない: ${JSON.stringify(t)}`, () => {
+      assert.equal(isForbiddenClickText(t), false);
+      assert.equal(isForbiddenClickTextWith(t, []), false);
+      assert.doesNotThrow(() => assertClickAllowed([t], "test"));
+    });
+  }
+
+  it("書き換えの工程が押すもの(メニューを開く・目次・画像の保存の確認)は、書き換えのあいだも押せる", () => {
+    assert.doesNotThrow(() => assertClickAllowed(["メニューを開く", "目次", "画像をアップロード", "保存", "+"], "test", NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS));
+  });
+
+  it("書き換えのあいだも、全体の一覧はそのまま効く", () => {
+    for (const t of ["更新する", "投稿する", "公開"]) assert.equal(isForbiddenClickTextWith(t, NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS), true);
+  });
+
+  it("全体の一覧には「下書き保存」「公開に進む」を入れない(新しい下書きの流れと Playwright 版の --save が押す)", () => {
+    for (const t of NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS) {
+      assert.ok(!FORBIDDEN_CLICK_TEXTS.includes(t), t);
+      assert.ok(!FORBIDDEN_CLICK_SUBSTRINGS.includes(t), t);
+    }
   });
 });
