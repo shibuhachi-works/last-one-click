@@ -4,11 +4,15 @@
   const diagnoseDashboard = function diagnoseDashboard() {
   const MAX_TEXT = 80;
   const MAX_ITEMS = 200;
+  // アイテム ID(ストアの URL の末尾。a〜p の 32 字)は、要素の id にも入るので伏せる
+  const hideIds = (t) => String(t ?? "").replace(/[a-p]{32}/g, "<id>");
   const clean = (t) =>
-    String(t ?? "")
+    hideIds(t)
       .replace(/\s+/g, " ")
       .trim()
       .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "<メール>")
+      .replace(/(Google アカウント|Google Account)\s*:\s*[^(,]*/gi, "$1: <名前> ")
+      .replace(/\s+/g, " ")
       .slice(0, MAX_TEXT);
   // 開いている shadow DOM の中も見る
   const all = [];
@@ -35,7 +39,7 @@
   };
   const short = (el) => {
     const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 3) : [];
-    return el.tagName.toLowerCase() + (el.id ? `#${el.id}` : "") + cls.map((c) => `.${c}`).join("");
+    return el.tagName.toLowerCase() + (el.id ? `#${hideIds(el.id)}` : "") + cls.map((c) => `.${c}`).join("");
   };
   const path = (el) => {
     const parts = [];

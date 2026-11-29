@@ -10,6 +10,8 @@ import { diagnoseDashboard } from "../store-helper/diagnose.mjs";
 const HTML = `<!doctype html><meta charset="utf-8">
 <h1>ストアの掲載情報</h1>
 <button aria-label="アカウント: someone@example.com">A</button>
+<a role="button" aria-label="Google アカウント: 山田 花子 (someone@example.com), Google メンバーシップ">G</a>
+<button id="jomapffkhcdpnodaffobmpfofnnaihnd-draftTab">ドラフト</button>
 <fieldset><legend>説明</legend><textarea maxlength="16000">秘密の説明文</textarea></fieldset>
 <label for="cat">カテゴリ</label><select id="cat"><option>仕事効率化</option></select>
 <input type="file" accept="image/png" multiple aria-label="スクリーンショット">
@@ -59,6 +61,12 @@ describe("store-helper の診断", () => {
     assert.match(report, /<メール>/);
     assert.doesNotMatch(report, /0123456789abcdef0123456789|jomapffkhcdpnodaffobmpfofnnaihnd/);
     assert.match(report, /devconsole\/<id>\/<id>\/edit/);
+  });
+
+  it("Google アカウントの名前と、要素の id に入ったアイテム ID も伏せる", () => {
+    assert.doesNotMatch(report, /山田|花子/);
+    assert.match(report, /Google アカウント: <名前> \(<メール>\), Google メンバーシップ/);
+    assert.match(report, /button#<id>-draftTab/);
   });
 
   it("ラベルの無い、書き込める role の欄も、中身を出さず長さだけにする", () => {
