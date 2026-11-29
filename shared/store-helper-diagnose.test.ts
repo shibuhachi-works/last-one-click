@@ -11,6 +11,7 @@ const HTML = `<!doctype html><meta charset="utf-8">
 <h1>ストアの掲載情報</h1>
 <button aria-label="アカウント: someone@example.com">A</button>
 <a role="button" aria-label="Google アカウント: 山田 花子 (someone@example.com), Google メンバーシップ">G</a>
+<a role="button" aria-label="Google Account: Example, Sample (x) (sample@example.com), Google Membership">E</a>
 <button id="jomapffkhcdpnodaffobmpfofnnaihnd-draftTab">ドラフト</button>
 <fieldset><legend>説明</legend><textarea maxlength="16000">秘密の説明文</textarea></fieldset>
 <label for="cat">カテゴリ</label><select id="cat"><option>仕事効率化</option></select>
@@ -64,8 +65,9 @@ describe("store-helper の診断", () => {
   });
 
   it("Google アカウントの名前と、要素の id に入ったアイテム ID も伏せる", () => {
-    assert.doesNotMatch(report, /山田|花子/);
-    assert.match(report, /Google アカウント: <名前> \(<メール>\), Google メンバーシップ/);
+    assert.doesNotMatch(report, /山田|花子|Example|Sample/);
+    assert.match(report, /「Google アカウント: <伏せました>」/);
+    assert.match(report, /「Google Account: <伏せました>」/);
     assert.match(report, /button#<id>-draftTab/);
   });
 
