@@ -18,6 +18,7 @@ const HTML = `<!doctype html><meta charset="utf-8">
 <button onclick="window.clicked = true">保存</button>
 <div contenteditable="true" role="textbox">隠すべき本文</div>
 <label>概要<textarea>ラベルに混ざる本文</textarea></label>
+<div contenteditable="true"><h2>非公開の原稿見出し</h2></div>
 <x-panel id="host"></x-panel>
 <script>document.getElementById("host").attachShadow({ mode: "open" }).innerHTML = '<input name="single" value="中身">';</script>`;
 
@@ -68,6 +69,10 @@ describe("store-helper の診断", () => {
   it("ラベルが欄を囲む形でも、欄の中身をラベルに混ぜない", () => {
     assert.doesNotMatch(report, /ラベルに混ざる本文/);
     assert.match(report, /「概要」 type=textarea value=9 字/);
+  });
+
+  it("書き込める欄の中にある見出しの文字も出さない", () => {
+    assert.doesNotMatch(report, /非公開の原稿見出し/);
   });
 
   it("何も押さない", async () => {

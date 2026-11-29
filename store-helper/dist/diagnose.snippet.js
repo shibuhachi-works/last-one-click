@@ -23,7 +23,8 @@
   const FIELD = "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='combobox']";
   const textOf = (el) => {
     if (!el) return "";
-    if (el.matches?.(FIELD)) return "";
+    // 欄そのもの・欄の中にある要素(書き込める状態を親から受け継いだ見出しなど)は、文字を出さない
+    if (el.matches?.(FIELD) || el.isContentEditable || el.closest?.(FIELD)) return "";
     const copy = el.cloneNode(true);
     copy.querySelectorAll?.(FIELD).forEach((f) => f.remove());
     return copy.textContent ?? "";
