@@ -6,15 +6,13 @@
   const MAX_ITEMS = 200;
   // アイテム ID(ストアの URL の末尾。a〜p の 32 字)は、要素の id にも入るので伏せる
   const hideIds = (t) => String(t ?? "").replace(/[a-p]{32}/g, "<id>");
-  const clean = (t) =>
-    hideIds(t)
-      .replace(/\s+/g, " ")
-      .trim()
-      .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "<メール>")
-      // 名前には , や ( も入りうるので、区切りで止めず、ラベルの残りを全部伏せる
-      .replace(/(Google アカウント|Google Account)\s*:.*/gi, "$1: <伏せました>")
-      .replace(/\s+/g, " ")
-      .slice(0, MAX_TEXT);
+  // メールアドレスを含む文字は、表示の言語によらずアカウントの表示とみなし、全体を伏せる(名前の前後の書き方は言語ごとに違うため)
+  const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/;
+  const clean = (t) => {
+    const s = hideIds(t).replace(/\s+/g, " ").trim();
+    if (EMAIL.test(s)) return "<アカウント(伏せました)>";
+    return s.slice(0, MAX_TEXT);
+  };
   // 開いている shadow DOM の中も見る
   const all = [];
   const walk = (root) => {
@@ -106,7 +104,7 @@
   const buttons = all.filter((e) => e.tagName === "BUTTON" || e.getAttribute("role") === "button").filter(visible);
   lines.push("", `## ボタン (${buttons.length}。見えているものだけ)`);
   for (const b of buttons.slice(0, MAX_ITEMS))
-    lines.push(`- 「${clean(b.getAttribute("aria-label") || textOf(b))}」${b.disabled || b.getAttribute("aria-disabled") === "true" ? " disabled" : ""}`, `  ${path(b)}`);
+    lines.push(`- 「${b.closest("a[href*='accounts.google.com'], a[href*='SignOutOptions']") ? "<アカウント(伏せました)>" : clean(b.getAttribute("aria-label") || textOf(b))}」${b.disabled || b.getAttribute("aria-disabled") === "true" ? " disabled" : ""}`, `  ${path(b)}`);
 
   const tags = {};
   for (const e of all) if (e.tagName.includes("-")) tags[e.tagName.toLowerCase()] = (tags[e.tagName.toLowerCase()] ?? 0) + 1;
