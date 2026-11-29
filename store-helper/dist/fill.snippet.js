@@ -1,8 +1,31 @@
 // Last One Click 申請ヘルパー: ダッシュボードに掲載内容を入れるパネル(保存・審査のため送信は押さない)
 // 作り方: last-one-click の store-helper/build.mjs が store-helper/fill.mjs と extension/store/listing.md から作る。手で直さない
 (() => {
-  const fillDashboard = function fillDashboard(data) {
+  const fillDashboard = function fillDashboard(data, guard) {
   const PANEL = "loc-store-helper-panel";
+  // shared/forbidden-click.ts の normalizeLabel と同じ正規化
+  const normalizeLabel = (t) =>
+    String(t ?? "")
+      .normalize("NFKC")
+      .replace(/[\s　]+/g, "")
+      .replace(/[!！?？.。…→›»]+$/g, "")
+      .toLowerCase();
+  const forbidden = (t) => {
+    const n = normalizeLabel(t);
+    if (!n) return false;
+    if (guard.texts.some((x) => normalizeLabel(x) === n)) return true;
+    return guard.substrings.some((x) => n.includes(normalizeLabel(x)));
+  };
+  // 押してよいのは、押さない文字に当たらないチェックの欄だけ
+  const safeClick = (target) => {
+    if (!(target instanceof HTMLInputElement) || target.type !== "checkbox") throw new Error("チェックの欄のほかは押しません");
+    const labels = [target.getAttribute("aria-label"), target.value, target.closest("label, button, [role='button']")?.textContent];
+    for (const id of (target.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean)) labels.push(target.getRootNode().getElementById?.(id)?.textContent);
+    for (const l of target.labels ?? []) labels.push(l.textContent);
+    const hit = labels.find(forbidden);
+    if (hit) throw new Error(`押さない文字の欄なので押しません: 「${String(hit).trim().slice(0, 40)}」`);
+    target.click();
+  };
   document.getElementById(PANEL)?.remove();
   const norm = (t) => String(t ?? "").replace(/\s+/g, "");
   const page = Object.keys(data.pages).find((p) => location.pathname.includes(`/edit/${p}`));
@@ -33,8 +56,8 @@
   };
   const put = (el, item) => {
     if (item.type === "checkbox") {
-      // チェックの欄そのものだけを押す(ボタンは押さない)
-      if (el.checked !== item.value) el.click();
+      // チェックの欄そのものだけを、safeClick で押す(ボタンは押さない)
+      if (el.checked !== item.value) safeClick(el);
       return;
     }
     // ページの作り(フレームワーク)が入力に気づくように、人が打ったときと同じ順で知らせる
@@ -74,8 +97,20 @@
       const go = el("button", diffs.length ? `違う ${diffs.length} 件を入れる` : "入れるものはありません", "margin-right:8px");
       go.disabled = diffs.length === 0;
       go.addEventListener("click", () => {
-        for (const { item, s } of diffs) put(s.el, item);
-        render(`${diffs.length} 件を入れました。画面で確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。`);
+        const errors = [];
+        let done = 0;
+        for (const { item, s } of diffs) {
+          try {
+            put(s.el, item);
+            done++;
+          } catch (e) {
+            errors.push(`${item.label}: ${e.message}`);
+          }
+        }
+        render(
+          `${done} 件を入れました。画面で確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。` +
+            (errors.length ? ` 入れなかった欄: ${errors.join(" / ")}` : ""),
+        );
       });
       panel.append(go);
     }
@@ -211,6 +246,6 @@
       }
     ]
   }
-});
+}, {"texts":["投稿する","公開する","投稿","公開","有料で公開する","予約投稿","予約投稿する","今すぐ公開","今すぐ公開する","記事を公開","記事を公開する","更新する","確認画面へ","Publish","Post","Tweet","Share"],"substrings":["投稿する","公開する","保存","送信","審査","公開","削除"]});
   console.log(page ? "パネルを出しました(/edit/" + page + ")。" : "この画面では動きません。");
 })();

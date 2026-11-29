@@ -8,6 +8,9 @@ import { chromium, type Browser, type Page } from "playwright";
 import { fillDashboard } from "../store-helper/fill.mjs";
 // @ts-expect-error 型の無い .mjs
 import { CERTIFICATIONS, DATA_TYPES, parseListing } from "../store-helper/listing.mjs";
+// @ts-expect-error 型の無い .mjs
+import { STORE_CLICK_GUARD } from "../store-helper/build.mjs";
+import { FORBIDDEN_CLICK_TEXTS, STORE_FORBIDDEN_CLICK_SUBSTRINGS } from "./forbidden-click";
 
 const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
 
@@ -72,7 +75,8 @@ describe("入れるパネル", () => {
     await page.goto(`https://dashboard.example/webstore/devconsole/x/y/edit/${pathname}`);
     return page;
   };
-  const run = (page: Page) => page.evaluate(([fn, d]) => (0, eval)(`(${fn})`)(d), [fillDashboard.toString(), data] as const);
+  const run = (page: Page, d = data) =>
+    page.evaluate(([fn, dd, g]) => (0, eval)(`(${fn})`)(dd, g), [fillDashboard.toString(), d, STORE_CLICK_GUARD] as const);
   const panelText = (page: Page) => page.locator("#loc-store-helper-panel").innerText();
 
   before(async () => {
@@ -117,6 +121,17 @@ describe("入れるパネル", () => {
     assert.equal(await page.evaluate("window.sent ?? false"), false);
   });
 
+  it("押さない文字に当たるチェックの欄は押さず、パネルに出す", async () => {
+    const page = await open("privacy", PRIVACY_HTML() + `<div><input type="checkbox" id="trap" aria-label="審査のため送信に同意する"></div>`);
+    const trap = { pages: { privacy: [...data.pages.privacy, { label: "審査のため送信に同意する", type: "checkbox", value: true }] } };
+    await run(page, trap);
+    await page.click("#loc-store-helper-panel button:has-text('件を入れる')");
+    assert.equal(await page.isChecked("#trap"), false);
+    assert.match(await panelText(page), /入れなかった欄: 審査のため送信に同意する: 押さない文字の欄なので押しません/);
+    // ほかのチェックは入る
+    assert.equal(await page.isChecked("#c0"), false);
+  });
+
   it("ほかの画面では、入れずに案内だけ出す", async () => {
     const page = await open("status/published", LISTING_HTML);
     assert.equal(await run(page), null);
@@ -139,10 +154,17 @@ describe("入れるパネルのスニペット", () => {
     const committed = readFileSync(new URL("../store-helper/dist/fill.snippet.js", import.meta.url), "utf8");
     assert.equal(committed, fillSnippet(), "listing.md か fill.mjs を直したら、node store-helper/build.mjs で作り直してコミットしてください");
   });
-  it("保存・送信のボタンを探して押すコードを持たない", () => {
+  it("クリックは safeClick の中の 1 か所だけ。押さない文字は shared/forbidden-click.ts の一覧と同じ", () => {
     const src = readFileSync(new URL("../store-helper/fill.mjs", import.meta.url), "utf8");
-    assert.doesNotMatch(src, /submit\(|querySelector[^)]*button/);
-    // .click() はチェックの欄にだけ使う
-    assert.deepEqual(src.match(/\.click\(\)/g), [".click()"]);
+    assert.doesNotMatch(src, /submit\(|querySelector[^)]*button|new\s+(Mouse|Pointer)Event|dispatchEvent\(\s*new\s+Event\(\s*["']click/);
+    const clicks = [...src.matchAll(/\.click\(/g)];
+    assert.equal(clicks.length, 1);
+    const start = src.indexOf("const safeClick = ");
+    const end = src.indexOf("\n  };", start);
+    assert.ok(start > 0 && clicks[0].index! > start && clicks[0].index! < end, "click は safeClick の中だけ");
+    for (const t of FORBIDDEN_CLICK_TEXTS) assert.ok(STORE_CLICK_GUARD.texts.includes(t), t);
+    for (const t of [...STORE_FORBIDDEN_CLICK_SUBSTRINGS, "投稿する", "公開する"]) assert.ok(STORE_CLICK_GUARD.substrings.includes(t), t);
+    const snippet = readFileSync(new URL("../store-helper/dist/fill.snippet.js", import.meta.url), "utf8");
+    assert.ok(snippet.includes(JSON.stringify(STORE_CLICK_GUARD)));
   });
 });

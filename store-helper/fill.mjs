@@ -1,10 +1,34 @@
 // ストアのダッシュボードの欄に、掲載内容を入れるパネル(#215)。DevTools のスニペットとして動かす。
 // - 入れるのは、文字の欄とチェックだけ。「下書きとして保存する」「審査のため送信」などのボタンは押さない(押すのは人)
+// - クリックは safeClick だけで行う。押さない文字(shared/forbidden-click.ts の一覧。build.mjs が guard に埋める)に当たれば押さない
 // - 欄は、見出し(ラベル)の先頭の文字で探す。見つからない・2 つ以上ある・上限より長いときは入れない
 // - パネルに出すのは、欄の名前と字数・同じかどうかだけ(欄の中身は出さない)
 // - build.mjs が関数を文字にしてスニペットに埋めるので、この関数の外の変数・関数を使わない
-export function fillDashboard(data) {
+export function fillDashboard(data, guard) {
   const PANEL = "loc-store-helper-panel";
+  // shared/forbidden-click.ts の normalizeLabel と同じ正規化
+  const normalizeLabel = (t) =>
+    String(t ?? "")
+      .normalize("NFKC")
+      .replace(/[\s　]+/g, "")
+      .replace(/[!！?？.。…→›»]+$/g, "")
+      .toLowerCase();
+  const forbidden = (t) => {
+    const n = normalizeLabel(t);
+    if (!n) return false;
+    if (guard.texts.some((x) => normalizeLabel(x) === n)) return true;
+    return guard.substrings.some((x) => n.includes(normalizeLabel(x)));
+  };
+  // 押してよいのは、押さない文字に当たらないチェックの欄だけ
+  const safeClick = (target) => {
+    if (!(target instanceof HTMLInputElement) || target.type !== "checkbox") throw new Error("チェックの欄のほかは押しません");
+    const labels = [target.getAttribute("aria-label"), target.value, target.closest("label, button, [role='button']")?.textContent];
+    for (const id of (target.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean)) labels.push(target.getRootNode().getElementById?.(id)?.textContent);
+    for (const l of target.labels ?? []) labels.push(l.textContent);
+    const hit = labels.find(forbidden);
+    if (hit) throw new Error(`押さない文字の欄なので押しません: 「${String(hit).trim().slice(0, 40)}」`);
+    target.click();
+  };
   document.getElementById(PANEL)?.remove();
   const norm = (t) => String(t ?? "").replace(/\s+/g, "");
   const page = Object.keys(data.pages).find((p) => location.pathname.includes(`/edit/${p}`));
@@ -35,8 +59,8 @@ export function fillDashboard(data) {
   };
   const put = (el, item) => {
     if (item.type === "checkbox") {
-      // チェックの欄そのものだけを押す(ボタンは押さない)
-      if (el.checked !== item.value) el.click();
+      // チェックの欄そのものだけを、safeClick で押す(ボタンは押さない)
+      if (el.checked !== item.value) safeClick(el);
       return;
     }
     // ページの作り(フレームワーク)が入力に気づくように、人が打ったときと同じ順で知らせる
@@ -76,8 +100,20 @@ export function fillDashboard(data) {
       const go = el("button", diffs.length ? `違う ${diffs.length} 件を入れる` : "入れるものはありません", "margin-right:8px");
       go.disabled = diffs.length === 0;
       go.addEventListener("click", () => {
-        for (const { item, s } of diffs) put(s.el, item);
-        render(`${diffs.length} 件を入れました。画面で確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。`);
+        const errors = [];
+        let done = 0;
+        for (const { item, s } of diffs) {
+          try {
+            put(s.el, item);
+            done++;
+          } catch (e) {
+            errors.push(`${item.label}: ${e.message}`);
+          }
+        }
+        render(
+          `${done} 件を入れました。画面で確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。` +
+            (errors.length ? ` 入れなかった欄: ${errors.join(" / ")}` : ""),
+        );
       });
       panel.append(go);
     }

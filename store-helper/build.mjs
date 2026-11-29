@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { diagnoseDashboard } from "./diagnose.mjs";
+import { FORBIDDEN_CLICK_SUBSTRINGS, FORBIDDEN_CLICK_TEXTS, STORE_FORBIDDEN_CLICK_SUBSTRINGS } from "../shared/forbidden-click.ts";
 import { fillDashboard } from "./fill.mjs";
 import { parseListing } from "./listing.mjs";
 
@@ -29,6 +30,12 @@ export function diagnoseSnippet() {
 `;
 }
 
+/** パネルが押さない文字。shared/forbidden-click.ts の一覧と、ストアのダッシュボードでだけ押さない文字 */
+export const STORE_CLICK_GUARD = {
+  texts: [...FORBIDDEN_CLICK_TEXTS],
+  substrings: [...FORBIDDEN_CLICK_SUBSTRINGS, ...STORE_FORBIDDEN_CLICK_SUBSTRINGS],
+};
+
 /** 入れるパネルのスニペット。extension/store/listing.md の内容を埋める(listing.md を直したら作り直す) */
 export function fillSnippet(md = readFileSync(LISTING, "utf8")) {
   const data = parseListing(md);
@@ -36,7 +43,7 @@ export function fillSnippet(md = readFileSync(LISTING, "utf8")) {
 // 作り方: last-one-click の store-helper/build.mjs が store-helper/fill.mjs と extension/store/listing.md から作る。手で直さない
 (() => {
   const fillDashboard = ${fillDashboard.toString()};
-  const page = fillDashboard(${JSON.stringify(data, null, 2)});
+  const page = fillDashboard(${JSON.stringify(data, null, 2)}, ${JSON.stringify(STORE_CLICK_GUARD)});
   console.log(page ? "パネルを出しました(/edit/" + page + ")。" : "この画面では動きません。");
 })();
 `;
