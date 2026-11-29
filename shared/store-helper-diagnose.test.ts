@@ -60,12 +60,39 @@ describe("store-helper の診断", () => {
 
   it("何も押さない", async () => {
     assert.equal(await page.evaluate("window.clicked"), undefined);
-    for (const f of ["diagnose.mjs", "popup.mjs"]) {
+    for (const f of ["diagnose.mjs", "dist/diagnose.snippet.js"]) {
       const src = readFileSync(new URL(`../store-helper/${f}`, import.meta.url), "utf8");
       assert.doesNotMatch(src, /\.click\(|dispatchEvent|\.submit\(/, f);
     }
-    // ページの欄に書き込まない(ポップアップは自分の欄に結果を出すので、diagnose.mjs だけを見る)
+    // ページの欄に書き込まない
     const diag = readFileSync(new URL("../store-helper/diagnose.mjs", import.meta.url), "utf8");
     assert.doesNotMatch(diag, /\.(value|textContent|innerHTML|innerText)\s*=(?!=)|setAttribute\(/);
+  });
+});
+
+describe("store-helper のスニペット", () => {
+  it("コミットした dist/diagnose.snippet.js が、build.mjs で作り直したものと同じ", async () => {
+    // @ts-expect-error 型の無い .mjs
+    const { diagnoseSnippet } = await import("../store-helper/build.mjs");
+    const committed = readFileSync(new URL("../store-helper/dist/diagnose.snippet.js", import.meta.url), "utf8");
+    assert.equal(committed, diagnoseSnippet(), "node store-helper/build.mjs で作り直してコミットしてください");
+  });
+
+  it("スニペットをそのまま動かすと、診断を出してコピーする(読むだけ)", async () => {
+    const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(HTML);
+      const out = await page.evaluate((code) => {
+        let copied = "";
+        (globalThis as unknown as { copy: (t: string) => void }).copy = (t) => (copied = t);
+        (0, eval)(code);
+        return { copied, clicked: (window as unknown as { clicked?: boolean }).clicked ?? false };
+      }, readFileSync(new URL("../store-helper/dist/diagnose.snippet.js", import.meta.url), "utf8"));
+      assert.match(out.copied, /h1: ストアの掲載情報/);
+      assert.equal(out.clicked, false);
+    } finally {
+      await browser.close();
+    }
   });
 });
