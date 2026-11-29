@@ -85,7 +85,8 @@
   const roles = all.filter((e) => /^(radio|checkbox|switch|combobox|listbox|textbox)$/.test(e.getAttribute("role") ?? "") && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName));
   lines.push("", `## role の付いた欄 (${roles.length})`);
   for (const r of roles.slice(0, MAX_ITEMS))
-    lines.push(`- role=${r.getAttribute("role")} 「${labelOf(r) || clean(r.textContent)}」${r.getAttribute("aria-checked") ? ` aria-checked=${r.getAttribute("aria-checked")}` : ""} ${visible(r) ? "" : "hidden"}`.trimEnd(), `  ${path(r)}`);
+    // 書き込める欄(contenteditable・textbox・combobox)は、中身を出さず長さだけにする
+    lines.push(`- role=${r.getAttribute("role")} 「${labelOf(r) || (r.isContentEditable || /^(textbox|combobox)$/.test(r.getAttribute("role") ?? "") ? `(${(r.textContent ?? "").length} 字)` : clean(r.textContent))}」${r.getAttribute("aria-checked") ? ` aria-checked=${r.getAttribute("aria-checked")}` : ""} ${visible(r) ? "" : "hidden"}`.trimEnd(), `  ${path(r)}`);
 
   const buttons = all.filter((e) => e.tagName === "BUTTON" || e.getAttribute("role") === "button").filter(visible);
   lines.push("", `## ボタン (${buttons.length}。見えているものだけ)`);

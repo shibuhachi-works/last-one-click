@@ -16,6 +16,7 @@ const HTML = `<!doctype html><meta charset="utf-8">
 <input type="checkbox" aria-label="承認された用途以外で販売しない" checked>
 <div role="radio" aria-checked="false" aria-label="いいえ、リモートコードは使用していません"></div>
 <button onclick="window.clicked = true">保存</button>
+<div contenteditable="true" role="textbox">隠すべき本文</div>
 <x-panel id="host"></x-panel>
 <script>document.getElementById("host").attachShadow({ mode: "open" }).innerHTML = '<input name="single" value="中身">';</script>`;
 
@@ -56,6 +57,11 @@ describe("store-helper の診断", () => {
     assert.match(report, /<メール>/);
     assert.doesNotMatch(report, /0123456789abcdef0123456789|jomapffkhcdpnodaffobmpfofnnaihnd/);
     assert.match(report, /devconsole\/<id>\/<id>\/edit/);
+  });
+
+  it("ラベルの無い、書き込める role の欄も、中身を出さず長さだけにする", () => {
+    assert.doesNotMatch(report, /隠すべき本文/);
+    assert.match(report, /role=textbox 「\(6 字\)」/);
   });
 
   it("何も押さない", async () => {
