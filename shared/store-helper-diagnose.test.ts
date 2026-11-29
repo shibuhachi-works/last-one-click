@@ -12,6 +12,8 @@ const HTML = `<!doctype html><meta charset="utf-8">
 <button aria-label="アカウント: someone@example.com">A</button>
 <a role="button" aria-label="Google アカウント: 山田 花子 (someone@example.com), Google メンバーシップ">G</a>
 <a role="button" aria-label="Google Account: Example, Sample (x) (sample@example.com), Google Membership">E</a>
+<a role="button" aria-label="Cuenta de Google: María Ejemplo (maria@example.com)">M</a>
+<a role="button" href="https://accounts.google.com/SignOutOptions" aria-label="Konto: Hans Muster">H</a>
 <button id="jomapffkhcdpnodaffobmpfofnnaihnd-draftTab">ドラフト</button>
 <fieldset><legend>説明</legend><textarea maxlength="16000">秘密の説明文</textarea></fieldset>
 <label for="cat">カテゴリ</label><select id="cat"><option>仕事効率化</option></select>
@@ -59,15 +61,13 @@ describe("store-helper の診断", () => {
   it("欄の中の文字・メールアドレス・長い ID を出さない", () => {
     assert.doesNotMatch(report, /秘密の説明文|中身/);
     assert.doesNotMatch(report, /someone@example\.com/);
-    assert.match(report, /<メール>/);
     assert.doesNotMatch(report, /0123456789abcdef0123456789|jomapffkhcdpnodaffobmpfofnnaihnd/);
     assert.match(report, /devconsole\/<id>\/<id>\/edit/);
   });
 
-  it("Google アカウントの名前と、要素の id に入ったアイテム ID も伏せる", () => {
-    assert.doesNotMatch(report, /山田|花子|Example|Sample/);
-    assert.match(report, /「Google アカウント: <伏せました>」/);
-    assert.match(report, /「Google Account: <伏せました>」/);
+  it("アカウントの表示は、言語によらず全体を伏せる。要素の id に入ったアイテム ID も伏せる", () => {
+    assert.doesNotMatch(report, /山田|花子|Example|Sample|María|Ejemplo|Hans|Muster|@example/);
+    assert.match(report, /<アカウント\(伏せました\)>/);
     assert.match(report, /button#<id>-draftTab/);
   });
 

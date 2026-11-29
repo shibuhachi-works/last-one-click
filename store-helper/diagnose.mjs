@@ -1,21 +1,19 @@
 // ストアのダッシュボード(デベロッパー コンソール)の画面の作りを書き出す(#215 の申請用ツールの、最初の一歩)。
 // - 読むだけ。入力しない・押さない・送らない
-// - 欄に入っている文字は出さない(長さだけ)。メールアドレスの形の文字・Google アカウントの名前・アイテム ID(a〜p の 32 字)は伏せる。長い ID の形の URL の区切りも伏せる
+// - 欄に入っている文字は出さない(長さだけ)。メールアドレスを含む文字・Google アカウントへのリンクの文字は全体を伏せる。アイテム ID(a〜p の 32 字)と、長い ID の形の URL の区切りも伏せる
 // - chrome.scripting.executeScript で関数を文字にして渡すので、この関数の外の変数・関数を使わない
 export function diagnoseDashboard() {
   const MAX_TEXT = 80;
   const MAX_ITEMS = 200;
   // アイテム ID(ストアの URL の末尾。a〜p の 32 字)は、要素の id にも入るので伏せる
   const hideIds = (t) => String(t ?? "").replace(/[a-p]{32}/g, "<id>");
-  const clean = (t) =>
-    hideIds(t)
-      .replace(/\s+/g, " ")
-      .trim()
-      .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "<メール>")
-      // 名前には , や ( も入りうるので、区切りで止めず、ラベルの残りを全部伏せる
-      .replace(/(Google アカウント|Google Account)\s*:.*/gi, "$1: <伏せました>")
-      .replace(/\s+/g, " ")
-      .slice(0, MAX_TEXT);
+  // メールアドレスを含む文字は、表示の言語によらずアカウントの表示とみなし、全体を伏せる(名前の前後の書き方は言語ごとに違うため)
+  const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/;
+  const clean = (t) => {
+    const s = hideIds(t).replace(/\s+/g, " ").trim();
+    if (EMAIL.test(s)) return "<アカウント(伏せました)>";
+    return s.slice(0, MAX_TEXT);
+  };
   // 開いている shadow DOM の中も見る
   const all = [];
   const walk = (root) => {
@@ -107,7 +105,7 @@ export function diagnoseDashboard() {
   const buttons = all.filter((e) => e.tagName === "BUTTON" || e.getAttribute("role") === "button").filter(visible);
   lines.push("", `## ボタン (${buttons.length}。見えているものだけ)`);
   for (const b of buttons.slice(0, MAX_ITEMS))
-    lines.push(`- 「${clean(b.getAttribute("aria-label") || textOf(b))}」${b.disabled || b.getAttribute("aria-disabled") === "true" ? " disabled" : ""}`, `  ${path(b)}`);
+    lines.push(`- 「${b.closest("a[href*='accounts.google.com'], a[href*='SignOutOptions']") ? "<アカウント(伏せました)>" : clean(b.getAttribute("aria-label") || textOf(b))}」${b.disabled || b.getAttribute("aria-disabled") === "true" ? " disabled" : ""}`, `  ${path(b)}`);
 
   const tags = {};
   for (const e of all) if (e.tagName.includes("-")) tags[e.tagName.toLowerCase()] = (tags[e.tagName.toLowerCase()] ?? 0) + 1;
