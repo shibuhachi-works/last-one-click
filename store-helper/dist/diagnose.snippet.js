@@ -11,7 +11,8 @@
       .replace(/\s+/g, " ")
       .trim()
       .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "<メール>")
-      .replace(/(Google アカウント|Google Account)\s*:\s*[^(,]*/gi, "$1: <名前> ")
+      // 名前には , や ( も入りうるので、区切りで止めず、ラベルの残りを全部伏せる
+      .replace(/(Google アカウント|Google Account)\s*:.*/gi, "$1: <伏せました>")
       .replace(/\s+/g, " ")
       .slice(0, MAX_TEXT);
   // 開いている shadow DOM の中も見る
