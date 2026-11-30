@@ -471,6 +471,58 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("② の一覧の下に、記事の点検を 1 行出す。問題が無ければ ✓ と数、あれば ⚠ と件数で、開くと中身が出る(#225)", async () => {
+    const popup = await context.newPage();
+    const requests: string[] = [];
+    popup.on("request", (r) => requests.push(r.url()));
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    requests.length = 0;
+    const ok = "---\ntitle: 点検のテスト\n---\n\n## はじめに\n\n本文です。\n\n### 小見出し\n\nおしまい。\n";
+    await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(ok) });
+    await popup.locator("#article-check-ok").waitFor({ state: "visible" });
+    assert.match((await popup.locator("#article-check-ok").textContent()) ?? "", /^✓ 点検: \d+ 字・約 1 分・見出し 2・画像 0$/);
+    assert.equal(await popup.locator("#article-check").isVisible(), false);
+
+    const warn = "---\ntitle: 点検のテスト\n---\n\n本文です。\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n![図](fig9.png)\n";
+    await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(warn) });
+    await popup.locator("#article-check").waitFor({ state: "visible" });
+    assert.equal(await popup.locator("#article-check-ok").isVisible(), false);
+    assert.match((await popup.locator("#article-check-line").textContent()) ?? "", /^⚠ 点検: 気をつけること 3 件\(\d+ 字・約 1 分・見出し 0・画像 1\)$/);
+    // 中身は、たたんだ一覧を開くと出る
+    assert.equal(await popup.locator("#article-check").evaluate((d) => (d as HTMLDetailsElement).open), false);
+    await safeClickLike(popup, "#article-check-line");
+    const items = await popup.locator("#article-check-list li").allTextContents();
+    assert.deepEqual(items, [
+      "見出し(## と ###)が 1 つもありません",
+      "md に書いたのに受け取っていない画像が 1 枚あります: fig9.png",
+      "表が 1 個あります(note に入りません。箇条書きにしてください)",
+    ]);
+    // 画像を受け取ると、足りない画像の知らせは消える
+    await popup.evaluate((text) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([text], "article.md", { type: "text/markdown" }));
+      dt.items.add(new File([new Uint8Array([137, 80, 78, 71])], "fig9.png", { type: "image/png" }));
+      document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, warn);
+    await popup.waitForFunction(() => /気をつけること 2 件/.test(document.getElementById("article-check-line")?.textContent ?? ""), null, { timeout: 5_000 });
+    // ⚠ があっても、作成のボタンは押せる(知らせるだけ)
+    assert.equal(await popup.locator("#submit").isDisabled(), false);
+    // 点検は読むだけ。ポップアップから外へ何も取りに行かない
+    assert.deepEqual(requests.filter((u) => !u.startsWith("chrome-extension://")), []);
+    await popup.close();
+  });
+
+  it("点検に ⚠ があっても、作成のボタンで下書きを作れる(#225)", async () => {
+    const md = "---\ntitle: 点検に気をつけることがある記事\n---\n\n本文です。*斜体*\n";
+    const { editor, errors } = await draftFromPopup(async (popup) => {
+      await popup.locator("#article-check").waitFor({ state: "visible" });
+      assert.match((await popup.locator("#article-check-line").textContent()) ?? "", /^⚠ 点検: 気をつけること 2 件/);
+    }, md);
+    assert.equal(await editor.locator("#title").inputValue(), "点検に気をつけることがある記事");
+    assert.match(await editor.locator("#body").innerText(), /本文です。斜体/);
+    assert.deepEqual(errors, []);
+  });
+
   it("md ファイルを選んで「note の下書きを作成」を押すと、エディタにタイトルと本文が入って止まる", async () => {
     const { editor, errors } = await draftFromPopup();
     assert.equal(await editor.locator("#title").inputValue(), "起動テストの記事");
