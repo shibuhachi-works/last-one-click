@@ -240,6 +240,31 @@ export async function saveDraft(page: Page): Promise<void> {
   await safeClick(buttons.first(), SAVE_DRAFT_TEXT, "saveDraft");
 }
 
+/** 保存していない変更があるか。「下書きとして保存する」がちょうど 1 つあり、押せる状態なら true(保存するものがあると押せる) */
+export async function hasUnsaved(page: Page): Promise<boolean> {
+  const buttons = page.locator("button, [role='button']").filter({ hasText: SAVE_DRAFT_TEXT });
+  if ((await buttons.count()) !== 1) return false;
+  const b = buttons.first();
+  return !(await b.isDisabled().catch(() => true)) && (await b.getAttribute("aria-disabled").catch(() => null)) !== "true";
+}
+
+/**
+ * 「下書きとして保存する」を押したあと、保存できたかを待つ。ダッシュボードは保存できるとボタンが押せなくなる(保存するものが無い)ので、
+ * ボタンが押せなくなったら true。ms のうちに押せなくならなければ false(保存に失敗したか、まだ終わっていない)。ボタンが消えたときも false
+ */
+export async function waitSaved(page: Page, ms: number): Promise<boolean> {
+  const buttons = page.locator("button, [role='button']").filter({ hasText: SAVE_DRAFT_TEXT });
+  const deadline = Date.now() + ms;
+  for (;;) {
+    if ((await buttons.count()) === 1) {
+      const b = buttons.first();
+      if ((await b.isDisabled().catch(() => false)) || (await b.getAttribute("aria-disabled").catch(() => null)) === "true") return true;
+    }
+    if (Date.now() > deadline) return false;
+    await page.waitForTimeout(300);
+  }
+}
+
 /** 違う欄だけを入れる。入れられなかった欄は理由を返す(ほかの欄は続ける) */
 export async function fillFields(page: Page, items: StoreItem[], statuses: FieldStatus[]): Promise<{ done: number; errors: string[] }> {
   let done = 0;

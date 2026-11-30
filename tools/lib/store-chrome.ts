@@ -51,6 +51,17 @@ export function dashboardPage(url: string): string | null {
   return m ? m[1] : "other";
 }
 
+/**
+ * 同じアイテムの、別の画面(/edit/listing・/edit/privacy)の URL。アイテムの画面でなければ null。
+ * 「/u/1/」のようなアカウントの番号は残し、検索の部分(?…)は外す
+ */
+export function editUrl(url: string, kind: "listing" | "privacy"): string | null {
+  if (dashboardPage(url) === null) return null;
+  const u = new URL(url);
+  const m = u.pathname.match(/^(.*\/webstore\/devconsole\/[^/]+\/[^/]+)\/edit(?:\/.*)?$/);
+  return m ? `${u.origin}${m[1]}/edit/${kind}` : null;
+}
+
 export type DashboardInfo = { title: boolean; textareas: number; inputs: number; saveButton: boolean; webdriver: boolean };
 
 /** ダッシュボードの画面を読むだけ。欄の中身・アカウントの名前は返さない(数とあり・なしだけ) */

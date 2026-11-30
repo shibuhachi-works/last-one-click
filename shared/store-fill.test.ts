@@ -8,6 +8,8 @@ import { chromium, type Browser, type Page } from "playwright";
 import { canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft } from "../tools/lib/store-fill.js";
 import { CERTIFICATIONS, DATA_TYPES, parseListing, type StoreItem } from "../tools/lib/store-listing.js";
 import { STORE_FORBIDDEN_CLICK_SUBSTRINGS, isForbiddenClickTextWith } from "../shared/forbidden-click.js";
+import { PassThrough } from "node:stream";
+import { fillAll, waitEnter } from "../tools/lib/store-run.js";
 
 const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
 
@@ -249,5 +251,113 @@ describe("ダッシュボードの欄に入れる", () => {
     }
     // 認定のチェック(「転送しません」を含む)は押せるまま
     for (const t of CERTIFICATIONS) assert.ok(!isForbiddenClickTextWith(t, STORE_FORBIDDEN_CLICK_SUBSTRINGS), t);
+  });
+});
+
+describe("fill --all: 掲載情報 → プライバシーの順に、同じタブで画面を移りながら入れる", () => {
+  let browser: Browser;
+  const data = parseListing(LISTING_MD);
+  before(async () => {
+    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
+  });
+  after(async () => {
+    await browser?.close();
+  });
+  // 本物の chrome.google.com はテストの Chromium で開けない環境があるので、見本の URL を使い、画面の URL の作り方を差し替える
+  const BASE = "https://dashboard.test/webstore/devconsole/p/i/edit";
+  const toUrl = (url: string, kind: string) => (url.startsWith(`${BASE}/`) ? `${BASE}/${kind}` : null);
+  // 本物のダッシュボードの代わりに、/edit/listing・/edit/privacy の URL へ見本の画面を返す。
+  // 保存のボタンを押した画面は、sessionStorage に記録する(画面を移っても残る)。送信のボタンは、押したら記録する
+  const dashboard = async (listingHtml: string, privacyHtml: string, start = "listing", otherHtml = `<!doctype html><meta charset="utf-8"><h2>ステータス</h2>`) => {
+    const page = await browser.newPage();
+    const record = `<script>document.addEventListener("click", (e) => { const t = e.target.textContent; if (t === "下書きとして保存する") { sessionStorage.setItem("saved", (sessionStorage.getItem("saved") ?? "") + location.pathname.split("/").pop() + ";"); if (!document.querySelector("[data-save-fails]")) setTimeout(() => { e.target.disabled = true; }, 300); } if (t === "審査のため送信") sessionStorage.setItem("sent", "1"); }, true);</script>`;
+    await page.route(`${BASE}/**`, (route) => {
+      const kind = new URL(route.request().url()).pathname.split("/").pop();
+      route.fulfill({ contentType: "text/html; charset=utf-8", body: (kind === "privacy" ? privacyHtml : kind === "listing" ? listingHtml : otherHtml) + record });
+    });
+    await page.goto(`${BASE}/${start}`);
+    return page;
+  };
+  const PRIVACY_OK = PRIVACY_HTML().replace('maxlength="100"', 'maxlength="1000"');
+  const run = (logs: string[]) => ({ save: true, confirm: async () => {}, log: (t: string) => logs.push(t), saveWaitMs: 2000 });
+
+  it("両方の画面に入れ、それぞれ保存してから次へ移る。送信は押さない", async () => {
+    const page = await dashboard(LISTING_HTML, PRIVACY_OK);
+    const logs: string[] = [];
+    assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl), true);
+    assert.equal(page.url(), `${BASE}/privacy`);
+    assert.equal(await page.evaluate(`sessionStorage.getItem("saved")`), "listing;privacy;");
+    assert.equal(await page.evaluate(`sessionStorage.getItem("sent")`), null);
+    assert.equal(await page.inputValue("#pp"), "https://shibuhachi.works/last-one-click/privacy/");
+    assert.match(logs.join("\n"), /画面: ストアの掲載情報[\s\S]*画面: プライバシー[\s\S]*2 つの画面とも/);
+  });
+
+  it("掲載情報で入れられない欄があれば、保存せず、プライバシーへも移らない", async () => {
+    const page = await dashboard(LISTING_HTML, PRIVACY_OK);
+    const listing = { pages: { ...data.pages, listing: data.pages.listing.map((it): StoreItem => (it.label === "カテゴリ" ? { label: "カテゴリ", type: "select", value: "旅行" } : it)) } };
+    const logs: string[] = [];
+    assert.equal(await fillAll([page], listing, "listing.md", run(logs), toUrl), false);
+    assert.equal(page.url(), `${BASE}/listing`);
+    assert.equal(await page.evaluate(`sessionStorage.getItem("saved")`), null);
+    assert.match(logs.join("\n"), /「プライバシー」の画面には移らずに止めました/);
+  });
+
+  it("掲載情報が同じなら保存せずに移り、プライバシーだけ入れて保存する", async () => {
+    // 掲載情報の画面に入れる欄が無い(全部同じ)ときの代わりに、掲載情報の欄を 0 にする
+    const same = await dashboard(`<!doctype html><meta charset="utf-8"><h2>ストアの掲載情報</h2>`, PRIVACY_OK);
+    const listing = { pages: { ...data.pages, listing: [] } };
+    const logs: string[] = [];
+    assert.equal(await fillAll([same], listing, "listing.md", run(logs), toUrl), true);
+    assert.equal(await same.evaluate(`sessionStorage.getItem("saved")`), "privacy;");
+    assert.match(logs.join("\n"), /入れるものはありません。[\s\S]*画面: プライバシー/);
+  });
+
+  it("保存のボタンを押しても保存できたと分からない(ボタンが押せるまま)ときは、プライバシーへ移らない", async () => {
+    // 本物のダッシュボードは、保存できると「下書きとして保存する」が押せなくなる(保存するものが無い)。押せるままなら、保存に失敗したかもしれない
+    const page = await dashboard(LISTING_HTML + "<i data-save-fails></i>", PRIVACY_OK);
+    const logs: string[] = [];
+    assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl), false);
+    assert.equal(page.url(), `${BASE}/listing`);
+    assert.equal(await page.evaluate(`sessionStorage.getItem("saved")`), "listing;");
+    assert.match(logs.join("\n"), /保存できたかを確かめられませんでした[\s\S]*「プライバシー」の画面には移らずに止めました/);
+  });
+
+  it("欄が全部同じでも、保存していない変更が残っていれば(保存のボタンが押せる)、保存してから移る", async () => {
+    // fill(--save なし)で入れたあと保存せずに fill --all --save を実行したときなど。値が同じでも、保存したとは限らない
+    const page = await dashboard(`<!doctype html><meta charset="utf-8"><h2>ストアの掲載情報</h2>${COMMON}`, PRIVACY_OK);
+    const listing = { pages: { ...data.pages, listing: [] } };
+    const logs: string[] = [];
+    assert.equal(await fillAll([page], listing, "listing.md", run(logs), toUrl), true);
+    assert.equal(await page.evaluate(`sessionStorage.getItem("saved")`), "listing;privacy;");
+    assert.match(logs.join("\n"), /保存していない変更があるので、保存します/);
+  });
+
+  it("始めのタブが別の画面で、保存していない変更があれば、移らずに止める", async () => {
+    const page = await dashboard(LISTING_HTML, PRIVACY_OK, "status", `<!doctype html><meta charset="utf-8"><h2>ステータス</h2>${COMMON}`);
+    const logs: string[] = [];
+    assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl), false);
+    assert.equal(page.url(), `${BASE}/status`);
+    assert.equal(await page.evaluate(`sessionStorage.getItem("saved")`), null);
+    assert.match(logs.join("\n"), /今の画面に、保存していない変更があります/);
+  });
+
+  it("アイテムの画面のタブが 1 つでなければ、何もしない", async () => {
+    const logs: string[] = [];
+    assert.equal(await fillAll([], data, "listing.md", run(logs), toUrl), false);
+    assert.match(logs[0], /開いていません/);
+  });
+
+  it("保存しないときは使えない(画面を移ると入力が消えるため)", async () => {
+    await assert.rejects(fillAll([], data, "listing.md", { save: false, confirm: async () => {}, log: () => {} }, toUrl), /保存するときだけ/);
+  });
+  it("Enter を 2 回待てる(1 回目のあとに入力を止めても、2 回目で再び受け取る)", async () => {
+    const input = new PassThrough();
+    const first = waitEnter(input);
+    input.write("\n");
+    await first;
+    const second = waitEnter(input);
+    input.write("\n");
+    const r = await Promise.race([second.then(() => "done"), new Promise((resolve) => setTimeout(() => resolve("timeout"), 1000))]);
+    assert.equal(r, "done");
   });
 });

@@ -1,6 +1,6 @@
 # Chrome ウェブストアに出す手順(人の作業)
 
-拡張をストアに置くまでの手順。**「審査のため送信」(公開)は人の作業**(AI はやらない)。2 回目以降の版は、ZIP のアップロードだけを Actions の「リリースを作る」が行う(3. の「Actions でアップロードする」)。説明文・URL・カテゴリ・言語・成人向けコンテンツ・プライバシーの回答は `npm run store -- fill`、画像は `npm run store -- images --replace` で入れられる(申請ヘルパー。`docs/playwright.md`)。
+拡張をストアに置くまでの手順。**「審査のため送信」(公開)は人の作業**(AI はやらない)。2 回目以降の版は、ZIP のアップロードだけを Actions の「リリースを作る」が行う(3. の「Actions でアップロードする」)。説明文・URL・カテゴリ・言語・成人向けコンテンツ・プライバシーの回答は `npm run store -- fill`(2 つの画面をまとめて入れて保存するときは `fill --all --save`)、画像は `npm run store -- images --replace` で入れられる(申請ヘルパー。`docs/playwright.md`)。
 掲載文・権限の理由・プライバシーの回答はすべて `extension/store/listing.md` にある。画面に貼るだけ。
 
 ## 0. 先に決めること
