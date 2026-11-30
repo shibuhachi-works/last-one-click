@@ -17,6 +17,7 @@ export const STATUS_IDS = {
   advanced: "status-advanced",
   extraSiteOffer: "status-extra-site-offer",
   extraSiteToggle: "status-extra-site-toggle",
+  sns: "status-sns",
 } as const;
 
 export type StatusPlace = keyof typeof STATUS_IDS;

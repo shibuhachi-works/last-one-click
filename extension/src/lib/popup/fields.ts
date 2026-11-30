@@ -6,6 +6,7 @@ import { state } from "./state";
 import { titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, fieldsEl } from "./elements";
 import { destination, checkTargetNow } from "./destination";
 import { renderAccountTarget } from "./account";
+import { renderSns } from "./sns";
 
 // GitHub から読んだ記事を少し直しても、見出し画像・本文の画像は同じフォルダから取る(state.baseUrl を残す)。
 // 欄を空にしたときと、全体を貼り替えたとき(別の記事にしたとき)だけ、前の記事の取得元と本文の画像を外す
@@ -44,6 +45,7 @@ export function renderFieldsSummary() {
     nodes.push(dt, dd);
   }
   $("fields-summary").replaceChildren(...nodes);
+  renderSns();
 }
 
 /** ユーザーが欄を直したか。直した欄は、本文の再読み取りで上書きしない(新しい md を読み込んだときはリセット) */

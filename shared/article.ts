@@ -42,6 +42,8 @@ export type FrontMatter = {
   publishScope?: PublishScope;
   /** 読了目安時間を出すか(front matter の「読了目安時間」。表示する/表示しない・true/false)。note には入れない */
   readingTime?: boolean;
+  /** X に投稿するときのキャプション(front matter の x。#258)。note には入れない。X の投稿画面の欄に入れる */
+  xCaption?: string;
 };
 
 /** 追加の対応先の「外部公開の範囲」。public は全文公開、limited は冒頭のみ公開 */
@@ -143,6 +145,8 @@ export function parseFrontMatter(md: string, parseYaml: YamlParse): { data: Fron
   if (readingTime !== undefined) data.readingTime = readingTime;
   const noteAccount = normalizeNoteAccount(scalarToString(obj.note_account));
   if (noteAccount) data.noteAccount = noteAccount;
+  const xCaption = scalarToString(obj.x)?.trim();
+  if (xCaption) data.xCaption = xCaption;
   const noteUrl = scalarToString(obj.note_url)?.trim();
   if (noteUrl) data.noteUrl = noteUrl;
   try {

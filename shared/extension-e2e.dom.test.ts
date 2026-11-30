@@ -471,6 +471,18 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("X のタブでないときは、md に x: があっても「X の投稿画面にキャプションを入れる」を出さない(#258)", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    const md = "---\ntitle: 動画\nx: X 用のキャプション\n---\n\n本文\n";
+    await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+    await popup.locator("#fields").waitFor({ state: "visible" });
+    assert.equal(await popup.locator("#sns-box").isVisible(), false);
+    // note の下書きを作るボタンは、今までどおり
+    assert.equal((await popup.locator("#submit").textContent())?.trim(), "note の下書きを作成");
+    await popup.close();
+  });
+
   it("md ファイルを選んで「note の下書きを作成」を押すと、エディタにタイトルと本文が入って止まる", async () => {
     const { editor, errors } = await draftFromPopup();
     assert.equal(await editor.locator("#title").inputValue(), "起動テストの記事");
