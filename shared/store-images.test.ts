@@ -1,0 +1,110 @@
+// 申請ヘルパーの Playwright 版で、画像の欄に画像を入れる部分(tools/lib/store-images.ts。#240)を、ダッシュボードを模した DOM で確かめる。
+// 欄のまわりの文字で種類を見分けること、空きの無い枠には入れないこと、1 枚ずつ順に入れること、ボタンを押さないことを見る
+import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { after, before, describe, it } from "node:test";
+import { chromium, type Browser } from "playwright";
+import { findImageFields, planImages, storeImageFiles, uploadImages } from "../tools/lib/store-images.js";
+
+const EXT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "extension");
+
+// 本物と同じく、枠ごとに見出し・今ある画像の「画像を削除 …」ボタン・隠れたファイルの欄がある。
+// ファイルを渡すと、画像を 1 枚足して欄を作り直す(本物の画面が入れるたびに欄を作り直す場合を模す)
+const block = (title: string, cls: string, existing: string[]) => `
+<div class="block ${cls}"><div class="title">${title}</div>
+  <div class="images">${existing.map((n) => `<div class="img"><div role="button" aria-label="画像を削除 ${n}"></div></div>`).join("")}</div>
+  <div class="slot"><input type="file" accept=".png,.jpg,.jpeg"></div>
+</div>`;
+
+const HTML = (shots: number) => `<!doctype html><meta charset="utf-8"><h2>ストアの掲載情報</h2>
+${block("ストアアイコン", "icon", ["ショップ アイコン"])}
+${block("スクリーンショット", "shots", Array.from({ length: shots }, (_, i) => `スクリーンショット ${i + 1}`))}
+${block("小さなプロモーション タイル", "small", [])}
+${block("マーキー プロモーション タイル", "marquee", ["マーキー プロモーション タイル"])}
+<button onclick="window.saved = true">下書きとして保存する</button>
+<script>
+  window.uploaded = [];
+  document.addEventListener("change", (e) => {
+    const input = e.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== "file") return;
+    const blockEl = input.closest(".block");
+    const name = input.files[0].name;
+    window.uploaded.push(blockEl.classList[1] + ":" + name);
+    setTimeout(() => {
+      const img = document.createElement("div");
+      img.className = "img";
+      img.innerHTML = '<div role="button" aria-label="画像を削除 ' + name + '"></div>';
+      blockEl.querySelector(".images").append(img);
+      const fresh = document.createElement("input");
+      fresh.type = "file";
+      fresh.accept = input.accept;
+      input.replaceWith(fresh);
+    }, 100);
+  });
+</script>`;
+
+describe("画像の欄に画像を入れる", () => {
+  let browser: Browser;
+  const files = storeImageFiles(EXT);
+  before(async () => {
+    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
+  });
+  after(async () => {
+    await browser?.close();
+  });
+
+  it("入れる画像は extension/ のアイコン・スクリーンショット 5 枚・プロモタイル 2 つ", () => {
+    assert.equal(files.screenshot.length, 5);
+    assert.match(files.icon[0], /icons[\\/]icon128\.png$/);
+    assert.match(files.promoSmall[0], /promo-small\.png$/);
+    assert.match(files.marquee[0], /marquee\.png$/);
+  });
+
+  it("欄のまわりの文字で種類を見分け、今ある画像の数を数える", async () => {
+    const page = await browser.newPage();
+    await page.setContent(HTML(2));
+    const fields = await findImageFields(page);
+    assert.deepEqual(
+      fields.map((f) => [f.kind, f.existing]),
+      [["icon", 1], ["screenshot", 2], ["promoSmall", 0], ["marquee", 1]],
+    );
+  });
+
+  it("空きの無い枠には入れない(古い画像を消すのは人)", async () => {
+    const page = await browser.newPage();
+    await page.setContent(HTML(2));
+    const plans = planImages(await findImageFields(page), files);
+    const by = Object.fromEntries(plans.map((p) => [p.kind, "skip" in p ? p.skip : "入れる"]));
+    assert.match(by.icon, /今 1 枚あり、空きが 0 枠/);
+    assert.match(by.screenshot, /今 2 枚あり、空きが 3 枠/);
+    assert.equal(by.promoSmall, "入れる");
+    assert.match(by.marquee, /空きが 0 枠/);
+  });
+
+  it("見分けられない欄・2 つある欄には入れない", async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<div>スクリーンショット と マーキー<input type="file"></div>${block("小さなプロモーション タイル", "a", [])}${block("小さなプロモーション タイル", "b", [])}`);
+    const fields = await findImageFields(page);
+    assert.equal(fields[0].kind, null);
+    const by = Object.fromEntries(planImages(fields, files).map((p) => [p.kind, "skip" in p ? p.skip : "入れる"]));
+    assert.equal(by.screenshot, "欄が見つからない");
+    assert.match(by.promoSmall, /欄が 2 つある/);
+  });
+
+  it("空いていれば 1 枚ずつ順に入れ、作り直された欄も探し直す。ボタンは押さない", async () => {
+    const page = await browser.newPage();
+    await page.setContent(HTML(0));
+    const n = await uploadImages(page, "screenshot", files.screenshot, 10_000);
+    assert.equal(n, 5);
+    assert.deepEqual(await page.evaluate("window.uploaded"), [1, 2, 3, 4, 5].map((i) => `shots:screenshot-${i}.png`));
+    assert.equal((await findImageFields(page)).find((f) => f.kind === "screenshot")!.existing, 5);
+    assert.equal(await page.evaluate("window.saved ?? false"), false);
+  });
+
+  it("入れても画像が増えなければ、止めて理由を返す", async () => {
+    const page = await browser.newPage();
+    await page.setContent(`${block("小さなプロモーション タイル", "small", [])}`);
+    await assert.rejects(uploadImages(page, "promoSmall", files.promoSmall, 1000), /画面の画像が増えませんでした/);
+  });
+});
