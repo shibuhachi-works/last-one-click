@@ -84,6 +84,20 @@ describe("画像の欄に画像を入れる", () => {
     );
   });
 
+  it("欄のすぐそばに種類の言葉がある枠(「ここにアイコンをドロップ」)でも、外側にある今ある画像を数える", async () => {
+    const page = await browser.newPage();
+    // 本物のアイコンの枠: 欄のそばの「ここにアイコンをドロップ」と、外側の今ある画像・「画像を削除 ショップ アイコン」
+    await page.setContent(`<div class="section">
+      <div class="block"><div class="images"><div role="button" aria-label="画像を削除 ショップ アイコン"></div></div>
+        <div class="drop"><div>ここにアイコンをドロップ</div><input type="file" accept=".png"></div></div>
+      ${block("スクリーンショット", "shots", ["スクリーンショット 1"])}
+    </div>`);
+    const fields = await findImageFields(page);
+    assert.deepEqual(fields.map((f) => [f.kind, f.existing]), [["icon", 1], ["screenshot", 1]]);
+    const icon = planImages(fields, files).find((p) => p.kind === "icon")!;
+    assert.ok("skip" in icon && /空きが 0 枠/.test(icon.skip), JSON.stringify(icon));
+  });
+
   it("空きの無い枠には入れない(古い画像を消すのは人)", async () => {
     const page = await browser.newPage();
     await page.setContent(HTML(2));
