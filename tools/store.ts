@@ -8,7 +8,8 @@
 //   npm run store -- images [--replace] [--save]
 //                            開いている「ストアの掲載情報」の画面の、空いている画像の枠に、extension/ の画像を入れる
 //                            (入れる前に欄ごとの見分けと空きを出し、Enter で入れる)
-//                            --replace を付けると、各枠の今ある画像を「画像を削除」で消してから入れる(付けなければ消さない)
+//                            --replace を付けると、各枠の今ある画像を「画像を削除」で消してから入れる(付けなければ消さない)。
+//                            消した画像は元に戻せないので、始める前にターミナルで y と答えたときだけ進め、確かめのダイアログの「削除」も押す
 //   --save を付けると、全部入れられたときだけ、最後に「下書きとして保存する」を押す(付けなければ押さない)。
 //   「審査のため送信」は、どのときも押さない
 //
@@ -167,15 +168,30 @@ async function images(dashboards: import("playwright").Page[]) {
     console.log("入れるものはありません。");
     return;
   }
-  console.log(`\n${todo.length} 種類を入れます。Enter で入れる / Ctrl+C でやめる`);
-  await new Promise<void>((resolve) => process.stdin.once("data", () => resolve()));
-  process.stdin.pause();
+  // --replace で消す画像があるときは、元に戻せないので、Enter ではなく y と打ったときだけ進める(このときだけ確かめのダイアログの「削除」も押す)
+  const toDelete = replace ? fields.filter((f) => f.kind && todo.some((p) => p.kind === f.kind)).reduce((n, f) => n + f.existing, 0) : 0;
+  let confirmed = false;
+  if (toDelete > 0) {
+    console.log(`\n今ある画像を ${toDelete} 枚消してから、${todo.length} 種類を入れます。消した画像は元に戻せません(リポジトリの画像を入れ直すことはできます)。`);
+    console.log("進めるときは y と打って Enter / やめるときは Enter だけ(または Ctrl+C)");
+    const answer = await new Promise<string>((resolve) => process.stdin.once("data", (d) => resolve(String(d).trim())));
+    process.stdin.pause();
+    if (answer !== "y" && answer !== "Y") {
+      console.log("やめました。画面は変えていません。");
+      return;
+    }
+    confirmed = true;
+  } else {
+    console.log(`\n${todo.length} 種類を入れます。Enter で入れる / Ctrl+C でやめる`);
+    await new Promise<void>((resolve) => process.stdin.once("data", () => resolve()));
+    process.stdin.pause();
+  }
   let failed = false;
   for (const p of todo) {
     if ("skip" in p) continue;
     try {
       if (replace) {
-        const d = await deleteImages(page, p.kind);
+        const d = await deleteImages(page, p.kind, confirmed);
         console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: 今ある画像を ${d} 枚消しました`);
       }
       const n = await uploadImages(page, p.kind, p.files);
@@ -186,7 +202,7 @@ async function images(dashboards: import("playwright").Page[]) {
     }
   }
   console.log("画像の並び順も、画面で確かめてください。");
-  if (failed && replace) console.log("途中で止まったときは、保存せずにページを読み込み直すと、保存する前の画像に戻ります。");
+  if (failed && replace) console.log("途中で止まったときは、消した画像は戻りません。画面を見て、足りない画像は npm run store -- images で入れ直してください。");
   // 最初の見分けで入れないと決めた種類(見つからない・空きが足りないなど)があるときも、保存は人に任せる
   await finish(page, !failed && plans.every((p) => !("skip" in p)));
 }

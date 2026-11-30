@@ -154,7 +154,7 @@ describe("画像の欄に画像を入れる", () => {
   it("--replace: 枠の中の「画像を削除」だけを 1 つずつ押して全部消し、そのあと 5 枚を入れる。ほかの削除・保存は押さない", async () => {
     const page = await browser.newPage();
     await page.setContent(HTML(5) + `<div class="other"><div role="button" aria-label="画像を削除 ほかの場所" onclick="window.otherDeleted = true">×</div></div>`);
-    assert.equal(await deleteImages(page, "screenshot", 2000), 5);
+    assert.equal(await deleteImages(page, "screenshot", false, 2000), 5);
     assert.equal(((await page.evaluate("window.deleted")) as string[]).length, 5);
     assert.equal(await page.evaluate("window.otherDeleted ?? false"), false);
     assert.equal(await uploadImages(page, "screenshot", files.screenshot, 10_000), 5);
@@ -167,7 +167,7 @@ describe("画像の欄に画像を入れる", () => {
   it("--replace: 「画像を削除」を押しても画像が減らなければ(確かめの画面など)、止める", async () => {
     const page = await browser.newPage();
     await page.setContent(block("小さなプロモーション タイル", "small", ["プロモーション タイル（小）"]).replace(/onclick="[^"]*"/, 'onclick="window.asked = true"'));
-    await assert.rejects(deleteImages(page, "promoSmall", 1000), /画面の画像が減りませんでした/);
+    await assert.rejects(deleteImages(page, "promoSmall", true, 1000), /画面の画像が減りませんでした/);
     assert.equal(await page.evaluate("window.asked ?? false"), true);
   });
 
@@ -177,5 +177,39 @@ describe("画像の欄に画像を入れる", () => {
     await assert.rejects(clickDeleteImage(page.locator("[role=button]"), "t"), /のほかは押しません/);
     await assert.rejects(clickDeleteImage(page.locator("button"), "t"), /のほかは押しません/);
     assert.equal(await page.evaluate("(window.x ?? false) || (window.y ?? false)"), false);
+  });
+
+  // 本物と同じく、「画像を削除 …」を押すと、見出し「画像を削除」・「キャンセル」「削除」のダイアログが出て、「削除」で消える
+  const DIALOG_HTML = (title = "画像を削除") => `${block("スクリーンショット", "shots", ["スクリーンショット 1", "スクリーンショット 2"]).replace(
+    /onclick="[^"]*"/g,
+    `onclick="window.pending = this.closest('.img'); document.getElementById('dlg').hidden = false"`,
+  )}
+  <div id="dlg" role="dialog" aria-modal="true" hidden><h2>${title}</h2><p>この画像を削除してもよろしいですか？この操作は元に戻せません。</p>
+    <button onclick="document.getElementById('dlg').hidden = true; window.cancelled = true">キャンセル</button>
+    <button onclick="window.pending.remove(); document.getElementById('dlg').hidden = true; (window.confirms ||= 0); window.confirms++">削除</button></div>
+  <button onclick="window.saved = true">下書きとして保存する</button>`;
+
+  it("確かめのダイアログ: y と答えたとき(confirmed)だけ「削除」を押し、全部消す", async () => {
+    const page = await browser.newPage();
+    await page.setContent(DIALOG_HTML());
+    assert.equal(await deleteImages(page, "screenshot", true, 3000), 2);
+    assert.equal(await page.evaluate("window.confirms"), 2);
+    assert.equal(await page.evaluate("window.cancelled ?? false"), false);
+    assert.equal(await page.evaluate("window.saved ?? false"), false);
+  });
+
+  it("確かめのダイアログ: 答えが無いとき(confirmed でない)は「削除」を押さずに止める", async () => {
+    const page = await browser.newPage();
+    await page.setContent(DIALOG_HTML());
+    await assert.rejects(deleteImages(page, "screenshot", false, 3000), /押さずに止めます/);
+    assert.equal(await page.evaluate("window.confirms ?? 0"), 0);
+    assert.equal((await findImageFields(page)).find((f) => f.kind === "screenshot")!.existing, 2);
+  });
+
+  it("確かめのダイアログ: 見出しが「画像を削除」でなければ押さない", async () => {
+    const page = await browser.newPage();
+    await page.setContent(DIALOG_HTML("アイテムを削除"));
+    await assert.rejects(deleteImages(page, "screenshot", true, 2000), /のダイアログの「削除」のボタンのほかは押しません/);
+    assert.equal(await page.evaluate("window.confirms ?? 0"), 0);
   });
 });

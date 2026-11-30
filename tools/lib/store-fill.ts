@@ -66,13 +66,24 @@ export const SAVE_DRAFT_TEXT = "下書きとして保存する";
  * - saveDraft: 文字がちょうど「下書きとして保存する」のボタン(--save を付けたときだけ)。「保存」だけを押さない文字から外し、送信・審査・公開・削除は押さない
  * - deleteImage: 画像の枠の中で印(data-loc-store-delete)を付けた、aria-label が「画像を削除」で始まるボタン(--replace を付けたときだけ)。
  *   「削除」だけを押さない文字から外し、保存・送信・審査・公開は押さない
+ * - confirmDelete: 見出しが「画像を削除」の確かめのダイアログの中の、文字がちょうど「削除」のボタン
+ *   (--replace で、ターミナルで人が y と答えたときだけ)。「削除」だけを押さない文字から外す
  */
-async function safeClick(locator: Locator, context: string, kind: "checkbox" | "saveDraft" | "deleteImage") {
+async function safeClick(locator: Locator, context: string, kind: "checkbox" | "saveDraft" | "deleteImage" | "confirmDelete") {
   const labels = await locator.evaluate(
     (el, [kind, saveText]) => {
       if (kind === "checkbox") {
         if (!(el instanceof HTMLInputElement) || el.type !== "checkbox") throw new Error("チェックの欄のほかは押しません");
         return [...[...(el.labels ?? [])].map((l) => l.textContent), ...(el.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? null)];
+      }
+      if (kind === "confirmDelete") {
+        const dialog = el.closest("[role='dialog'], [role='alertdialog'], [aria-modal='true'], dialog");
+        const title = (dialog?.querySelector("h1, h2, h3, [role='heading']")?.textContent ?? "").replace(/\s+/g, "");
+        const text = (el.textContent ?? "").replace(/\s+/g, "");
+        if (!dialog || title !== "画像を削除" || text !== "削除" || !(el instanceof HTMLButtonElement || el.getAttribute("role") === "button")) {
+          throw new Error("見出しが「画像を削除」のダイアログの「削除」のボタンのほかは押しません");
+        }
+        return [];
       }
       if (kind === "deleteImage") {
         if (!el.hasAttribute("data-loc-store-delete") || !(el.getAttribute("aria-label") ?? "").startsWith("画像を削除")) throw new Error("画像の枠の「画像を削除」のボタンのほかは押しません");
@@ -85,7 +96,7 @@ async function safeClick(locator: Locator, context: string, kind: "checkbox" | "
     },
     [kind, SAVE_DRAFT_TEXT] as const,
   );
-  const allowed = kind === "saveDraft" ? "保存" : kind === "deleteImage" ? "削除" : null;
+  const allowed = kind === "saveDraft" ? "保存" : kind === "deleteImage" || kind === "confirmDelete" ? "削除" : null;
   const extra = STORE_FORBIDDEN_CLICK_SUBSTRINGS.filter((s) => s !== allowed);
   assertClickAllowed([...labels, ...(await locator.evaluate(collectClickLabels))], context, extra);
   await locator.click();
@@ -94,6 +105,24 @@ async function safeClick(locator: Locator, context: string, kind: "checkbox" | "
 /** 画像の枠の「画像を削除 …」のボタンを押す(--replace を付けたときだけ。tools/lib/store-images.ts の deleteImages から呼ぶ) */
 export async function clickDeleteImage(locator: Locator, context: string): Promise<void> {
   await safeClick(locator, context, "deleteImage");
+}
+
+/**
+ * 「画像を削除」の確かめのダイアログが出ていれば、その「削除」を押す(押したら true)。出ていなければ何もしない(false)。
+ * ダイアログ・ボタンがちょうど 1 つのときだけ押す
+ */
+export async function confirmDeleteDialog(page: Page): Promise<boolean> {
+  const buttons = page
+    .locator("[role='dialog'], [role='alertdialog'], [aria-modal='true'], dialog")
+    .filter({ hasText: "画像を削除" })
+    .locator("button, [role='button']")
+    .filter({ hasText: /^\s*削除\s*$/ });
+  const visible = [];
+  for (const b of await buttons.all()) if (await b.isVisible()) visible.push(b);
+  if (visible.length === 0) return false;
+  if (visible.length > 1) throw new Error(`確かめのダイアログの「削除」のボタンが ${visible.length} つあります(1 つのときだけ押します)`);
+  await safeClick(visible[0], "画像を削除の確かめ", "confirmDelete");
+  return true;
 }
 
 /** 「下書きとして保存する」を押す(--save を付けたときだけ呼ぶ)。ボタンがちょうど 1 つでなければ押さない */
