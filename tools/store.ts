@@ -5,6 +5,8 @@
 //   npm run store -- fill [listing.md]
 //                            開いている「ストアの掲載情報」か「プライバシー」の画面に、listing.md の内容を入れる
 //                            (既定は extension/store/listing.md。入れる前に欄ごとの違いを出し、Enter で入れる)
+//   npm run store -- images  開いている「ストアの掲載情報」の画面の、空いている画像の枠に、extension/ の画像を入れる
+//                            (入れる前に欄ごとの見分けと空きを出し、Enter で入れる。古い画像を消すのは人)
 //
 // Chrome は専用のプロフィール(.store-profile/)で、リモートデバッグを有効にして起動する。使い終わったら Chrome を閉じる
 // (開いている間は、この PC の別のプログラムからも Chrome を操作できるため)。
@@ -14,6 +16,7 @@ import path from "node:path";
 import { chromium, type Browser } from "playwright";
 import { STORE_PROFILE_DIR, chromeArgs, chromeCandidates, dashboardPage, parsePort, readDashboard } from "./lib/store-chrome.js";
 import { describeStatus, detectPage, fillFields, markFields } from "./lib/store-fill.js";
+import { IMAGE_KIND_NAMES, findImageFields, planImages, storeImageFiles, uploadImages } from "./lib/store-images.js";
 import { parseListing } from "./lib/store-listing.js";
 
 const port = parsePort(process.env.STORE_DEBUG_PORT);
@@ -32,7 +35,7 @@ if (command === "open") {
   console.log("初めてのときは、その Chrome で Google にログインして、ダッシュボードを開いてください。");
   console.log("開けたら、別のターミナルで npm run store -- check を実行してください。");
   console.log("使い終わったら、その Chrome は閉じてください。");
-} else if (command === "check" || command === "fill") {
+} else if (command === "check" || command === "fill" || command === "images") {
   const browser = await connect();
   try {
     const pages = browser.contexts().flatMap((c) => c.pages());
@@ -50,15 +53,17 @@ if (command === "open") {
             `「下書きとして保存する」: ${info.saveButton ? "あり" : "なし"} / navigator.webdriver: ${info.webdriver}`,
         );
       }
-    } else {
+    } else if (command === "fill") {
       await fill(dashboards);
+    } else {
+      await images(dashboards);
     }
   } finally {
     // つなぐのをやめるだけ。Chrome は閉じない(人が閉じる)
     await browser.close();
   }
 } else {
-  console.log("使い方: npm run store -- open | check | fill [listing.md]");
+  console.log("使い方: npm run store -- open | check | fill [listing.md] | images");
   process.exitCode = command ? 1 : 0;
 }
 
@@ -105,4 +110,48 @@ async function fill(dashboards: import("playwright").Page[]) {
   console.log(`${done} 件を入れました。`);
   for (const e of errors) console.log(`- 入れなかった欄: ${e}`);
   console.log("画面で中身を確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。");
+}
+
+async function images(dashboards: import("playwright").Page[]) {
+  const files = storeImageFiles(path.resolve("extension"));
+  const listingPages = [];
+  for (const page of dashboards) if ((await detectPage(page)) === "listing") listingPages.push(page);
+  if (listingPages.length !== 1) {
+    console.error(
+      listingPages.length === 0
+        ? "「ストアの掲載情報」の画面が開いていません。開いてから、もう一度実行してください。"
+        : "「ストアの掲載情報」の画面が 2 つ以上開いています。入れる画面のタブだけを残してください。",
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const page = listingPages[0];
+  const fields = await findImageFields(page);
+  console.log(`画像の欄: ${fields.length} 個`);
+  for (const f of fields) {
+    console.log(`- ${f.kind ? IMAGE_KIND_NAMES[f.kind] : "見分けられない"} / 今ある画像: ${f.existing} 枚 / 形式: ${f.accept || "(指定なし)"} / 手がかり: ${f.hint || "(なし)"}`);
+  }
+  const plans = planImages(fields, files);
+  console.log("");
+  for (const p of plans) {
+    console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: ${"skip" in p ? `入れない(${p.skip})` : `${p.files.map((f) => path.basename(f)).join("・")} を入れる`}`);
+  }
+  const todo = plans.filter((p) => !("skip" in p));
+  if (todo.length === 0) {
+    console.log("入れるものはありません。");
+    return;
+  }
+  console.log(`\n${todo.length} 種類を入れます。Enter で入れる / Ctrl+C でやめる`);
+  await new Promise<void>((resolve) => process.stdin.once("data", () => resolve()));
+  process.stdin.pause();
+  for (const p of todo) {
+    if ("skip" in p) continue;
+    try {
+      const n = await uploadImages(page, p.kind, p.files);
+      console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: ${n} 枚を入れました`);
+    } catch (e) {
+      console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: 止めました(${(e as Error).message})`);
+    }
+  }
+  console.log("画面で画像と並び順を確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。");
 }

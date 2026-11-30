@@ -1,0 +1,140 @@
+// 申請ヘルパーの Playwright 版(#240): ダッシュボードの「ストアの掲載情報」の画像の欄に、画像を入れる。
+// - ファイルを選ぶ欄(input[type=file])に、ファイルを直接渡す(setInputFiles)。ボタンは押さない
+// - どの欄がどの画像かは、欄のまわりの文字(見出し・「画像を削除 …」のラベル)で見分ける。見分けられない欄には入れない
+// - 空いている枠にだけ入れる。古い画像を消すのは人(「削除」は押さない)
+import { existsSync } from "node:fs";
+import path from "node:path";
+import type { Page } from "playwright";
+
+export const IMAGE_ATTR = "data-loc-store-image";
+
+export type ImageKind = "icon" | "screenshot" | "promoSmall" | "marquee";
+
+export const IMAGE_KIND_NAMES: Record<ImageKind, string> = {
+  icon: "アイコン",
+  screenshot: "スクリーンショット",
+  promoSmall: "小さなプロモーション タイル",
+  marquee: "マーキー プロモーション タイル",
+};
+
+/** 枠の数(ストアの決まり) */
+export const IMAGE_SLOTS: Record<ImageKind, number> = { icon: 1, screenshot: 5, promoSmall: 1, marquee: 1 };
+
+/** 入れる画像。リポジトリの extension/ を基準にする(listing.md の「画像」と ASSETS.md のとおり) */
+export function storeImageFiles(extensionDir: string): Record<ImageKind, string[]> {
+  const store = path.join(extensionDir, "store");
+  const files: Record<ImageKind, string[]> = {
+    icon: [path.join(extensionDir, "icons", "icon128.png")],
+    screenshot: [1, 2, 3, 4, 5].map((n) => path.join(store, `screenshot-${n}.png`)),
+    promoSmall: [path.join(store, "promo-small.png")],
+    marquee: [path.join(store, "marquee.png")],
+  };
+  for (const list of Object.values(files)) for (const f of list) if (!existsSync(f)) throw new Error(`画像がありません: ${f}`);
+  return files;
+}
+
+export type ImageField = {
+  /** 欄の印(data-loc-store-image)の値 */
+  mark: string;
+  kind: ImageKind | null;
+  /** 見分けた手がかり(まわりの文字の先頭。見分けられなかったときの調べ物用) */
+  hint: string;
+  accept: string;
+  multiple: boolean;
+  /** 同じ枠の中に今ある画像の数(「画像を削除 …」のボタンの数) */
+  existing: number;
+};
+
+/**
+ * 画像の欄を探して印を付け、どの画像の欄かを見分ける。読むだけ。
+ * 欄から親をたどり、まわりの文字に種類の言葉が 1 種類だけ出る、いちばん近い親を、その欄の枠とする
+ */
+export function findImageFields(page: Page): Promise<ImageField[]> {
+  // ページ側で動く。tsx が名前付きの関数に __name を足すとページ側で動かないので、中では関数に名前を付けない
+  return page.evaluate((attr) => {
+    const kinds: [string, RegExp][] = [
+      ["marquee", /マーキー/],
+      ["promoSmall", /(小さ[いな]|[（(]小[)）]).{0,20}タイル|タイル.{0,4}[（(]小[)）]/],
+      ["screenshot", /スクリーンショット/],
+      ["icon", /アイコン/],
+    ];
+    document.querySelectorAll(`[${attr}]`).forEach((e) => e.removeAttribute(attr));
+    return [...document.querySelectorAll<HTMLInputElement>("input[type='file']")].map((input, i) => {
+      input.setAttribute(attr, String(i));
+      let kind: string | null = null;
+      let hint = "";
+      let existing = 0;
+      for (let el = input.parentElement, depth = 0; el && depth < 10; el = el.parentElement, depth++) {
+        const labels = [...el.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label") ?? "");
+        const text = `${el.textContent ?? ""} ${labels.join(" ")}`.replace(/\s+/g, " ").trim();
+        // マーキーの文字には「プロモーション タイル」も入るので、マーキーを先に見て、小さなタイルとは別に数える
+        const hits = kinds.filter(([k, re]) => (k === "promoSmall" ? re.test(text.replace(/マーキー[^]{0,20}タイル/g, "")) : re.test(text)));
+        if (hits.length === 0) continue;
+        hint = text.slice(0, 60);
+        if (hits.length === 1) {
+          kind = hits[0][0];
+          existing = labels.filter((l) => l.startsWith("画像を削除")).length;
+        }
+        break;
+      }
+      return { mark: String(i), kind: kind as ImageField["kind"], hint, accept: input.accept, multiple: input.multiple, existing };
+    });
+  }, IMAGE_ATTR);
+}
+
+const MIME_BY_EXT: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp" };
+
+/** ファイルの欄の accept(拡張子「.png」・MIME 型「image/png」・「image/*」の並び)が、このファイルを受け付けるか。指定が無ければ受け付ける */
+export function acceptsFile(accept: string, file: string): boolean {
+  const tokens = accept.split(",").map((a) => a.trim().toLowerCase()).filter(Boolean);
+  if (tokens.length === 0) return true;
+  const ext = path.extname(file).toLowerCase();
+  const mime = MIME_BY_EXT[ext];
+  return tokens.some((t) => (t.startsWith(".") ? t === ext : t.endsWith("/*") ? Boolean(mime?.startsWith(t.slice(0, -1))) : t === mime));
+}
+
+export type ImagePlan = { kind: ImageKind; mark: string; files: string[] } | { kind: ImageKind; skip: string };
+
+/** 種類ごとに、入れるか・入れない理由を決める */
+export function planImages(fields: ImageField[], files: Record<ImageKind, string[]>): ImagePlan[] {
+  return (Object.keys(IMAGE_KIND_NAMES) as ImageKind[]).map((kind) => {
+    const found = fields.filter((f) => f.kind === kind);
+    if (found.length === 0) return { kind, skip: "欄が見つからない" };
+    if (found.length > 1) return { kind, skip: `欄が ${found.length} つある(入れない)` };
+    const f = found[0];
+    const want = files[kind];
+    const bad = want.find((p) => !acceptsFile(f.accept, p));
+    if (bad) return { kind, skip: `欄が受け付けない形式(${f.accept})` };
+    const free = IMAGE_SLOTS[kind] - f.existing;
+    if (free < want.length) {
+      return { kind, skip: `今 ${f.existing} 枚あり、空きが ${Math.max(free, 0)} 枠(${want.length} 枚入れるには、先に古い画像を画面で削除する)` };
+    }
+    return { kind, mark: f.mark, files: want };
+  });
+}
+
+/**
+ * 1 枚ずつ入れ、枠の画像が増えるのを待つ(順番を保つため。入れるたびに欄が作り直されることがあるので、毎回探し直す)。
+ * 増えなければ止める
+ */
+export async function uploadImages(page: Page, kind: ImageKind, files: string[], timeoutMs = 60_000): Promise<number> {
+  let done = 0;
+  for (const file of files) {
+    const before = (await findImageFields(page)).filter((f) => f.kind === kind);
+    if (before.length !== 1) throw new Error(`${IMAGE_KIND_NAMES[kind]}の欄が見つからなくなりました`);
+    // Enter を待つ間に人が画像を足していることがあるので、入れる直前にも空きを確かめる(空いている枠にだけ入れる)
+    const free = IMAGE_SLOTS[kind] - before[0].existing;
+    const left = files.length - done;
+    if (free < left) throw new Error(`今 ${before[0].existing} 枚あり、空きが ${Math.max(free, 0)} 枠で、残りの ${left} 枚が入りません(先に古い画像を画面で削除する)`);
+    await page.locator(`[${IMAGE_ATTR}="${before[0].mark}"]`).setInputFiles(file, { timeout: 5000 });
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const now = (await findImageFields(page)).filter((f) => f.kind === kind);
+      if (now.length === 1 && now[0].existing > before[0].existing) break;
+      if (Date.now() > deadline) throw new Error(`${path.basename(file)} を入れたあと、画面の画像が増えませんでした(サイズや形式で断られた可能性があります。画面のメッセージを見てください)`);
+      await page.waitForTimeout(500);
+    }
+    done++;
+  }
+  return done;
+}
