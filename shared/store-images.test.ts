@@ -5,7 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, describe, it } from "node:test";
 import { chromium, type Browser } from "playwright";
-import { acceptsFile, findImageFields, planImages, storeImageFiles, uploadImages } from "../tools/lib/store-images.js";
+import { acceptsFile, deleteImages, findImageFields, planImages, storeImageFiles, uploadImages } from "../tools/lib/store-images.js";
+import { clickDeleteImage } from "../tools/lib/store-fill.js";
 
 const EXT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "extension");
 
@@ -13,7 +14,7 @@ const EXT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "exten
 // ファイルを渡すと、画像を 1 枚足して欄を作り直す(本物の画面が入れるたびに欄を作り直す場合を模す)
 const block = (title: string, cls: string, existing: string[]) => `
 <div class="block ${cls}"><div class="title">${title}</div>
-  <div class="images">${existing.map((n) => `<div class="img"><div role="button" aria-label="画像を削除 ${n}"></div></div>`).join("")}</div>
+  <div class="images">${existing.map((n) => `<div class="img"><div role="button" aria-label="画像を削除 ${n}" onclick="(window.deleted ||= []).push(this.getAttribute('aria-label')); this.closest('.img').remove()">×</div></div>`).join("")}</div>
   <div class="slot"><input type="file" accept=".png,.jpg,.jpeg"></div>
 </div>`;
 
@@ -141,5 +142,40 @@ describe("画像の欄に画像を入れる", () => {
     const page = await browser.newPage();
     await page.setContent(`${block("小さなプロモーション タイル", "small", [])}`);
     await assert.rejects(uploadImages(page, "promoSmall", files.promoSmall, 1000), /画面の画像が増えませんでした/);
+  });
+
+  it("--replace: 空きが無くても、消してから入れる計画にする", async () => {
+    const page = await browser.newPage();
+    await page.setContent(HTML(5));
+    const plans = planImages(await findImageFields(page), files, true);
+    assert.ok(plans.every((p) => !("skip" in p)), JSON.stringify(plans));
+  });
+
+  it("--replace: 枠の中の「画像を削除」だけを 1 つずつ押して全部消し、そのあと 5 枚を入れる。ほかの削除・保存は押さない", async () => {
+    const page = await browser.newPage();
+    await page.setContent(HTML(5) + `<div class="other"><div role="button" aria-label="画像を削除 ほかの場所" onclick="window.otherDeleted = true">×</div></div>`);
+    assert.equal(await deleteImages(page, "screenshot", 2000), 5);
+    assert.equal(((await page.evaluate("window.deleted")) as string[]).length, 5);
+    assert.equal(await page.evaluate("window.otherDeleted ?? false"), false);
+    assert.equal(await uploadImages(page, "screenshot", files.screenshot, 10_000), 5);
+    assert.equal((await findImageFields(page)).find((f) => f.kind === "screenshot")!.existing, 5);
+    // ほかの枠は消していない
+    assert.equal((await findImageFields(page)).find((f) => f.kind === "icon")!.existing, 1);
+    assert.equal(await page.evaluate("window.saved ?? false"), false);
+  });
+
+  it("--replace: 「画像を削除」を押しても画像が減らなければ(確かめの画面など)、止める", async () => {
+    const page = await browser.newPage();
+    await page.setContent(block("小さなプロモーション タイル", "small", ["プロモーション タイル（小）"]).replace(/onclick="[^"]*"/, 'onclick="window.asked = true"'));
+    await assert.rejects(deleteImages(page, "promoSmall", 1000), /画面の画像が減りませんでした/);
+    assert.equal(await page.evaluate("window.asked ?? false"), true);
+  });
+
+  it("印の無い削除のボタンや、ほかのボタンは、削除として押さない", async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<div role="button" aria-label="画像を削除 なにか" onclick="window.x = true">×</div><button data-loc-store-delete="0" onclick="window.y = true">審査のため送信</button>`);
+    await assert.rejects(clickDeleteImage(page.locator("[role=button]"), "t"), /のほかは押しません/);
+    await assert.rejects(clickDeleteImage(page.locator("button"), "t"), /のほかは押しません/);
+    assert.equal(await page.evaluate("(window.x ?? false) || (window.y ?? false)"), false);
   });
 });
