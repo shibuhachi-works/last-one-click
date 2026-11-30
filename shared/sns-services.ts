@@ -1,0 +1,10 @@
+// ショート動画の投稿(#258)で対応するサービスの一覧。サービスを足すときは、shared/sns-<サービス>.ts を作り、ここに 1 行足す
+import { matchesService, type SnsService } from "./sns.js";
+import { X_SERVICE } from "./sns-x.js";
+
+export const SNS_SERVICES: SnsService[] = [X_SERVICE];
+
+/** 今のタブの URL が、どのサービスの画面か(無ければ undefined) */
+export function snsServiceForUrl(url: string | undefined): SnsService | undefined {
+  return SNS_SERVICES.find((s) => matchesService(s, url));
+}

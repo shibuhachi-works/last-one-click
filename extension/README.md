@@ -55,6 +55,8 @@ x: |
 3. 押すと、投稿の欄に文が入る。欄にもう文字があれば、消さずに止める
 4. 動画は X の画面で自分で選び、中身を確かめてから「ポストする」を押す(拡張は押さない)
 
+サービスごとの欄(セレクタ)は `shared/sns-<サービス>.ts` に書き、`shared/sns-services.ts` に並べます。front matter の名前は `x`・`youtube_title`・`youtube`・`instagram`・`tiktok` を使います(`shared/sns.ts` の `SNS_FRONT_MATTER_KEYS`)。
+
 X への権限は増やしていません。ツールバーのアイコンを押したタブにだけ、`activeTab` で 1 回だけ入れます(ウィンドウで開いたポップアップでは出ません)。文字数は、全角 2・半角 1・URL 23 で数えたおおよその値をボタンの下に出します(上限 280 を超えても止めません)。
 
 ## 使い方
@@ -180,7 +182,7 @@ src/
       destination.ts   #   入れる先(新しいタブ・開いている記事の書き換え・追加の対応先)と、ボタンの文字・押せる設定
       account.ts       #   ログイン中のアカウントと、記事の設定(note_account)の表示
       fields.ts        #   「② 入れる内容を確かめる」の欄と、受け取ったファイルの表示
-      sns.ts           #   X のタブで、md の x: の文を投稿の欄に入れる(#258。入れる関数は shared/sns.ts)
+      sns.ts           #   ショート動画を投稿するサービスのタブで、md の文を投稿画面の欄に入れる(#258。入れる関数は shared/sns.ts、サービスの一覧は shared/sns-services.ts)
       sources.ts       #   記事を受け取る(GitHub・md ファイル・ドロップ・フォルダや ZIP)
       submit.ts        #   下書きを作るボタンの中身(組み立てて送る)
       settings.ts      #   記事の設定・上級者向けの表示・診断のコピーの表示

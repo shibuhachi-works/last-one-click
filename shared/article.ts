@@ -6,6 +6,7 @@
 // shared/ は 2 つのパッケージが別々に install するので、ここから node_modules を import しない)。
 // 取得(fetch / トークン)とサムネイルの持ち方(Buffer / base64)は各パッケージに残す。
 import { normalizeNoteAccount } from "./note-account.js";
+import { SNS_FRONT_MATTER_KEYS, type SnsFrontMatterKey } from "./sns.js";
 import { PAYWALL_MARKER, findMarkerLines, makePaywallToken, markerLinesInCode, replacePaywallMarker, takePaywallAnchor } from "./paywall.js";
 
 export type FrontMatter = {
@@ -42,8 +43,11 @@ export type FrontMatter = {
   publishScope?: PublishScope;
   /** 読了目安時間を出すか(front matter の「読了目安時間」。表示する/表示しない・true/false)。note には入れない */
   readingTime?: boolean;
-  /** X に投稿するときのキャプション(front matter の x。#258)。note には入れない。X の投稿画面の欄に入れる */
-  xCaption?: string;
+  /**
+   * ショート動画を投稿するときの、サービスごとの文(front matter の x・youtube_title・youtube・instagram・tiktok。#258)。
+   * note には入れない。開いている投稿画面の欄に入れる
+   */
+  sns?: Partial<Record<SnsFrontMatterKey, string>>;
 };
 
 /** 追加の対応先の「外部公開の範囲」。public は全文公開、limited は冒頭のみ公開 */
@@ -145,8 +149,10 @@ export function parseFrontMatter(md: string, parseYaml: YamlParse): { data: Fron
   if (readingTime !== undefined) data.readingTime = readingTime;
   const noteAccount = normalizeNoteAccount(scalarToString(obj.note_account));
   if (noteAccount) data.noteAccount = noteAccount;
-  const xCaption = scalarToString(obj.x)?.trim();
-  if (xCaption) data.xCaption = xCaption;
+  for (const key of SNS_FRONT_MATTER_KEYS) {
+    const v = scalarToString(obj[key])?.trim();
+    if (v) (data.sns ??= {})[key] = v;
+  }
   const noteUrl = scalarToString(obj.note_url)?.trim();
   if (noteUrl) data.noteUrl = noteUrl;
   try {

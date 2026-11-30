@@ -1,56 +1,73 @@
-// ショート動画の投稿(#258)。今のタブが X で、md に x: のキャプションがあれば、③ に「X の投稿画面にキャプションを入れる」を出す。
-// 押すと、activeTab で今のタブに 1 回だけ関数を動かし、投稿の欄にキャプションを入れる。動画は人が選ぶ。「ポストする」は押さない
+// ショート動画の投稿(#258)。今のタブが対応するサービス(shared/sns-services.ts)の画面で、md にそのサービスの文があれば、
+// ③ に「<サービス> の投稿画面にキャプションを入れる」を出す。押すと、activeTab で今のタブに 1 回だけ関数を動かし、欄に文を入れる。
+// 動画は人が選ぶ。投稿のボタンは押さない
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
-import { X_COMPOSER_SELECTORS, X_MAX_WEIGHT, fillXCaption, isXUrl, snsFillMessage, xWeight } from "../../../../shared/sns";
+import { fillSnsFields, snsFillMessage, snsRequests, type SnsFieldResult, type SnsService } from "../../../../shared/sns";
+import { snsServiceForUrl } from "../../../../shared/sns-services";
 import { $, setStatus } from "./dom";
 import { isWindow, markdownEl } from "./elements";
 import { state } from "./state";
 
-/** md の x: のキャプション(無い・読めなければ空) */
-function xCaption(): string {
+/** md のサービスごとの文(無い・読めなければ空) */
+function snsTexts() {
   try {
-    return parseFrontMatter(markdownEl.value, parseYaml).data.xCaption ?? "";
+    return parseFrontMatter(markdownEl.value, parseYaml).data.sns ?? {};
   } catch {
-    return "";
+    return {};
   }
 }
 
-/** 今のタブが X かを見る(ツールバーのポップアップのときだけ。ウィンドウで開いたときは、今のタブに activeTab が無い) */
-export function refreshXTarget() {
+/** 今のタブが対応するサービスの画面かを見る(ツールバーのポップアップのときだけ。ウィンドウで開いたときは、今のタブに activeTab が無い) */
+export function refreshSnsTarget() {
   if (isWindow) return;
   chrome.tabs
     .query({ active: true, currentWindow: true })
-    .then(([tab]) => (isXUrl(tab?.url) ? tab?.id : undefined))
+    .then(([tab]) => {
+      const service = snsServiceForUrl(tab?.url);
+      return service && tab?.id !== undefined ? { tabId: tab.id, service } : undefined;
+    })
     .catch(() => undefined)
-    .then((id) => {
-      state.xTabId = id;
+    .then((target) => {
+      state.snsTarget = target;
       renderSns();
     });
 }
 
-/** X のタブで、md に x: があるときだけ出す。文字数が上限を超えそうなら、ボタンの下に添える(止めない) */
+/** サービスの画面で、md にそのサービスの文があるときだけ出す。文字数の上限があれば添える(止めない) */
 export function renderSns() {
-  const caption = xCaption();
-  const on = state.xTabId !== undefined && caption !== "";
-  $("sns-box").hidden = !on;
-  if (!on) return;
-  const w = xWeight(caption);
-  $("sns-x-hint").textContent =
-    `md の x: の文(約 ${w}/${X_MAX_WEIGHT})を、今開いている X の投稿の欄に入れます。動画は X の画面で選んでください。「ポストする」は押しません。` +
-    (w > X_MAX_WEIGHT ? " 上限を超えているので、X の有料プランでないと投稿できないかもしれません。" : "");
+  const target = state.snsTarget;
+  const reqs = target ? snsRequests(target.service, snsTexts()) : [];
+  $("sns-box").hidden = reqs.length === 0;
+  if (!target || reqs.length === 0) return;
+  const s = target.service;
+  $("sns-fill").textContent = `${s.name} の投稿画面にキャプションを入れる`;
+  const labels = reqs.map((r) => `「${r.field.label}」(${r.field.key}:)`).join("・");
+  let hint = `md の${labels}を、今開いている ${s.name} の投稿画面の欄に入れます。動画は ${s.name} の画面で選んでください。「${s.postLabel}」は押しません。`;
+  if (s.maxWeight) {
+    const w = Math.max(...reqs.map((r) => (s.weight ?? ((t: string) => [...t].length))(r.request.text)));
+    hint += ` 文字数は約 ${w}/${s.maxWeight} です。`;
+    if (w > s.maxWeight) hint += "上限を超えているので、そのままでは投稿できないかもしれません。";
+  }
+  $("sns-hint").textContent = hint;
 }
 
-/** 「X の投稿画面にキャプションを入れる」 */
-export async function fillX() {
-  const tabId = state.xTabId;
-  const caption = xCaption();
-  if (tabId === undefined || !caption) return;
+/** 「<サービス> の投稿画面にキャプションを入れる」 */
+export async function fillSns() {
+  const target = state.snsTarget;
+  if (!target) return;
+  const reqs = snsRequests(target.service, snsTexts());
+  if (reqs.length === 0) return;
+  const service: SnsService = target.service;
   try {
-    const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: fillXCaption, args: [X_COMPOSER_SELECTORS, caption] });
-    const m = snsFillMessage(r?.result as Awaited<ReturnType<typeof fillXCaption>> | undefined);
+    const [r] = await chrome.scripting.executeScript({
+      target: { tabId: target.tabId },
+      func: fillSnsFields,
+      args: [reqs.map((x) => x.request)],
+    });
+    const m = snsFillMessage(service, reqs.map((x) => x.field), r?.result as SnsFieldResult[] | undefined);
     setStatus(m.text, { error: m.error, near: "sns" });
   } catch (e) {
-    setStatus(`X のタブに入れられませんでした(${(e as Error).message})。X のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`, { error: true, near: "sns" });
+    setStatus(`${service.name} のタブに入れられませんでした(${(e as Error).message})。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`, { error: true, near: "sns" });
   }
 }

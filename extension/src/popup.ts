@@ -22,7 +22,7 @@ import { showExtraSiteSetting, findExtraSiteTab, findNoteTab, showAccount, readN
 import { loadGitHubArticle, loadMarkdownFile, loadLooseFiles, loadBundle } from "./lib/popup/sources";
 import { forgetSource, renderFieldsSummary, fieldsEdited, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./lib/popup/fields";
 import { submitArticle } from "./lib/popup/submit";
-import { refreshXTarget, fillX } from "./lib/popup/sns";
+import { refreshSnsTarget, fillSns } from "./lib/popup/sns";
 
 // 別ウィンドウ表示(isWindow の説明は lib/popup/elements.ts)。入力途中の状態は chrome.storage.session で新しいウィンドウに引き継ぐ
 if (isWindow) document.body.classList.add("window");
@@ -107,9 +107,9 @@ insertTocEl.addEventListener("change", () => chrome.storage.local.set({ [STORAGE
 creditLinkEl.addEventListener("change", () => chrome.storage.local.set({ [STORAGE.creditLink]: creditLinkEl.checked }));
 
 void refreshRewriteTarget();
-// 今のタブが X なら、③ に「X の投稿画面にキャプションを入れる」を出せるようにする(#258)
-refreshXTarget();
-$("sns-x").addEventListener("click", () => void fillX());
+// 今のタブがショート動画を投稿するサービスの画面なら、③ に「<サービス> の投稿画面にキャプションを入れる」を出せるようにする(#258)
+refreshSnsTarget();
+$("sns-fill").addEventListener("click", () => void fillSns());
 
 // 追加の対応先の入口(EXTRA_SITE_ENABLED。shared/extra-site.ts)
 if (EXTRA_SITE_ENABLED) {

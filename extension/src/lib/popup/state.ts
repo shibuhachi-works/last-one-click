@@ -37,8 +37,8 @@ export const state = {
   submitting: false,
   /** 診断の「コピー」を「コピーしました ✓」から戻すタイマー */
   copiedTimer: undefined as ReturnType<typeof setTimeout> | undefined,
-  /** 今のタブが X のときの、そのタブ(#258)。ツールバーのポップアップで開いたときだけ(activeTab で入れるため) */
-  xTabId: undefined as number | undefined,
+  /** 今のタブが、ショート動画を投稿するサービスの画面のときの、そのタブとサービス(#258)。ツールバーのポップアップで開いたときだけ(activeTab で入れるため) */
+  snsTarget: undefined as { tabId: number; service: import("../../../../shared/sns").SnsService } | undefined,
   /** ドロップ領域に出す、受け取り済みの md のファイル名 */
   pickedMdName: "",
 };
