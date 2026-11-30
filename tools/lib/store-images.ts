@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "playwright";
-import { clickDeleteImage } from "./store-fill.js";
+import { clickDeleteImage, confirmDeleteDialog } from "./store-fill.js";
 
 export const IMAGE_ATTR = "data-loc-store-image";
 /** 枠の中の「画像を削除 …」のボタンに付ける印(--replace のときに押してよいのは、この印の付いたボタンだけ) */
@@ -156,9 +156,11 @@ export async function uploadImages(page: Page, kind: ImageKind, files: string[],
 
 /**
  * --replace のとき: その種類の枠の、今ある画像を全部消す。「画像を削除 …」のボタンを 1 つずつ押し、画像が減るのを待つ。
- * 減らなければ(確かめの画面が出たなど)止める。押すのは store-fill.ts の safeClick(印の付いた削除のボタンだけ)
+ * 確かめのダイアログ(見出し「画像を削除」)が出たら、confirmed(人がターミナルで y と答えた)のときだけ、その「削除」を押す。
+ * confirmed でないとき・画像が減らないときは止める。押すのは store-fill.ts の safeClick だけ。
+ * 消した画像は元に戻せない(ダイアログに「この操作は元に戻せません」と出る)
  */
-export async function deleteImages(page: Page, kind: ImageKind, timeoutMs = 30_000): Promise<number> {
+export async function deleteImages(page: Page, kind: ImageKind, confirmed: boolean, timeoutMs = 30_000): Promise<number> {
   let deleted = 0;
   for (let guard = 0; guard < IMAGE_SLOTS[kind] + 1; guard++) {
     const before = (await findImageFields(page)).filter((f) => f.kind === kind);
@@ -166,10 +168,19 @@ export async function deleteImages(page: Page, kind: ImageKind, timeoutMs = 30_0
     if (before[0].existing === 0) return deleted;
     await clickDeleteImage(page.locator(`[${DELETE_ATTR}="${before[0].mark}"]`).first(), IMAGE_KIND_NAMES[kind]);
     const deadline = Date.now() + timeoutMs;
+    let answered = false;
     for (;;) {
       const now = (await findImageFields(page)).filter((f) => f.kind === kind);
       if (now.length === 1 && now[0].existing < before[0].existing) break;
-      if (Date.now() > deadline) throw new Error("「画像を削除」を押したあと、画面の画像が減りませんでした(確かめの画面が出ていないか、画面を見てください)");
+      if (!answered) {
+        if (!confirmed) {
+          const asking = await page.locator("[role='dialog'], [role='alertdialog'], [aria-modal='true'], dialog").filter({ hasText: "画像を削除" }).count();
+          if (asking > 0) throw new Error("確かめのダイアログが出ました。消してよいとの答え(y)が無いので、押さずに止めます(画面で「キャンセル」を押してください)");
+        } else {
+          answered = await confirmDeleteDialog(page);
+        }
+      }
+      if (Date.now() > deadline) throw new Error("「画像を削除」を押したあと、画面の画像が減りませんでした(画面を見てください)");
       await page.waitForTimeout(500);
     }
     deleted++;
