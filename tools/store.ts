@@ -18,7 +18,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { chromium, type Browser } from "playwright";
 import { STORE_PROFILE_DIR, chromeArgs, chromeCandidates, dashboardPage, parsePort, readDashboard } from "./lib/store-chrome.js";
-import { SAVE_DRAFT_TEXT, describeStatus, detectPage, fillFields, markFields, saveDraft } from "./lib/store-fill.js";
+import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft } from "./lib/store-fill.js";
 import { IMAGE_KIND_NAMES, findImageFields, planImages, storeImageFiles, uploadImages } from "./lib/store-images.js";
 import { parseListing } from "./lib/store-listing.js";
 
@@ -112,10 +112,10 @@ async function fill(dashboards: import("playwright").Page[]) {
   console.log(`\n違う ${diffs} 件を入れます。Enter で入れる / Ctrl+C でやめる`);
   await new Promise<void>((resolve) => process.stdin.once("data", () => resolve()));
   process.stdin.pause();
-  const { done, errors } = await fillFields(page, items, statuses);
-  console.log(`${done} 件を入れました。`);
-  for (const e of errors) console.log(`- 入れなかった欄: ${e}`);
-  await finish(page, done > 0 && errors.length === 0);
+  const result = await fillFields(page, items, statuses);
+  console.log(`${result.done} 件を入れました。`);
+  for (const e of result.errors) console.log(`- 入れなかった欄: ${e}`);
+  await finish(page, canAutoSave(statuses, result));
 }
 
 /** --save のときは、全部入れられたときだけ「下書きとして保存する」を押す。そうでなければ人に任せる */
@@ -130,7 +130,7 @@ async function finish(page: import("playwright").Page, allDone: boolean) {
       console.log(`「${SAVE_DRAFT_TEXT}」は押しませんでした(${(e as Error).message})。`);
     }
   } else if (save) {
-    console.log(`入れられなかったものがあるので、「${SAVE_DRAFT_TEXT}」は押しませんでした。`);
+    console.log(`入れられなかったもの(入れないと決めた欄も含む)があるので、「${SAVE_DRAFT_TEXT}」は押しませんでした。`);
   }
   console.log("画面で中身を確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。");
 }
@@ -179,5 +179,6 @@ async function images(dashboards: import("playwright").Page[]) {
     }
   }
   console.log("画像の並び順も、画面で確かめてください。");
-  await finish(page, !failed);
+  // 最初の見分けで入れないと決めた種類(見つからない・空きが足りないなど)があるときも、保存は人に任せる
+  await finish(page, !failed && plans.every((p) => !("skip" in p)));
 }

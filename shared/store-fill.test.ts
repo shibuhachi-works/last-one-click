@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, describe, it } from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
-import { describeStatus, detectPage, fillFields, markFields, saveDraft } from "../tools/lib/store-fill.js";
+import { canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft } from "../tools/lib/store-fill.js";
 import { CERTIFICATIONS, DATA_TYPES, parseListing, type StoreItem } from "../tools/lib/store-listing.js";
 
 const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
@@ -153,6 +153,20 @@ describe("ダッシュボードの欄に入れる", () => {
     const page = await open(LISTING_HTML);
     await saveDraft(page);
     assert.deepEqual(await flags(page), { saved: true, sent: false });
+  });
+
+  it("--save のとき: 入れないと決めた欄(2 つある・上限を超える)が残っていたら、保存してよいとしない", async () => {
+    const page = await open(PRIVACY_HTML(2));
+    const items = data.pages.privacy;
+    const st = await markFields(page, items);
+    const r = await fillFields(page, items, st);
+    assert.deepEqual(r.errors, []);
+    assert.ok(r.done > 0);
+    assert.equal(canAutoSave(st, r), false);
+    const ok = await open(LISTING_HTML);
+    const st2 = await markFields(ok, data.pages.listing);
+    assert.equal(canAutoSave(st2, await fillFields(ok, data.pages.listing, st2)), true);
+    assert.equal(canAutoSave(st2, { done: 0, errors: [] }), false);
   });
 
   it("--save のとき: 保存のボタンが 1 つでない・文字が違う・押せない状態なら押さない", async () => {

@@ -115,6 +115,14 @@ export async function fillFields(page: Page, items: StoreItem[], statuses: Field
   return { done, errors };
 }
 
+/**
+ * --save で保存してよいか。入れた欄が 1 つ以上あり、入れるときに止まった欄が無く、
+ * 最初の見分けで入れないと決めた欄(見つからない・2 つある・上限を超える)も無いときだけ
+ */
+export function canAutoSave(statuses: FieldStatus[], result: { done: number; errors: string[] }): boolean {
+  return result.done > 0 && result.errors.length === 0 && statuses.every((s) => s.state === "same" || s.state === "diff");
+}
+
 export function describeStatus(item: StoreItem, s: FieldStatus): string {
   switch (s.state) {
     case "missing":
