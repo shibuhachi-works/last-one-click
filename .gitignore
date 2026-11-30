@@ -9,3 +9,5 @@ node_modules/
 .watch-saved/
 .watch.log
 .watch.env
+# 申請ヘルパー用の Chrome のプロフィール(Google のログインを含むので絶対にコミットしない。#240)
+.store-profile/
