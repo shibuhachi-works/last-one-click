@@ -47,7 +47,7 @@ export type ImageField = {
 
 /**
  * 画像の欄を探して印を付け、どの画像の欄かを見分ける。読むだけ。
- * 欄から親をたどり、まわりの文字に種類の言葉が 1 種類だけ出る、いちばん近い親を、その欄の枠とする
+ * 欄から親をたどり、まわりの文字に種類の言葉が 1 種類だけ出る親のうち、いちばん外の親(別の種類の言葉が混ざる手前)を、その欄の枠とする
  */
 export function findImageFields(page: Page): Promise<ImageField[]> {
   // ページ側で動く。tsx が名前付きの関数に __name を足すとページ側で動かないので、中では関数に名前を付けない
@@ -64,18 +64,21 @@ export function findImageFields(page: Page): Promise<ImageField[]> {
       let kind: string | null = null;
       let hint = "";
       let existing = 0;
+      // 種類の言葉が 1 種類だけ出るうちは、さらに外の親までたどる(「ここにアイコンをドロップ」のように、欄のすぐそばに
+      // 種類の言葉があっても、今ある画像と「画像を削除 …」は外側にあるため)。別の種類の言葉が混ざる手前の親を枠とする
       for (let el = input.parentElement, depth = 0; el && depth < 10; el = el.parentElement, depth++) {
         const labels = [...el.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label") ?? "");
         const text = `${el.textContent ?? ""} ${labels.join(" ")}`.replace(/\s+/g, " ").trim();
         // マーキーの文字には「プロモーション タイル」も入るので、マーキーを先に見て、小さなタイルとは別に数える
         const hits = kinds.filter(([k, re]) => (k === "promoSmall" ? re.test(text.replace(/マーキー[^]{0,20}タイル/g, "")) : re.test(text)));
         if (hits.length === 0) continue;
-        hint = text.slice(0, 60);
-        if (hits.length === 1) {
-          kind = hits[0][0];
-          existing = labels.filter((l) => l.startsWith("画像を削除")).length;
+        if (hits.length > 1 || (kind !== null && hits[0][0] !== kind)) {
+          if (kind === null) hint = text.slice(0, 60);
+          break;
         }
-        break;
+        kind = hits[0][0];
+        hint = text.slice(0, 60);
+        existing = labels.filter((l) => l.startsWith("画像を削除")).length;
       }
       return { mark: String(i), kind: kind as ImageField["kind"], hint, accept: input.accept, multiple: input.multiple, existing };
     });
