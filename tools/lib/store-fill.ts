@@ -64,13 +64,19 @@ export const SAVE_DRAFT_TEXT = "下書きとして保存する";
  * 押してよいのは 2 つだけ。押さない文字(shared/forbidden-click.ts と、ストアでだけ押さない文字)に当たれば止める
  * - checkbox: チェックの欄
  * - saveDraft: 文字がちょうど「下書きとして保存する」のボタン(--save を付けたときだけ)。「保存」だけを押さない文字から外し、送信・審査・公開・削除は押さない
+ * - deleteImage: 画像の枠の中で印(data-loc-store-delete)を付けた、aria-label が「画像を削除」で始まるボタン(--replace を付けたときだけ)。
+ *   「削除」だけを押さない文字から外し、保存・送信・審査・公開は押さない
  */
-async function safeClick(locator: Locator, context: string, kind: "checkbox" | "saveDraft") {
+async function safeClick(locator: Locator, context: string, kind: "checkbox" | "saveDraft" | "deleteImage") {
   const labels = await locator.evaluate(
     (el, [kind, saveText]) => {
       if (kind === "checkbox") {
         if (!(el instanceof HTMLInputElement) || el.type !== "checkbox") throw new Error("チェックの欄のほかは押しません");
         return [...[...(el.labels ?? [])].map((l) => l.textContent), ...(el.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? null)];
+      }
+      if (kind === "deleteImage") {
+        if (!el.hasAttribute("data-loc-store-delete") || !(el.getAttribute("aria-label") ?? "").startsWith("画像を削除")) throw new Error("画像の枠の「画像を削除」のボタンのほかは押しません");
+        return [];
       }
       const text = (el.textContent ?? "").replace(/\s+/g, "");
       if (!(el instanceof HTMLButtonElement || el.getAttribute("role") === "button") || text !== saveText.replace(/\s+/g, "")) throw new Error(`「${saveText}」のボタンのほかは押しません`);
@@ -79,9 +85,15 @@ async function safeClick(locator: Locator, context: string, kind: "checkbox" | "
     },
     [kind, SAVE_DRAFT_TEXT] as const,
   );
-  const extra = kind === "saveDraft" ? STORE_FORBIDDEN_CLICK_SUBSTRINGS.filter((s) => s !== "保存") : STORE_FORBIDDEN_CLICK_SUBSTRINGS;
+  const allowed = kind === "saveDraft" ? "保存" : kind === "deleteImage" ? "削除" : null;
+  const extra = STORE_FORBIDDEN_CLICK_SUBSTRINGS.filter((s) => s !== allowed);
   assertClickAllowed([...labels, ...(await locator.evaluate(collectClickLabels))], context, extra);
   await locator.click();
+}
+
+/** 画像の枠の「画像を削除 …」のボタンを押す(--replace を付けたときだけ。tools/lib/store-images.ts の deleteImages から呼ぶ) */
+export async function clickDeleteImage(locator: Locator, context: string): Promise<void> {
+  await safeClick(locator, context, "deleteImage");
 }
 
 /** 「下書きとして保存する」を押す(--save を付けたときだけ呼ぶ)。ボタンがちょうど 1 つでなければ押さない */

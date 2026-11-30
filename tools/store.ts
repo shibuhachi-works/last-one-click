@@ -5,9 +5,10 @@
 //   npm run store -- fill [listing.md] [--save]
 //                            開いている「ストアの掲載情報」か「プライバシー」の画面に、listing.md の内容を入れる
 //                            (既定は extension/store/listing.md。入れる前に欄ごとの違いを出し、Enter で入れる)
-//   npm run store -- images [--save]
+//   npm run store -- images [--replace] [--save]
 //                            開いている「ストアの掲載情報」の画面の、空いている画像の枠に、extension/ の画像を入れる
-//                            (入れる前に欄ごとの見分けと空きを出し、Enter で入れる。古い画像を消すのは人)
+//                            (入れる前に欄ごとの見分けと空きを出し、Enter で入れる)
+//                            --replace を付けると、各枠の今ある画像を「画像を削除」で消してから入れる(付けなければ消さない)
 //   --save を付けると、全部入れられたときだけ、最後に「下書きとして保存する」を押す(付けなければ押さない)。
 //   「審査のため送信」は、どのときも押さない
 //
@@ -19,13 +20,14 @@ import path from "node:path";
 import { chromium, type Browser } from "playwright";
 import { STORE_PROFILE_DIR, chromeArgs, chromeCandidates, dashboardPage, parsePort, readDashboard } from "./lib/store-chrome.js";
 import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft } from "./lib/store-fill.js";
-import { IMAGE_KIND_NAMES, findImageFields, planImages, storeImageFiles, uploadImages } from "./lib/store-images.js";
+import { IMAGE_KIND_NAMES, deleteImages, findImageFields, planImages, storeImageFiles, uploadImages } from "./lib/store-images.js";
 import { parseListing } from "./lib/store-listing.js";
 
 const port = parsePort(process.env.STORE_DEBUG_PORT);
 const command = process.argv[2];
 const rest = process.argv.slice(3);
 const save = rest.includes("--save");
+const replace = rest.includes("--replace");
 const positional = rest.filter((a) => !a.startsWith("--"));
 
 if (command === "open") {
@@ -69,7 +71,7 @@ if (command === "open") {
     await browser.close();
   }
 } else {
-  console.log("使い方: npm run store -- open | check | fill [listing.md] [--save] | images [--save]");
+  console.log("使い方: npm run store -- open | check | fill [listing.md] [--save] | images [--replace] [--save]");
   process.exitCode = command ? 1 : 0;
 }
 
@@ -154,10 +156,11 @@ async function images(dashboards: import("playwright").Page[]) {
   for (const f of fields) {
     console.log(`- ${f.kind ? IMAGE_KIND_NAMES[f.kind] : "見分けられない"} / 今ある画像: ${f.existing} 枚 / 形式: ${f.accept || "(指定なし)"} / 手がかり: ${f.hint || "(なし)"}`);
   }
-  const plans = planImages(fields, files);
+  const plans = planImages(fields, files, replace);
   console.log("");
   for (const p of plans) {
-    console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: ${"skip" in p ? `入れない(${p.skip})` : `${p.files.map((f) => path.basename(f)).join("・")} を入れる`}`);
+    const verb = replace ? "今ある画像を消してから、" : "";
+    console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: ${"skip" in p ? `入れない(${p.skip})` : `${verb}${p.files.map((f) => path.basename(f)).join("・")} を入れる`}`);
   }
   const todo = plans.filter((p) => !("skip" in p));
   if (todo.length === 0) {
@@ -171,6 +174,10 @@ async function images(dashboards: import("playwright").Page[]) {
   for (const p of todo) {
     if ("skip" in p) continue;
     try {
+      if (replace) {
+        const d = await deleteImages(page, p.kind);
+        console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: 今ある画像を ${d} 枚消しました`);
+      }
       const n = await uploadImages(page, p.kind, p.files);
       console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: ${n} 枚を入れました`);
     } catch (e) {
@@ -179,6 +186,7 @@ async function images(dashboards: import("playwright").Page[]) {
     }
   }
   console.log("画像の並び順も、画面で確かめてください。");
+  if (failed && replace) console.log("途中で止まったときは、保存せずにページを読み込み直すと、保存する前の画像に戻ります。");
   // 最初の見分けで入れないと決めた種類(見つからない・空きが足りないなど)があるときも、保存は人に任せる
   await finish(page, !failed && plans.every((p) => !("skip" in p)));
 }
