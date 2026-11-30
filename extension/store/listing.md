@@ -11,6 +11,7 @@
 | 概要 | ダッシュボードでは直せない。ZIP の `manifest.json` の `description`(132 字以内)が「パッケージの概要」として出る。今は「Markdown のファイルを選ぶだけで note の下書き(タイトル・本文・見出し画像・ハッシュタグ・マガジン)を自動で組み立てます。最後のワンクリックは、あなたの手で。現在は note と、もう 1 つのサイトに対応しています。」 |
 | カテゴリ | 仕事効率化(Productivity) |
 | 言語 | 日本語 |
+| 成人向けコンテンツ | いいえ |
 | 公式 URL | shibuhachi.works(確認済みのサイトを選ぶ) |
 | ホームページ URL | https://shibuhachi.works/last-one-click/ |
 | サポート URL | https://shibuhachi.works/about/(お問い合わせ先。リポジトリ公開後は GitHub Issues に変えてもよい) |

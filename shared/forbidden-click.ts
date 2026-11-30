@@ -47,7 +47,9 @@ export const NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS: readonly string[] = ["下�
  * Chrome ウェブストアのダッシュボード(申請ヘルパー。tools/store.ts)でだけ、さらに押さない文字(部分一致)。
  * 「下書きとして保存する」「審査のため送信」「公開」は、人が中身を確かめてから押す
  */
-export const STORE_FORBIDDEN_CLICK_SUBSTRINGS: readonly string[] = ["保存", "送信", "審査", "公開", "削除"];
+// 「破棄」「ロールバック」「アーカイブ」は、画面右上のメニュー(ドラフトを破棄・バージョンをロールバック・アーカイブ解除)。
+// 「非公開」は「公開」で押さない。「別の投稿者に転送」の「転送」は、プライバシーの認定のチェック(「…転送しません」)と重なるので入れない(ツールはメニューを開かない)
+export const STORE_FORBIDDEN_CLICK_SUBSTRINGS: readonly string[] = ["保存", "送信", "審査", "公開", "削除", "破棄", "ロールバック", "アーカイブ"];
 
 export class ForbiddenClickError extends Error {
   constructor(label: string, context?: string) {
