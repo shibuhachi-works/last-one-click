@@ -1,0 +1,141 @@
+// 申請ヘルパーの Playwright 版(#240): ダッシュボードの欄に掲載内容を入れる。
+// - 入れるのは文字の欄とチェックだけ。「審査のため送信」は押さない(押すのは人)。「下書きとして保存する」は --save を付けたときだけ押す
+// - 欄は、見出し(ラベル)の先頭の文字で探す。見つからない・2 つ以上ある・上限より長いときは入れない
+// - 文字は locator.fill(人が打ったときと同じく input が届く)。チェックは safeClick で、押さない文字に当たれば押さない
+// - 欄の中身は返さない(字数とオン・オフだけ)
+import type { Locator, Page } from "playwright";
+import { collectClickLabels } from "../../shared/click-labels.js";
+import { STORE_FORBIDDEN_CLICK_SUBSTRINGS, assertClickAllowed } from "../../shared/forbidden-click.js";
+import type { StoreItem, StorePage } from "./store-listing.js";
+
+export const FIELD_ATTR = "data-loc-store-field";
+
+export type FieldStatus =
+  | { state: "missing" }
+  | { state: "many"; count: number }
+  | { state: "long"; max: number }
+  | { state: "same" }
+  | { state: "diff"; now: number | boolean };
+
+/** 画面の見出し(h2)から、どの画面かを見分ける。URL の形はアカウントや画面の開き方で変わるため */
+export async function detectPage(page: Page): Promise<StorePage | null> {
+  const heads = await page.evaluate(() => [...document.querySelectorAll("h2, [role='heading']")].map((h) => (h.textContent ?? "").trim()));
+  if (heads.includes("ストアの掲載情報")) return "listing";
+  if (heads.includes("プライバシー")) return "privacy";
+  return null;
+}
+
+/** 欄を探して印(data-loc-store-field)を付け、欄ごとの状態を返す。読むだけ */
+export function markFields(page: Page, items: StoreItem[]): Promise<FieldStatus[]> {
+  // ページ側で動く。tsx が名前付きの関数に __name を足すとページ側で動かないので、中では関数に名前を付けない
+  return page.evaluate(
+    ([items, attr]) => {
+      document.querySelectorAll(`[${attr}]`).forEach((e) => e.removeAttribute(attr));
+      return items.map((item, i) => {
+        const sel = item.type === "checkbox" ? "input[type='checkbox']" : "textarea, input:not([type]), input[type='text'], input[type='url']";
+        const key = item.label.replace(/\s+/g, "");
+        const found = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(sel)].filter((el) => {
+          const parts: (string | null | undefined)[] = [el.getAttribute("aria-label")];
+          for (const id of (el.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean)) parts.push(document.getElementById(id)?.textContent);
+          for (const l of el.labels ?? []) parts.push(l.textContent);
+          return parts.some((p) => String(p ?? "").replace(/\s+/g, "").startsWith(key) && key !== "");
+        });
+        if (found.length === 0) return { state: "missing" as const };
+        if (found.length > 1) return { state: "many" as const, count: found.length };
+        const el = found[0];
+        if (item.type === "text" && el.maxLength > 0 && item.value.length > el.maxLength) return { state: "long" as const, max: el.maxLength };
+        el.setAttribute(attr, String(i));
+        if (item.type === "checkbox") {
+          const now = (el as HTMLInputElement).checked;
+          return now === item.value ? { state: "same" as const } : { state: "diff" as const, now };
+        }
+        const now = el.value.replace(/\r\n/g, "\n");
+        return now === item.value ? { state: "same" as const } : { state: "diff" as const, now: now.length };
+      });
+    },
+    [items, FIELD_ATTR] as const,
+  );
+}
+
+/** 押してよい下書き保存のボタンの文字(完全一致)。「審査のため送信」など、ほかのボタンは押さない */
+export const SAVE_DRAFT_TEXT = "下書きとして保存する";
+
+/**
+ * 押してよいのは 2 つだけ。押さない文字(shared/forbidden-click.ts と、ストアでだけ押さない文字)に当たれば止める
+ * - checkbox: チェックの欄
+ * - saveDraft: 文字がちょうど「下書きとして保存する」のボタン(--save を付けたときだけ)。「保存」だけを押さない文字から外し、送信・審査・公開・削除は押さない
+ */
+async function safeClick(locator: Locator, context: string, kind: "checkbox" | "saveDraft") {
+  const labels = await locator.evaluate(
+    (el, [kind, saveText]) => {
+      if (kind === "checkbox") {
+        if (!(el instanceof HTMLInputElement) || el.type !== "checkbox") throw new Error("チェックの欄のほかは押しません");
+        return [...[...(el.labels ?? [])].map((l) => l.textContent), ...(el.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? null)];
+      }
+      const text = (el.textContent ?? "").replace(/\s+/g, "");
+      if (!(el instanceof HTMLButtonElement || el.getAttribute("role") === "button") || text !== saveText.replace(/\s+/g, "")) throw new Error(`「${saveText}」のボタンのほかは押しません`);
+      if (el instanceof HTMLButtonElement && el.disabled) throw new Error(`「${saveText}」のボタンが押せない状態です`);
+      return [];
+    },
+    [kind, SAVE_DRAFT_TEXT] as const,
+  );
+  const extra = kind === "saveDraft" ? STORE_FORBIDDEN_CLICK_SUBSTRINGS.filter((s) => s !== "保存") : STORE_FORBIDDEN_CLICK_SUBSTRINGS;
+  assertClickAllowed([...labels, ...(await locator.evaluate(collectClickLabels))], context, extra);
+  await locator.click();
+}
+
+/** 「下書きとして保存する」を押す(--save を付けたときだけ呼ぶ)。ボタンがちょうど 1 つでなければ押さない */
+export async function saveDraft(page: Page): Promise<void> {
+  const buttons = page.locator("button, [role='button']").filter({ hasText: SAVE_DRAFT_TEXT });
+  const count = await buttons.count();
+  if (count !== 1) throw new Error(`「${SAVE_DRAFT_TEXT}」のボタンが ${count} つあります(1 つのときだけ押します)`);
+  await safeClick(buttons.first(), SAVE_DRAFT_TEXT, "saveDraft");
+}
+
+/** 違う欄だけを入れる。入れられなかった欄は理由を返す(ほかの欄は続ける) */
+export async function fillFields(page: Page, items: StoreItem[], statuses: FieldStatus[]): Promise<{ done: number; errors: string[] }> {
+  let done = 0;
+  const errors: string[] = [];
+  for (const [i, item] of items.entries()) {
+    if (statuses[i].state !== "diff") continue;
+    const field = page.locator(`[${FIELD_ATTR}="${i}"]`);
+    try {
+      if (item.type === "checkbox") {
+        // Enter を待つ間に人が直していることがあるので、押す直前に今のオン・オフを確かめる
+        if ((await field.isChecked({ timeout: 5000 })) === item.value) continue;
+        await safeClick(field, item.label, "checkbox");
+      } else {
+        await field.fill(item.value, { timeout: 5000 });
+      }
+      done++;
+    } catch (e) {
+      errors.push(`${item.label}: ${(e as Error).message}`);
+    }
+  }
+  return { done, errors };
+}
+
+/**
+ * --save で保存してよいか。入れた欄が 1 つ以上あり、入れるときに止まった欄が無く、
+ * 最初の見分けで入れないと決めた欄(見つからない・2 つある・上限を超える)も無いときだけ
+ */
+export function canAutoSave(statuses: FieldStatus[], result: { done: number; errors: string[] }): boolean {
+  return result.done > 0 && result.errors.length === 0 && statuses.every((s) => s.state === "same" || s.state === "diff");
+}
+
+export function describeStatus(item: StoreItem, s: FieldStatus): string {
+  switch (s.state) {
+    case "missing":
+      return "欄が見つからない";
+    case "many":
+      return `欄が ${s.count} つある(入れない)`;
+    case "long":
+      return `上限 ${s.max} 字を超える(${(item.value as string).length} 字。入れない)`;
+    case "same":
+      return "同じ";
+    case "diff":
+      return item.type === "checkbox"
+        ? `違う(${s.now ? "オン" : "オフ"} → ${item.value ? "オン" : "オフ"})`
+        : `違う(${s.now} 字 → ${item.value.length} 字)`;
+  }
+}

@@ -43,6 +43,12 @@ export const EXTRA_SITE_FORBIDDEN_CLICK_SUBSTRINGS: readonly string[] = ["確認
  */
 export const NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS: readonly string[] = ["下書き保存", "公開に進む"];
 
+/**
+ * Chrome ウェブストアのダッシュボード(申請ヘルパー。tools/store.ts)でだけ、さらに押さない文字(部分一致)。
+ * 「下書きとして保存する」「審査のため送信」「公開」は、人が中身を確かめてから押す
+ */
+export const STORE_FORBIDDEN_CLICK_SUBSTRINGS: readonly string[] = ["保存", "送信", "審査", "公開", "削除"];
+
 export class ForbiddenClickError extends Error {
   constructor(label: string, context?: string) {
     super(`公開・投稿ボタンはスクリプトから押しません: 「${label}」${context ? ` (${context})` : ""}`);
