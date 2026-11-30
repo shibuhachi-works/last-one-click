@@ -217,8 +217,30 @@ describe("画像の欄に画像を入れる", () => {
     const page = await browser.newPage();
     // 本物と同じく、削除のボタンは画像の上にマウスがあるときだけ見える
     await page.setContent(`<style>.img [role=button]{display:none}.img:hover [role=button]{display:block}.img{width:100px;height:60px}</style>${block("小さなプロモーション タイル", "small", ["プロモーション タイル（小）"])}`);
-    assert.equal(await deleteImages(page, "promoSmall", false, 3000), 1);
+    // 隠れたボタンは「今ある画像」に数えないので、押す部分(clickDeleteImage)をじかに確かめる
+    await page.locator(".img [role=button]").evaluate((e) => e.setAttribute("data-loc-store-delete", "0"));
+    await clickDeleteImage(page.locator(".img [role=button]"), "t");
     assert.deepEqual(await page.evaluate("window.deleted"), ["画像を削除 プロモーション タイル（小）"]);
     assert.equal(await page.locator("[data-loc-store-hover]").count(), 0);
+  });
+
+  it("画像の無い枠に見えない形で残った「画像を削除」は、今ある画像に数えない(消さずにそのまま入れる)", async () => {
+    const page = await browser.newPage();
+    // 本物のダッシュボードと同じく、空の枠にも「画像を削除」が visibility:hidden で残っている
+    await page.setContent(`<style>.empty [role=button]{visibility:hidden}</style>${block("マーキー プロモーション タイル", "marquee empty", ["マーキー プロモーション タイル"])}`);
+    const fields = await findImageFields(page);
+    assert.equal(fields[0].existing, 0);
+    assert.equal(await page.locator("[data-loc-store-delete]").count(), 0);
+    assert.equal(await deleteImages(page, "marquee", true, 1000), 0);
+    const plan = planImages(fields, files, true).find((p) => p.kind === "marquee")!;
+    assert.ok(!("skip" in plan), JSON.stringify(plan));
+  });
+
+  it("どうしても出ないときは、押さずに、表示の状態を出して止める", async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<style>.img [role=button]{visibility:hidden}.img{width:100px;height:60px}</style>${block("小さなプロモーション タイル", "small", ["プロモーション タイル（小）"])}`);
+    await page.locator(".img [role=button]").evaluate((e) => e.setAttribute("data-loc-store-delete", "0"));
+    await assert.rejects(clickDeleteImage(page.locator(".img [role=button]"), "t"), /ボタンが出ませんでした。調べるための情報:[^]*visibility=hidden/);
+    assert.equal(await page.evaluate("window.deleted ?? null"), null);
   });
 });

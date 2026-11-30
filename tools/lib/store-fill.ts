@@ -104,31 +104,51 @@ async function safeClick(locator: Locator, context: string, kind: "checkbox" | "
 
 /** 画像の枠の「画像を削除 …」のボタンを押す(--replace を付けたときだけ。tools/lib/store-images.ts の deleteImages から呼ぶ) */
 export async function clickDeleteImage(locator: Locator, context: string): Promise<void> {
-  // 本物のダッシュボードでは、「画像を削除」は画像にマウスを載せたときだけ出る。見えていなければ、
-  // 見えている(大きさのある)いちばん近い親にマウスを載せてから押す。マウスを載せるのはクリックではない
+  // 本物のダッシュボードでは、「画像を削除」はふだん見えず、画像にマウスを載せたときなどに出る。見えていなければ、
+  // 大きさのある親に、内側から順に外へ 6 段までマウスを載せる(マウスを載せるのはクリックではない)。押すのは、見えてからだけ
   if (!(await locator.isVisible())) {
     const HOVER_ATTR = "data-loc-store-hover";
     const page = locator.page();
-    await page.locator(`[${HOVER_ATTR}]`).evaluateAll((els, attr) => els.forEach((e) => e.removeAttribute(attr)), HOVER_ATTR);
-    const found = await locator.evaluate((el, attr) => {
-      for (let a = el.parentElement; a; a = a.parentElement) {
+    const clear = () => page.locator(`[${HOVER_ATTR}]`).evaluateAll((els, attr) => els.forEach((e) => e.removeAttribute(attr)), HOVER_ATTR);
+    await clear();
+    const levels = await locator.evaluate((el, attr) => {
+      let n = 0;
+      for (let a = el.parentElement; a && n < 6; a = a.parentElement) {
         const r = a.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
-          a.setAttribute(attr, "1");
-          return true;
-        }
+        if (r.width > 0 && r.height > 0) a.setAttribute(attr, String(n++));
       }
-      return false;
+      return n;
     }, HOVER_ATTR);
-    if (found) {
-      await page.locator(`[${HOVER_ATTR}]`).first().hover({ timeout: 5000 });
-      await page.locator(`[${HOVER_ATTR}]`).evaluateAll((els, attr) => els.forEach((e) => e.removeAttribute(attr)), HOVER_ATTR);
+    for (let i = 0; i < levels && !(await locator.isVisible()); i++) {
+      await page.locator(`[${HOVER_ATTR}="${i}"]`).hover({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(300);
     }
-    await locator.waitFor({ state: "visible", timeout: 5000 }).catch(() => {
-      throw new Error("画像にマウスを載せても「画像を削除」のボタンが出ませんでした");
-    });
+    await clear();
+    if (!(await locator.isVisible())) {
+      throw new Error(`画像にマウスを載せても「画像を削除」のボタンが出ませんでした。調べるための情報:\n${await describeHidden(locator)}`);
+    }
   }
   await safeClick(locator, context, "deleteImage");
+}
+
+/** 見えないボタンと、その外側 4 段の表示の状態(調べるため。文字は出さない) */
+async function describeHidden(locator: Locator): Promise<string> {
+  return locator.evaluate((el) => {
+    const lines: string[] = [];
+    let e: Element | null = el;
+    for (let i = 0; e && i < 5; i++, e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      const r = e.getBoundingClientRect();
+      const cls = typeof e.className === "string" ? e.className.trim().split(/\s+/).slice(0, 3).join(".") : "";
+      lines.push(
+        `  ${i === 0 ? "ボタン" : `外側 ${i}`}: ${e.tagName.toLowerCase()}${cls ? "." + cls : ""} ` +
+          `visibility=${cs.visibility} display=${cs.display} opacity=${cs.opacity} pointer-events=${cs.pointerEvents} ` +
+          `大きさ=${Math.round(r.width)}x${Math.round(r.height)} 位置=${Math.round(r.left)},${Math.round(r.top)}`,
+      );
+    }
+    lines.push(`  画面の大きさ=${innerWidth}x${innerHeight} スクロール=${Math.round(scrollY)}`);
+    return lines.join("\n");
+  });
 }
 
 /**

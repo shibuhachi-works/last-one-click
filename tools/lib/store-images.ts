@@ -83,12 +83,18 @@ export function findImageFields(page: Page): Promise<ImageField[]> {
         }
         kind = hits[0][0];
         hint = text.slice(0, 60);
-        existing = labels.filter((l) => l.startsWith("画像を削除")).length;
+        // 画像の無い枠にも「画像を削除」が見えない形で残っている(本物のダッシュボード)ので、隠れていないものだけを数える
+        existing = [...el.querySelectorAll("[aria-label]")].filter((e) => {
+          if (!(e.getAttribute("aria-label") ?? "").startsWith("画像を削除")) return false;
+          const cs = getComputedStyle(e);
+          return cs.visibility !== "hidden" && cs.display !== "none";
+        }).length;
         block = el;
       }
       if (kind && block) {
         block.querySelectorAll("[aria-label]").forEach((e) => {
-          if ((e.getAttribute("aria-label") ?? "").startsWith("画像を削除")) e.setAttribute(deleteAttr, String(i));
+          const cs = getComputedStyle(e);
+          if ((e.getAttribute("aria-label") ?? "").startsWith("画像を削除") && cs.visibility !== "hidden" && cs.display !== "none") e.setAttribute(deleteAttr, String(i));
         });
       }
       return { mark: String(i), kind: kind as ImageField["kind"], hint, accept: input.accept, multiple: input.multiple, existing };

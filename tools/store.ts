@@ -5,7 +5,7 @@
 //   npm run store -- fill [listing.md] [--save]
 //                            開いている「ストアの掲載情報」か「プライバシー」の画面に、listing.md の内容を入れる
 //                            (既定は extension/store/listing.md。入れる前に欄ごとの違いを出し、Enter で入れる)
-//   npm run store -- images [--replace] [--save]
+//   npm run store -- images [--replace] [--save] [--only=icon,screenshot,promoSmall,marquee]
 //                            開いている「ストアの掲載情報」の画面の、空いている画像の枠に、extension/ の画像を入れる
 //                            (入れる前に欄ごとの見分けと空きを出し、Enter で入れる)
 //                            --replace を付けると、各枠の今ある画像を「画像を削除」で消してから入れる(付けなければ消さない)。
@@ -29,6 +29,8 @@ const command = process.argv[2];
 const rest = process.argv.slice(3);
 const save = rest.includes("--save");
 const replace = rest.includes("--replace");
+// --only=icon,promoSmall のように、入れる画像の種類を選ぶ(付けなければ全部)
+const only = rest.find((a) => a.startsWith("--only="))?.slice("--only=".length).split(",").map((k) => k.trim()).filter(Boolean);
 const positional = rest.filter((a) => !a.startsWith("--"));
 
 if (command === "open") {
@@ -72,7 +74,7 @@ if (command === "open") {
     await browser.close();
   }
 } else {
-  console.log("使い方: npm run store -- open | check | fill [listing.md] [--save] | images [--replace] [--save]");
+  console.log("使い方: npm run store -- open | check | fill [listing.md] [--save] | images [--replace] [--save] [--only=icon,screenshot,promoSmall,marquee]");
   process.exitCode = command ? 1 : 0;
 }
 
@@ -157,7 +159,13 @@ async function images(dashboards: import("playwright").Page[]) {
   for (const f of fields) {
     console.log(`- ${f.kind ? IMAGE_KIND_NAMES[f.kind] : "見分けられない"} / 今ある画像: ${f.existing} 枚 / 形式: ${f.accept || "(指定なし)"} / 手がかり: ${f.hint || "(なし)"}`);
   }
-  const plans = planImages(fields, files, replace);
+  const unknown = (only ?? []).filter((k) => !(k in IMAGE_KIND_NAMES));
+  if (unknown.length) {
+    console.error(`--only に分からない種類があります: ${unknown.join(", ")}(使えるのは ${Object.keys(IMAGE_KIND_NAMES).join(", ")})`);
+    process.exitCode = 1;
+    return;
+  }
+  const plans = planImages(fields, files, replace).filter((p) => !only || only.includes(p.kind));
   console.log("");
   for (const p of plans) {
     const verb = replace ? "今ある画像を消してから、" : "";
