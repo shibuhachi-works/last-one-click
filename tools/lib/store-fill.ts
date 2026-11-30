@@ -104,6 +104,30 @@ async function safeClick(locator: Locator, context: string, kind: "checkbox" | "
 
 /** 画像の枠の「画像を削除 …」のボタンを押す(--replace を付けたときだけ。tools/lib/store-images.ts の deleteImages から呼ぶ) */
 export async function clickDeleteImage(locator: Locator, context: string): Promise<void> {
+  // 本物のダッシュボードでは、「画像を削除」は画像にマウスを載せたときだけ出る。見えていなければ、
+  // 見えている(大きさのある)いちばん近い親にマウスを載せてから押す。マウスを載せるのはクリックではない
+  if (!(await locator.isVisible())) {
+    const HOVER_ATTR = "data-loc-store-hover";
+    const page = locator.page();
+    await page.locator(`[${HOVER_ATTR}]`).evaluateAll((els, attr) => els.forEach((e) => e.removeAttribute(attr)), HOVER_ATTR);
+    const found = await locator.evaluate((el, attr) => {
+      for (let a = el.parentElement; a; a = a.parentElement) {
+        const r = a.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          a.setAttribute(attr, "1");
+          return true;
+        }
+      }
+      return false;
+    }, HOVER_ATTR);
+    if (found) {
+      await page.locator(`[${HOVER_ATTR}]`).first().hover({ timeout: 5000 });
+      await page.locator(`[${HOVER_ATTR}]`).evaluateAll((els, attr) => els.forEach((e) => e.removeAttribute(attr)), HOVER_ATTR);
+    }
+    await locator.waitFor({ state: "visible", timeout: 5000 }).catch(() => {
+      throw new Error("画像にマウスを載せても「画像を削除」のボタンが出ませんでした");
+    });
+  }
   await safeClick(locator, context, "deleteImage");
 }
 
