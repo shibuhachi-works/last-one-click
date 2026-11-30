@@ -1,5 +1,5 @@
 // 申請ヘルパーの Playwright 版(#240): ダッシュボードの欄に掲載内容を入れる。
-// - 入れるのは文字の欄とチェックだけ。「下書きとして保存する」「審査のため送信」は押さない(押すのは人)
+// - 入れるのは文字の欄とチェックだけ。「審査のため送信」は押さない(押すのは人)。「下書きとして保存する」は --save を付けたときだけ押す
 // - 欄は、見出し(ラベル)の先頭の文字で探す。見つからない・2 つ以上ある・上限より長いときは入れない
 // - 文字は locator.fill(人が打ったときと同じく input が届く)。チェックは safeClick で、押さない文字に当たれば押さない
 // - 欄の中身は返さない(字数とオン・オフだけ)
@@ -57,14 +57,39 @@ export function markFields(page: Page, items: StoreItem[]): Promise<FieldStatus[
   );
 }
 
-/** チェックの欄だけを押す。押さない文字(shared/forbidden-click.ts と、ストアでだけ押さない文字)に当たれば止める */
-async function safeClick(locator: Locator, context: string) {
-  const labels = await locator.evaluate((el) => {
-    if (!(el instanceof HTMLInputElement) || el.type !== "checkbox") throw new Error("チェックの欄のほかは押しません");
-    return [...[...(el.labels ?? [])].map((l) => l.textContent), ...(el.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? null)];
-  });
-  assertClickAllowed([...labels, ...(await locator.evaluate(collectClickLabels))], context, STORE_FORBIDDEN_CLICK_SUBSTRINGS);
+/** 押してよい下書き保存のボタンの文字(完全一致)。「審査のため送信」など、ほかのボタンは押さない */
+export const SAVE_DRAFT_TEXT = "下書きとして保存する";
+
+/**
+ * 押してよいのは 2 つだけ。押さない文字(shared/forbidden-click.ts と、ストアでだけ押さない文字)に当たれば止める
+ * - checkbox: チェックの欄
+ * - saveDraft: 文字がちょうど「下書きとして保存する」のボタン(--save を付けたときだけ)。「保存」だけを押さない文字から外し、送信・審査・公開・削除は押さない
+ */
+async function safeClick(locator: Locator, context: string, kind: "checkbox" | "saveDraft") {
+  const labels = await locator.evaluate(
+    (el, [kind, saveText]) => {
+      if (kind === "checkbox") {
+        if (!(el instanceof HTMLInputElement) || el.type !== "checkbox") throw new Error("チェックの欄のほかは押しません");
+        return [...[...(el.labels ?? [])].map((l) => l.textContent), ...(el.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? null)];
+      }
+      const text = (el.textContent ?? "").replace(/\s+/g, "");
+      if (!(el instanceof HTMLButtonElement || el.getAttribute("role") === "button") || text !== saveText.replace(/\s+/g, "")) throw new Error(`「${saveText}」のボタンのほかは押しません`);
+      if (el instanceof HTMLButtonElement && el.disabled) throw new Error(`「${saveText}」のボタンが押せない状態です`);
+      return [];
+    },
+    [kind, SAVE_DRAFT_TEXT] as const,
+  );
+  const extra = kind === "saveDraft" ? STORE_FORBIDDEN_CLICK_SUBSTRINGS.filter((s) => s !== "保存") : STORE_FORBIDDEN_CLICK_SUBSTRINGS;
+  assertClickAllowed([...labels, ...(await locator.evaluate(collectClickLabels))], context, extra);
   await locator.click();
+}
+
+/** 「下書きとして保存する」を押す(--save を付けたときだけ呼ぶ)。ボタンがちょうど 1 つでなければ押さない */
+export async function saveDraft(page: Page): Promise<void> {
+  const buttons = page.locator("button, [role='button']").filter({ hasText: SAVE_DRAFT_TEXT });
+  const count = await buttons.count();
+  if (count !== 1) throw new Error(`「${SAVE_DRAFT_TEXT}」のボタンが ${count} つあります(1 つのときだけ押します)`);
+  await safeClick(buttons.first(), SAVE_DRAFT_TEXT, "saveDraft");
 }
 
 /** 違う欄だけを入れる。入れられなかった欄は理由を返す(ほかの欄は続ける) */
@@ -78,7 +103,7 @@ export async function fillFields(page: Page, items: StoreItem[], statuses: Field
       if (item.type === "checkbox") {
         // Enter を待つ間に人が直していることがあるので、押す直前に今のオン・オフを確かめる
         if ((await field.isChecked({ timeout: 5000 })) === item.value) continue;
-        await safeClick(field, item.label);
+        await safeClick(field, item.label, "checkbox");
       } else {
         await field.fill(item.value, { timeout: 5000 });
       }

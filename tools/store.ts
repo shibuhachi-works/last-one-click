@@ -2,11 +2,14 @@
 //
 //   npm run store -- open    申請ヘルパー用の Chrome を起動する(初回は、開いた Chrome で Google にログインする)
 //   npm run store -- check   その Chrome につなぎ、ダッシュボードが読めるかを確かめる(読むだけ)
-//   npm run store -- fill [listing.md]
+//   npm run store -- fill [listing.md] [--save]
 //                            開いている「ストアの掲載情報」か「プライバシー」の画面に、listing.md の内容を入れる
 //                            (既定は extension/store/listing.md。入れる前に欄ごとの違いを出し、Enter で入れる)
-//   npm run store -- images  開いている「ストアの掲載情報」の画面の、空いている画像の枠に、extension/ の画像を入れる
+//   npm run store -- images [--save]
+//                            開いている「ストアの掲載情報」の画面の、空いている画像の枠に、extension/ の画像を入れる
 //                            (入れる前に欄ごとの見分けと空きを出し、Enter で入れる。古い画像を消すのは人)
+//   --save を付けると、全部入れられたときだけ、最後に「下書きとして保存する」を押す(付けなければ押さない)。
+//   「審査のため送信」は、どのときも押さない
 //
 // Chrome は専用のプロフィール(.store-profile/)で、リモートデバッグを有効にして起動する。使い終わったら Chrome を閉じる
 // (開いている間は、この PC の別のプログラムからも Chrome を操作できるため)。
@@ -15,12 +18,15 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { chromium, type Browser } from "playwright";
 import { STORE_PROFILE_DIR, chromeArgs, chromeCandidates, dashboardPage, parsePort, readDashboard } from "./lib/store-chrome.js";
-import { describeStatus, detectPage, fillFields, markFields } from "./lib/store-fill.js";
+import { SAVE_DRAFT_TEXT, describeStatus, detectPage, fillFields, markFields, saveDraft } from "./lib/store-fill.js";
 import { IMAGE_KIND_NAMES, findImageFields, planImages, storeImageFiles, uploadImages } from "./lib/store-images.js";
 import { parseListing } from "./lib/store-listing.js";
 
 const port = parsePort(process.env.STORE_DEBUG_PORT);
 const command = process.argv[2];
+const rest = process.argv.slice(3);
+const save = rest.includes("--save");
+const positional = rest.filter((a) => !a.startsWith("--"));
 
 if (command === "open") {
   const chrome = chromeCandidates(process.platform, process.env).find((p) => existsSync(p));
@@ -63,7 +69,7 @@ if (command === "open") {
     await browser.close();
   }
 } else {
-  console.log("使い方: npm run store -- open | check | fill [listing.md] | images");
+  console.log("使い方: npm run store -- open | check | fill [listing.md] [--save] | images [--save]");
   process.exitCode = command ? 1 : 0;
 }
 
@@ -77,7 +83,7 @@ async function connect(): Promise<Browser> {
 }
 
 async function fill(dashboards: import("playwright").Page[]) {
-  const listingPath = path.resolve(process.argv[3] ?? "extension/store/listing.md");
+  const listingPath = path.resolve(positional[0] ?? "extension/store/listing.md");
   const listing = parseListing(readFileSync(listingPath, "utf8"));
   const targets = [];
   for (const page of dashboards) {
@@ -109,6 +115,23 @@ async function fill(dashboards: import("playwright").Page[]) {
   const { done, errors } = await fillFields(page, items, statuses);
   console.log(`${done} 件を入れました。`);
   for (const e of errors) console.log(`- 入れなかった欄: ${e}`);
+  await finish(page, done > 0 && errors.length === 0);
+}
+
+/** --save のときは、全部入れられたときだけ「下書きとして保存する」を押す。そうでなければ人に任せる */
+async function finish(page: import("playwright").Page, allDone: boolean) {
+  if (save && allDone) {
+    try {
+      await saveDraft(page);
+      await page.waitForTimeout(3000);
+      console.log(`「${SAVE_DRAFT_TEXT}」を押しました。画面で保存できたかを確かめてください(審査のため送信は、自分で)。`);
+      return;
+    } catch (e) {
+      console.log(`「${SAVE_DRAFT_TEXT}」は押しませんでした(${(e as Error).message})。`);
+    }
+  } else if (save) {
+    console.log(`入れられなかったものがあるので、「${SAVE_DRAFT_TEXT}」は押しませんでした。`);
+  }
   console.log("画面で中身を確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。");
 }
 
@@ -144,14 +167,17 @@ async function images(dashboards: import("playwright").Page[]) {
   console.log(`\n${todo.length} 種類を入れます。Enter で入れる / Ctrl+C でやめる`);
   await new Promise<void>((resolve) => process.stdin.once("data", () => resolve()));
   process.stdin.pause();
+  let failed = false;
   for (const p of todo) {
     if ("skip" in p) continue;
     try {
       const n = await uploadImages(page, p.kind, p.files);
       console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: ${n} 枚を入れました`);
     } catch (e) {
+      failed = true;
       console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: 止めました(${(e as Error).message})`);
     }
   }
-  console.log("画面で画像と並び順を確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。");
+  console.log("画像の並び順も、画面で確かめてください。");
+  await finish(page, !failed);
 }

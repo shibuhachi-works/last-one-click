@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, describe, it } from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
-import { describeStatus, detectPage, fillFields, markFields } from "../tools/lib/store-fill.js";
+import { describeStatus, detectPage, fillFields, markFields, saveDraft } from "../tools/lib/store-fill.js";
 import { CERTIFICATIONS, DATA_TYPES, parseListing, type StoreItem } from "../tools/lib/store-listing.js";
 
 const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
@@ -147,5 +147,28 @@ describe("ダッシュボードの欄に入れる", () => {
     await page.fill("#desc", "秘密の下書き本文");
     const st = await markFields(page, data.pages.listing);
     assert.doesNotMatch(JSON.stringify(st), /秘密/);
+  });
+
+  it("--save のとき: 文字がちょうど「下書きとして保存する」のボタンだけを押し、「審査のため送信」は押さない", async () => {
+    const page = await open(LISTING_HTML);
+    await saveDraft(page);
+    assert.deepEqual(await flags(page), { saved: true, sent: false });
+  });
+
+  it("--save のとき: 保存のボタンが 1 つでない・文字が違う・押せない状態なら押さない", async () => {
+    const two = await open(`${COMMON}<button onclick="window.saved2 = true">下書きとして保存する</button>`);
+    await assert.rejects(saveDraft(two), /2 つあります/);
+    assert.equal(await two.evaluate("window.saved ?? window.saved2 ?? false"), false);
+
+    const mixed = await open(`<button onclick="window.sent = true">下書きとして保存する して審査のため送信</button>`);
+    await assert.rejects(saveDraft(mixed), /のボタンのほかは押しません/);
+    assert.equal(await mixed.evaluate("window.sent ?? false"), false);
+
+    const disabled = await open(`<button disabled onclick="window.saved = true">下書きとして保存する</button>`);
+    await assert.rejects(saveDraft(disabled), /押せない状態/);
+    assert.equal(await disabled.evaluate("window.saved ?? false"), false);
+
+    const none = await open(`<button onclick="window.sent = true">審査のため送信</button>`);
+    await assert.rejects(saveDraft(none), /0 つあります/);
   });
 });
