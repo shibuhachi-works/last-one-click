@@ -122,6 +122,10 @@ export async function uploadImages(page: Page, kind: ImageKind, files: string[],
   for (const file of files) {
     const before = (await findImageFields(page)).filter((f) => f.kind === kind);
     if (before.length !== 1) throw new Error(`${IMAGE_KIND_NAMES[kind]}の欄が見つからなくなりました`);
+    // Enter を待つ間に人が画像を足していることがあるので、入れる直前にも空きを確かめる(空いている枠にだけ入れる)
+    const free = IMAGE_SLOTS[kind] - before[0].existing;
+    const left = files.length - done;
+    if (free < left) throw new Error(`今 ${before[0].existing} 枚あり、空きが ${Math.max(free, 0)} 枠で、残りの ${left} 枚が入りません(先に古い画像を画面で削除する)`);
     await page.locator(`[${IMAGE_ATTR}="${before[0].mark}"]`).setInputFiles(file, { timeout: 5000 });
     const deadline = Date.now() + timeoutMs;
     for (;;) {

@@ -115,6 +115,14 @@ describe("画像の欄に画像を入れる", () => {
     assert.equal(await page.evaluate("window.saved ?? false"), false);
   });
 
+  it("入れる直前に空きが足りなくなっていたら、入れずに止める", async () => {
+    const page = await browser.newPage();
+    await page.setContent(HTML(1));
+    await assert.rejects(uploadImages(page, "screenshot", files.screenshot, 1000), /今 1 枚あり、空きが 4 枠で、残りの 5 枚が入りません/);
+    await assert.rejects(uploadImages(page, "icon", files.icon, 1000), /空きが 0 枠/);
+    assert.deepEqual(await page.evaluate("window.uploaded"), []);
+  });
+
   it("入れても画像が増えなければ、止めて理由を返す", async () => {
     const page = await browser.newPage();
     await page.setContent(`${block("小さなプロモーション タイル", "small", [])}`);
