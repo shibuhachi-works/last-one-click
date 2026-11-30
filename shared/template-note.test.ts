@@ -5,7 +5,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { Marked } from "marked";
 import { parse as parseYaml } from "yaml";
-import { renderArticle } from "./article.js";
+import { parseFrontMatter, renderArticle } from "./article.js";
+import { SNS_FRONT_MATTER_KEYS } from "./sns.js";
 import { SAFE_RENDERER } from "./markdown-safe.js";
 
 const md = new Marked({ gfm: true, breaks: true, renderer: SAFE_RENDERER as never });
@@ -56,6 +57,13 @@ describe("templates/note/article.md(見本)", () => {
     assert.equal(a.thumbnail, "./thumbnail.png");
     // そのまま読み込んでもマガジンで止まらないよう、magazine はコメントにしてある
     assert.equal(a.magazine, undefined);
+  });
+
+  it("ショート動画を投稿するときの文(x・youtube_title・youtube・instagram・tiktok)が全部あり、note の本文には入らない(#258)", async () => {
+    const { data } = parseFrontMatter(src, parseYaml);
+    assert.deepEqual(Object.keys(data.sns ?? {}).sort(), [...SNS_FRONT_MATTER_KEYS].sort());
+    const { html } = await renderArticle(src, convert);
+    for (const text of Object.values(data.sns ?? {})) assert.doesNotMatch(html, new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), text);
   });
 
   it("拡張でできることを全部見せている", async () => {
