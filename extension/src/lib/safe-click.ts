@@ -4,11 +4,29 @@
 import { collectClickLabels } from "../../../shared/click-labels";
 import { assertClickAllowed } from "../../../shared/forbidden-click";
 
+/** withForbid のあいだだけ、safeClick・safePress・safeKey のどれもがさらに押さない文字(部分一致) */
+let scopedForbid: readonly string[] = [];
+
+/**
+ * fn が終わるまで(待つものも含む)、このページの safeClick・safePress・safeKey のすべてが、forbid の文字(部分一致)も押さない。
+ * 工程ごとに forbid を渡すのではなく、流れの入口の 1 か所で包む(渡し忘れた工程が押せてしまわないように)。
+ * note の書き換えでは NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS を渡す(#193)。fn が投げても、終われば元に戻す
+ */
+export async function withForbid<T>(forbid: readonly string[], fn: () => Promise<T> | T): Promise<T> {
+  const before = scopedForbid;
+  scopedForbid = [...before, ...forbid];
+  try {
+    return await fn();
+  } finally {
+    scopedForbid = before;
+  }
+}
+
 /**
  * forbid: そのページでだけ、さらに押さない文字(部分一致)。追加の対応先では EXTRA_SITE_FORBIDDEN_CLICK_SUBSTRINGS を渡す
  */
 export function safeClick(el: HTMLElement, context: string, opts: { at?: { x: number; y: number }; forbid?: readonly string[] } = {}) {
-  assertClickAllowed(collectClickLabels(el), context, opts.forbid);
+  assertClickAllowed(collectClickLabels(el), context, [...scopedForbid, ...(opts.forbid ?? [])]);
   if (opts.at) {
     // 実際のクリックと同じ座標・detail を持つ click を起こす(el.click() は座標 0,0・detail 0 で、
     // 座標で当たり判定する部品や detail 0 を無視する部品には効かない)
@@ -42,7 +60,7 @@ function pointerInit(at: { x: number; y: number }) {
  * 開いていれば click: false(click まで送ると、click でも開閉する部品では閉じてしまう)、開いていなければ click: true
  */
 export function safePress(el: HTMLElement, context: string, at: { x: number; y: number }): { release: (opts: { click: boolean }) => void } {
-  assertClickAllowed(collectClickLabels(el), context);
+  assertClickAllowed(collectClickLabels(el), context, scopedForbid);
   const init = pointerInit(at);
   // 実際のマウス操作と同じく、押す前に hover のイベントも起こす(hover で中身を出す部品向け)
   el.dispatchEvent(new PointerEvent("pointerover", init));
@@ -65,7 +83,7 @@ export function safePress(el: HTMLElement, context: string, at: { x: number; y: 
  * pointer / click に反応しない部品(キー操作だけ別のハンドラで開くもの)向けの最後の手段
  */
 export function safeKey(el: HTMLElement, context: string, key: "Enter" | " " | "Backspace") {
-  assertClickAllowed(collectClickLabels(el), context);
+  assertClickAllowed(collectClickLabels(el), context, scopedForbid);
   const init = { key, code: key === " " ? "Space" : key, bubbles: true, cancelable: true, composed: true };
   el.dispatchEvent(new KeyboardEvent("keydown", init));
   el.dispatchEvent(new KeyboardEvent("keyup", init));

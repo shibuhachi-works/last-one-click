@@ -6,6 +6,7 @@ import { articleKey, isSameArticle, lockArticleKey, type ArticleKeyRef } from ".
 import { hasTocHeadings } from "../../shared/toc";
 import { diagnoseCurrentUser, fetchCurrentUser, type CurrentUser } from "../../shared/current-user";
 import { checkNoteAccount, noteAccountMismatchMessage, noteAccountUnknownMessage } from "../../shared/note-account";
+import { NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS } from "../../shared/forbidden-click";
 import { checkNoteUrl, noteEditKey, noteUrlProblem, rewriteSkippedLines } from "../../shared/note-rewrite";
 import { STORAGE, type AccountResponse, type ArticlePayload, type DiagnoseResponse, type Message, type NoteArticleResponse, type NoteRewriteResponse, type Selectors, type SelectorsResponse, type WhoAmIResponse } from "./lib/types";
 import { clearBody, scrollToTop, fillTitle, type TocRef, insertToc, pasteBody, embedUrlLines, insertBodyImages } from "./lib/content/editor-steps";
@@ -13,6 +14,7 @@ import { setThumbnail } from "./lib/content/eyecatch";
 import { fillPublishSettings, setPaidPrice, setPaywallLine, selectMagazine } from "./lib/content/publish-settings";
 import { step, banner } from "./lib/content/banner";
 import { waitFor } from "./lib/content/dom";
+import { withForbid } from "./lib/safe-click";
 
 const PENDING_TTL_MS = 10 * 60 * 1000;
 /** 工程の結果に入れる、アカウントを確かめられなかったときの行の名前(#102) */
@@ -127,7 +129,8 @@ async function main() {
   }
 
   if (article.rewriteKey) {
-    await rewriteArticle(S, article, titleEl, results, checkedAccount ?? null, source);
+    // 書き換えかどうかは、ここ 1 か所で決める。書き換えのあいだは、どの工程のクリックも「下書き保存」「公開に進む」を押せない(#193)
+    await withForbid(NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS, () => rewriteArticle(S, article, titleEl, results, checkedAccount ?? null, source));
     return;
   }
 
@@ -188,7 +191,8 @@ async function main() {
  * 開いている記事の編集画面を、md の内容で書き換える(#174)。
  * タイトル・本文(今の本文を消してから)・目次・本文の画像・埋め込み・見出し画像を入れて止まる。
  * 公開設定の画面に移ると記事が保存される可能性があるので、「公開に進む」は押さず、公開設定(ハッシュタグ・マガジン・価格・有料ライン)は入れない。
- * 「更新する」「下書き保存」も押さない。保存せずに閉じれば、記事は変わらない
+ * 「更新する」「下書き保存」も押さない。保存せずに閉じれば、記事は変わらない。
+ * 呼ぶ側が withForbid で包むので、工程が「下書き保存」「公開に進む」を押そうとしても止まる(#193)
  */
 async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HTMLElement, results: string[], account: CurrentUser | null, source: string) {
   const open = articleKey(location.pathname);

@@ -278,6 +278,19 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await editor.evaluate(() => {
       (document.getElementById("title") as HTMLTextAreaElement).value = "前のタイトル";
       document.getElementById("body")!.innerHTML = "<p>前の本文です</p><h2>前の見出し</h2><p>前の最後の行</p>";
+      // 本物の編集画面と同じく、記事を保存するボタンと公開設定へ進むボタンを置き、押された回数を数える(#193)
+      const w = window as unknown as { __saveClicks: Record<string, number> };
+      w.__saveClicks = {};
+      for (const [id, text] of [["save-draft", "下書き保存"], ["go-publish", "公開に進む"]] as const) {
+        const b = document.createElement("button");
+        b.id = id;
+        b.type = "button";
+        b.textContent = text;
+        w.__saveClicks[id] = 0;
+        // 押し始め(pointerdown・mousedown)やキーで動く部品でも保存されないよう、click 以外も数える
+        for (const ev of ["click", "pointerdown", "mousedown", "keydown"]) b.addEventListener(ev, () => w.__saveClicks[id]!++);
+        document.body.prepend(b);
+      }
     });
     const popup = await context.newPage();
     await popup.addInitScript(() => {
@@ -293,6 +306,8 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     return { editor, popup, errors };
   }
   const rewriteBanner = (page: Page) => page.evaluate(() => document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? "");
+  /** 模擬の編集画面の「下書き保存」「公開に進む」が押された回数(#193) */
+  const saveClicks = (page: Page) => page.evaluate(() => (window as unknown as { __saveClicks: Record<string, number> }).__saveClicks);
 
   it("開いている記事の編集画面を、md の内容で書き換える。公開設定には進まず、ハッシュタグなどは並べて知らせるだけ(#174)", async () => {
     const { editor, popup, errors } = await openRewrite("n0123abcd");
@@ -325,12 +340,43 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.doesNotMatch(text, /公開設定を入れる/);
       const buttons = await editor.evaluate(() => Array.from(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.querySelectorAll("button") ?? []).map((x) => x.textContent ?? ""));
       assert.ok(!buttons.some((t) => /公開設定|もう一度入れる/.test(t)), buttons.join(" / "));
+      // 書き換えが終わるまで、「下書き保存」「公開に進む」は 1 回も押されない(#193)
+      assert.match(text, /目次 ✓/);
+      assert.deepEqual(await saveClicks(editor), { "save-draft": 0, "go-publish": 0 });
       assert.deepEqual(errors, []);
     } finally {
       await popup.close();
       await editor.close();
     }
   });
+
+  for (const [id, label] of [["save-draft", "下書き保存"], ["go-publish", "公開に進む"]] as const) {
+    it(`書き換えの工程のセレクタが「${label}」に当たっても押さない(#193)`, async () => {
+      const { editor, popup } = await openRewrite("n0123abcd");
+      try {
+        await popup.locator("#rewrite-box").waitFor({ state: "visible", timeout: 10_000 });
+        // 目次の工程が押す「メニューを開く」のセレクタ(button[aria-label="メニューを開く"])を、わざとこのボタンに向ける
+        await editor.evaluate((id) => {
+          document.getElementById("open-menu")!.remove();
+          document.getElementById(id)!.setAttribute("aria-label", "メニューを開く");
+        }, id);
+        const md = "---\ntitle: 新しいタイトル\n---\n\n## 新しい見出し\n\n新しい本文です\n";
+        await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+        await popup.locator("#fields").waitFor({ state: "visible" });
+        await safeClickLike(popup, "#submit");
+        await editor.waitForFunction(() => /書き換えられませんでした/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""), null, { timeout: 30_000 });
+        const text = await rewriteBanner(editor);
+        assert.match(text, new RegExp(`目次 ✗ 公開・投稿ボタンはスクリプトから押しません: 「${label}」`));
+        assert.deepEqual(await saveClicks(editor), { "save-draft": 0, "go-publish": 0 });
+        // 目次のほかの工程は、今までどおり進む
+        assert.match(text, /本文 ✓/);
+        assert.match(await editor.locator("#body").innerText(), /新しい本文です/);
+      } finally {
+        await popup.close();
+        await editor.close();
+      }
+    });
+  }
 
   it("今の本文を消せなかったら(本文の欄が出ないときも)、本文は入れずに知らせる(#174)", async () => {
     const { editor, popup } = await openRewrite("n0123abcd");
