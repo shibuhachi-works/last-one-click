@@ -119,6 +119,21 @@ describe("fillSnsFields (DOM。#258)", () => {
     assert.deepEqual(r.values, ["", "", "タイトル"]);
   });
 
+  it("続けて 2 回動いても(ボタンを続けて押したとき)、貼り付けを受け取らない欄に文が 2 回入らない", async () => {
+    await page.setContent(`<!doctype html><html><body><div role="textbox" contenteditable="true"></div></body></html>`);
+    const r = await page.evaluate(
+      async ({ src, req }) => {
+        const fill = new Function(`return (${src})`)() as (r: unknown) => Promise<string[]>;
+        const both = await Promise.all([fill([req]), fill([req])]);
+        return { both, text: document.querySelector('[contenteditable="true"]')?.textContent ?? "" };
+      },
+      { src, req: xReq("キャプション") },
+    );
+    // 文は 1 回だけ。あとの呼び出しは、同じ文がもう入っていれば filled、違う文があれば notEmpty
+    assert.equal(r.text, "キャプション");
+    for (const x of r.both.flat()) assert.ok(x === "filled" || x === "notEmpty", x);
+  });
+
   it("サービスの一覧のセレクタは、どれも CSS として読める", async () => {
     await page.setContent("<!doctype html><html><body></body></html>");
     for (const s of SNS_SERVICES) {

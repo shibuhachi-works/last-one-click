@@ -59,6 +59,10 @@ export async function fillSns() {
   const reqs = snsRequests(target.service, snsTexts());
   if (reqs.length === 0) return;
   const service: SnsService = target.service;
+  // 入れているあいだは押せなくする(続けて押すと、欄に文が 2 回入ることがあるため)
+  const button = $<HTMLButtonElement>("sns-fill");
+  if (button.disabled) return;
+  button.disabled = true;
   try {
     const [r] = await chrome.scripting.executeScript({
       target: { tabId: target.tabId },
@@ -69,5 +73,7 @@ export async function fillSns() {
     setStatus(m.text, { error: m.error, near: "sns" });
   } catch (e) {
     setStatus(`${service.name} のタブに入れられませんでした(${(e as Error).message})。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`, { error: true, near: "sns" });
+  } finally {
+    button.disabled = false;
   }
 }
