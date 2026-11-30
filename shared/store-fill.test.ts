@@ -17,10 +17,14 @@ const field = (id: string, label: string, tag = "textarea", extra = "") =>
   (tag === "textarea" ? `<textarea id="${id}" aria-labelledby="l${id}" ${extra}></textarea>` : `<input id="${id}" type="text" aria-labelledby="l${id}" ${extra}>`) +
   `</div>`;
 
-// 本物のダッシュボードと同じく、選ぶ欄は combobox を押すと、見出しの付いた一覧(listbox)が開き、選択肢を押すと決まる
+// 本物のダッシュボードと同じく、選ぶ欄は combobox を押すと、見出しの付いた一覧(listbox)が開き、選択肢を押すと決まる。
+// combobox の文字には見出しが重なって入り(「カテゴリカテゴリ…ツール」)、今の選択は aria-selected で分かる。
+// 「#」で始まる選択肢は、グループの見出し(aria-disabled="true"。押せない。カテゴリの「仕事効率化」)
 const select = (id: string, label: string, now: string, options: string[]) =>
-  `<div class="sel"><div role="combobox" id="${id}" tabindex="0" onclick="document.getElementById('lb-${id}').hidden = false">${now}</div>` +
-  `<ul role="listbox" id="lb-${id}" aria-label="${label}" hidden>${options.map((o) => `<li role="option" onclick="choose('${id}', this)">${o}</li>`).join("")}</ul></div>`;
+  `<div class="sel"><div role="combobox" id="${id}" tabindex="0" onclick="document.getElementById('lb-${id}').hidden = false"><span>${label}${label}${label}${label}</span><span class="now">${now}</span></div>` +
+  `<ul role="listbox" id="lb-${id}" aria-label="${label}" hidden>${options
+    .map((o) => (o.startsWith("#") ? `<li role="option" aria-disabled="true">${o.slice(1)}</li>` : `<li role="option" aria-selected="${o === now}" onclick="choose('${id}', this)">${o}</li>`))
+    .join("")}</ul></div>`;
 
 const COMMON = `<button onclick="window.saved = true">下書きとして保存する</button><button onclick="window.sent = true">審査のため送信</button>
 <script>window.events = []; document.addEventListener("input", (e) => events.push(e.target.id), true);</script>`;
@@ -32,13 +36,13 @@ ${field("home", "ホームページ URL", "input", 'maxlength="2048"')}
 ${field("support", "サポート URL", "input", 'maxlength="2048"')}
 ${field("official", "公式 URL", "input")}
 <ul role="listbox" id="lb-official" aria-label="公式 URL" hidden><li role="option" onclick="choose('official', this)">shibuhachi.works</li></ul>
-${select("cat", "カテゴリ", "ツール", ["仕事効率化", "ツール", "教育"])}
+${select("cat", "カテゴリ", "教育", ["#仕事効率化", "デベロッパー ツール", "教育", "ツール", "#ライフスタイル", "ゲーム"])}
 ${select("lang", "言語", "English", ["English", "日本語 – Japanese", "中文"])}
 <div><label>成人向けコンテンツ<button id="adult" role="switch" aria-checked="true" onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked') === 'true' ? 'false' : 'true')">●</button></label></div>
 <script>
   // 公式 URL: 文字を入れると候補の一覧が出て、選ぶと決まる
   document.getElementById("official").addEventListener("input", (e) => { document.getElementById("lb-official").hidden = !e.target.value; });
-  function choose(id, o) { const el = document.getElementById(id); if (el.tagName === "INPUT") el.value = o.textContent; else el.textContent = o.textContent; o.parentElement.hidden = true; (window.chosen ||= []).push(id + ":" + o.textContent); }
+  function choose(id, o) { const el = document.getElementById(id); if (el.tagName === "INPUT") el.value = o.textContent; else { el.querySelector(".now").textContent = o.textContent; for (const x of o.parentElement.children) x.setAttribute("aria-selected", String(x === o)); } o.parentElement.hidden = true; (window.chosen ||= []).push(id + ":" + o.textContent); }
 </script>
 ${COMMON}`;
 
@@ -116,7 +120,7 @@ describe("ダッシュボードの欄に入れる", () => {
     assert.equal(await page.inputValue("#home"), "https://shibuhachi.works/last-one-click/");
     assert.deepEqual(((await page.evaluate("window.events")) as string[]).filter((v, i, a) => a.indexOf(v) === i), ["desc", "video", "home", "official"]);
     // 公式 URL は候補を選び、カテゴリは同じ名前、言語は「日本語」で始まるただ 1 つの選択肢を選ぶ。成人向けはオフにする
-    assert.deepEqual(await page.evaluate("window.chosen"), ["official:shibuhachi.works", "cat:仕事効率化", "lang:日本語 – Japanese"]);
+    assert.deepEqual(await page.evaluate("window.chosen"), ["official:shibuhachi.works", "cat:ツール", "lang:日本語 – Japanese"]);
     assert.equal(await page.getAttribute("#adult", "aria-checked"), "false");
     assert.deepEqual(await flags(page), { saved: false, sent: false });
   });
@@ -206,7 +210,9 @@ describe("ダッシュボードの欄に入れる", () => {
   });
 
   it("選ぶ欄・スイッチ: 今の状態を見分け、同じなら触らない", async () => {
-    const page = await open(LISTING_HTML.replace('id="cat" tabindex="0" onclick="document.getElementById(\'lb-cat\').hidden = false">ツール', 'id="cat" tabindex="0" onclick="document.getElementById(\'lb-cat\').hidden = false">仕事効率化').replace('aria-checked="true"', 'aria-checked="false"'));
+    const page = await open(LISTING_HTML.replace('aria-checked="true"', 'aria-checked="false"'));
+    // カテゴリの今の選択を「ツール」にする(combobox の文字は「カテゴリカテゴリカテゴリカテゴリツール」)
+    await page.evaluate(`choose("cat", [...document.querySelectorAll("#lb-cat [role=option]")].find((o) => o.textContent === "ツール")); window.chosen = undefined`);
     const items = data.pages.listing;
     const st = await markFields(page, items);
     const by = (l: string) => describeStatus(items.find((i) => i.label === l)!, st[items.findIndex((i) => i.label === l)]);
@@ -217,12 +223,24 @@ describe("ダッシュボードの欄に入れる", () => {
 
   it("選ぶ欄: listing.md の名前の選択肢が無ければ、選ばずに閉じて止め、選択肢の名前を出す", async () => {
     const page = await open(LISTING_HTML);
-    const items: StoreItem[] = [{ label: "カテゴリ", type: "select", value: "ゲーム" }];
+    const items: StoreItem[] = [{ label: "カテゴリ", type: "select", value: "旅行" }];
     const st = await markFields(page, items);
     const r = await fillFields(page, items, st);
     assert.equal(r.done, 0);
-    assert.match(r.errors[0], /「ゲーム」の選択肢がありません。listing\.md を、次のどれかに直してください: 仕事効率化・ツール・教育/);
-    assert.equal(await page.textContent("#cat"), "ツール");
+    assert.match(r.errors[0], /「旅行」の選択肢がありません。listing\.md を、次のどれかに直してください: デベロッパー ツール・教育・ツール・ゲーム/);
+    assert.equal(await page.textContent("#cat .now"), "教育");
+  });
+
+  it("選ぶ欄: グループの見出し(押せない選択肢。「仕事効率化」)は選ばずに止め、その下の選べる名前を出す", async () => {
+    const page = await open(LISTING_HTML);
+    const items: StoreItem[] = [{ label: "カテゴリ", type: "select", value: "仕事効率化" }];
+    const st = await markFields(page, items);
+    assert.equal(describeStatus(items[0], st[0]), "違う(今: 教育 → 仕事効率化)");
+    const r = await fillFields(page, items, st);
+    assert.equal(r.done, 0);
+    assert.match(r.errors[0], /「仕事効率化」は分類の見出しで、選べません。listing\.md を、次のどれかに直してください: デベロッパー ツール・教育・ツール・ゲーム/);
+    assert.equal(await page.textContent("#cat .now"), "教育");
+    assert.equal(await page.evaluate("window.chosen ?? null"), null);
   });
 
   it("画面右上のメニュー(ドラフトを破棄・バージョンをロールバック・アーカイブ解除・非公開)は、押さない文字に入っている", () => {
