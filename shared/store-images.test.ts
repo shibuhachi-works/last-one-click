@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, describe, it } from "node:test";
 import { chromium, type Browser } from "playwright";
-import { findImageFields, planImages, storeImageFiles, uploadImages } from "../tools/lib/store-images.js";
+import { acceptsFile, findImageFields, planImages, storeImageFiles, uploadImages } from "../tools/lib/store-images.js";
 
 const EXT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "extension");
 
@@ -59,6 +59,19 @@ describe("画像の欄に画像を入れる", () => {
     assert.match(files.icon[0], /icons[\\/]icon128\.png$/);
     assert.match(files.promoSmall[0], /promo-small\.png$/);
     assert.match(files.marquee[0], /marquee\.png$/);
+  });
+
+  it("accept は拡張子・MIME 型・image/* のどれで書かれていても判定する", () => {
+    for (const a of [".png,.jpg,.jpeg", "image/png", "image/*", "IMAGE/PNG, .jpg", ""]) assert.equal(acceptsFile(a, "/x/screenshot-1.png"), true, a);
+    for (const a of [".jpg,.jpeg", "image/jpeg", "video/*"]) assert.equal(acceptsFile(a, "/x/screenshot-1.png"), false, a);
+    assert.equal(acceptsFile("image/jpeg", "/x/a.JPG"), true);
+  });
+
+  it("accept が MIME 型の欄にも入れる", async () => {
+    const page = await browser.newPage();
+    await page.setContent(block("小さなプロモーション タイル", "small", []).replace('accept=".png,.jpg,.jpeg"', 'accept="image/png"'));
+    const plan = planImages(await findImageFields(page), files).find((p) => p.kind === "promoSmall")!;
+    assert.ok(!("skip" in plan), JSON.stringify(plan));
   });
 
   it("欄のまわりの文字で種類を見分け、今ある画像の数を数える", async () => {

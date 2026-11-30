@@ -82,6 +82,17 @@ export function findImageFields(page: Page): Promise<ImageField[]> {
   }, IMAGE_ATTR);
 }
 
+const MIME_BY_EXT: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp" };
+
+/** ファイルの欄の accept(拡張子「.png」・MIME 型「image/png」・「image/*」の並び)が、このファイルを受け付けるか。指定が無ければ受け付ける */
+export function acceptsFile(accept: string, file: string): boolean {
+  const tokens = accept.split(",").map((a) => a.trim().toLowerCase()).filter(Boolean);
+  if (tokens.length === 0) return true;
+  const ext = path.extname(file).toLowerCase();
+  const mime = MIME_BY_EXT[ext];
+  return tokens.some((t) => (t.startsWith(".") ? t === ext : t.endsWith("/*") ? Boolean(mime?.startsWith(t.slice(0, -1))) : t === mime));
+}
+
 export type ImagePlan = { kind: ImageKind; mark: string; files: string[] } | { kind: ImageKind; skip: string };
 
 /** 種類ごとに、入れるか・入れない理由を決める */
@@ -92,7 +103,7 @@ export function planImages(fields: ImageField[], files: Record<ImageKind, string
     if (found.length > 1) return { kind, skip: `欄が ${found.length} つある(入れない)` };
     const f = found[0];
     const want = files[kind];
-    const bad = want.find((p) => f.accept && !f.accept.split(",").some((a) => p.toLowerCase().endsWith(a.trim().toLowerCase())));
+    const bad = want.find((p) => !acceptsFile(f.accept, p));
     if (bad) return { kind, skip: `欄が受け付けない形式(${f.accept})` };
     const free = IMAGE_SLOTS[kind] - f.existing;
     if (free < want.length) {
