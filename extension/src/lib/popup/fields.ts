@@ -7,6 +7,7 @@ import { titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, fieldsEl } from 
 import { destination, checkTargetNow } from "./destination";
 import { renderAccountTarget } from "./account";
 import { renderSns } from "./sns";
+import { renderArticleCheck } from "./check";
 
 // GitHub から読んだ記事を少し直しても、見出し画像・本文の画像は同じフォルダから取る(state.baseUrl を残す)。
 // 欄を空にしたときと、全体を貼り替えたとき(別の記事にしたとき)だけ、前の記事の取得元と本文の画像を外す
@@ -46,6 +47,7 @@ export function renderFieldsSummary() {
   }
   $("fields-summary").replaceChildren(...nodes);
   renderSns();
+  renderArticleCheck();
 }
 
 /** ユーザーが欄を直したか。直した欄は、本文の再読み取りで上書きしない(新しい md を読み込んだときはリセット) */
@@ -100,4 +102,6 @@ export function renderPicked() {
   if (state.bodyImageFiles.length) parts.push(`本文の画像: ${state.bodyImageFiles.length} 枚`);
   el.hidden = parts.length === 0;
   el.textContent = parts.length ? `受け取り済み: ${parts.join(" / ")}` : "";
+  // 画像を受け取ったら、足りない画像の点検も変わる
+  renderArticleCheck();
 }
