@@ -21,6 +21,7 @@ import path from "node:path";
 import { chromium, type Browser } from "playwright";
 import { STORE_PROFILE_DIR, chromeArgs, chromeCandidates, dashboardPage, parsePort, readDashboard } from "./lib/store-chrome.js";
 import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft } from "./lib/store-fill.js";
+import { BANNER_TEXT, showBanner } from "./lib/store-banner.js";
 import { IMAGE_KIND_NAMES, deleteImages, findImageFields, planImages, storeImageFiles, uploadImages } from "./lib/store-images.js";
 import { parseListing } from "./lib/store-listing.js";
 
@@ -117,6 +118,7 @@ async function fill(dashboards: import("playwright").Page[]) {
   console.log(`\n違う ${diffs} 件を入れます。Enter で入れる / Ctrl+C でやめる`);
   await new Promise<void>((resolve) => process.stdin.once("data", () => resolve()));
   process.stdin.pause();
+  await showBanner(page, "working", BANNER_TEXT.working(`欄に文字を入れています(${diffs} 件)`));
   const result = await fillFields(page, items, statuses);
   console.log(`${result.done} 件を入れました。`);
   for (const e of result.errors) console.log(`- 入れなかった欄: ${e}`);
@@ -125,10 +127,13 @@ async function fill(dashboards: import("playwright").Page[]) {
 
 /** --save のときは、全部入れられたときだけ「下書きとして保存する」を押す。そうでなければ人に任せる */
 async function finish(page: import("playwright").Page, allDone: boolean) {
+  // 画面の帯: 全部入れられたら「終わりました」、そうでなければ「止まりました」
+  await showBanner(page, allDone ? "done" : "stopped", allDone ? BANNER_TEXT.done : BANNER_TEXT.stopped);
   if (save && allDone) {
     try {
       await saveDraft(page);
       await page.waitForTimeout(3000);
+      await showBanner(page, "done", BANNER_TEXT.saved);
       console.log(`「${SAVE_DRAFT_TEXT}」を押しました。画面で保存できたかを確かめてください(審査のため送信は、自分で)。`);
       return;
     } catch (e) {
@@ -195,8 +200,10 @@ async function images(dashboards: import("playwright").Page[]) {
     process.stdin.pause();
   }
   let failed = false;
-  for (const p of todo) {
+  for (const [i, p] of todo.entries()) {
     if ("skip" in p) continue;
+    // 帯には種類の名前を書かない(欄の見分けに使う言葉なので)。何種類目かだけを出す
+    await showBanner(page, "working", BANNER_TEXT.working(`画像を入れています(${i + 1}/${todo.length} 種類目)`));
     try {
       if (replace) {
         const d = await deleteImages(page, p.kind, confirmed);
