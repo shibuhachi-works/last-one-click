@@ -54,4 +54,40 @@ describe("申請ヘルパーの帯", () => {
     await saveDraft(page);
     assert.equal(await page.evaluate("window.saved"), true);
   });
+  it("たたむ: 見出しの 1 行だけにし、文と色が変わってもたたんだまま。「ひらく」で戻す", async () => {
+    const page = await browser.newPage();
+    await page.setContent("<h2>ストアの掲載情報</h2>");
+    await showBanner(page, "working", BANNER_TEXT.working("欄に文字を入れています(1 件)"));
+    await page.getByRole("button", { name: "帯をたたむ" }).click();
+    assert.equal((await page.locator(`#${BANNER_ID}`).innerText()).trim().split("\n")[0], "Last One Click 申請ヘルパー");
+    assert.doesNotMatch(await page.locator(`#${BANNER_ID}`).innerText(), /入力中です/);
+    await showBanner(page, "stopped", BANNER_TEXT.stopped);
+    assert.doesNotMatch(await page.locator(`#${BANNER_ID}`).innerText(), /止まりました/);
+    assert.equal(await page.locator(`#${BANNER_ID}`).evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(217, 48, 37)");
+    await page.getByRole("button", { name: "帯をたたむ" }).click();
+    assert.match(await page.locator(`#${BANNER_ID}`).innerText(), /止まりました/);
+    assert.match(await page.locator(`#${BANNER_ID}`).innerText(), /たたむ/);
+  });
+
+  it("閉じる: 同じ状態の間は出さず、状態が変わるとまた出す", async () => {
+    const page = await browser.newPage();
+    await page.setContent("<h2>ストアの掲載情報</h2>");
+    await showBanner(page, "working", BANNER_TEXT.working("画像を入れています(1/4 種類目)"));
+    await page.getByRole("button", { name: "帯を閉じる" }).click();
+    assert.equal(await page.locator(`#${BANNER_ID}`).count(), 0);
+    await showBanner(page, "working", BANNER_TEXT.working("画像を入れています(2/4 種類目)"));
+    assert.equal(await page.locator(`#${BANNER_ID}`).count(), 0);
+    await showBanner(page, "stopped", BANNER_TEXT.stopped);
+    assert.match(await page.locator(`#${BANNER_ID}`).innerText(), /止まりました/);
+  });
+
+  it("帯のボタンの外は、今までどおりマウスの操作を通す。ボタンの文は、押さない文字にも保存のボタン探しにも当たらない", async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<button onclick="window.saved = true">下書きとして保存する</button>`);
+    await showBanner(page, "done", BANNER_TEXT.done);
+    assert.equal(await page.locator(`#${BANNER_ID}`).evaluate((e) => getComputedStyle(e).pointerEvents), "none");
+    assert.equal(await page.locator(`#${BANNER_ID} button`).first().evaluate((e) => getComputedStyle(e).pointerEvents), "auto");
+    await saveDraft(page);
+    assert.equal(await page.evaluate("window.saved"), true);
+  });
 });
