@@ -26,7 +26,7 @@ import { chromium, type Browser } from "playwright";
 import { STORE_PROFILE_DIR, chromeArgs, chromeCandidates, dashboardPage, parsePort, readDashboard } from "./lib/store-chrome.js";
 import { detectPage } from "./lib/store-fill.js";
 import { BANNER_TEXT, showBanner } from "./lib/store-banner.js";
-import { fillAll, fillPage, finish } from "./lib/store-run.js";
+import { fillAll, fillPage, finish, waitEnter } from "./lib/store-run.js";
 import { IMAGE_KIND_NAMES, deleteImages, findImageFields, planImages, storeImageFiles, uploadImages } from "./lib/store-images.js";
 import { parseListing } from "./lib/store-listing.js";
 
@@ -39,12 +39,7 @@ const all = rest.includes("--all");
 // --only=icon,promoSmall のように、入れる画像の種類を選ぶ(付けなければ全部)
 const only = rest.find((a) => a.startsWith("--only="))?.slice("--only=".length).split(",").map((k) => k.trim()).filter(Boolean);
 const positional = rest.filter((a) => !a.startsWith("--"));
-/** Enter を待つ(Ctrl+C でやめられる) */
-const waitEnter = () =>
-  new Promise<void>((resolve) => {
-    process.stdin.once("data", () => resolve());
-  }).then(() => void process.stdin.pause());
-const run = { save, confirm: waitEnter, log: (s: string) => console.log(s) };
+const run = { save, confirm: () => waitEnter(process.stdin), log: (s: string) => console.log(s) };
 
 if (command === "open") {
   const chrome = chromeCandidates(process.platform, process.env).find((p) => existsSync(p));

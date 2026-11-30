@@ -2,11 +2,25 @@
 import type { Page } from "playwright";
 import { BANNER_TEXT, showBanner } from "./store-banner.js";
 import { editUrl } from "./store-chrome.js";
-import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft } from "./store-fill.js";
+import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft, waitSaved } from "./store-fill.js";
 import type { StoreListing, StorePage } from "./store-listing.js";
 
-/** save: 全部入れられたら「下書きとして保存する」を押す。confirm: 入れる前の Enter の待ち。log: 出力 */
-export type RunOptions = { save: boolean; confirm: () => Promise<void>; log: (s: string) => void };
+/**
+ * Enter(1 行)を待つ。待ち終わったら止める(Ctrl+C でやめられる)。
+ * 止めた入力は、data を待つだけでは再び流れないので、待つたびに resume する(fill --all で 2 回目の Enter を受け取るため)
+ */
+export function waitEnter(input: NodeJS.ReadableStream): Promise<void> {
+  return new Promise<void>((resolve) => {
+    input.once("data", () => resolve());
+    input.resume();
+  }).then(() => void input.pause());
+}
+
+/**
+ * save: 全部入れられたら「下書きとして保存する」を押す。confirm: 入れる前の Enter の待ち。log: 出力。
+ * saveWaitMs: 押したあと、保存できた(ボタンが押せなくなった)のを待つ長さ(既定 15 秒)
+ */
+export type RunOptions = { save: boolean; confirm: () => Promise<void>; log: (s: string) => void; saveWaitMs?: number };
 
 export const PAGE_NAMES: Record<StorePage, string> = { listing: "ストアの掲載情報", privacy: "プライバシー" };
 
@@ -93,9 +107,15 @@ export async function finish(page: Page, allDone: boolean, run: RunOptions): Pro
   if (run.save && allDone) {
     try {
       await saveDraft(page);
-      await page.waitForTimeout(3000);
+      // 保存できると、ダッシュボードの「下書きとして保存する」は押せなくなる(保存するものが無い)。押せるままなら、保存できたと見なさない
+      if (!(await waitSaved(page, run.saveWaitMs ?? 15_000))) {
+        await showBanner(page, "stopped", BANNER_TEXT.stopped);
+        run.log(`「${SAVE_DRAFT_TEXT}」を押しましたが、保存できたかを確かめられませんでした(ボタンが押せるままです)。画面のメッセージを見てください。`);
+        run.log("画面で中身を確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。");
+        return false;
+      }
       await showBanner(page, "done", BANNER_TEXT.saved);
-      run.log(`「${SAVE_DRAFT_TEXT}」を押しました。画面で保存できたかを確かめてください(審査のため送信は、自分で)。`);
+      run.log(`「${SAVE_DRAFT_TEXT}」を押し、保存できました(ボタンが押せなくなりました)。審査のため送信は、自分で。`);
       return true;
     } catch (e) {
       run.log(`「${SAVE_DRAFT_TEXT}」は押しませんでした(${(e as Error).message})。`);
