@@ -2,7 +2,7 @@
 import type { Page } from "playwright";
 import { BANNER_TEXT, showBanner } from "./store-banner.js";
 import { editUrl } from "./store-chrome.js";
-import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft, waitSaved } from "./store-fill.js";
+import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, hasUnsaved, markFields, saveDraft, waitSaved } from "./store-fill.js";
 import type { StoreListing, StorePage } from "./store-listing.js";
 
 /**
@@ -76,6 +76,11 @@ export async function fillAll(
   const kinds: StorePage[] = ["listing", "privacy"];
   for (const [i, kind] of kinds.entries()) {
     if ((await detectPage(page)) !== kind) {
+      // 画面を移ると、保存していない変更は消える。入れた画面は保存してあるので、ここで残っているのは、始める前からの変更
+      if (await hasUnsaved(page)) {
+        run.log("今の画面に、保存していない変更があります。画面を移ると消えるので、確かめて保存してから、もう一度実行してください。");
+        return false;
+      }
       const url = toUrl(page.url(), kind)!;
       // 入れた画面は保存してあるので、画面を移っても入力は消えない。移れなければ(保存していない変更の確かめなど)止める
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => {});
@@ -90,7 +95,12 @@ export async function fillAll(
       }
     }
     if (i > 0) run.log("");
-    const r = await fillPage(page, kind, listing, source, run);
+    let r = await fillPage(page, kind, listing, source, run);
+    // 欄が全部同じでも、保存したとは限らない(fill を --save なしで実行したあとなど)。保存していない変更が残っていれば、保存してから移る
+    if (r === "none" && (await hasUnsaved(page))) {
+      run.log(`欄は listing.md と同じですが、保存していない変更があるので、保存します。`);
+      r = (await finish(page, true, run)) ? "saved" : "unsaved";
+    }
     if (r === "unsaved") {
       if (i < kinds.length - 1) run.log(`保存していないので、「${PAGE_NAMES[kinds[i + 1]]}」の画面には移らずに止めました。`);
       return false;

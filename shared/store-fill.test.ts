@@ -268,14 +268,14 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
   const toUrl = (url: string, kind: string) => (url.startsWith(`${BASE}/`) ? `${BASE}/${kind}` : null);
   // 本物のダッシュボードの代わりに、/edit/listing・/edit/privacy の URL へ見本の画面を返す。
   // 保存のボタンを押した画面は、sessionStorage に記録する(画面を移っても残る)。送信のボタンは、押したら記録する
-  const dashboard = async (listingHtml: string, privacyHtml: string) => {
+  const dashboard = async (listingHtml: string, privacyHtml: string, start = "listing", otherHtml = `<!doctype html><meta charset="utf-8"><h2>ステータス</h2>`) => {
     const page = await browser.newPage();
     const record = `<script>document.addEventListener("click", (e) => { const t = e.target.textContent; if (t === "下書きとして保存する") { sessionStorage.setItem("saved", (sessionStorage.getItem("saved") ?? "") + location.pathname.split("/").pop() + ";"); if (!document.querySelector("[data-save-fails]")) setTimeout(() => { e.target.disabled = true; }, 300); } if (t === "審査のため送信") sessionStorage.setItem("sent", "1"); }, true);</script>`;
     await page.route(`${BASE}/**`, (route) => {
       const kind = new URL(route.request().url()).pathname.split("/").pop();
-      route.fulfill({ contentType: "text/html; charset=utf-8", body: (kind === "privacy" ? privacyHtml : listingHtml) + record });
+      route.fulfill({ contentType: "text/html; charset=utf-8", body: (kind === "privacy" ? privacyHtml : kind === "listing" ? listingHtml : otherHtml) + record });
     });
-    await page.goto(`${BASE}/listing`);
+    await page.goto(`${BASE}/${start}`);
     return page;
   };
   const PRIVACY_OK = PRIVACY_HTML().replace('maxlength="100"', 'maxlength="1000"');
@@ -320,6 +320,25 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
     assert.equal(page.url(), `${BASE}/listing`);
     assert.equal(await page.evaluate(`sessionStorage.getItem("saved")`), "listing;");
     assert.match(logs.join("\n"), /保存できたかを確かめられませんでした[\s\S]*「プライバシー」の画面には移らずに止めました/);
+  });
+
+  it("欄が全部同じでも、保存していない変更が残っていれば(保存のボタンが押せる)、保存してから移る", async () => {
+    // fill(--save なし)で入れたあと保存せずに fill --all --save を実行したときなど。値が同じでも、保存したとは限らない
+    const page = await dashboard(`<!doctype html><meta charset="utf-8"><h2>ストアの掲載情報</h2>${COMMON}`, PRIVACY_OK);
+    const listing = { pages: { ...data.pages, listing: [] } };
+    const logs: string[] = [];
+    assert.equal(await fillAll([page], listing, "listing.md", run(logs), toUrl), true);
+    assert.equal(await page.evaluate(`sessionStorage.getItem("saved")`), "listing;privacy;");
+    assert.match(logs.join("\n"), /保存していない変更があるので、保存します/);
+  });
+
+  it("始めのタブが別の画面で、保存していない変更があれば、移らずに止める", async () => {
+    const page = await dashboard(LISTING_HTML, PRIVACY_OK, "status", `<!doctype html><meta charset="utf-8"><h2>ステータス</h2>${COMMON}`);
+    const logs: string[] = [];
+    assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl), false);
+    assert.equal(page.url(), `${BASE}/status`);
+    assert.equal(await page.evaluate(`sessionStorage.getItem("saved")`), null);
+    assert.match(logs.join("\n"), /今の画面に、保存していない変更があります/);
   });
 
   it("アイテムの画面のタブが 1 つでなければ、何もしない", async () => {
