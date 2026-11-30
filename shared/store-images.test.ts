@@ -35,7 +35,7 @@ ${block("マーキー プロモーション タイル", "marquee", ["マーキ�
     setTimeout(() => {
       const img = document.createElement("div");
       img.className = "img";
-      img.innerHTML = '<div role="button" aria-label="画像を削除 ' + name + '"></div>';
+      img.innerHTML = '<div role="button" aria-label="画像を削除 ' + name + '">×</div>';
       blockEl.querySelector(".images").append(img);
       const fresh = document.createElement("input");
       fresh.type = "file";
@@ -89,7 +89,7 @@ describe("画像の欄に画像を入れる", () => {
     const page = await browser.newPage();
     // 本物のアイコンの枠: 欄のそばの「ここにアイコンをドロップ」と、外側の今ある画像・「画像を削除 ショップ アイコン」
     await page.setContent(`<div class="section">
-      <div class="block"><div class="images"><div role="button" aria-label="画像を削除 ショップ アイコン"></div></div>
+      <div class="block"><div class="images"><div role="button" aria-label="画像を削除 ショップ アイコン">×</div></div>
         <div class="drop"><div>ここにアイコンをドロップ</div><input type="file" accept=".png"></div></div>
       ${block("スクリーンショット", "shots", ["スクリーンショット 1"])}
     </div>`);
@@ -217,8 +217,57 @@ describe("画像の欄に画像を入れる", () => {
     const page = await browser.newPage();
     // 本物と同じく、削除のボタンは画像の上にマウスがあるときだけ見える
     await page.setContent(`<style>.img [role=button]{display:none}.img:hover [role=button]{display:block}.img{width:100px;height:60px}</style>${block("小さなプロモーション タイル", "small", ["プロモーション タイル（小）"])}`);
+    // 画像が入っていれば、マウスを載せるとボタンが出るので、今ある画像に数えて消す
+    assert.equal((await findImageFields(page)).find((f) => f.kind === "promoSmall")!.existing, 1);
     assert.equal(await deleteImages(page, "promoSmall", false, 3000), 1);
     assert.deepEqual(await page.evaluate("window.deleted"), ["画像を削除 プロモーション タイル（小）"]);
     assert.equal(await page.locator("[data-loc-store-hover]").count(), 0);
+  });
+
+  it("画像の無い枠に見えない形で残った「画像を削除」(マウスを載せても出ない)は、今ある画像に数えない(消さずにそのまま入れる)", async () => {
+    const page = await browser.newPage();
+    // 本物のダッシュボードと同じく、空の枠にも「画像を削除」が visibility:hidden で残っている
+    await page.setContent(`<style>.empty [role=button]{visibility:hidden}</style>${block("マーキー プロモーション タイル", "marquee empty", ["マーキー プロモーション タイル"])}`);
+    const fields = await findImageFields(page);
+    assert.equal(fields[0].existing, 0);
+    assert.equal(await page.locator("[data-loc-store-delete]").count(), 0);
+    assert.equal(await deleteImages(page, "marquee", true, 1000), 0);
+    const plan = planImages(fields, files, true).find((p) => p.kind === "marquee")!;
+    assert.ok(!("skip" in plan), JSON.stringify(plan));
+  });
+
+  it("どうしても出ないときは、押さずに、表示の状態を出して止める", async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<style>.img [role=button]{visibility:hidden}.img{width:100px;height:60px}</style>${block("小さなプロモーション タイル", "small", ["プロモーション タイル（小）"])}`);
+    await page.locator(".img [role=button]").evaluate((e) => e.setAttribute("data-loc-store-delete", "0"));
+    await assert.rejects(clickDeleteImage(page.locator(".img [role=button]"), "t"), /ボタンが出ませんでした。調べるための情報:[^]*visibility=hidden/);
+    assert.equal(await page.evaluate("window.deleted ?? null"), null);
+  });
+
+  it("マウスを載せたときだけ出る「画像を削除」と、背後をふさぐ確かめのダイアログが重なっても、「削除」を押してから数え直す", async () => {
+    const page = await browser.newPage();
+    // 削除のボタンは画像に載せたときだけ出る。押すと、画面全体を覆うダイアログが出て、背後にマウスを載せられなくなる
+    await page.setContent(`<style>.img [role=button]{visibility:hidden}.img:hover [role=button]{visibility:visible}.img{width:100px;height:60px}
+      #veil{position:fixed;inset:0;background:rgba(0,0,0,.3)} body.modal .img [role=button]{visibility:hidden !important}</style>
+      ${block("小さなプロモーション タイル", "small", ["プロモーション タイル（小）"]).replace(/onclick="[^"]*"/, `onclick="window.pending = this.closest('.img'); document.getElementById('veil').hidden = false; document.body.classList.add('modal')"`)}
+      <div id="veil" hidden><div role="dialog" aria-modal="true"><h2>画像を削除</h2><p>この操作は元に戻せません。</p>
+        <button onclick="document.getElementById('veil').hidden = true; document.body.classList.remove('modal')">キャンセル</button>
+        <button onclick="window.pending.remove(); document.getElementById('veil').hidden = true; document.body.classList.remove('modal'); window.confirms = (window.confirms ?? 0) + 1">削除</button></div></div>`);
+    assert.equal(await deleteImages(page, "promoSmall", true, 5000), 1);
+    assert.equal(await page.evaluate("window.confirms ?? 0"), 1);
+    assert.equal(await page.locator(".small .img").count(), 0);
+  });
+
+  it("同じ種類の欄が 2 つあり、枠に隠れた「画像を削除」があっても、見分けで止まらず、その種類は入れない", async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<style>[role=button]{visibility:hidden}</style>
+      <div class="block"><div class="title">小さなプロモーション タイル</div>
+        <div class="img"><div role="button" aria-label="画像を削除 プロモーション タイル（小）">×</div></div>
+        <input type="file" accept=".png"><input type="file" accept=".png"></div>`);
+    const started = Date.now();
+    const fields = await findImageFields(page);
+    assert.ok(Date.now() - started < 5000);
+    const plan = planImages(fields, files).find((p) => p.kind === "promoSmall")!;
+    assert.ok("skip" in plan && /2 つある/.test(plan.skip), JSON.stringify(plan));
   });
 });
