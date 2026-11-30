@@ -131,6 +131,17 @@ describe("ダッシュボードの欄に入れる", () => {
     assert.equal(await page.isChecked("#c0"), false);
   });
 
+  it("差分を取ったあとに人がチェックを直していたら、押さない(逆に戻さない)", async () => {
+    const page = await open(PRIVACY_HTML());
+    const items = data.pages.privacy;
+    const st = await markFields(page, items);
+    assert.equal(st[items.findIndex((i) => i.label === DATA_TYPES[0])].state, "diff");
+    await page.uncheck("#c0");
+    const r = await fillFields(page, items, st);
+    assert.equal(await page.isChecked("#c0"), false);
+    assert.deepEqual(r.errors, []);
+  });
+
   it("状態に欄の中身を出さない(字数とオン・オフだけ)", async () => {
     const page = await open(LISTING_HTML);
     await page.fill("#desc", "秘密の下書き本文");

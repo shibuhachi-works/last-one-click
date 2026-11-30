@@ -75,8 +75,13 @@ export async function fillFields(page: Page, items: StoreItem[], statuses: Field
     if (statuses[i].state !== "diff") continue;
     const field = page.locator(`[${FIELD_ATTR}="${i}"]`);
     try {
-      if (item.type === "checkbox") await safeClick(field, item.label);
-      else await field.fill(item.value);
+      if (item.type === "checkbox") {
+        // Enter を待つ間に人が直していることがあるので、押す直前に今のオン・オフを確かめる
+        if ((await field.isChecked({ timeout: 5000 })) === item.value) continue;
+        await safeClick(field, item.label);
+      } else {
+        await field.fill(item.value, { timeout: 5000 });
+      }
       done++;
     } catch (e) {
       errors.push(`${item.label}: ${(e as Error).message}`);
