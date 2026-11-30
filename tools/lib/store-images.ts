@@ -57,9 +57,15 @@ export type ImageField = {
 export async function findImageFields(page: Page): Promise<ImageField[]> {
   const scanned = await scanImageFields(page);
   // 隠れている「画像を削除」は、マウスを載せて出れば画像が入っている(数えて、押してよい印を付ける)。出なければ空の枠
+  // 同じ種類の欄が 2 つ以上あると、枠を共有して印が上書きされることがある。その種類はどのみち入れない(planImages)ので確かめない
+  const kindCount = new Map<ImageKind | null, number>();
+  for (const f of scanned) kindCount.set(f.kind, (kindCount.get(f.kind) ?? 0) + 1);
   for (const f of scanned) {
-    for (let j = 0; f.kind && j < f.hidden; j++) {
-      const button = page.locator(`[${HIDDEN_ATTR}="${f.mark}"]`).nth(j);
+    if (!f.kind || (kindCount.get(f.kind) ?? 0) > 1) continue;
+    const buttons = page.locator(`[${HIDDEN_ATTR}="${f.mark}"]`);
+    const count = Math.min(f.hidden, await buttons.count());
+    for (let j = 0; j < count; j++) {
+      const button = buttons.nth(j);
       if (await revealByHover(button)) {
         await button.evaluate((e, [attr, mark]) => e.setAttribute(attr, mark), [DELETE_ATTR, f.mark] as const);
         f.existing++;
@@ -183,6 +189,13 @@ export async function uploadImages(page: Page, kind: ImageKind, files: string[],
   return done;
 }
 
+/** 「画像を削除」の確かめのダイアログが見えているか */
+async function deleteDialogOpen(page: Page): Promise<boolean> {
+  const dialogs = page.locator("[role='dialog'], [role='alertdialog'], [aria-modal='true'], dialog").filter({ hasText: "画像を削除" });
+  for (const d of await dialogs.all()) if (await d.isVisible()) return true;
+  return false;
+}
+
 /**
  * --replace のとき: その種類の枠の、今ある画像を全部消す。「画像を削除 …」のボタンを 1 つずつ押し、画像が減るのを待つ。
  * 確かめのダイアログ(見出し「画像を削除」)が出たら、confirmed(人がターミナルで y と答えた)のときだけ、その「削除」を押す。
@@ -199,17 +212,17 @@ export async function deleteImages(page: Page, kind: ImageKind, confirmed: boole
     const deadline = Date.now() + timeoutMs;
     let answered = false;
     for (;;) {
+      if (Date.now() > deadline) throw new Error("「画像を削除」を押したあと、画面の画像が減りませんでした(画面を見てください)");
+      // 確かめのダイアログが出ている間は、背後の画面にマウスを載せられず、数え直すと画像が無いように見える。
+      // 先にダイアログを片付け(答えが y のときだけ「削除」を押す)、閉じてから数え直す
+      if (await deleteDialogOpen(page)) {
+        if (!confirmed) throw new Error("確かめのダイアログが出ました。消してよいとの答え(y)が無いので、押さずに止めます(画面で「キャンセル」を押してください)");
+        if (!answered) answered = await confirmDeleteDialog(page);
+        await page.waitForTimeout(500);
+        continue;
+      }
       const now = (await findImageFields(page)).filter((f) => f.kind === kind);
       if (now.length === 1 && now[0].existing < before[0].existing) break;
-      if (!answered) {
-        if (!confirmed) {
-          const asking = await page.locator("[role='dialog'], [role='alertdialog'], [aria-modal='true'], dialog").filter({ hasText: "画像を削除" }).count();
-          if (asking > 0) throw new Error("確かめのダイアログが出ました。消してよいとの答え(y)が無いので、押さずに止めます(画面で「キャンセル」を押してください)");
-        } else {
-          answered = await confirmDeleteDialog(page);
-        }
-      }
-      if (Date.now() > deadline) throw new Error("「画像を削除」を押したあと、画面の画像が減りませんでした(画面を見てください)");
       await page.waitForTimeout(500);
     }
     deleted++;
