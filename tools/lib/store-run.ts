@@ -1,0 +1,109 @@
+// 申請ヘルパー(#240)の fill の流れ。tools/store.ts から呼ぶ(テストで、Enter の待ちと出力を差し替えられるように分けた)
+import type { Page } from "playwright";
+import { BANNER_TEXT, showBanner } from "./store-banner.js";
+import { editUrl } from "./store-chrome.js";
+import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft } from "./store-fill.js";
+import type { StoreListing, StorePage } from "./store-listing.js";
+
+/** save: 全部入れられたら「下書きとして保存する」を押す。confirm: 入れる前の Enter の待ち。log: 出力 */
+export type RunOptions = { save: boolean; confirm: () => Promise<void>; log: (s: string) => void };
+
+export const PAGE_NAMES: Record<StorePage, string> = { listing: "ストアの掲載情報", privacy: "プライバシー" };
+
+/** 1 つの画面に入れる。入れるものが無ければ "none"、入れて保存したら "saved"、入れたが保存していなければ "unsaved" */
+export async function fillPage(page: Page, kind: StorePage, listing: StoreListing, source: string, run: RunOptions): Promise<"none" | "saved" | "unsaved"> {
+  const items = listing.pages[kind];
+  const statuses = await markFields(page, items);
+  run.log(`画面: ${PAGE_NAMES[kind]}(${source} から)`);
+  items.forEach((item, i) => run.log(`- ${item.label}: ${describeStatus(item, statuses[i])}`));
+  const diffs = statuses.filter((s) => s.state === "diff").length;
+  if (diffs === 0) {
+    // 入れないと決めた欄(見つからない・2 つある・上限を超える)があれば、それも伝える
+    if (statuses.every((s) => s.state === "same")) {
+      run.log("入れるものはありません。");
+      return "none";
+    }
+    run.log("入れられる欄はありませんが、入れないと決めた欄があります。画面で確かめてください。");
+    return "unsaved";
+  }
+  run.log(`\n違う ${diffs} 件を入れます。Enter で入れる / Ctrl+C でやめる`);
+  await run.confirm();
+  await showBanner(page, "working", BANNER_TEXT.working(`欄に文字を入れています(${diffs} 件)`));
+  const result = await fillFields(page, items, statuses);
+  run.log(`${result.done} 件を入れました。`);
+  for (const e of result.errors) run.log(`- 入れなかった欄: ${e}`);
+  return (await finish(page, canAutoSave(statuses, result), run)) ? "saved" : "unsaved";
+}
+
+/** 「ストアの掲載情報」→「プライバシー」の順に、同じタブで画面を移りながら入れる。保存できなかった画面からは移らない */
+/**
+ * toUrl: 同じアイテムの別の画面の URL を作る(既定は editUrl。ダッシュボードの URL でなければ null)。
+ * テストでは、本物の chrome.google.com を開けない環境があるので、見本の URL に差し替える
+ */
+export async function fillAll(
+  dashboards: Page[],
+  listing: StoreListing,
+  source: string,
+  run: RunOptions,
+  toUrl: (url: string, kind: StorePage) => string | null = editUrl,
+): Promise<boolean> {
+  // 画面を移ると保存していない入力は消えるので、保存するときだけ動く
+  if (!run.save) throw new Error("fillAll は保存するときだけ使う");
+  const items = dashboards.filter((p) => toUrl(p.url(), "listing") !== null);
+  if (items.length !== 1) {
+    run.log(
+      items.length === 0
+        ? "アイテムの画面(ストアの掲載情報・プライバシーなど)が開いていません。ダッシュボードで拡張を開いてから、もう一度実行してください。"
+        : "アイテムの画面のタブが 2 つ以上開いています。1 つだけを残してください。",
+    );
+    return false;
+  }
+  const page = items[0];
+  const kinds: StorePage[] = ["listing", "privacy"];
+  for (const [i, kind] of kinds.entries()) {
+    if ((await detectPage(page)) !== kind) {
+      const url = toUrl(page.url(), kind)!;
+      // 入れた画面は保存してあるので、画面を移っても入力は消えない。移れなければ(保存していない変更の確かめなど)止める
+      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => {});
+      let ok = false;
+      for (let t = 0; t < 40 && !ok; t++) {
+        ok = (await detectPage(page).catch(() => null)) === kind;
+        if (!ok) await page.waitForTimeout(500);
+      }
+      if (!ok) {
+        run.log(`「${PAGE_NAMES[kind]}」の画面に移れませんでした。画面を確かめてください。`);
+        return false;
+      }
+    }
+    if (i > 0) run.log("");
+    const r = await fillPage(page, kind, listing, source, run);
+    if (r === "unsaved") {
+      if (i < kinds.length - 1) run.log(`保存していないので、「${PAGE_NAMES[kinds[i + 1]]}」の画面には移らずに止めました。`);
+      return false;
+    }
+  }
+  run.log("\n2 つの画面とも、listing.md と同じになりました(審査のため送信は、自分で)。");
+  return true;
+}
+
+/** --save のときは、全部入れられたときだけ「下書きとして保存する」を押す。そうでなければ人に任せる。押したら true */
+export async function finish(page: Page, allDone: boolean, run: RunOptions): Promise<boolean> {
+  // 画面の帯: 全部入れられたら「終わりました」、そうでなければ「止まりました」
+  await showBanner(page, allDone ? "done" : "stopped", allDone ? BANNER_TEXT.done : BANNER_TEXT.stopped);
+  if (run.save && allDone) {
+    try {
+      await saveDraft(page);
+      await page.waitForTimeout(3000);
+      await showBanner(page, "done", BANNER_TEXT.saved);
+      run.log(`「${SAVE_DRAFT_TEXT}」を押しました。画面で保存できたかを確かめてください(審査のため送信は、自分で)。`);
+      return true;
+    } catch (e) {
+      run.log(`「${SAVE_DRAFT_TEXT}」は押しませんでした(${(e as Error).message})。`);
+    }
+  } else if (run.save) {
+    run.log(`入れられなかったもの(入れないと決めた欄も含む)があるので、「${SAVE_DRAFT_TEXT}」は押しませんでした。`);
+  }
+  run.log("画面で中身を確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。");
+  return false;
+}
+

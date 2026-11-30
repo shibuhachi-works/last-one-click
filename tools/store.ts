@@ -5,6 +5,10 @@
 //   npm run store -- fill [listing.md] [--save]
 //                            開いている「ストアの掲載情報」か「プライバシー」の画面に、listing.md の内容を入れる
 //                            (既定は extension/store/listing.md。入れる前に欄ごとの違いを出し、Enter で入れる)
+//   npm run store -- fill --all --save [listing.md]
+//                            「ストアの掲載情報」→「プライバシー」の順に、同じタブで画面を移りながら両方に入れる。
+//                            画面を移ると保存していない入力は消えるので、--save と一緒のときだけ動き、
+//                            入れた画面は保存してから次へ移る。どこかで入れられない欄があれば、保存せず、次の画面にも移らずに止まる
 //   npm run store -- images [--replace] [--save] [--only=icon,screenshot,promoSmall,marquee]
 //                            開いている「ストアの掲載情報」の画面の、空いている画像の枠に、extension/ の画像を入れる
 //                            (入れる前に欄ごとの見分けと空きを出し、Enter で入れる)
@@ -20,8 +24,9 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { chromium, type Browser } from "playwright";
 import { STORE_PROFILE_DIR, chromeArgs, chromeCandidates, dashboardPage, parsePort, readDashboard } from "./lib/store-chrome.js";
-import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft } from "./lib/store-fill.js";
+import { detectPage } from "./lib/store-fill.js";
 import { BANNER_TEXT, showBanner } from "./lib/store-banner.js";
+import { fillAll, fillPage, finish } from "./lib/store-run.js";
 import { IMAGE_KIND_NAMES, deleteImages, findImageFields, planImages, storeImageFiles, uploadImages } from "./lib/store-images.js";
 import { parseListing } from "./lib/store-listing.js";
 
@@ -30,9 +35,16 @@ const command = process.argv[2];
 const rest = process.argv.slice(3);
 const save = rest.includes("--save");
 const replace = rest.includes("--replace");
+const all = rest.includes("--all");
 // --only=icon,promoSmall のように、入れる画像の種類を選ぶ(付けなければ全部)
 const only = rest.find((a) => a.startsWith("--only="))?.slice("--only=".length).split(",").map((k) => k.trim()).filter(Boolean);
 const positional = rest.filter((a) => !a.startsWith("--"));
+/** Enter を待つ(Ctrl+C でやめられる) */
+const waitEnter = () =>
+  new Promise<void>((resolve) => {
+    process.stdin.once("data", () => resolve());
+  }).then(() => void process.stdin.pause());
+const run = { save, confirm: waitEnter, log: (s: string) => console.log(s) };
 
 if (command === "open") {
   const chrome = chromeCandidates(process.platform, process.env).find((p) => existsSync(p));
@@ -75,7 +87,7 @@ if (command === "open") {
     await browser.close();
   }
 } else {
-  console.log("使い方: npm run store -- open | check | fill [listing.md] [--save] | images [--replace] [--save] [--only=icon,screenshot,promoSmall,marquee]");
+  console.log("使い方: npm run store -- open | check | fill [listing.md] [--save] | fill --all --save [listing.md] | images [--replace] [--save] [--only=icon,screenshot,promoSmall,marquee]");
   process.exitCode = command ? 1 : 0;
 }
 
@@ -91,6 +103,16 @@ async function connect(): Promise<Browser> {
 async function fill(dashboards: import("playwright").Page[]) {
   const listingPath = path.resolve(positional[0] ?? "extension/store/listing.md");
   const listing = parseListing(readFileSync(listingPath, "utf8"));
+  const source = path.relative(process.cwd(), listingPath);
+  if (all) {
+    if (!save) {
+      console.error("--all は --save と一緒に使ってください(画面を移ると、保存していない入力は消えるため、入れた画面は保存してから移ります)。");
+      process.exitCode = 1;
+      return;
+    }
+    if (!(await fillAll(dashboards, listing, source, run))) process.exitCode = 1;
+    return;
+  }
   const targets = [];
   for (const page of dashboards) {
     const kind = await detectPage(page);
@@ -105,44 +127,7 @@ async function fill(dashboards: import("playwright").Page[]) {
     process.exitCode = 1;
     return;
   }
-  const { page, kind } = targets[0];
-  const items = listing.pages[kind];
-  const statuses = await markFields(page, items);
-  console.log(`画面: ${kind === "listing" ? "ストアの掲載情報" : "プライバシー"}(${path.relative(process.cwd(), listingPath)} から)`);
-  items.forEach((item, i) => console.log(`- ${item.label}: ${describeStatus(item, statuses[i])}`));
-  const diffs = statuses.filter((s) => s.state === "diff").length;
-  if (diffs === 0) {
-    console.log("入れるものはありません。");
-    return;
-  }
-  console.log(`\n違う ${diffs} 件を入れます。Enter で入れる / Ctrl+C でやめる`);
-  await new Promise<void>((resolve) => process.stdin.once("data", () => resolve()));
-  process.stdin.pause();
-  await showBanner(page, "working", BANNER_TEXT.working(`欄に文字を入れています(${diffs} 件)`));
-  const result = await fillFields(page, items, statuses);
-  console.log(`${result.done} 件を入れました。`);
-  for (const e of result.errors) console.log(`- 入れなかった欄: ${e}`);
-  await finish(page, canAutoSave(statuses, result));
-}
-
-/** --save のときは、全部入れられたときだけ「下書きとして保存する」を押す。そうでなければ人に任せる */
-async function finish(page: import("playwright").Page, allDone: boolean) {
-  // 画面の帯: 全部入れられたら「終わりました」、そうでなければ「止まりました」
-  await showBanner(page, allDone ? "done" : "stopped", allDone ? BANNER_TEXT.done : BANNER_TEXT.stopped);
-  if (save && allDone) {
-    try {
-      await saveDraft(page);
-      await page.waitForTimeout(3000);
-      await showBanner(page, "done", BANNER_TEXT.saved);
-      console.log(`「${SAVE_DRAFT_TEXT}」を押しました。画面で保存できたかを確かめてください(審査のため送信は、自分で)。`);
-      return;
-    } catch (e) {
-      console.log(`「${SAVE_DRAFT_TEXT}」は押しませんでした(${(e as Error).message})。`);
-    }
-  } else if (save) {
-    console.log(`入れられなかったもの(入れないと決めた欄も含む)があるので、「${SAVE_DRAFT_TEXT}」は押しませんでした。`);
-  }
-  console.log("画面で中身を確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。");
+  await fillPage(targets[0].page, targets[0].kind, listing, source, run);
 }
 
 async function images(dashboards: import("playwright").Page[]) {
@@ -219,5 +204,5 @@ async function images(dashboards: import("playwright").Page[]) {
   console.log("画像の並び順も、画面で確かめてください。");
   if (failed && replace) console.log("途中で止まったときは、消した画像は戻りません。画面を見て、足りない画像は npm run store -- images で入れ直してください。");
   // 最初の見分けで入れないと決めた種類(見つからない・空きが足りないなど)があるときも、保存は人に任せる
-  await finish(page, !failed && plans.every((p) => !("skip" in p)));
+  await finish(page, !failed && plans.every((p) => !("skip" in p)), run);
 }

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { chromium, type Browser } from "playwright";
-import { DEFAULT_STORE_PORT, chromeArgs, chromeCandidates, dashboardPage, parsePort, readDashboard } from "../tools/lib/store-chrome.js";
+import { DEFAULT_STORE_PORT, chromeArgs, chromeCandidates, dashboardPage, editUrl, parsePort, readDashboard } from "../tools/lib/store-chrome.js";
 
 describe("申請ヘルパー用の Chrome", () => {
   it("CHROME_PATH があればそれだけを使い、無ければ OS ごとの場所を探す", () => {
@@ -52,5 +52,13 @@ describe("ダッシュボードを読む", () => {
     assert.deepEqual({ ...info, webdriver: undefined }, { title: true, textareas: 1, inputs: 1, saveButton: true, webdriver: undefined });
     assert.doesNotMatch(JSON.stringify(info), /秘密|山田|example/);
     assert.equal(await page.evaluate("window.saved ?? false"), false);
+  });
+  it("同じアイテムの別の画面の URL を作る(アカウントの番号は残し、検索の部分は外す)。アイテムの画面でなければ作らない", () => {
+    assert.equal(editUrl("https://chrome.google.com/webstore/devconsole/p/i/edit/listing", "privacy"), "https://chrome.google.com/webstore/devconsole/p/i/edit/privacy");
+    assert.equal(editUrl("https://chrome.google.com/u/1/webstore/devconsole/p/i/edit/privacy?hl=ja", "listing"), "https://chrome.google.com/u/1/webstore/devconsole/p/i/edit/listing");
+    assert.equal(editUrl("https://chrome.google.com/webstore/devconsole/p/i/edit/status/published", "listing"), "https://chrome.google.com/webstore/devconsole/p/i/edit/listing");
+    assert.equal(editUrl("https://chrome.google.com/webstore/devconsole/p/i/edit", "privacy"), "https://chrome.google.com/webstore/devconsole/p/i/edit/privacy");
+    assert.equal(editUrl("https://chrome.google.com/webstore/devconsole/p", "listing"), null);
+    assert.equal(editUrl("https://example.com/webstore/devconsole/p/i/edit/listing", "listing"), null);
   });
 });
