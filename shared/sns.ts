@@ -140,6 +140,12 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
       await new Promise((r) => setTimeout(r, 100));
       ok = norm(read()).includes(want) && norm(read()) !== before;
     }
+    if (!ok && norm(read()).includes(want)) ok = true; // 待つあいだに、同じ文がほかの呼び出しで入った
+    if (!ok && !req.replace && norm(read()) !== before) {
+      // 待つあいだに欄が変わった(人が書いた・続けて押した呼び出しが入れた)。重ねて入れない
+      results.push("notEmpty");
+      continue;
+    }
     if (!ok) {
       // 貼り付けを受け取らない欄には、文字の入力として入れる(入れ替えるときは、選んだ中身ごと置き換わる)
       const range2 = document.createRange();

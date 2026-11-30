@@ -62,6 +62,8 @@ describe("templates/note/article.md(見本)", () => {
   it("ショート動画を投稿するときの文(x・youtube_title・youtube・instagram・tiktok)が全部あり、note の本文には入らない(#258)", async () => {
     const { data } = parseFrontMatter(src, parseYaml);
     assert.deepEqual(Object.keys(data.sns ?? {}).sort(), [...SNS_FRONT_MATTER_KEYS].sort());
+    // ハッシュタグも文に入る(YAML で、引用符なしの値の「 #」から後ろはコメントになるため、見本は引用符で囲む)
+    for (const key of ["x", "instagram", "tiktok"] as const) assert.match(data.sns?.[key] ?? "", /#LastOneClick$/, key);
     const { html } = await renderArticle(src, convert);
     for (const text of Object.values(data.sns ?? {})) assert.doesNotMatch(html, new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), text);
   });

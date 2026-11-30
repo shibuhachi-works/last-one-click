@@ -13,11 +13,12 @@ thumbnail: ./thumbnail.png       # 省略可。GitHub から読み込むとき�
 # 外部公開: 全文公開            # 省略可。note には入れない。追加の対応先の「外部公開の範囲」。全文公開 か 冒頭のみ公開
 # 読了目安時間: 表示する        # 省略可。note には入れない。追加の対応先の読了目安時間を出すか。表示する か 表示しない
 # ↓ ショート動画を投稿するときの文(v0.2.1 から。省略可。note には入れない)。そのサービスの投稿画面のタブで拡張のウィンドウを開くと、「〜の投稿画面にキャプションを入れる」で欄に入る。動画は自分で選び、投稿のボタンも自分で押す
-x: X に投稿するときのキャプション #LastOneClick
+# (ハッシュタグ「#…」を含む文は "…" で囲む。囲まないと「 #」から後ろがコメントになって消える。複数行は「x: |」の次の行から字下げして書く)
+x: "X に投稿するときのキャプション #LastOneClick"
 youtube_title: YouTube のタイトル
 youtube: YouTube の説明
-instagram: Instagram のキャプション #LastOneClick
-tiktok: TikTok のキャプション #LastOneClick
+instagram: "Instagram のキャプション #LastOneClick"
+tiktok: "TikTok のキャプション #LastOneClick"
 ---
 
 ## 最初の見出し
