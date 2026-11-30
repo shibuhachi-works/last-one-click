@@ -83,7 +83,7 @@ export type StoreItem =
 export type StorePage = "listing" | "privacy";
 export type StoreListing = { pages: Record<StorePage, StoreItem[]> };
 
-/** 表の値の、注釈(かっこ)の前だけを取る。「仕事効率化(Productivity)」→「仕事効率化」 */
+/** 表の値の、注釈(かっこ)の前だけを取る。「ツール(「仕事効率化」の分類の中)」→「ツール」 */
 function plain(text: string | undefined, what: string): string {
   const v = String(text ?? "").split(/[(（]/)[0].trim();
   if (!v) throw new Error(`listing.md の「${what}」が空です`);

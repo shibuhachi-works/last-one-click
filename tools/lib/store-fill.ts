@@ -70,8 +70,16 @@ export function markFields(page: Page, items: StoreItem[]): Promise<FieldStatus[
           if (!box) return { state: "missing" as const };
           box.setAttribute(attr, String(i));
           el.setAttribute(listAttr, String(i));
+          // 今の選択は、一覧の aria-selected の選択肢で見る(combobox の文字には見出しが重なって入るため)。無ければ combobox の文字
+          const want = item.value.replace(/\s+/g, "");
+          const sel = el.querySelector("[role='option'][aria-selected='true']");
+          if (sel) {
+            const now = (sel.textContent ?? "").replace(/\s+/g, " ").trim();
+            const n = now.replace(/\s+/g, "");
+            return n === want || n.startsWith(want) ? { state: "same" as const } : { state: "diff" as const, now };
+          }
           const now = (box.textContent ?? "").replace(/\s+/g, " ").trim();
-          return now.replace(/\s+/g, "").includes(item.value.replace(/\s+/g, "")) ? { state: "same" as const } : { state: "diff" as const, now };
+          return now.replace(/\s+/g, "").includes(want) ? { state: "same" as const } : { state: "diff" as const, now };
         }
         el.setAttribute(attr, String(i));
         if (item.type === "switch") {
@@ -282,7 +290,11 @@ async function chooseOption(page: Page, box: Locator, list: Locator, label: stri
     await page.waitForTimeout(300);
     options = await visibleOptions(page, list);
   }
-  const texts = await Promise.all(options.map((o) => o.textContent()));
+  // aria-disabled の選択肢は、分類の見出し(カテゴリの「仕事効率化」など)。押せないので、選ぶ候補から外す
+  const all = await Promise.all(options.map(async (o) => ({ o, text: await o.textContent(), off: (await o.getAttribute("aria-disabled")) === "true" })));
+  const heading = all.some((x) => x.off && norm(x.text) === norm(value));
+  options = all.filter((x) => !x.off).map((x) => x.o);
+  const texts = all.filter((x) => !x.off).map((x) => x.text);
   let idx = texts.findIndex((t) => norm(t) === norm(value));
   if (idx < 0) {
     const starts = texts.map((t, j) => (norm(t).startsWith(norm(value)) ? j : -1)).filter((j) => j >= 0);
@@ -291,11 +303,15 @@ async function chooseOption(page: Page, box: Locator, list: Locator, label: stri
   if (idx < 0) {
     await page.keyboard.press("Escape");
     const names = texts.map((t) => String(t ?? "").replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 30);
+    if (heading) throw new Error(`「${value}」は分類の見出しで、選べません。listing.md を、次のどれかに直してください: ${names.join("・")}`);
     throw new Error(`「${value}」の選択肢がありません。listing.md を、次のどれかに直してください: ${names.join("・") || "(選択肢が出ませんでした)"}`);
   }
   await safeClick(options[idx], label, "option");
   await page.waitForTimeout(300);
-  if (!norm(await box.textContent()).includes(norm(value)) && !norm(await box.textContent()).includes(norm(texts[idx]))) {
+  // 選んだ選択肢に aria-selected があればそれで、無ければ combobox の文字で確かめる
+  const picked = await options[idx].getAttribute("aria-selected");
+  const boxText = norm(await box.textContent());
+  if (picked !== null ? picked !== "true" : !boxText.includes(norm(value)) && !boxText.includes(norm(texts[idx]))) {
     throw new Error(`「${value}」を選びましたが、欄が変わりませんでした`);
   }
 }
