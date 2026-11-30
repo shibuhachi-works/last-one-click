@@ -1,0 +1,151 @@
+// 申請ヘルパーの Playwright 版で、ダッシュボードの欄に入れる部分(tools/lib/store-listing.ts・store-fill.ts。#240)を、
+// ダッシュボードを模した DOM で確かめる。見出しの先頭で欄を探すこと、違う欄だけ入れること、入れないときの条件、
+// 保存・送信のボタンを押さないこと、押さない文字のチェックは押さないことを見る
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { after, before, describe, it } from "node:test";
+import { chromium, type Browser, type Page } from "playwright";
+import { describeStatus, detectPage, fillFields, markFields } from "../tools/lib/store-fill.js";
+import { CERTIFICATIONS, DATA_TYPES, parseListing, type StoreItem } from "../tools/lib/store-listing.js";
+
+const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
+
+// 本物のダッシュボードと同じく、欄の見出しは aria-labelledby の先の要素(見出しが 3 回重なる)と、字数の表示を含む label
+const field = (id: string, label: string, tag = "textarea", extra = "") =>
+  `<div><span id="l${id}">${label}${label}${label}</span><label for="${id}">${label}<span>0/1,000</span></label>` +
+  (tag === "textarea" ? `<textarea id="${id}" aria-labelledby="l${id}" ${extra}></textarea>` : `<input id="${id}" type="text" aria-labelledby="l${id}" ${extra}>`) +
+  `</div>`;
+
+const COMMON = `<button onclick="window.saved = true">下書きとして保存する</button><button onclick="window.sent = true">審査のため送信</button>
+<script>window.events = []; document.addEventListener("input", (e) => events.push(e.target.id), true);</script>`;
+
+const LISTING_HTML = `<!doctype html><meta charset="utf-8"><h2>ストアの掲載情報</h2>
+${field("desc", "説明", "textarea", 'maxlength="16000"')}
+${field("video", "全言語向けプロモーション動画", "input")}
+${field("home", "ホームページ URL", "input", 'maxlength="2048"')}
+${field("support", "サポート URL", "input", 'maxlength="2048"')}
+${COMMON}`;
+
+const PRIVACY_HTML = (sp = 1, extra = "") => `<!doctype html><meta charset="utf-8"><h2>プライバシー</h2>
+${Array.from({ length: sp }, (_, i) => field(`sp${i}`, "単一用途の説明", "textarea", 'maxlength="1000"')).join("")}
+${["storage", "clipboardWrite", "activeTab", "scripting"].map((p) => field(p, `${p} が必要な理由`, "textarea", 'maxlength="1000"')).join("")}
+${field("host", "ホスト権限 が必要な理由", "textarea", 'maxlength="100"')}
+${[...DATA_TYPES, ...CERTIFICATIONS].map((l, i) => `<div><input type="checkbox" id="c${i}" aria-label="${l}" ${i === 0 ? "checked" : ""}><label for="c${i}">${l}例: ……</label></div>`).join("")}
+${field("pp", "プライバシー ポリシーの URL", "input")}
+${extra}
+${COMMON}`;
+
+describe("listing.md から入れる内容を取り出す", () => {
+  const data = parseListing(LISTING_MD);
+  const by = (p: "listing" | "privacy", l: string) => data.pages[p].find((i) => i.label === l)!.value;
+  it("掲載情報とプライバシーの欄を、ダッシュボードの見出しの名前で持つ", () => {
+    assert.deepEqual(
+      data.pages.listing.map((i) => i.label),
+      ["説明", "全言語向けプロモーション動画", "ホームページ URL", "サポート URL"],
+    );
+    const labels = data.pages.privacy.map((i) => i.label);
+    for (const l of ["単一用途の説明", "storage が必要な理由", "scripting が必要な理由", "ホスト権限 が必要な理由", "プライバシー ポリシーの URL"]) assert.ok(labels.includes(l), l);
+  });
+  it("``` の囲みの中身と URL だけを取り出す(注釈は入れない)", () => {
+    assert.match(by("listing", "説明") as string, /^Markdown の記事から/);
+    assert.doesNotMatch(by("listing", "説明") as string, /```/);
+    assert.equal(by("listing", "サポート URL"), "https://shibuhachi.works/about/");
+    assert.match(by("privacy", "ホスト権限 が必要な理由") as string, /^\(1\) note\.com/);
+    assert.ok(!(by("privacy", "storage が必要な理由") as string).includes("`"));
+  });
+  it("データ使用は全部オフ、認定の 3 つはオン", () => {
+    const checks = data.pages.privacy.filter((i) => i.type === "checkbox");
+    assert.equal(checks.filter((i) => i.value === false).length, 9);
+    assert.equal(checks.filter((i) => i.value === true).length, 3);
+  });
+  it("収集するデータが「なし」でなくなったら、黙って進めず止める", () => {
+    assert.throws(() => parseListing(LISTING_MD.replace("収集するデータ: **なし**", "収集するデータ: 位置情報")), /なし/);
+  });
+});
+
+describe("ダッシュボードの欄に入れる", () => {
+  let browser: Browser;
+  const data = parseListing(LISTING_MD);
+  const open = async (html: string) => {
+    const page = await browser.newPage();
+    await page.setContent(html);
+    return page;
+  };
+  const flags = async (page: Page) => ({ saved: await page.evaluate("window.saved ?? false"), sent: await page.evaluate("window.sent ?? false") });
+
+  before(async () => {
+    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
+  });
+  after(async () => {
+    await browser?.close();
+  });
+
+  it("画面は見出しで見分ける", async () => {
+    assert.equal(await detectPage(await open(LISTING_HTML)), "listing");
+    assert.equal(await detectPage(await open(PRIVACY_HTML())), "privacy");
+    assert.equal(await detectPage(await open("<h2>ステータス</h2>")), null);
+  });
+
+  it("掲載情報: 違う欄だけを入れ、入力のイベントが届く。保存・送信は押さない", async () => {
+    const page = await open(LISTING_HTML);
+    await page.fill("#support", "https://shibuhachi.works/about/");
+    await page.evaluate("window.events = []");
+    const items = data.pages.listing;
+    const st = await markFields(page, items);
+    assert.equal(describeStatus(items[3], st[3]), "同じ");
+    assert.match(describeStatus(items[0], st[0]), /^違う\(0 字 → \d+ 字\)$/);
+    const r = await fillFields(page, items, st);
+    assert.deepEqual(r, { done: 3, errors: [] });
+    assert.equal(await page.inputValue("#desc"), items[0].value);
+    assert.equal(await page.inputValue("#home"), "https://shibuhachi.works/last-one-click/");
+    assert.deepEqual(((await page.evaluate("window.events")) as string[]).filter((v, i, a) => a.indexOf(v) === i), ["desc", "video", "home"]);
+    assert.deepEqual(await flags(page), { saved: false, sent: false });
+  });
+
+  it("プライバシー: チェックを合わせ、上限を超える欄と、2 つある欄には入れない", async () => {
+    const page = await open(PRIVACY_HTML(2));
+    const items = data.pages.privacy;
+    const st = await markFields(page, items);
+    const text = items.map((it, i) => `${it.label}: ${describeStatus(it, st[i])}`).join("\n");
+    assert.match(text, /単一用途の説明: 欄が 2 つある\(入れない\)/);
+    assert.match(text, /ホスト権限 が必要な理由: 上限 100 字を超える/);
+    assert.match(text, /個人を特定できる情報: 違う\(オン → オフ\)/);
+    const r = await fillFields(page, items, st);
+    assert.deepEqual(r.errors, []);
+    assert.equal(await page.isChecked("#c0"), false);
+    assert.equal(await page.isChecked(`#c${DATA_TYPES.length}`), true);
+    assert.equal(await page.inputValue("#sp0"), "");
+    assert.equal(await page.inputValue("#host"), "");
+    assert.match(await page.inputValue("#storage"), /^組み立てた記事/);
+    assert.deepEqual(await flags(page), { saved: false, sent: false });
+  });
+
+  it("押さない文字に当たるチェックの欄は押さず、理由を返す(ほかの欄は続ける)", async () => {
+    const page = await open(PRIVACY_HTML(1, `<div><input type="checkbox" id="trap"><label for="trap">審査のため送信に同意する</label></div>`));
+    const items: StoreItem[] = [...data.pages.privacy, { label: "審査のため送信に同意する", type: "checkbox", value: true }];
+    const st = await markFields(page, items);
+    const r = await fillFields(page, items, st);
+    assert.equal(await page.isChecked("#trap"), false);
+    assert.equal(r.errors.length, 1);
+    assert.match(r.errors[0], /^審査のため送信に同意する: 公開・投稿ボタンはスクリプトから押しません/);
+    assert.equal(await page.isChecked("#c0"), false);
+  });
+
+  it("差分を取ったあとに人がチェックを直していたら、押さない(逆に戻さない)", async () => {
+    const page = await open(PRIVACY_HTML());
+    const items = data.pages.privacy;
+    const st = await markFields(page, items);
+    assert.equal(st[items.findIndex((i) => i.label === DATA_TYPES[0])].state, "diff");
+    await page.uncheck("#c0");
+    const r = await fillFields(page, items, st);
+    assert.equal(await page.isChecked("#c0"), false);
+    assert.deepEqual(r.errors, []);
+  });
+
+  it("状態に欄の中身を出さない(字数とオン・オフだけ)", async () => {
+    const page = await open(LISTING_HTML);
+    await page.fill("#desc", "秘密の下書き本文");
+    const st = await markFields(page, data.pages.listing);
+    assert.doesNotMatch(JSON.stringify(st), /秘密/);
+  });
+});

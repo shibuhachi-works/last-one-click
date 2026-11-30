@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const allowed = "extension/src/lib/safe-click.ts";
+const SAFE_CLICK_FILES = ["tools/draft.ts", "tools/lib/store-fill.ts"];
 
 // 安全側に倒し、コメントや文字列中の例も検出する。テスト用の例は *.test.ts に置く。
 function unsafeOperations(source: string): string[] {
@@ -72,7 +73,8 @@ describe("safeClick を迂回する操作の検査", () => {
       const name = relative(root, path).replaceAll("\\", "/");
       if (name === allowed) return [];
       const source = readFileSync(path, "utf8");
-      return unsafeOperations(name === "tools/draft.ts" ? outsideSafeClick(source) : source).map((hit) => `${name}:${hit}`);
+      // safeClick を持つファイル(note の下書き・ストアの申請ヘルパー)は、その中の 1 か所だけを許す
+      return unsafeOperations(SAFE_CLICK_FILES.includes(name) ? outsideSafeClick(source) : source).map((hit) => `${name}:${hit}`);
     });
     assert.deepEqual(violations, [], `safeClick を通らない操作があります:\n${violations.join("\n")}`);
   });
