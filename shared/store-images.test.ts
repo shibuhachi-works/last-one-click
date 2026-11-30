@@ -212,4 +212,13 @@ describe("画像の欄に画像を入れる", () => {
     await assert.rejects(deleteImages(page, "screenshot", true, 2000), /のダイアログの「削除」のボタンのほかは押しません/);
     assert.equal(await page.evaluate("window.confirms ?? 0"), 0);
   });
+
+  it("「画像を削除」が画像にマウスを載せたときだけ出る画面でも、マウスを載せてから押す", async () => {
+    const page = await browser.newPage();
+    // 本物と同じく、削除のボタンは画像の上にマウスがあるときだけ見える
+    await page.setContent(`<style>.img [role=button]{display:none}.img:hover [role=button]{display:block}.img{width:100px;height:60px}</style>${block("小さなプロモーション タイル", "small", ["プロモーション タイル（小）"])}`);
+    assert.equal(await deleteImages(page, "promoSmall", false, 3000), 1);
+    assert.deepEqual(await page.evaluate("window.deleted"), ["画像を削除 プロモーション タイル（小）"]);
+    assert.equal(await page.locator("[data-loc-store-hover]").count(), 0);
+  });
 });
