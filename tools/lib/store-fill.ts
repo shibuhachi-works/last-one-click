@@ -103,30 +103,36 @@ async function safeClick(locator: Locator, context: string, kind: "checkbox" | "
 }
 
 /** 画像の枠の「画像を削除 …」のボタンを押す(--replace を付けたときだけ。tools/lib/store-images.ts の deleteImages から呼ぶ) */
+/**
+ * 隠れているボタンを、マウスを載せて出す。大きさのある親に、内側から順に外へ 6 段まで載せる(マウスを載せるのはクリックではない)。
+ * 出たら true。本物のダッシュボードでは、画像の入っている枠の「画像を削除」は載せると出て、空の枠では出ない
+ */
+export async function revealByHover(locator: Locator): Promise<boolean> {
+  if (await locator.isVisible()) return true;
+  const HOVER_ATTR = "data-loc-store-hover";
+  const page = locator.page();
+  const clear = () => page.locator(`[${HOVER_ATTR}]`).evaluateAll((els, attr) => els.forEach((e) => e.removeAttribute(attr)), HOVER_ATTR);
+  await clear();
+  const levels = await locator.evaluate((el, attr) => {
+    let n = 0;
+    for (let a = el.parentElement; a && n < 6; a = a.parentElement) {
+      const r = a.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) a.setAttribute(attr, String(n++));
+    }
+    return n;
+  }, HOVER_ATTR);
+  for (let i = 0; i < levels && !(await locator.isVisible()); i++) {
+    await page.locator(`[${HOVER_ATTR}="${i}"]`).hover({ timeout: 3000 }).catch(() => {});
+    await page.waitForTimeout(300);
+  }
+  await clear();
+  return locator.isVisible();
+}
+
 export async function clickDeleteImage(locator: Locator, context: string): Promise<void> {
-  // 本物のダッシュボードでは、「画像を削除」はふだん見えず、画像にマウスを載せたときなどに出る。見えていなければ、
-  // 大きさのある親に、内側から順に外へ 6 段までマウスを載せる(マウスを載せるのはクリックではない)。押すのは、見えてからだけ
-  if (!(await locator.isVisible())) {
-    const HOVER_ATTR = "data-loc-store-hover";
-    const page = locator.page();
-    const clear = () => page.locator(`[${HOVER_ATTR}]`).evaluateAll((els, attr) => els.forEach((e) => e.removeAttribute(attr)), HOVER_ATTR);
-    await clear();
-    const levels = await locator.evaluate((el, attr) => {
-      let n = 0;
-      for (let a = el.parentElement; a && n < 6; a = a.parentElement) {
-        const r = a.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) a.setAttribute(attr, String(n++));
-      }
-      return n;
-    }, HOVER_ATTR);
-    for (let i = 0; i < levels && !(await locator.isVisible()); i++) {
-      await page.locator(`[${HOVER_ATTR}="${i}"]`).hover({ timeout: 3000 }).catch(() => {});
-      await page.waitForTimeout(300);
-    }
-    await clear();
-    if (!(await locator.isVisible())) {
-      throw new Error(`画像にマウスを載せても「画像を削除」のボタンが出ませんでした。調べるための情報:\n${await describeHidden(locator)}`);
-    }
+  // 本物のダッシュボードでは、「画像を削除」はふだん見えず、画像にマウスを載せたときに出る。押すのは、見えてからだけ
+  if (!(await revealByHover(locator))) {
+    throw new Error(`画像にマウスを載せても「画像を削除」のボタンが出ませんでした。調べるための情報:\n${await describeHidden(locator)}`);
   }
   await safeClick(locator, context, "deleteImage");
 }

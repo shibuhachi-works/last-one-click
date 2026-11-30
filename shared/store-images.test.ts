@@ -35,7 +35,7 @@ ${block("マーキー プロモーション タイル", "marquee", ["マーキ�
     setTimeout(() => {
       const img = document.createElement("div");
       img.className = "img";
-      img.innerHTML = '<div role="button" aria-label="画像を削除 ' + name + '"></div>';
+      img.innerHTML = '<div role="button" aria-label="画像を削除 ' + name + '">×</div>';
       blockEl.querySelector(".images").append(img);
       const fresh = document.createElement("input");
       fresh.type = "file";
@@ -89,7 +89,7 @@ describe("画像の欄に画像を入れる", () => {
     const page = await browser.newPage();
     // 本物のアイコンの枠: 欄のそばの「ここにアイコンをドロップ」と、外側の今ある画像・「画像を削除 ショップ アイコン」
     await page.setContent(`<div class="section">
-      <div class="block"><div class="images"><div role="button" aria-label="画像を削除 ショップ アイコン"></div></div>
+      <div class="block"><div class="images"><div role="button" aria-label="画像を削除 ショップ アイコン">×</div></div>
         <div class="drop"><div>ここにアイコンをドロップ</div><input type="file" accept=".png"></div></div>
       ${block("スクリーンショット", "shots", ["スクリーンショット 1"])}
     </div>`);
@@ -217,14 +217,14 @@ describe("画像の欄に画像を入れる", () => {
     const page = await browser.newPage();
     // 本物と同じく、削除のボタンは画像の上にマウスがあるときだけ見える
     await page.setContent(`<style>.img [role=button]{display:none}.img:hover [role=button]{display:block}.img{width:100px;height:60px}</style>${block("小さなプロモーション タイル", "small", ["プロモーション タイル（小）"])}`);
-    // 隠れたボタンは「今ある画像」に数えないので、押す部分(clickDeleteImage)をじかに確かめる
-    await page.locator(".img [role=button]").evaluate((e) => e.setAttribute("data-loc-store-delete", "0"));
-    await clickDeleteImage(page.locator(".img [role=button]"), "t");
+    // 画像が入っていれば、マウスを載せるとボタンが出るので、今ある画像に数えて消す
+    assert.equal((await findImageFields(page)).find((f) => f.kind === "promoSmall")!.existing, 1);
+    assert.equal(await deleteImages(page, "promoSmall", false, 3000), 1);
     assert.deepEqual(await page.evaluate("window.deleted"), ["画像を削除 プロモーション タイル（小）"]);
     assert.equal(await page.locator("[data-loc-store-hover]").count(), 0);
   });
 
-  it("画像の無い枠に見えない形で残った「画像を削除」は、今ある画像に数えない(消さずにそのまま入れる)", async () => {
+  it("画像の無い枠に見えない形で残った「画像を削除」(マウスを載せても出ない)は、今ある画像に数えない(消さずにそのまま入れる)", async () => {
     const page = await browser.newPage();
     // 本物のダッシュボードと同じく、空の枠にも「画像を削除」が visibility:hidden で残っている
     await page.setContent(`<style>.empty [role=button]{visibility:hidden}</style>${block("マーキー プロモーション タイル", "marquee empty", ["マーキー プロモーション タイル"])}`);

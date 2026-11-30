@@ -5,11 +5,13 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "playwright";
-import { clickDeleteImage, confirmDeleteDialog } from "./store-fill.js";
+import { clickDeleteImage, confirmDeleteDialog, revealByHover } from "./store-fill.js";
 
 export const IMAGE_ATTR = "data-loc-store-image";
 /** 枠の中の「画像を削除 …」のボタンに付ける印(--replace のときに押してよいのは、この印の付いたボタンだけ) */
 export const DELETE_ATTR = "data-loc-store-delete";
+/** 枠の中の、隠れている「画像を削除 …」に付ける印(マウスを載せて出るかを確かめる) */
+const HIDDEN_ATTR = "data-loc-store-hidden-delete";
 
 export type ImageKind = "icon" | "screenshot" | "promoSmall" | "marquee";
 
@@ -52,9 +54,24 @@ export type ImageField = {
  * 画像の欄を探して印を付け、どの画像の欄かを見分ける。読むだけ。
  * 欄から親をたどり、まわりの文字に種類の言葉が 1 種類だけ出る親のうち、いちばん外の親(別の種類の言葉が混ざる手前)を、その欄の枠とする
  */
-export function findImageFields(page: Page): Promise<ImageField[]> {
+export async function findImageFields(page: Page): Promise<ImageField[]> {
+  const scanned = await scanImageFields(page);
+  // 隠れている「画像を削除」は、マウスを載せて出れば画像が入っている(数えて、押してよい印を付ける)。出なければ空の枠
+  for (const f of scanned) {
+    for (let j = 0; f.kind && j < f.hidden; j++) {
+      const button = page.locator(`[${HIDDEN_ATTR}="${f.mark}"]`).nth(j);
+      if (await revealByHover(button)) {
+        await button.evaluate((e, [attr, mark]) => e.setAttribute(attr, mark), [DELETE_ATTR, f.mark] as const);
+        f.existing++;
+      }
+    }
+  }
+  return scanned.map(({ hidden: _hidden, ...f }) => f);
+}
+
+function scanImageFields(page: Page): Promise<(ImageField & { hidden: number })[]> {
   // ページ側で動く。tsx が名前付きの関数に __name を足すとページ側で動かないので、中では関数に名前を付けない
-  return page.evaluate(([attr, deleteAttr]) => {
+  return page.evaluate(([attr, deleteAttr, hiddenAttr]) => {
     const kinds: [string, RegExp][] = [
       ["marquee", /マーキー/],
       ["promoSmall", /(小さ[いな]|[（(]小[)）]).{0,20}タイル|タイル.{0,4}[（(]小[)）]/],
@@ -63,11 +80,13 @@ export function findImageFields(page: Page): Promise<ImageField[]> {
     ];
     document.querySelectorAll(`[${attr}]`).forEach((e) => e.removeAttribute(attr));
     document.querySelectorAll(`[${deleteAttr}]`).forEach((e) => e.removeAttribute(deleteAttr));
+    document.querySelectorAll(`[${hiddenAttr}]`).forEach((e) => e.removeAttribute(hiddenAttr));
     return [...document.querySelectorAll<HTMLInputElement>("input[type='file']")].map((input, i) => {
       input.setAttribute(attr, String(i));
       let kind: string | null = null;
       let hint = "";
       let existing = 0;
+      let hidden = 0;
       let block: Element | null = null;
       // 種類の言葉が 1 種類だけ出るうちは、さらに外の親までたどる(「ここにアイコンをドロップ」のように、欄のすぐそばに
       // 種類の言葉があっても、今ある画像と「画像を削除 …」は外側にあるため)。別の種類の言葉が混ざる手前の親を枠とする
@@ -83,23 +102,27 @@ export function findImageFields(page: Page): Promise<ImageField[]> {
         }
         kind = hits[0][0];
         hint = text.slice(0, 60);
-        // 画像の無い枠にも「画像を削除」が見えない形で残っている(本物のダッシュボード)ので、隠れていないものだけを数える
-        existing = [...el.querySelectorAll("[aria-label]")].filter((e) => {
-          if (!(e.getAttribute("aria-label") ?? "").startsWith("画像を削除")) return false;
-          const cs = getComputedStyle(e);
-          return cs.visibility !== "hidden" && cs.display !== "none";
-        }).length;
         block = el;
       }
+      // 画像の無い枠にも「画像を削除」が見えない形で残っている(本物のダッシュボード)。見えているものは数えて印を付け、
+      // 隠れているものは別の印を付けて、あとでマウスを載せて出るかを確かめる
       if (kind && block) {
         block.querySelectorAll("[aria-label]").forEach((e) => {
+          if (!(e.getAttribute("aria-label") ?? "").startsWith("画像を削除")) return;
           const cs = getComputedStyle(e);
-          if ((e.getAttribute("aria-label") ?? "").startsWith("画像を削除") && cs.visibility !== "hidden" && cs.display !== "none") e.setAttribute(deleteAttr, String(i));
+          const r = e.getBoundingClientRect();
+          if (cs.visibility !== "hidden" && cs.display !== "none" && r.width > 0 && r.height > 0) {
+            e.setAttribute(deleteAttr, String(i));
+            existing++;
+          } else {
+            e.setAttribute(hiddenAttr, String(i));
+            hidden++;
+          }
         });
       }
-      return { mark: String(i), kind: kind as ImageField["kind"], hint, accept: input.accept, multiple: input.multiple, existing };
+      return { mark: String(i), kind: kind as ImageField["kind"], hint, accept: input.accept, multiple: input.multiple, existing, hidden };
     });
-  }, [IMAGE_ATTR, DELETE_ATTR] as const);
+  }, [IMAGE_ATTR, DELETE_ATTR, HIDDEN_ATTR] as const);
 }
 
 const MIME_BY_EXT: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp" };
