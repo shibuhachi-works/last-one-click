@@ -1,5 +1,5 @@
 // 申請ヘルパーの Playwright 版(#240): ダッシュボードの欄に掲載内容を入れる。
-// - 入れるのは文字の欄とチェックだけ。「審査のため送信」は押さない(押すのは人)。「下書きとして保存する」は --save を付けたときだけ押す
+// - 入れるのは文字の欄・チェック・スイッチ・選ぶ欄(カテゴリ・言語)。「審査のため送信」は押さない(押すのは人)。「下書きとして保存する」は --save を付けたときだけ押す
 // - 欄は、見出し(ラベル)の先頭の文字で探す。見つからない・2 つ以上ある・上限より長いときは入れない
 // - 文字は locator.fill(人が打ったときと同じく input が届く)。チェックは safeClick で、押さない文字に当たれば押さない
 // - 欄の中身は返さない(字数とオン・オフだけ)
@@ -9,13 +9,15 @@ import { STORE_FORBIDDEN_CLICK_SUBSTRINGS, assertClickAllowed } from "../../shar
 import type { StoreItem, StorePage } from "./store-listing.js";
 
 export const FIELD_ATTR = "data-loc-store-field";
+/** 選ぶ欄の、選択肢の一覧に付ける印 */
+export const LIST_ATTR = "data-loc-store-list";
 
 export type FieldStatus =
   | { state: "missing" }
   | { state: "many"; count: number }
   | { state: "long"; max: number }
   | { state: "same" }
-  | { state: "diff"; now: number | boolean };
+  | { state: "diff"; now: number | boolean | string };
 
 /** 画面の見出し(h2)から、どの画面かを見分ける。URL の形はアカウントや画面の開き方で変わるため */
 export async function detectPage(page: Page): Promise<StorePage | null> {
@@ -25,35 +27,71 @@ export async function detectPage(page: Page): Promise<StorePage | null> {
   return null;
 }
 
-/** 欄を探して印(data-loc-store-field)を付け、欄ごとの状態を返す。読むだけ */
+/**
+ * 欄を探して印(data-loc-store-field)を付け、欄ごとの状態を返す。読むだけ。
+ * 文字の欄・チェック・スイッチは、その欄の見出し(aria-label・aria-labelledby・label)の先頭で探す。
+ * 選ぶ欄は、見出しで選択肢の一覧(role=listbox)を探し、それを開く欄(role=combobox)を、aria-controls か、一覧を囲む枠の中でただ 1 つの combobox で決める
+ */
 export function markFields(page: Page, items: StoreItem[]): Promise<FieldStatus[]> {
   // ページ側で動く。tsx が名前付きの関数に __name を足すとページ側で動かないので、中では関数に名前を付けない
   return page.evaluate(
-    ([items, attr]) => {
+    ([items, attr, listAttr]) => {
       document.querySelectorAll(`[${attr}]`).forEach((e) => e.removeAttribute(attr));
+      document.querySelectorAll(`[${listAttr}]`).forEach((e) => e.removeAttribute(listAttr));
       return items.map((item, i) => {
-        const sel = item.type === "checkbox" ? "input[type='checkbox']" : "textarea, input:not([type]), input[type='text'], input[type='url']";
+        const sel =
+          item.type === "checkbox"
+            ? "input[type='checkbox']"
+            : item.type === "switch"
+              ? "[role='switch']"
+              : item.type === "select"
+                ? "[role='listbox']"
+                : "textarea, input:not([type]), input[type='text'], input[type='url']";
         const key = item.label.replace(/\s+/g, "");
-        const found = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(sel)].filter((el) => {
+        const found = [...document.querySelectorAll<HTMLElement>(sel)].filter((el) => {
           const parts: (string | null | undefined)[] = [el.getAttribute("aria-label")];
           for (const id of (el.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean)) parts.push(document.getElementById(id)?.textContent);
-          for (const l of el.labels ?? []) parts.push(l.textContent);
+          for (const l of (el as HTMLInputElement).labels ?? []) parts.push(l.textContent);
+          if (item.type === "switch") parts.push(el.closest("label")?.textContent);
           return parts.some((p) => String(p ?? "").replace(/\s+/g, "").startsWith(key) && key !== "");
         });
         if (found.length === 0) return { state: "missing" as const };
         if (found.length > 1) return { state: "many" as const, count: found.length };
         const el = found[0];
-        if (item.type === "text" && el.maxLength > 0 && item.value.length > el.maxLength) return { state: "long" as const, max: el.maxLength };
+        if (item.type === "select") {
+          // 一覧を開く欄(combobox)を決める
+          let box: Element | null = null;
+          if (el.id) box = document.querySelector(`[role='combobox'][aria-controls~='${el.id}'], [role='combobox'][aria-owns~='${el.id}']`);
+          for (let a = el.parentElement; !box && a; a = a.parentElement) {
+            const boxes = a.querySelectorAll("[role='combobox']");
+            if (boxes.length === 1) box = boxes[0];
+            if (boxes.length > 1) break;
+          }
+          if (!box) return { state: "missing" as const };
+          box.setAttribute(attr, String(i));
+          el.setAttribute(listAttr, String(i));
+          const now = (box.textContent ?? "").replace(/\s+/g, " ").trim();
+          return now.replace(/\s+/g, "").includes(item.value.replace(/\s+/g, "")) ? { state: "same" as const } : { state: "diff" as const, now };
+        }
         el.setAttribute(attr, String(i));
-        if (item.type === "checkbox") {
-          const now = (el as HTMLInputElement).checked;
+        if (item.type === "switch") {
+          const now = el.getAttribute("aria-checked") === "true";
           return now === item.value ? { state: "same" as const } : { state: "diff" as const, now };
         }
-        const now = el.value.replace(/\r\n/g, "\n");
+        const input = el as HTMLInputElement | HTMLTextAreaElement;
+        if (item.type === "text" && input.maxLength > 0 && item.value.length > input.maxLength) {
+          el.removeAttribute(attr);
+          return { state: "long" as const, max: input.maxLength };
+        }
+        if (item.type === "checkbox") {
+          const now = (input as HTMLInputElement).checked;
+          return now === item.value ? { state: "same" as const } : { state: "diff" as const, now };
+        }
+        const now = input.value.replace(/\r\n/g, "\n");
         return now === item.value ? { state: "same" as const } : { state: "diff" as const, now: now.length };
       });
     },
-    [items, FIELD_ATTR] as const,
+    [items, FIELD_ATTR, LIST_ATTR] as const,
   );
 }
 
@@ -68,13 +106,24 @@ export const SAVE_DRAFT_TEXT = "下書きとして保存する";
  *   「削除」だけを押さない文字から外し、保存・送信・審査・公開は押さない
  * - confirmDelete: 見出しが「画像を削除」の確かめのダイアログの中の、文字がちょうど「削除」のボタン
  *   (--replace で、ターミナルで人が y と答えたときだけ)。「削除」だけを押さない文字から外す
+ * - combobox: 選ぶ欄(role=combobox)。一覧を開くだけ
+ * - option: 一覧の選択肢(role=option)
+ * - switch: スイッチ(role=switch)
  */
-async function safeClick(locator: Locator, context: string, kind: "checkbox" | "saveDraft" | "deleteImage" | "confirmDelete") {
+async function safeClick(
+  locator: Locator,
+  context: string,
+  kind: "checkbox" | "saveDraft" | "deleteImage" | "confirmDelete" | "combobox" | "option" | "switch",
+) {
   const labels = await locator.evaluate(
     (el, [kind, saveText]) => {
       if (kind === "checkbox") {
         if (!(el instanceof HTMLInputElement) || el.type !== "checkbox") throw new Error("チェックの欄のほかは押しません");
         return [...[...(el.labels ?? [])].map((l) => l.textContent), ...(el.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? null)];
+      }
+      if (kind === "combobox" || kind === "option" || kind === "switch") {
+        if (el.getAttribute("role") !== kind) throw new Error(`role=${kind} の欄のほかは押しません`);
+        return [];
       }
       if (kind === "confirmDelete") {
         const dialog = el.closest("[role='dialog'], [role='alertdialog'], [aria-modal='true'], dialog");
@@ -195,8 +244,15 @@ export async function fillFields(page: Page, items: StoreItem[], statuses: Field
         // Enter を待つ間に人が直していることがあるので、押す直前に今のオン・オフを確かめる
         if ((await field.isChecked({ timeout: 5000 })) === item.value) continue;
         await safeClick(field, item.label, "checkbox");
+      } else if (item.type === "switch") {
+        if (((await field.getAttribute("aria-checked", { timeout: 5000 })) === "true") === item.value) continue;
+        await safeClick(field, item.label, "switch");
+      } else if (item.type === "select") {
+        await chooseOption(page, field, page.locator(`[${LIST_ATTR}="${i}"]`), item.label, item.value);
       } else {
         await field.fill(item.value, { timeout: 5000 });
+        // 公式 URL のように候補の一覧が出る欄は、同じ文字の候補があれば選ぶ(無ければ、入れた文字のまま)
+        if (item.pick) await pickSuggestion(page, item.label, item.value);
       }
       done++;
     } catch (e) {
@@ -204,6 +260,55 @@ export async function fillFields(page: Page, items: StoreItem[], statuses: Field
     }
   }
   return { done, errors };
+}
+
+/** 見えている選択肢(role=option)。一覧に印があればその中、無ければ画面の中 */
+async function visibleOptions(page: Page, list: Locator): Promise<Locator[]> {
+  const inList = (await list.count()) ? list.locator("[role='option']") : page.locator("[role='option']");
+  const out: Locator[] = [];
+  for (const o of await inList.all()) if (await o.isVisible()) out.push(o);
+  if (out.length || !(await list.count())) return out;
+  // 一覧の外(画面の上の層)に選択肢を出す作りもあるので、見つからなければ画面全体から探す
+  for (const o of await page.locator("[role='option']").all()) if (await o.isVisible()) out.push(o);
+  return out;
+}
+
+/** 選ぶ欄を開き、文字がちょうど同じ(無ければ、その文字で始まるものがただ 1 つ)の選択肢を選ぶ。無ければ閉じて止め、選択肢の名前を返す */
+async function chooseOption(page: Page, box: Locator, list: Locator, label: string, value: string): Promise<void> {
+  const norm = (t: string | null) => String(t ?? "").replace(/\s+/g, "");
+  await safeClick(box, label, "combobox");
+  let options: Locator[] = [];
+  for (let t = 0; t < 10 && options.length === 0; t++) {
+    await page.waitForTimeout(300);
+    options = await visibleOptions(page, list);
+  }
+  const texts = await Promise.all(options.map((o) => o.textContent()));
+  let idx = texts.findIndex((t) => norm(t) === norm(value));
+  if (idx < 0) {
+    const starts = texts.map((t, j) => (norm(t).startsWith(norm(value)) ? j : -1)).filter((j) => j >= 0);
+    if (starts.length === 1) idx = starts[0];
+  }
+  if (idx < 0) {
+    await page.keyboard.press("Escape");
+    const names = texts.map((t) => String(t ?? "").replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 30);
+    throw new Error(`「${value}」の選択肢がありません。listing.md を、次のどれかに直してください: ${names.join("・") || "(選択肢が出ませんでした)"}`);
+  }
+  await safeClick(options[idx], label, "option");
+  await page.waitForTimeout(300);
+  if (!norm(await box.textContent()).includes(norm(value)) && !norm(await box.textContent()).includes(norm(texts[idx]))) {
+    throw new Error(`「${value}」を選びましたが、欄が変わりませんでした`);
+  }
+}
+
+/** 文字を入れたあと、候補の一覧に同じ文字のものがあれば選ぶ */
+async function pickSuggestion(page: Page, label: string, value: string): Promise<void> {
+  const norm = (t: string | null) => String(t ?? "").replace(/\s+/g, "");
+  await page.waitForTimeout(800);
+  const hits: Locator[] = [];
+  for (const o of await page.locator("[role='option']").all()) {
+    if ((await o.isVisible()) && norm(await o.textContent()) === norm(value)) hits.push(o);
+  }
+  if (hits.length === 1) await safeClick(hits[0], label, "option");
 }
 
 /**
@@ -225,8 +330,10 @@ export function describeStatus(item: StoreItem, s: FieldStatus): string {
     case "same":
       return "同じ";
     case "diff":
-      return item.type === "checkbox"
-        ? `違う(${s.now ? "オン" : "オフ"} → ${item.value ? "オン" : "オフ"})`
-        : `違う(${s.now} 字 → ${item.value.length} 字)`;
+      if (item.type === "checkbox") return `違う(${s.now ? "オン" : "オフ"} → ${item.value ? "オン" : "オフ"})`;
+      if (item.type === "switch") return `違う(${s.now ? "はい" : "いいえ"} → ${item.value ? "はい" : "いいえ"})`;
+      // 選ぶ欄は、今の選択(カテゴリ・言語の名前。欄の中身ではない)をそのまま出す
+      if (item.type === "select") return `違う(今: ${s.now || "(未選択)"} → ${item.value})`;
+      return `違う(${s.now} 字 → ${item.value.length} 字)`;
   }
 }

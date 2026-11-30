@@ -68,9 +68,35 @@ export const CERTIFICATIONS = [
   "私は信用力を判断する目的または融資目的でユーザーデータを使用または転送しません",
 ];
 
-export type StoreItem = { label: string; type: "text"; value: string } | { label: string; type: "checkbox"; value: boolean };
+/**
+ * 欄の種類
+ * - text: 文字の欄(pick のときは、入れたあと候補の一覧に同じ文字があれば選ぶ。公式 URL)
+ * - checkbox: チェック
+ * - select: 選ぶ欄(label は選択肢の一覧の見出し。カテゴリ・言語)
+ * - switch: オン・オフのスイッチ(成人向けコンテンツ)
+ */
+export type StoreItem =
+  | { label: string; type: "text"; value: string; pick?: boolean }
+  | { label: string; type: "checkbox"; value: boolean }
+  | { label: string; type: "select"; value: string }
+  | { label: string; type: "switch"; value: boolean };
 export type StorePage = "listing" | "privacy";
 export type StoreListing = { pages: Record<StorePage, StoreItem[]> };
+
+/** 表の値の、注釈(かっこ)の前だけを取る。「仕事効率化(Productivity)」→「仕事効率化」 */
+function plain(text: string | undefined, what: string): string {
+  const v = String(text ?? "").split(/[(（]/)[0].trim();
+  if (!v) throw new Error(`listing.md の「${what}」が空です`);
+  return v;
+}
+
+/** 「はい」「いいえ」を true・false にする。それ以外は止める */
+function yesNo(text: string | undefined, what: string): boolean {
+  const v = plain(text, what);
+  if (v === "はい") return true;
+  if (v === "いいえ") return false;
+  throw new Error(`listing.md の「${what}」は「はい」か「いいえ」にしてください: ${v}`);
+}
 
 /** pages のキーは、ダッシュボードの画面(ストアの掲載情報 = listing、プライバシー = privacy) */
 export function parseListing(md: string): StoreListing {
@@ -85,6 +111,10 @@ export function parseListing(md: string): StoreListing {
     { label: "全言語向けプロモーション動画", type: "text" as const, value: url(images.find((l) => l.includes("YouTube 動画")), "YouTube 動画") },
     { label: "ホームページ URL", type: "text" as const, value: url(basic["ホームページ URL"], "ホームページ URL") },
     { label: "サポート URL", type: "text" as const, value: url(basic["サポート URL"], "サポート URL") },
+    { label: "公式 URL", type: "text" as const, value: plain(basic["公式 URL"], "公式 URL"), pick: true },
+    { label: "カテゴリ", type: "select" as const, value: plain(basic["カテゴリ"], "カテゴリ") },
+    { label: "言語", type: "select" as const, value: plain(basic["言語"], "言語") },
+    { label: "成人向けコンテンツ", type: "switch" as const, value: yesNo(basic["成人向けコンテンツ"], "成人向けコンテンツ") },
   ];
 
   // 収集するデータが「なし」以外になったら、どの欄に入れるかを決めてから足す(いまは「なし」だけ扱う)

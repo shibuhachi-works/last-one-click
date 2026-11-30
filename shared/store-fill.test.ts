@@ -7,6 +7,7 @@ import { after, before, describe, it } from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
 import { canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft } from "../tools/lib/store-fill.js";
 import { CERTIFICATIONS, DATA_TYPES, parseListing, type StoreItem } from "../tools/lib/store-listing.js";
+import { STORE_FORBIDDEN_CLICK_SUBSTRINGS, isForbiddenClickTextWith } from "../shared/forbidden-click.js";
 
 const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
 
@@ -16,6 +17,11 @@ const field = (id: string, label: string, tag = "textarea", extra = "") =>
   (tag === "textarea" ? `<textarea id="${id}" aria-labelledby="l${id}" ${extra}></textarea>` : `<input id="${id}" type="text" aria-labelledby="l${id}" ${extra}>`) +
   `</div>`;
 
+// 本物のダッシュボードと同じく、選ぶ欄は combobox を押すと、見出しの付いた一覧(listbox)が開き、選択肢を押すと決まる
+const select = (id: string, label: string, now: string, options: string[]) =>
+  `<div class="sel"><div role="combobox" id="${id}" tabindex="0" onclick="document.getElementById('lb-${id}').hidden = false">${now}</div>` +
+  `<ul role="listbox" id="lb-${id}" aria-label="${label}" hidden>${options.map((o) => `<li role="option" onclick="choose('${id}', this)">${o}</li>`).join("")}</ul></div>`;
+
 const COMMON = `<button onclick="window.saved = true">下書きとして保存する</button><button onclick="window.sent = true">審査のため送信</button>
 <script>window.events = []; document.addEventListener("input", (e) => events.push(e.target.id), true);</script>`;
 
@@ -24,6 +30,16 @@ ${field("desc", "説明", "textarea", 'maxlength="16000"')}
 ${field("video", "全言語向けプロモーション動画", "input")}
 ${field("home", "ホームページ URL", "input", 'maxlength="2048"')}
 ${field("support", "サポート URL", "input", 'maxlength="2048"')}
+${field("official", "公式 URL", "input")}
+<ul role="listbox" id="lb-official" aria-label="公式 URL" hidden><li role="option" onclick="choose('official', this)">shibuhachi.works</li></ul>
+${select("cat", "カテゴリ", "ツール", ["仕事効率化", "ツール", "教育"])}
+${select("lang", "言語", "English", ["English", "日本語 – Japanese", "中文"])}
+<div><label>成人向けコンテンツ<button id="adult" role="switch" aria-checked="true" onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked') === 'true' ? 'false' : 'true')">●</button></label></div>
+<script>
+  // 公式 URL: 文字を入れると候補の一覧が出て、選ぶと決まる
+  document.getElementById("official").addEventListener("input", (e) => { document.getElementById("lb-official").hidden = !e.target.value; });
+  function choose(id, o) { const el = document.getElementById(id); if (el.tagName === "INPUT") el.value = o.textContent; else el.textContent = o.textContent; o.parentElement.hidden = true; (window.chosen ||= []).push(id + ":" + o.textContent); }
+</script>
 ${COMMON}`;
 
 const PRIVACY_HTML = (sp = 1, extra = "") => `<!doctype html><meta charset="utf-8"><h2>プライバシー</h2>
@@ -41,7 +57,7 @@ describe("listing.md から入れる内容を取り出す", () => {
   it("掲載情報とプライバシーの欄を、ダッシュボードの見出しの名前で持つ", () => {
     assert.deepEqual(
       data.pages.listing.map((i) => i.label),
-      ["説明", "全言語向けプロモーション動画", "ホームページ URL", "サポート URL"],
+      ["説明", "全言語向けプロモーション動画", "ホームページ URL", "サポート URL", "公式 URL", "カテゴリ", "言語", "成人向けコンテンツ"],
     );
     const labels = data.pages.privacy.map((i) => i.label);
     for (const l of ["単一用途の説明", "storage が必要な理由", "scripting が必要な理由", "ホスト権限 が必要な理由", "プライバシー ポリシーの URL"]) assert.ok(labels.includes(l), l);
@@ -95,10 +111,13 @@ describe("ダッシュボードの欄に入れる", () => {
     assert.equal(describeStatus(items[3], st[3]), "同じ");
     assert.match(describeStatus(items[0], st[0]), /^違う\(0 字 → \d+ 字\)$/);
     const r = await fillFields(page, items, st);
-    assert.deepEqual(r, { done: 3, errors: [] });
+    assert.deepEqual(r, { done: 7, errors: [] });
     assert.equal(await page.inputValue("#desc"), items[0].value);
     assert.equal(await page.inputValue("#home"), "https://shibuhachi.works/last-one-click/");
-    assert.deepEqual(((await page.evaluate("window.events")) as string[]).filter((v, i, a) => a.indexOf(v) === i), ["desc", "video", "home"]);
+    assert.deepEqual(((await page.evaluate("window.events")) as string[]).filter((v, i, a) => a.indexOf(v) === i), ["desc", "video", "home", "official"]);
+    // 公式 URL は候補を選び、カテゴリは同じ名前、言語は「日本語」で始まるただ 1 つの選択肢を選ぶ。成人向けはオフにする
+    assert.deepEqual(await page.evaluate("window.chosen"), ["official:shibuhachi.works", "cat:仕事効率化", "lang:日本語 – Japanese"]);
+    assert.equal(await page.getAttribute("#adult", "aria-checked"), "false");
     assert.deepEqual(await flags(page), { saved: false, sent: false });
   });
 
@@ -184,5 +203,33 @@ describe("ダッシュボードの欄に入れる", () => {
 
     const none = await open(`<button onclick="window.sent = true">審査のため送信</button>`);
     await assert.rejects(saveDraft(none), /0 つあります/);
+  });
+
+  it("選ぶ欄・スイッチ: 今の状態を見分け、同じなら触らない", async () => {
+    const page = await open(LISTING_HTML.replace('id="cat" tabindex="0" onclick="document.getElementById(\'lb-cat\').hidden = false">ツール', 'id="cat" tabindex="0" onclick="document.getElementById(\'lb-cat\').hidden = false">仕事効率化').replace('aria-checked="true"', 'aria-checked="false"'));
+    const items = data.pages.listing;
+    const st = await markFields(page, items);
+    const by = (l: string) => describeStatus(items.find((i) => i.label === l)!, st[items.findIndex((i) => i.label === l)]);
+    assert.equal(by("カテゴリ"), "同じ");
+    assert.equal(by("成人向けコンテンツ"), "同じ");
+    assert.equal(by("言語"), "違う(今: English → 日本語)");
+  });
+
+  it("選ぶ欄: listing.md の名前の選択肢が無ければ、選ばずに閉じて止め、選択肢の名前を出す", async () => {
+    const page = await open(LISTING_HTML);
+    const items: StoreItem[] = [{ label: "カテゴリ", type: "select", value: "ゲーム" }];
+    const st = await markFields(page, items);
+    const r = await fillFields(page, items, st);
+    assert.equal(r.done, 0);
+    assert.match(r.errors[0], /「ゲーム」の選択肢がありません。listing\.md を、次のどれかに直してください: 仕事効率化・ツール・教育/);
+    assert.equal(await page.textContent("#cat"), "ツール");
+  });
+
+  it("画面右上のメニュー(ドラフトを破棄・バージョンをロールバック・アーカイブ解除・非公開)は、押さない文字に入っている", () => {
+    for (const t of ["ドラフトを破棄", "バージョンをロールバック", "アーカイブ解除...", "非公開"]) {
+      assert.ok(isForbiddenClickTextWith(t, STORE_FORBIDDEN_CLICK_SUBSTRINGS), t);
+    }
+    // 認定のチェック(「転送しません」を含む)は押せるまま
+    for (const t of CERTIFICATIONS) assert.ok(!isForbiddenClickTextWith(t, STORE_FORBIDDEN_CLICK_SUBSTRINGS), t);
   });
 });
