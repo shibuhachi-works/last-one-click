@@ -1,4 +1,4 @@
-// 「② 入れる内容を確かめる」の欄と、受け取ったファイルの表示(popup.ts から分けた。動きは変えていない)。
+// 「② 内容を確認する」の欄と、受け取ったファイルの表示(popup.ts から分けた。動きは変えていない)。
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
 import { $ } from "./dom";
@@ -20,7 +20,7 @@ export function forgetSource() {
 }
 
 /**
- * 「② 入れる内容を確かめる」の欄は、普段はたたんでおき、入る値を短い一覧で出す(直すときだけ「直す」で開く)。
+ * 「② 内容を確認する」の欄は、普段はたたんでおき、入る値を短い一覧で出す(直すときだけ「直す」で開く)。
  * 値が無いものは「なし」。タイトルが無いときは開いて知らせる
  */
 export function renderFieldsSummary() {
