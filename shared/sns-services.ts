@@ -2,8 +2,9 @@
 import { matchesService, type SnsService } from "./sns.js";
 import { X_SERVICE } from "./sns-x.js";
 import { YOUTUBE_SERVICE } from "./sns-youtube.js";
+import { INSTAGRAM_SERVICE } from "./sns-instagram.js";
 
-export const SNS_SERVICES: SnsService[] = [X_SERVICE, YOUTUBE_SERVICE];
+export const SNS_SERVICES: SnsService[] = [X_SERVICE, YOUTUBE_SERVICE, INSTAGRAM_SERVICE];
 
 /** 今のタブの URL が、どのサービスの画面か(無ければ undefined) */
 export function snsServiceForUrl(url: string | undefined): SnsService | undefined {
