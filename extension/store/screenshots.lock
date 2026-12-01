@@ -1,9 +1,11 @@
 {
-  "hash": "bca032a74e400b5fd95b900f790506777b3ebde6b55a83e09a4b7e37f42b66fe",
+  "hash": "0ea7f702ac3e12996f86bf59c65e34bd5bd6b8e4d0e934e2b0a4e9c843463909",
   "inputs": [
     "manifest.json",
     "src/popup.html",
     "src/popup.css",
+    "store/diagram-how.svg",
+    "store/diagram-safe.svg",
     "store/marquee.svg",
     "store/promo-small.svg",
     "store/screenshots.mjs"

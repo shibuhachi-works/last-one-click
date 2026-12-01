@@ -1,6 +1,7 @@
 // ストア掲載用の画像を作る: npm run screenshots(先に npm run build)
 //   store/screenshot-1.png  1280x800  ポップアップ(入力例つき)
-//   store/screenshot-2..5.png 1280x800 見出し + 画面(公開ボタンは押さない / ドロップ / 運ぶ 5 つ / 触らない 3 つ)
+//   store/screenshot-2..3.png 1280x800 見出し + 画面(公開ボタンは押さない / ドロップ)
+//   store/screenshot-4..5.png 1280x800 図(しくみ / 触るもの・触らないもの)
 //   store/promo-small.png    440x280  小さなプロモタイル(任意)
 //   store/marquee.png       1400x560  マーキー(任意)
 // リポジトリ直下の Playwright を使う(先に直下で npm ci && npx playwright install chromium)。
@@ -164,53 +165,12 @@ const bannerHtml = (kind, text) =>
   );
 }
 
-// screenshot-4: 手でやらなくていいこと、5 つ
-{
-  const card = (title, sub) =>
-    `<div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:22px 22px 20px">
-       <div style="font-size:24px;font-weight:800;margin-bottom:10px"><span style="display:inline-block;width:30px;height:30px;border-radius:50%;background:#fff;color:#1f6f62;text-align:center;line-height:30px;font-size:18px;margin-right:10px">✓</span>${title}</div>
-       <div style="font-size:15px;line-height:1.6;opacity:.9">${sub}</div></div>`;
-  await slide(
-    "screenshot-4",
-    "teal",
-    `<div style="position:absolute;left:72px;top:96px;width:1136px"><span class="tag">省ける手間</span>
-       <h1>手でやらなくていいこと、5 つ。</h1>
-       <p class="sub">記事ごとに繰り返していた作業が、まとめてなくなります。<br>note のエディタはここまで入った状態で止まります。</p></div>
-     <div style="position:absolute;left:72px;top:360px;width:1136px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
-       ${card("タイトルを入れ直す", "記事の先頭から自動で入ります")}
-       ${card("本文を整え直す", "見出し・太字・箇条書きはそのまま入ります")}
-       ${card("見出し画像をアップする", "アップロードからトリミングの保存まで")}
-       ${card("ハッシュタグを打つ", "1 つずつ手で入力しなくて済みます")}
-       ${card("マガジンに追加する", "指定したマガジンに追加された状態に")}
-       <div style="border-radius:16px;padding:22px;background:#fff;color:#1f2d2a;display:flex;align-items:center;font-size:17px;line-height:1.6">そして、公開ボタンは押しません。<br>下書きのまま止まります。</div>
-     </div>`,
-  );
-}
-
-// screenshot-5: 触らないもの、3 つ
-{
-  const icon = {
-    lock: '<svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="#1f6f62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="21" width="28" height="20" rx="4"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><path d="M6 6l36 36" stroke="#d9534f"/></svg>',
-    server: '<svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="#1f6f62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="32" height="12" rx="3"/><rect x="8" y="28" width="32" height="12" rx="3"/><circle cx="15" cy="14" r="1.5" fill="#1f6f62"/><circle cx="15" cy="34" r="1.5" fill="#1f6f62"/><path d="M6 6l36 36" stroke="#d9534f"/></svg>',
-    button: '<svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="#1f6f62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="16" width="36" height="16" rx="8"/><path d="M16 24h16"/><path d="M6 6l36 36" stroke="#d9534f"/></svg>',
-  };
-  const card = (ic, title, sub) =>
-    `<div style="background:#fff;border-radius:18px;padding:30px 28px;box-shadow:0 12px 40px rgba(0,0,0,.08)">
-       <div style="margin-bottom:16px">${ic}</div>
-       <div style="font-size:26px;font-weight:800;margin-bottom:10px;color:#1f2d2a">${title}</div>
-       <div style="font-size:16px;line-height:1.7;color:#3a4a46">${sub}</div></div>`;
-  await slide(
-    "screenshot-5",
-    "light",
-    `<div style="position:absolute;left:72px;top:96px;width:1136px"><span class="tag">安心して使えるように</span>
-       <h1>触らないもの、3 つ。</h1>
-       <p class="sub">あなたがログイン済みの note のタブの中で動くだけです。</p></div>
-     <div style="position:absolute;left:72px;top:360px;width:1136px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
-       ${card(icon.lock, "パスワード・Cookie", "note の認証情報には触れません。<br>ログインはいつもどおり自分で行います。")}
-       ${card(icon.server, "記事を送るサーバー", "サーバーを持ちません。<br>記事は Chrome の中に一時的に置かれ、<br>note 以外には送られません。")}
-       ${card(icon.button, "公開ボタン", "投稿・公開のボタンは押しません。<br>最後の 1 クリックはあなたのものです。")}
-     </div>`,
-  );
+// screenshot-4・5: 図(しくみ / 触るもの・触らないもの)。紹介ページの図と同じ中身を、文字入りの SVG(store/diagram-*.svg)から作る
+for (const [name, file] of [
+  ["screenshot-4", "diagram-how.svg"],
+  ["screenshot-5", "diagram-safe.svg"],
+]) {
+  await slide(name, "light", readFileSync(path.join(dir, file), "utf8"), "svg{display:block}");
 }
 
 await browser.close();

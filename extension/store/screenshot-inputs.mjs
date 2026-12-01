@@ -13,6 +13,8 @@ export const SCREENSHOT_INPUTS = [
   "manifest.json",
   "src/popup.html",
   "src/popup.css",
+  "store/diagram-how.svg",
+  "store/diagram-safe.svg",
   "store/marquee.svg",
   "store/promo-small.svg",
   "store/screenshots.mjs",
