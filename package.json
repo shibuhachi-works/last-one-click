@@ -11,7 +11,7 @@
     "preview": "tsx tools/preview.ts",
     "watch": "tsx tools/watch.ts",
     "store": "tsx tools/store.ts",
-    "test": "tsx --test shared/*.test.ts",
+    "test": "tsx --test shared/*.test.ts tools/lib/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -15,7 +15,7 @@
 //
 // 終わりのコード: 0 うまくいった / 1 失敗 / 2 note にログインしていない / 3 note のメンテナンス中(見張り役が見分ける)
 // 環境変数 LOC_STEP_FILE があれば(見張り役が結果を記録するとき)、失敗で終わるときに、止まった工程の名前をそのファイルに書く
-// (書くのは shared/watch-results.ts の一覧にある名前だけ。分からなければ書かない)
+// (書くのは tools/lib/watch-results.ts の一覧にある名前だけ。分からなければ書かない)
 //
 // スクリプト名が publish だと npm 自身の publish コマンド(レジストリへの公開)と
 // ぶつかって動かないので draft にしている。
@@ -42,7 +42,7 @@ import {
 } from "./lib/extension.js";
 import { notify } from "./lib/notify.js";
 import { NOTE } from "./lib/selectors.js";
-import { failedSteps, writeStepFile, type WatchStep } from "../shared/watch-results.js";
+import { failedSteps, writeStepFile, type WatchStep } from "./lib/watch-results.js";
 
 /** 拡張が入れ終わるまで待つ長さ(本文の画像のアップロードを待つことがあるので長め) */
 const FILL_TIMEOUT_MS = 10 * 60 * 1000;

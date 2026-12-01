@@ -202,7 +202,7 @@ LOC_WATCH_RESULTS=$HOME/.local/state/last-one-click/watch-results.jsonl
 | `article` | 記事のフォルダ名(パスの最後の部分) |
 | `mode` | 動き(`save`・`hold`) |
 | `result` | `saved` 保存できた / `stopped_after_save` 保存のあとで止まった / `failed` 作れなかった / `not_logged_in` ログインしていない / `maintenance` note がメンテナンス中 |
-| `steps` | 止まった工程(`タイトル`・`本文`・`見出し画像`・`公開設定`・`マガジン`・`下書き保存` など。一覧は `shared/watch-results.ts`)。分からなければ空 |
+| `steps` | 止まった工程(`タイトル`・`本文`・`見出し画像`・`公開設定`・`マガジン`・`下書き保存` など。一覧は `tools/lib/watch-results.ts`)。分からなければ空 |
 
 - 記録するのは上の項目だけです。記事の本文・タイトル・URL・アカウントの名前・Cookie・トークンは書きません
 - `auto-draft:skip` の記事と、前の回で下書き保存まで済んでいた記事は、下書きを作らないので記録しません

@@ -14,7 +14,7 @@
 //   LOC_WATCH_MESSAGE 「下書きが完了しました」の Webhook(Slack など)に送る文。無ければ既定の文(書き方は shared/webhook-message.ts)
 //   LOC_WATCH_DRY_RUN 1 にすると、選んだ記事を表示するだけ。下書きは作らず、.watch-state.json も書き換えない(設定の確認用)
 //   LOC_WATCH_RESULTS 結果の記録のファイル(例 ~/.local/state/last-one-click/watch-results.jsonl)。記事 1 本ごとに 1 行の JSON を足す
-//                     (書き方は shared/watch-results.ts)。無ければ書かない。DRY_RUN のときも書かない
+//                     (書き方は tools/lib/watch-results.ts)。無ければ書かない。DRY_RUN のときも書かない
 //
 // 動き:
 // - 1 回目は、いまの main の位置を覚えるだけ(過去の記事をまとめて下書きにしない)
@@ -30,7 +30,7 @@ import path from "node:path";
 import { notify } from "./lib/notify.js";
 import { resolveArticleModes } from "./lib/article-modes.js";
 import { articleTreeUrl, isBranchName, isRepoName, normalizePrefix, pickNewArticleDirs, type ChangedFile } from "../shared/new-articles.js";
-import { appendResult, readStepFile, type WatchResult } from "../shared/watch-results.js";
+import { appendResult, readStepFile, type WatchResult } from "./lib/watch-results.js";
 
 const STATE_FILE = path.resolve(process.cwd(), ".watch-state.json");
 /** 下書き保存が済んだ記事の印(draft.ts が作る)。待っている間に止まっても、同じ記事を作り直さないため */

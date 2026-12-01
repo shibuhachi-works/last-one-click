@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { appendResult, failedSteps, readStepFile, resultLine, writeStepFile, type WatchResultEntry } from "./watch-results.js";
 
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
 
 function tmp(): string {
   return mkdtempSync(path.join(tmpdir(), "watch-results-"));
