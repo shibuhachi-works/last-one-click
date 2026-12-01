@@ -6,6 +6,7 @@ import { state } from "./state";
 import { titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, fieldsEl } from "./elements";
 import { destination, checkTargetNow } from "./destination";
 import { renderAccountTarget } from "./account";
+import { renderSns } from "./sns";
 import { renderArticleCheck } from "./check";
 
 // GitHub から読んだ記事を少し直しても、見出し画像・本文の画像は同じフォルダから取る(state.baseUrl を残す)。
@@ -45,6 +46,7 @@ export function renderFieldsSummary() {
     nodes.push(dt, dd);
   }
   $("fields-summary").replaceChildren(...nodes);
+  renderSns();
   renderArticleCheck();
 }
 

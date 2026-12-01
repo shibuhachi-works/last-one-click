@@ -1,0 +1,40 @@
+// ショート動画の投稿(#258): X。投稿の欄に、md の x: の文を入れる
+import type { SnsService } from "./sns.js";
+
+/** X の 1 つの投稿の上限(半角の文字数で数えた重み。全角は 2、URL は 23。X の有料プランでは長く書ける) */
+export const X_MAX_WEIGHT = 280;
+
+/**
+ * X の文字数の重み(おおよそ)。全角(日本語など)は 2、半角は 1、URL(http(s)://…)は 23 で数える。
+ * ポップアップで上限に近いかを知らせるだけに使う(止めない)
+ */
+export function xWeight(text: string): number {
+  let w = 0;
+  const rest = text.replace(/https?:\/\/\S+/g, () => {
+    w += 23;
+    return "";
+  });
+  for (const ch of rest) {
+    const c = ch.codePointAt(0)!;
+    w += c <= 0x10ff || (c >= 0x2000 && c <= 0x200d) || (c >= 0x2010 && c <= 0x201f) || (c >= 0x2032 && c <= 0x2037) ? 1 : 2;
+  }
+  return w;
+}
+
+export const X_SERVICE: SnsService = {
+  id: "x",
+  name: "X",
+  hosts: ["x.com", "twitter.com"],
+  fields: [
+    {
+      key: "x",
+      label: "キャプション",
+      // Draft.js の欄。タイムラインの上の欄と、「ポストする」で開く画面のどちらにもある
+      selectors: ['[data-testid="tweetTextarea_0"]', 'div[role="textbox"][contenteditable="true"]'],
+    },
+  ],
+  postLabel: "ポストする",
+  openHint: "投稿の画面(ホームの上の欄か「ポストする」で開く画面)だけを開いてから、もう一度押してください。",
+  maxWeight: X_MAX_WEIGHT,
+  weight: xWeight,
+};

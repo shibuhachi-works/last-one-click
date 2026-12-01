@@ -1,0 +1,157 @@
+// ショート動画の投稿(#258)。投稿画面の欄に入れる関数(fillSnsFields)を、拡張と同じように「関数の文字だけ」をページに渡して動かす。
+// chrome.scripting.executeScript は関数を文字にして渡すので、外の変数を使っていると動かない。クリックをしないことも見る
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { buildSync } from "esbuild";
+import { chromium, type Browser, type Page } from "playwright";
+import type { SnsFillRequest } from "./sns.js";
+import { SNS_SERVICES } from "./sns-services.js";
+import { X_SERVICE } from "./sns-x.js";
+
+/** 拡張のビルドと同じく esbuild でまとめ、fillSnsFields の関数の文字を取り出す */
+function fillSource(): string {
+  const out = buildSync({
+    stdin: {
+      contents: `import { fillSnsFields } from "./shared/sns"; globalThis.__src = fillSnsFields.toString();`,
+      resolveDir: new URL("..", import.meta.url).pathname,
+      loader: "ts",
+    },
+    bundle: true,
+    format: "iife",
+    target: "chrome120",
+    write: false,
+  });
+  const scope: { __src?: string } = {};
+  new Function("globalThis", out.outputFiles[0]!.text)(scope);
+  assert.ok(scope.__src, "fillSnsFields の文字を取り出せませんでした");
+  return scope.__src;
+}
+
+// X の投稿の欄(Draft.js)のように、貼り付け(paste)を受け取って文字を入れる欄。投稿のボタンを押すと記録する
+const DRAFT_LIKE = `<!doctype html><html><body>
+  <div data-testid="tweetTextarea_0" role="textbox"><div contenteditable="true" id="ed"></div></div>
+  <button type="button" onclick="window.posted = true">ポストする</button>
+  <script>
+    document.getElementById("ed").addEventListener("paste", (e) => {
+      e.preventDefault();
+      const ed = e.target.closest("[contenteditable]");
+      const sel = getSelection();
+      if (sel && !sel.isCollapsed) ed.textContent = "";
+      for (const line of e.clipboardData.getData("text/plain").split("\\n")) { const d = document.createElement("div"); d.textContent = line; ed.append(d); }
+    });
+  </script>
+</body></html>`;
+
+describe("fillSnsFields (DOM。#258)", () => {
+  let browser: Browser;
+  let page: Page;
+  let src = "";
+
+  before(async () => {
+    src = fillSource();
+    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
+    page = await browser.newPage();
+  });
+  after(async () => {
+    await browser?.close();
+  });
+
+  /** 関数の文字だけをページに渡して動かす(executeScript と同じ)。クリックの記録と、欄の中身も返す */
+  async function run(html: string, requests: SnsFillRequest[]) {
+    await page.setContent(html);
+    return page.evaluate(
+      async ({ src, requests }) => {
+        const clicks: string[] = [];
+        document.addEventListener("click", (e) => clicks.push((e.target as Element).tagName), true);
+        const results = await (new Function(`return (${src})`)() as (r: unknown) => Promise<string[]>)(requests);
+        const values = Array.from(document.querySelectorAll('[contenteditable="true"], input, textarea')).map((el) =>
+          el.tagName === "INPUT" || el.tagName === "TEXTAREA" ? (el as HTMLInputElement).value : (el.textContent ?? ""),
+        );
+        return { results, clicks, values, posted: (window as unknown as { posted?: boolean }).posted ?? false };
+      },
+      { src, requests },
+    );
+  }
+  const xReq = (text = "1 行目\n#ハッシュタグ", replace = false): SnsFillRequest => ({ selectors: X_SERVICE.fields[0].selectors, text, replace });
+
+  it("貼り付けを受け取る欄(X の投稿の欄など)に入れる。クリックはせず、投稿のボタンも押さない", async () => {
+    const r = await run(DRAFT_LIKE, [xReq()]);
+    assert.deepEqual(r.results, ["filled"]);
+    assert.deepEqual(r.values, ["1 行目#ハッシュタグ"]);
+    assert.deepEqual(r.clicks, []);
+    assert.equal(r.posted, false);
+  });
+
+  it("貼り付けを受け取らない欄には、文字の入力として入れる", async () => {
+    const r = await run(`<!doctype html><html><body><div role="textbox" contenteditable="true"></div></body></html>`, [xReq("キャプション")]);
+    assert.deepEqual(r.results, ["filled"]);
+    assert.deepEqual(r.values, ["キャプション"]);
+  });
+
+  it("input・textarea には値を入れて、input を起こす", async () => {
+    const html = `<!doctype html><html><body><input type="text" id="t"><textarea id="d"></textarea>
+      <script>window.events = []; for (const el of document.querySelectorAll("input, textarea")) el.addEventListener("input", () => events.push(el.id));</script></body></html>`;
+    const r = await run(html, [
+      { selectors: ["#t"], text: "タイトル", replace: false },
+      { selectors: ["#d"], text: "説明\n2 行目", replace: false },
+    ]);
+    assert.deepEqual(r.results, ["filled", "filled"]);
+    assert.deepEqual(r.values, ["タイトル", "説明\n2 行目"]);
+    assert.deepEqual(await page.evaluate("window.events"), ["t", "d"]);
+  });
+
+  it("欄に文字がもうあれば、消さずに止める。replace の欄(サービスがファイル名を先に入れる欄)は入れ替える", async () => {
+    const r = await run(DRAFT_LIKE.replace('id="ed"></div>', 'id="ed">人が書いた文</div>'), [xReq()]);
+    assert.deepEqual(r.results, ["notEmpty"]);
+    assert.deepEqual(r.values, ["人が書いた文"]);
+    const r2 = await run(DRAFT_LIKE.replace('id="ed"></div>', 'id="ed">video-01.mp4</div>'), [xReq("新しい文", true)]);
+    assert.deepEqual(r2.results, ["filled"]);
+    assert.deepEqual(r2.values, ["新しい文"]);
+    const r3 = await run(`<!doctype html><html><body><div role="textbox" contenteditable="true">video-01</div></body></html>`, [xReq("新しい文", true)]);
+    assert.deepEqual(r3.results, ["filled"]);
+    assert.deepEqual(r3.values, ["新しい文"]);
+  });
+
+  it("入れ替える欄で、今の文字が入れたい文の先頭を含んでいても(sample-video → sample)、入れ替える。文が丸ごと同じになったときだけ filled", async () => {
+    const r = await run(`<!doctype html><html><body><div role="textbox" contenteditable="true">sample-video</div></body></html>`, [xReq("sample", true)]);
+    assert.deepEqual(r.results, ["filled"]);
+    assert.deepEqual(r.values, ["sample"]);
+    // 長い文の末尾だけを変えて入れ直すときも、入れ替える(先頭の 20 字だけで「同じ」としない)
+    const long = "あいうえおかきくけこさしすせそたちつてとなにぬねの";
+    const r2 = await run(`<!doctype html><html><body><div role="textbox" contenteditable="true">${long}(旧)</div></body></html>`, [xReq(`${long}(新)`, true)]);
+    assert.deepEqual(r2.results, ["filled"]);
+    assert.deepEqual(r2.values, [`${long}(新)`]);
+  });
+
+  it("欄が無ければ notFound、2 つあれば(返信の欄と新しい投稿の欄など)many で、何も入れない。欄ごとに結果を返す", async () => {
+    const two = `<!doctype html><html><body><div role="textbox" contenteditable="true"></div><div role="textbox" contenteditable="true"></div><input id="t"></body></html>`;
+    const r = await run(two, [xReq(), { selectors: ["#nothing"], text: "a", replace: false }, { selectors: ["#t"], text: "タイトル", replace: false }]);
+    assert.deepEqual(r.results, ["many", "notFound", "filled"]);
+    assert.deepEqual(r.values, ["", "", "タイトル"]);
+  });
+
+  it("続けて 2 回動いても(ボタンを続けて押したとき)、貼り付けを受け取らない欄に文が 2 回入らない", async () => {
+    await page.setContent(`<!doctype html><html><body><div role="textbox" contenteditable="true"></div></body></html>`);
+    const r = await page.evaluate(
+      async ({ src, req }) => {
+        const fill = new Function(`return (${src})`)() as (r: unknown) => Promise<string[]>;
+        const both = await Promise.all([fill([req]), fill([req])]);
+        return { both, text: document.querySelector('[contenteditable="true"]')?.textContent ?? "" };
+      },
+      { src, req: xReq("キャプション") },
+    );
+    // 文は 1 回だけ。あとの呼び出しは、同じ文がもう入っていれば filled、違う文があれば notEmpty
+    assert.equal(r.text, "キャプション");
+    for (const x of r.both.flat()) assert.ok(x === "filled" || x === "notEmpty", x);
+  });
+
+  it("サービスの一覧のセレクタは、どれも CSS として読める", async () => {
+    await page.setContent("<!doctype html><html><body></body></html>");
+    for (const s of SNS_SERVICES) {
+      for (const f of s.fields) {
+        const bad = await page.evaluate((sels) => sels.filter((sel) => { try { document.querySelectorAll(sel); return false; } catch { return true; } }), f.selectors);
+        assert.deepEqual(bad, [], `${s.id}: ${f.key}`);
+      }
+    }
+  });
+});
