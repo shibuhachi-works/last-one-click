@@ -13,6 +13,8 @@
 //                     人がリモートデスクトップなどで確かめて「投稿する」を押し、窓を閉じると次の記事へ進む
 //   LOC_WATCH_MESSAGE 「下書きが完了しました」の Webhook(Slack など)に送る文。無ければ既定の文(書き方は shared/webhook-message.ts)
 //   LOC_WATCH_DRY_RUN 1 にすると、選んだ記事を表示するだけ。下書きは作らず、.watch-state.json も書き換えない(設定の確認用)
+//   LOC_WATCH_RESULTS 結果の記録のファイル(例 ~/.local/state/last-one-click/watch-results.jsonl)。記事 1 本ごとに 1 行の JSON を足す
+//                     (書き方は tools/lib/watch-results.ts)。無ければ書かない。DRY_RUN のときも書かない
 //
 // 動き:
 // - 1 回目は、いまの main の位置を覚えるだけ(過去の記事をまとめて下書きにしない)
@@ -28,6 +30,7 @@ import path from "node:path";
 import { notify } from "./lib/notify.js";
 import { resolveArticleModes } from "./lib/article-modes.js";
 import { articleTreeUrl, isBranchName, isRepoName, normalizePrefix, pickNewArticleDirs, type ChangedFile } from "../shared/new-articles.js";
+import { appendResult, readStepFile, type WatchResult } from "./lib/watch-results.js";
 
 const STATE_FILE = path.resolve(process.cwd(), ".watch-state.json");
 /** 下書き保存が済んだ記事の印(draft.ts が作る)。待っている間に止まっても、同じ記事を作り直さないため */
@@ -51,6 +54,8 @@ try {
 const DRY_RUN = process.env.LOC_WATCH_DRY_RUN === "1";
 const MODE = process.env.LOC_WATCH_MODE || "save";
 if (MODE !== "save" && MODE !== "hold") fail(`LOC_WATCH_MODE は save か hold にしてください: ${MODE}`);
+/** 結果の記録のファイル。無ければ書かない(今までどおり) */
+const RESULTS_FILE = process.env.LOC_WATCH_RESULTS ? path.resolve(process.env.LOC_WATCH_RESULTS) : undefined;
 const head = await headSha();
 const state = readState();
 
@@ -117,12 +122,19 @@ for (const dir of dirs) {
     continue;
   }
   log(`下書きを作ります: ${dir}`);
+  // 結果を記録するときだけ、止まった工程を draft.ts から受け取るファイルを渡す(前の回の残りは消しておく)
+  const stepFile = RESULTS_FILE ? `${marker}.step` : undefined;
+  if (stepFile) rmSync(stepFile, { force: true });
   // シェルは通さない(引数はそのまま渡す)。下書き保存が済んだら draft.ts が marker のファイルを作る
   const r = spawnSync(process.execPath, [path.resolve("node_modules/tsx/dist/cli.mjs"), "tools/draft.ts", `--${mode}`, url], {
     stdio: "inherit",
-    env: { ...process.env, LOC_SAVED_MARKER: marker },
+    env: { ...process.env, LOC_SAVED_MARKER: marker, ...(stepFile ? { LOC_STEP_FILE: stepFile } : {}) },
   });
+  const steps = stepFile ? readStepFile(stepFile) : [];
+  if (stepFile) rmSync(stepFile, { force: true });
+  const record = (result: WatchResult) => recordResult(dir, mode, result, steps);
   if (r.status === 0) {
+    record("saved");
     markDone(dir);
     // hold は、人が窓を閉じたあとに戻ってくる(待っている間の通知は draft.ts が出す)
     if (mode === "save") await notify("下書きが完了しました", `${baseName(dir)}。note の「下書き」から確かめて、公開してください。`, { done: { title: baseName(dir) } });
@@ -130,19 +142,23 @@ for (const dir of dirs) {
   }
   if (existsSync(marker)) {
     // 下書き保存のあとで失敗した(hold の公開設定など)。下書きはあるので、作り直さずに次へ進む
+    record("stopped_after_save");
     markDone(dir);
     await notify("下書きは保存しましたが、途中で止まりました", `${baseName(dir)}。note の「下書き」から開いて、公開設定を入れてください。`);
     continue;
   }
   if (r.status === 3) {
     // note のメンテナンス中。通知は出さず(終わるまで 5 分ごとに鳴るのを避ける)、位置も進めずに、次の回でやり直す
+    record("maintenance");
     log(`note がメンテナンス中なので、この回は止めます。次の回でやり直します: ${dir}`);
     process.exit(0);
   }
   if (r.status === 2) {
+    record("not_logged_in");
     await notify("note にログインしていません", "`npm run login` を実行してから、もう一度動かしてください。");
     fail("note にログインしていないので止めます。");
   }
+  record("failed");
   await notify("下書きを作れませんでした", `${baseName(dir)}。ログを確かめてください。次の回でやり直します。`);
   fail(`下書きを作れませんでした: ${dir}`);
 }
@@ -207,6 +223,19 @@ function markDone(dir: string) {
   if (!state) return;
   state.done.push(dir);
   writeState(state);
+}
+
+/**
+ * 結果の記録に 1 行足す(LOC_WATCH_RESULTS があるときだけ)。書くのは時刻・記事のフォルダ名・動き・結果・止まった工程だけ。
+ * 書けなくても、見張り役の動き(位置・通知・やり直し)は変えない
+ */
+function recordResult(dir: string, mode: "save" | "hold", result: WatchResult, steps: readonly string[]) {
+  if (!RESULTS_FILE || DRY_RUN) return;
+  try {
+    appendResult(RESULTS_FILE, { time: new Date().toISOString(), article: baseName(dir), mode, result, steps });
+  } catch (e) {
+    console.error(`[${new Date().toISOString()}] 結果の記録を書けませんでした(${(e as NodeJS.ErrnoException).code ?? (e as Error).name})。`);
+  }
 }
 
 function baseName(dir: string): string {
