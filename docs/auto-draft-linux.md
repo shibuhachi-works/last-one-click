@@ -181,6 +181,34 @@ Slack なら、api.slack.com/apps でアプリを作り、「Incoming Webhooks�
 - 公開せずに窓を閉じても構いません。下書きは保存済みなので、あとで note から公開できます(このときハッシュタグ・マガジンは消えます)
 - 画面がロックされていると、接続したときにロック画面が出ます。パスワードを入れて解除してください
 
+## 9. 結果をファイルに記録する(任意)
+
+記事 1 本の処理が終わるたびに、結果を 1 行(1 行が 1 つの JSON)ずつ手元のファイルに足せます。あとから「何本作れて、何本止まったか」「どの工程で止まったか」を数えるためのものです。
+`.watch.env` に置き場所を書いたときだけ記録します。書かなければ、何も記録しません(今までどおり)。`LOC_WATCH_DRY_RUN=1` のときも記録しません。
+
+```bash
+LOC_WATCH_RESULTS=$HOME/.local/state/last-one-click/watch-results.jsonl
+```
+
+置き場所はリポジトリの外にしてください(フォルダが無ければ作ります)。1 行の形:
+
+```json
+{"time":"2026-12-01T09:00:00.000Z","article":"2026-12-01-sample","mode":"hold","result":"stopped_after_save","steps":["マガジン"]}
+```
+
+| 項目 | 中身 |
+|---|---|
+| `time` | 処理が終わった時刻(ISO 8601、UTC) |
+| `article` | 記事のフォルダ名(パスの最後の部分) |
+| `mode` | 動き(`save`・`hold`) |
+| `result` | `saved` 保存できた / `stopped_after_save` 保存のあとで止まった / `failed` 作れなかった / `not_logged_in` ログインしていない / `maintenance` note がメンテナンス中 |
+| `steps` | 止まった工程(`タイトル`・`本文`・`見出し画像`・`公開設定`・`マガジン`・`下書き保存` など。一覧は `shared/watch-results.ts`)。分からなければ空 |
+
+- 記録するのは上の項目だけです。記事の本文・タイトル・URL・アカウントの名前・Cookie・トークンは書きません
+- `auto-draft:skip` の記事と、前の回で下書き保存まで済んでいた記事は、下書きを作らないので記録しません
+- 記録を書けなくても(フォルダの権限など)、見張り役の動きは変わりません(ログに残ります)
+- 数える例: `jq -r .result ~/.local/state/last-one-click/watch-results.jsonl | sort | uniq -c`
+
 ## 困ったとき
 
 | 通知・ログ | すること |

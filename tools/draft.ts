@@ -14,6 +14,8 @@
 //   人がリモートデスクトップなどで確かめて「投稿する」を自分で押し、窓を閉じると終わる。
 //
 // 終わりのコード: 0 うまくいった / 1 失敗 / 2 note にログインしていない / 3 note のメンテナンス中(見張り役が見分ける)
+// 環境変数 LOC_STEP_FILE があれば(見張り役が結果を記録するとき)、失敗で終わるときに、止まった工程の名前をそのファイルに書く
+// (書くのは shared/watch-results.ts の一覧にある名前だけ。分からなければ書かない)
 //
 // スクリプト名が publish だと npm 自身の publish コマンド(レジストリへの公開)と
 // ぶつかって動かないので draft にしている。
@@ -40,6 +42,7 @@ import {
 } from "./lib/extension.js";
 import { notify } from "./lib/notify.js";
 import { NOTE } from "./lib/selectors.js";
+import { failedSteps, writeStepFile, type WatchStep } from "../shared/watch-results.js";
 
 /** 拡張が入れ終わるまで待つ長さ(本文の画像のアップロードを待つことがあるので長め) */
 const FILL_TIMEOUT_MS = 10 * 60 * 1000;
@@ -64,6 +67,7 @@ try {
   buildExtension();
 } catch (e) {
   console.error((e as Error).message);
+  recordSteps(["拡張のビルド"]);
   process.exit(1);
 }
 
@@ -75,9 +79,10 @@ async function restore(): Promise<void> {
   restoreStorage = null;
   await r?.().catch(() => {});
 }
-/** 失敗で終わる(拡張の設定を戻し、ブラウザは閉じる) */
-async function fail(message: string, code = 1): Promise<never> {
+/** 失敗で終わる(拡張の設定を戻し、ブラウザは閉じる)。steps は止まった工程(見張り役の結果の記録に渡す) */
+async function fail(message: string, code = 1, steps: readonly WatchStep[] = []): Promise<never> {
   console.error(message);
+  recordSteps(steps);
   await restore();
   await ctx.close().catch(() => {});
   process.exit(code);
@@ -110,7 +115,7 @@ try {
   await popup.reload();
   editor = await submitFromPopup(popup, input, safeClick);
 } catch (e) {
-  await fail((e as Error).message);
+  await fail((e as Error).message, 1, ["記事の読み込み"]);
 }
 
 // ---------------------------------------------------------------------------
@@ -129,7 +134,7 @@ if (!(await editor!.locator(NOTE.title).first().waitFor({ timeout: 20_000 }).the
   if (await isMaintenance(editor!)) {
     await fail("note はメンテナンス中のようです(エディタが開かず、ページに「メンテナンス」と出ています)。終わってからやり直してください。", 3);
   }
-  await fail(`note のエディタのタイトル欄が見つかりません(${editor!.url()})。selectors/note.json の title を確かめてください。`);
+  await fail(`note のエディタのタイトル欄が見つかりません(${editor!.url()})。selectors/note.json の title を確かめてください。`, 1, ["エディタを開く"]);
 }
 
 console.log("拡張が note に入れています...");
@@ -146,11 +151,11 @@ await popup.close().catch(() => {});
 
 if (SAVE || HOLD) {
   // 入れる途中で失敗した工程があれば、保存せずに失敗で終わる(見張り役が知らせて、次の回でやり直す)
-  if (bannerFailed(result!)) await fail("拡張の入力で失敗した工程があるので、下書き保存はしていません。");
+  if (bannerFailed(result!)) await fail("拡張の入力で失敗した工程があるので、下書き保存はしていません。", 1, failedSteps(result!.text));
   try {
     await saveDraft(editor!, safeClick);
   } catch (e) {
-    await fail((e as Error).message);
+    await fail((e as Error).message, 1, ["下書き保存"]);
   }
   if (SAVE) {
     console.log(`\n✅ 下書きを保存しました: ${editor!.url()}`);
@@ -159,16 +164,22 @@ if (SAVE || HOLD) {
     process.exit(0);
   }
   // --hold: 拡張のバナーの「公開設定を入れる」を押して、公開設定まで入れる
+  /** 公開設定で止まった工程(バナーの ✗ が読めればその工程、読めなければ「公開設定」) */
+  let publishSteps: WatchStep[] = ["公開設定"];
   try {
     const before = (await readBanner(editor!))?.text;
     await safeClick(await bannerButton(editor!, "公開設定を入れる"), "draft.publishSettings");
     const published = await waitBannerDone(editor!, FILL_TIMEOUT_MS, before);
     printBanner(published);
     // 拡張は失敗した工程を記録して先へ進むので、バナーの ✗ を見て失敗にする(今までどおり、見張り役が「保存したが途中で止まった」と知らせる)
-    if (bannerFailed(published)) throw new Error("拡張の公開設定で失敗した工程があります(上のバナーの ✗)。");
+    if (bannerFailed(published)) {
+      const failed = failedSteps(published.text);
+      if (failed.length) publishSteps = failed;
+      throw new Error("拡張の公開設定で失敗した工程があります(上のバナーの ✗)。");
+    }
   } catch (e) {
     // 下書きは保存済み。見張り役が「保存したが途中で止まった」と知らせる
-    await fail(`公開設定を入れられませんでした: ${(e as Error).message}`);
+    await fail(`公開設定を入れられませんでした: ${(e as Error).message}`, 1, publishSteps);
   }
   console.log("\n✅ 公開の手前まで入れて、待っています(下書きは保存済み)。");
   console.log("   画面で確かめて、問題なければ自分で「投稿する」を押し、窓を閉じてください。");
@@ -190,6 +201,15 @@ await waitClosed(editor!);
 await ctx.close().catch(() => {});
 
 // ---------------------------------------------------------------------------
+
+/** 止まった工程を、見張り役に渡す(LOC_STEP_FILE があるときだけ。書けなくても終わり方は変えない) */
+function recordSteps(steps: readonly WatchStep[]) {
+  try {
+    writeStepFile(process.env.LOC_STEP_FILE, steps);
+  } catch {
+    // 記録のためだけのファイル。書けなくても下書きの結果には関係しない
+  }
+}
 
 /** バナーの結果を、ターミナルにも出す */
 function printBanner(r: BannerResult) {
