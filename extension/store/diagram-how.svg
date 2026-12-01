@@ -33,7 +33,7 @@
 
 <rect x="560" y="424" width="470" height="306" rx="20" fill="#e9f8f4" stroke="#2a9d8b" stroke-width="4"/>
 <circle cx="616" cy="478" r="34" fill="#2a9d8b"/><text x="616" y="493" text-anchor="middle" class="w" font-size="40">2</text>
-<text x="666" y="494" class="t" font-size="38">代わりに入れる</text>
+<text x="666" y="494" class="t" font-size="35">代わりに下書き作成</text>
 <path d="M600,554 L614,570 L642,538" fill="none" stroke="#2a9d8b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="664" y="566" class="t" font-size="34">文章</text><path d="M600,604 L614,620 L642,588" fill="none" stroke="#2a9d8b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="664" y="616" class="t" font-size="34">画像</text><path d="M600,654 L614,670 L642,638" fill="none" stroke="#2a9d8b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="664" y="666" class="t" font-size="34">タグ</text>
 <g transform="translate(900,598)"><rect x="-78" y="-64" width="156" height="128" rx="18" fill="#fff" stroke="#2a9d8b" stroke-width="4"/><text x="0" y="-8" text-anchor="middle" class="a" font-size="26">Last One</text><text x="0" y="28" text-anchor="middle" class="a" font-size="26">Click</text></g>
 <text x="900" y="708" text-anchor="middle" class="m" font-size="25">待つだけで OK</text>
@@ -42,8 +42,8 @@
 
 <rect x="1082" y="424" width="454" height="306" rx="20" fill="#fff" stroke="#1f6f62" stroke-width="4"/>
 <circle cx="1138" cy="478" r="34" fill="#1f6f62"/><text x="1138" y="493" text-anchor="middle" class="w" font-size="40">3</text>
-<text x="1188" y="478" class="t" font-size="32">読んで、OK なら</text>
-<text x="1188" y="518" class="t" font-size="32">自分で押す</text>
+<text x="1188" y="478" class="t" font-size="32">確認して OK なら</text>
+<text x="1188" y="518" class="t" font-size="32">投稿する</text>
 <rect x="1112" y="548" width="394" height="14" rx="7" fill="#dfe9e6"/><rect x="1112" y="574" width="330" height="14" rx="7" fill="#dfe9e6"/><rect x="1112" y="600" width="360" height="14" rx="7" fill="#dfe9e6"/>
 <g transform="translate(1150,676) scale(0.42)"><circle cx="0" cy="-40" r="40" fill="#1f6f62"/><path d="M-72,70 Q-72,8 0,8 Q72,8 72,70 z" fill="#1f6f62"/></g>
 <path d="M1196,674 L1226,674" stroke="#1f6f62" stroke-width="7"/><path d="M1222,658 L1246,674 L1222,690 z" fill="#1f6f62"/>
