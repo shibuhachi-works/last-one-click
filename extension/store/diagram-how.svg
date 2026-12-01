@@ -5,7 +5,7 @@
 <style>text{font-family:"Noto Sans CJK JP","Hiragino Sans",system-ui,sans-serif}.t{fill:#1f2d2a;font-weight:700}.m{fill:#3a4a46;font-weight:500}.a{fill:#1f6f62;font-weight:900}.w{fill:#fff;font-weight:700}.g{fill:#5d6b67;font-weight:700}.r{fill:#d9534f;font-weight:900}</style>
 <rect width="1600" height="1000" fill="url(#bg)"/>
 <g transform="translate(0,50)">
-<text x="800" y="78" text-anchor="middle" class="t" font-size="46">記事を note に載せる作業を、代わりにやってくれる道具です</text>
+<text x="800" y="78" text-anchor="middle" class="t" font-size="46">記事を note に載せる作業を、代わりにやってくれるツールです</text>
 
 <rect x="40" y="112" width="180" height="50" rx="25" fill="#9aa8a4"/><text x="130" y="147" text-anchor="middle" class="w" font-size="27">今まで</text>
 <text x="240" y="147" class="g" font-size="27">記事を 1 本載せるたびに、全部自分の手で…</text>
