@@ -112,6 +112,17 @@ describe("fillSnsFields (DOM。#258)", () => {
     assert.deepEqual(r3.values, ["新しい文"]);
   });
 
+  it("入れ替える欄で、今の文字が入れたい文の先頭を含んでいても(sample-video → sample)、入れ替える。文が丸ごと同じになったときだけ filled", async () => {
+    const r = await run(`<!doctype html><html><body><div role="textbox" contenteditable="true">sample-video</div></body></html>`, [xReq("sample", true)]);
+    assert.deepEqual(r.results, ["filled"]);
+    assert.deepEqual(r.values, ["sample"]);
+    // 長い文の末尾だけを変えて入れ直すときも、入れ替える(先頭の 20 字だけで「同じ」としない)
+    const long = "あいうえおかきくけこさしすせそたちつてとなにぬねの";
+    const r2 = await run(`<!doctype html><html><body><div role="textbox" contenteditable="true">${long}(旧)</div></body></html>`, [xReq(`${long}(新)`, true)]);
+    assert.deepEqual(r2.results, ["filled"]);
+    assert.deepEqual(r2.values, [`${long}(新)`]);
+  });
+
   it("欄が無ければ notFound、2 つあれば(返信の欄と新しい投稿の欄など)many で、何も入れない。欄ごとに結果を返す", async () => {
     const two = `<!doctype html><html><body><div role="textbox" contenteditable="true"></div><div role="textbox" contenteditable="true"></div><input id="t"></body></html>`;
     const r = await run(two, [xReq(), { selectors: ["#nothing"], text: "a", replace: false }, { selectors: ["#t"], text: "タイトル", replace: false }]);

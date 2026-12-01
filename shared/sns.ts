@@ -112,7 +112,10 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
       results.push("notEmpty");
       continue;
     }
-    const want = norm(req.text).slice(0, 20);
+    // 入ったかは文の全体で見る(先頭だけで見ると、入れ替える欄の今の文字が先頭を含むとき、入っていないのに入ったと見なす)。
+    // 入れ替える欄は、欄の文字が丸ごと同じになったときだけ入ったと見なす
+    const want = norm(req.text);
+    const done = () => (req.replace ? norm(read()) === want : norm(read()).includes(want));
     target.focus();
     if (isInput) {
       const el = target as HTMLInputElement;
@@ -121,7 +124,7 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
       Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, req.text);
       el.dispatchEvent(new Event("input", { bubbles: true }));
       el.dispatchEvent(new Event("change", { bubbles: true }));
-      results.push(norm(el.value).includes(want) ? "filled" : "failed");
+      results.push(done() ? "filled" : "failed");
       continue;
     }
     // 書ける欄: 入れ替えるときは中身を選び、そうでなければ最後にカーソルを置いて、貼り付ける
@@ -138,9 +141,9 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
     let ok = false;
     for (let i = 0; i < 10 && !ok; i++) {
       await new Promise((r) => setTimeout(r, 100));
-      ok = norm(read()).includes(want) && norm(read()) !== before;
+      ok = done() && norm(read()) !== before;
     }
-    if (!ok && norm(read()).includes(want)) ok = true; // 待つあいだに、同じ文がほかの呼び出しで入った
+    if (!ok && done()) ok = true; // 待つあいだに、同じ文がほかの呼び出しで入った(入れ替える欄は、もとから同じ文だったときも)
     if (!ok && !req.replace && norm(read()) !== before) {
       // 待つあいだに欄が変わった(人が書いた・続けて押した呼び出しが入れた)。重ねて入れない
       results.push("notEmpty");
@@ -156,7 +159,7 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
       document.execCommand("insertText", false, req.text);
       for (let i = 0; i < 10 && !ok; i++) {
         await new Promise((r) => setTimeout(r, 100));
-        ok = norm(read()).includes(want);
+        ok = done();
       }
     }
     results.push(ok ? "filled" : "failed");
