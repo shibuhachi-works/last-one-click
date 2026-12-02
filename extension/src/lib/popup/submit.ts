@@ -45,7 +45,7 @@ export async function submitArticle(forceNew: boolean) {
       destination: destination(),
     });
 
-    if (state.extraSiteFillTabId !== undefined) {
+    if (state.extraSiteFillTabId !== undefined && destination() === "extra-site") {
       await fillExtraSiteTab(state.extraSiteFillTabId, article);
       return;
     }

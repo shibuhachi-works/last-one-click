@@ -107,7 +107,7 @@ insertTocEl.addEventListener("change", () => chrome.storage.local.set({ [STORAGE
 creditLinkEl.addEventListener("change", () => chrome.storage.local.set({ [STORAGE.creditLink]: creditLinkEl.checked }));
 
 void refreshRewriteTarget();
-// 今のタブがショート動画を投稿するサービスの画面なら、③ に「<サービス> の投稿画面にキャプションを入れる」を出せるようにする(#258)
+// 今のタブがショート動画を投稿するサービスの画面なら、入れる先をそのサービスにし、③ に「<サービス> の下書きを作成」を出す(#258)
 refreshSnsTarget();
 $("sns-fill").addEventListener("click", () => void fillSns());
 

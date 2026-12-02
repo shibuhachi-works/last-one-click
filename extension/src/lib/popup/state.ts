@@ -39,6 +39,8 @@ export const state = {
   copiedTimer: undefined as ReturnType<typeof setTimeout> | undefined,
   /** 今のタブが、ショート動画を投稿するサービスの画面のときの、そのタブとサービス(#258)。ツールバーのポップアップで開いたときだけ(activeTab で入れるため) */
   snsTarget: undefined as { tabId: number; service: import("../../../../shared/sns").SnsService } | undefined,
+  /** 入れる先を並びのボタンで選び直したときの先(lib/popup/pick.ts)。選び直していなければ undefined(今のタブから決める) */
+  picked: undefined as string | undefined,
   /** ドロップ領域に出す、受け取り済みの md のファイル名 */
   pickedMdName: "",
 };

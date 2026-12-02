@@ -204,6 +204,64 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  /** 入れる先の並びで、押されているボタンの文字 */
+  const pressedDest = (popup: Page) => popup.locator('#dest-picker button[aria-pressed="true"]').allTextContents();
+
+  it("入れる先の並び: 今のタブが SNS の投稿画面ならそのサービスを選び、② と ③ をそのサービスの形にする。note を押すと記事の形に戻る", async () => {
+    const popup = await context.newPage();
+    // 今のタブを YouTube Studio のアップロードの画面に見せる(本物には出ていかない。押さないので入れる先のタブは無くてよい)
+    await popup.addInitScript(() => {
+      type Tab = { id?: number; url?: string };
+      type Tabs = { query: (q: Record<string, unknown>) => Promise<Tab[]> };
+      const tabs = (globalThis as unknown as { chrome: { tabs: Tabs } }).chrome.tabs;
+      const query = tabs.query.bind(tabs);
+      tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987654, url: "https://studio.youtube.com/channel/UCxxxx/videos/upload" }] : query(q));
+    });
+    const errors: string[] = [];
+    popup.on("pageerror", (e) => errors.push(e.message));
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#sns-fill").waitFor({ state: "visible" });
+    assert.deepEqual(await pressedDest(popup), ["YouTube"]);
+    assert.deepEqual(await popup.locator("#dest-picker button").allTextContents(), ["note", "X", "YouTube", "Instagram", "TikTok"]);
+    assert.equal((await popup.locator("#sns-fill").textContent())?.trim(), "YouTube の下書きを作成");
+    assert.equal(await popup.locator("#submit").isVisible(), false);
+    // md を入れる前は押せない
+    assert.equal(await popup.locator("#sns-fill").isDisabled(), true);
+    const md = ["---", "title: テスト", 'youtube_title: "声で跳ぶゲーム #Shorts"', "youtube: 説明の文", "youtube_ai: いいえ", 'x: "X の文"', "---", "", "本文"].join("\n");
+    await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+    await popup.locator("#fields").waitFor({ state: "visible" });
+    const summary = (await popup.locator("#fields-summary").textContent()) ?? "";
+    assert.match(summary, /声で跳ぶゲーム #Shorts/);
+    assert.match(summary, /説明の文/);
+    assert.doesNotMatch(summary, /X の文/);
+    assert.equal(await popup.locator("#fields-edit").isVisible(), false);
+    assert.equal(await popup.locator("#sns-fill").isDisabled(), false);
+    // X を選ぶと、② は X の文になり、今のタブは X ではないので押せない
+    await safeClickLike(popup, '#dest-picker button[data-dest="x"]');
+    assert.deepEqual(await pressedDest(popup), ["X"]);
+    assert.match((await popup.locator("#fields-summary").textContent()) ?? "", /X の文/);
+    assert.equal(await popup.locator("#sns-fill").isDisabled(), true);
+    assert.match((await popup.locator("#sns-hint").textContent()) ?? "", /X の投稿画面のタブを開いて/);
+    // note を選ぶと、記事の作成の形に戻る
+    await safeClickLike(popup, '#dest-picker button[data-dest="note"]');
+    assert.deepEqual(await pressedDest(popup), ["note"]);
+    assert.equal(await popup.locator("#sns-fill").isVisible(), false);
+    assert.equal(await popup.locator("#submit").isVisible(), true);
+    assert.equal((await popup.locator("#submit").textContent())?.trim(), "note の下書きを作成");
+    assert.match((await popup.locator("#fields-summary").textContent()) ?? "", /タイトルテスト/);
+    assert.deepEqual(errors, []);
+    await popup.close();
+  });
+
+  it("入れる先の並び: SNS でないタブでは note を選ぶ", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#dest-picker button").first().waitFor();
+    assert.deepEqual(await pressedDest(popup), ["note"]);
+    assert.equal(await popup.locator("#sns-box").isVisible(), false);
+    await popup.close();
+  });
+
   /** ポップアップで md を選び、「note の下書きを作成」を押して、本文の確認待ちのバナーが出るまで進める */
   async function draftFromPopup(
     prepare: (popup: Page) => Promise<void> = async () => {},
@@ -471,7 +529,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
-  it("X のタブでないときは、md に x: があっても「X の投稿画面にキャプションを入れる」を出さない(#258)", async () => {
+  it("X のタブでないときは、md に x: があっても「X の下書きを作成」を出さない(#258)", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     const md = "---\ntitle: 動画\nx: X 用のキャプション\n---\n\n本文\n";
