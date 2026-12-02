@@ -8,6 +8,7 @@
 /** md の front matter で、サービスのキャプションに使う項目の名前(note には入れない) */
 export const SNS_FRONT_MATTER_KEYS = [
   "x",
+  "threads",
   "youtube_title",
   "youtube",
   "youtube_tags",

@@ -223,7 +223,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     await popup.locator("#sns-fill").waitFor({ state: "visible" });
     assert.deepEqual(await pressedDest(popup), ["YouTube"]);
-    assert.deepEqual(await popup.locator("#dest-picker button").allTextContents(), ["note", "X", "YouTube", "Instagram", "TikTok"]);
+    assert.deepEqual(await popup.locator("#dest-picker button").allTextContents(), ["note", "X", "Threads", "YouTube", "Instagram", "TikTok"]);
     assert.equal((await popup.locator("#sns-fill").textContent())?.trim(), "YouTube の下書きを作成");
     assert.equal(await popup.locator("#submit").isVisible(), false);
     // md を入れる前は押せない
@@ -277,7 +277,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     });
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     await popup.locator('#dest-picker button[data-dest="extra-site"]').waitFor();
-    assert.deepEqual(await popup.locator("#dest-picker button").allTextContents(), ["note", EXTRA_SITE_HOST, "X", "YouTube", "Instagram", "TikTok"]);
+    assert.deepEqual(await popup.locator("#dest-picker button").allTextContents(), ["note", EXTRA_SITE_HOST, "X", "Threads", "YouTube", "Instagram", "TikTok"]);
     await popup.close();
   });
 

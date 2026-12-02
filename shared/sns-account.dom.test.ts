@@ -9,6 +9,7 @@ import { YOUTUBE_SERVICE } from "./sns-youtube.js";
 import { INSTAGRAM_SERVICE } from "./sns-instagram.js";
 import { TIKTOK_SERVICE } from "./sns-tiktok.js";
 import { X_SERVICE } from "./sns-x.js";
+import { THREADS_SERVICE } from "./sns-threads.js";
 
 function readSource(): string {
   const out = buildSync({
@@ -81,6 +82,14 @@ describe("readSnsAccount: 投稿画面のログイン中のアカウント(DOM�
   it("X: 左下のアカウントのボタン", async () => {
     const r = await read(X_SERVICE, `<button data-testid="SideNav_AccountSwitcher_Button"><img src="${ICON}"><div dir="ltr"><span>表示名</span></div><div dir="ltr"><span>@handle</span></div></button>`);
     assert.deepEqual(r.account, { name: "表示名", iconUrl: ICON });
+  });
+
+  it("Threads: 投稿の画面(dialog)の中の自分のアイコンの alt から @ユーザー名(dialog の外の、ほかの人のアイコンより先に見る)", async () => {
+    const r = await read(
+      THREADS_SERVICE,
+      `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article><div role="dialog"><img alt="aun_jumpのプロフィール写真" src="${ICON}"></div>`,
+    );
+    assert.deepEqual(r.account, { name: "@aun_jump", iconUrl: ICON });
   });
 
   it("どれも無ければ null。https でないアイコンは出さない", async () => {

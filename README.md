@@ -34,7 +34,7 @@ note の Cookie・パスワードには触れません。ポップアップと�
 
 md の見本(書き換えて使う型と説明)は [templates/note/](templates/note/) にあります。拡張でできることを全部入れてあるので、そのまま読み込んで試すこともできます。
 
-ショート動画を X・YouTube・Instagram・TikTok に投稿するときの md の見本は [templates/short-video/](templates/short-video/) にあります(v0.2.1 から)。
+ショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するときの md の見本は [templates/short-video/](templates/short-video/) にあります(v0.2.1 から)。
 
 ```markdown
 ---
@@ -51,6 +51,7 @@ thumbnail: ./thumbnail.png  # 省略可(1280x670 推奨)
 |---|---|---|
 | `title` | △ | 無ければ本文の最初の `# 見出し` を使う |
 | `x` | - | (Chrome 拡張版。v0.2.1 から)X に投稿するときのキャプション。X の投稿画面のタブで拡張のウィンドウを開くと、「X の下書きを作成」で投稿の欄に入る(動画は X の画面で自分で選ぶ。「ポストする」は押さない)。note には入れない |
+| `threads` | - | (Chrome 拡張版。v0.2.1 から)Threads に投稿するときの文。Threads の「新規スレッド」で開く投稿の画面のタブで拡張のウィンドウを開くと、「Threads の下書きを作成」で投稿の欄に入る(欄にもう文字があれば消さずに止める。動画は Threads の画面で自分で選ぶ。「投稿」は押さない)。上限は 500 字。note には入れない |
 | `youtube_title` | - | (Chrome 拡張版。v0.2.1 から)YouTube に投稿するときのタイトル。YouTube Studio のアップロードの画面(「詳細」)のタブで拡張のウィンドウを開くと、「YouTube の下書きを作成」でタイトルの欄に入る(Studio が先に入れたファイル名は入れ替える。動画は Studio で自分で選ぶ。「公開」は押さない)。note には入れない |
 | `youtube` | - | (Chrome 拡張版。v0.2.1 から)YouTube に投稿するときの説明。`youtube_title` と同じボタンで説明の欄に入る(欄にもう文字があれば消さずに止める)。note には入れない |
 | `youtube_tags` | - | (Chrome 拡張版。v0.2.1 から)YouTube のタグ。`[a, b]` か「,」区切り。同じボタンで、「すべて表示」の中のタグの欄に 1 つずつ入る(もうあるタグは重ねない)。note には入れない |

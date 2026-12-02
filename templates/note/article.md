@@ -15,6 +15,7 @@ thumbnail: ./thumbnail.png       # 省略可。GitHub から読み込むとき�
 # ↓ ショート動画を投稿するときの文(v0.2.1 から。省略可。note には入れない)。そのサービスの投稿画面のタブで拡張のウィンドウを開くと、「〜の下書きを作成」で欄に入る。動画は自分で選び、投稿のボタンも自分で押す
 # (ハッシュタグ「#…」を含む文は "…" で囲む。囲まないと「 #」から後ろがコメントになって消える。複数行は「x: |」の次の行から字下げして書く)
 x: "X に投稿するときのキャプション #LastOneClick"
+threads: "Threads に投稿するときの文 #LastOneClick"
 youtube_title: YouTube のタイトル
 youtube: YouTube の説明
 youtube_tags: [LastOneClick, 個人開発]   # YouTube のタグ(「すべて表示」の中の欄に 1 つずつ入る)

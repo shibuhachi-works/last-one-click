@@ -4,8 +4,9 @@ import { X_SERVICE } from "./sns-x.js";
 import { YOUTUBE_SERVICE } from "./sns-youtube.js";
 import { INSTAGRAM_SERVICE } from "./sns-instagram.js";
 import { TIKTOK_SERVICE } from "./sns-tiktok.js";
+import { THREADS_SERVICE } from "./sns-threads.js";
 
-export const SNS_SERVICES: SnsService[] = [X_SERVICE, YOUTUBE_SERVICE, INSTAGRAM_SERVICE, TIKTOK_SERVICE];
+export const SNS_SERVICES: SnsService[] = [X_SERVICE, THREADS_SERVICE, YOUTUBE_SERVICE, INSTAGRAM_SERVICE, TIKTOK_SERVICE];
 
 /** 今のタブの URL が、どのサービスの画面か(無ければ undefined) */
 export function snsServiceForUrl(url: string | undefined): SnsService | undefined {
