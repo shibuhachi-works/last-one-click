@@ -21,9 +21,35 @@ export async function setThumbnail(S: Selectors, a: ArticlePayload, opts: { gues
   }
 }
 
+/** すでに入っている見出し画像(2026-12-02 に保存した書き換えの画面では、figure の img の alt が「eyecatch」) */
+export const EXISTING_EYECATCH = 'img[alt="eyecatch"]';
+
+/**
+ * すでに見出し画像がある記事の、画像を落とせる枠(data-dragging を持つ、画像を包む要素)。
+ * 2026-12-02 に保存した書き換えの画面では、見出し画像の横に「削除」のボタンしかなく、差し替えのボタンが無かった。
+ * 「削除」は押さない(押したあとに入らなければ、元の画像だけが消える)。代わりに、この枠に画像を落としたのと同じイベントを送る
+ */
+export function existingEyecatchDropZone(): HTMLElement | null {
+  const img = document.querySelector<HTMLElement>(EXISTING_EYECATCH);
+  return img?.closest<HTMLElement>("[data-dragging]") ?? null;
+}
+
+/** 枠に、ファイルを落としたのと同じイベント(dragenter → dragover → drop)を送る。クリックはしない */
+export function dropFile(zone: HTMLElement, file: File) {
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  const r = zone.getBoundingClientRect();
+  const at = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+  for (const type of ["dragenter", "dragover", "drop"]) {
+    zone.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer: dt, ...at }));
+  }
+}
+
 export async function setThumbnailGuarded(S: Selectors, file: File, guard: FilePickerGuard, guessButton: boolean) {
   // (1) file input が DOM にあれば直接セット(hidden でも可)
   let input = document.querySelector<HTMLInputElement>(S.thumbnail.fileInput);
+  // すでに見出し画像があり、差し替えのボタンが無いときは、画像の枠に落とす
+  let dropZone: HTMLElement | null = null;
   if (!input) {
     // (2) 見出し画像のボタンを押すとメニューと一緒に file input が出てくる(実機: #note-editor-eyecatch-input は
     //     メニューを開いたときだけ DOM にある)。ボタンは selectors の指定 → 文字 → タイトル欄の上のアイコンボタンの順で探す
@@ -32,9 +58,12 @@ export async function setThumbnailGuarded(S: Selectors, file: File, guard: FileP
       document.querySelector<HTMLElement>(S.thumbnail.addButton) ??
       findByText("button", S.thumbnail.addButtonText) ??
       (title && guessButton ? findEyecatchButton(title) : null);
-    if (!btn && !guessButton) throw new Error("見出し画像のボタンが見つかりません。画面で差し替えてください。");
-    if (!btn) throw new Error("見出し画像のボタンが見つかりません。画面で入れてください。");
-    input = await activateEyecatchButton(S, btn, guard);
+    if (btn) input = await activateEyecatchButton(S, btn, guard);
+    else {
+      dropZone = existingEyecatchDropZone();
+      if (!dropZone && !guessButton) throw new Error("見出し画像のボタンが見つかりません。画面で差し替えてください。");
+      if (!dropZone) throw new Error("見出し画像のボタンが見つかりません。画面で入れてください。");
+    }
   }
 
   // 確定ボタン(「保存」)は、画像を入れたあとに新しく現れたものだけを押す。
@@ -42,14 +71,20 @@ export async function setThumbnailGuarded(S: Selectors, file: File, guard: FileP
   const confirmBefore = new Set(findAllByText("button", S.thumbnail.confirmText));
 
   const imagesBefore = new Set(Array.from(document.querySelectorAll("img, canvas")));
-  const dt = new DataTransfer();
-  dt.items.add(file);
-  input.files = dt.files;
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-  input.dispatchEvent(new Event("change", { bubbles: true }));
+  if (dropZone) {
+    dropFile(dropZone, file);
+  } else if (input) {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
 
   // トリミング確認が出たら、その中(ダイアログ内、または新しく現れた)の確定ボタンだけを押す
   const confirm = await waitForConfirm(S.thumbnail.confirmText, confirmBefore, 20_000);
+  // 枠に落としても受け取られなかったときは、何も変わっていない(元の画像のまま)ので、画面で差し替えてもらう
+  if (!confirm && dropZone) throw new Error("見出し画像を差し替えられませんでした。元の画像のままです。画面で差し替えてください。");
   if (!confirm) throw new StopError("トリミングの「保存」が見つかりません。出ていれば押してください");
 
   // 「保存」が現れた直後は画像がまだ読み込まれていないことがある(実機: ✓ なのに記事に画像が付かなかった)。

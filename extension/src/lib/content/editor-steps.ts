@@ -67,12 +67,15 @@ export const TOC_MANUAL = "本文の先頭で「+」→「目次」を押して�
  */
 export async function insertToc(S: Selectors, ref: TocRef) {
   const el = await waitFor(S.body, 10_000);
+  // 「+」の並びは、ページにフォーカスがあるときだけ出る。書き換えではポップアップから移るのを少し待つ
+  if (!document.hasFocus()) await waitUntil(() => (document.hasFocus() ? true : null), 5_000);
   el.focus();
   placeCaret(el, el.firstElementChild ?? el, "start");
   await sleep(200);
   const before = new Set(Array.from(el.children));
 
   const open = await waitUntil(() => visibleMatch(S.toc.openMenuButton), 3_000);
+  if (!open && !document.hasFocus()) throw new Error(`このタブにフォーカスが無いので、「+」(メニューを開く)のボタンが出ませんでした。${TOC_MANUAL}`);
   if (!open) throw new Error(`「+」(メニューを開く)のボタンが見つかりません。${TOC_MANUAL}`);
   safeClick(open, "目次: メニューを開く");
 
