@@ -145,6 +145,22 @@ describe("fillSnsFields (DOM。#258)", () => {
     for (const x of r.both.flat()) assert.ok(x === "filled" || x === "notEmpty", x);
   });
 
+  it("選び直して待つあいだに人が文字を書いたら、その欄には貼り付けない(notEmpty)", async () => {
+    await page.setContent(`<!doctype html><html><body><div role="textbox" contenteditable="true"></div></body></html>`);
+    const r = await page.evaluate(
+      async ({ src, req }) => {
+        const fill = new Function(`return (${src})`)() as (r: unknown) => Promise<string[]>;
+        const ed = document.querySelector('[contenteditable="true"]')!;
+        setTimeout(() => (ed.textContent = "人が書いた文"), 20);
+        const results = await fill([req]);
+        return { results, text: ed.textContent ?? "" };
+      },
+      { src, req: xReq("キャプション") },
+    );
+    assert.deepEqual(r.results, ["notEmpty"]);
+    assert.equal(r.text, "人が書いた文");
+  });
+
   it("サービスの一覧のセレクタは、どれも CSS として読める", async () => {
     await page.setContent("<!doctype html><html><body></body></html>");
     for (const s of SNS_SERVICES) {

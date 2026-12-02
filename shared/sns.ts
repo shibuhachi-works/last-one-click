@@ -238,6 +238,11 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
     sel?.removeAllRanges();
     sel?.addRange(range);
     await settle();
+    // 待つあいだに人が書いた・ほかの呼び出しが入れたら、文字のある欄には入れない(入れ替える欄はそのまま入れ替える)
+    if (!req.replace && norm(read()) !== "") {
+      results.push(done() ? "filled" : "notEmpty");
+      continue;
+    }
     const before = norm(read());
     const dt = new DataTransfer();
     dt.setData("text/plain", req.text);
