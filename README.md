@@ -34,6 +34,8 @@ note の Cookie・パスワードには触れません。ポップアップと�
 
 md の見本(書き換えて使う型と説明)は [templates/note/](templates/note/) にあります。拡張でできることを全部入れてあるので、そのまま読み込んで試すこともできます。
 
+ショート動画を X・YouTube・Instagram・TikTok に投稿するときの md の見本は [templates/short-video/](templates/short-video/) にあります(v0.2.1 から)。
+
 ```markdown
 ---
 title: 記事タイトル
