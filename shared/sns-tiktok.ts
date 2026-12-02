@@ -15,7 +15,7 @@ export const TIKTOK_SERVICE: SnsService = {
     {
       key: "tiktok",
       label: "キャプション",
-      // Draft.js の欄。実機では確かめていない(2026-11-30。当たらなければ、画面を見てここに足す)
+      // Draft.js の欄。2026-12-02 に実機で、先に入っていた動画のファイル名が md の文に入れ替わることを確かめた(当たらなくなったら、画面を見てここに足す。古いものは消さない)
       selectors: [
         '[data-e2e="caption_container"] [contenteditable="true"]',
         '.caption-editor [contenteditable="true"]',
