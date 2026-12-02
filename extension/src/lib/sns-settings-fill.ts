@@ -3,7 +3,7 @@
 // - クリックは safeClick だけを通す(AGENTS.md)。押すのは、md で選んだ値のラジオボタンと、md の値と違うスイッチだけ。「公開」「シェア」「次へ」「保存」は押さない
 // - タグは欄に 1 つずつ入れ、safeKey の Enter で確定する(クリックはしない)
 // - もう選ばれているラジオボタン・もう入っているタグは、そのままにする(押さない・重ねない)
-import type { SnsFieldResult, SnsSettingRequest } from "../../../shared/sns";
+import type { SnsExpand, SnsFieldResult, SnsSettingRequest } from "../../../shared/sns";
 import { safeClick, safeKey, withForbid } from "./safe-click";
 
 /** 投稿画面でだけ、さらに押さない文字(部分一致)。ラジオボタンの文字はこれに当たらない */
@@ -12,18 +12,38 @@ const SNS_FORBID = ["次へ", "保存", "公開", "シェア", "Next", "Save", "
 const norm = (s: string) => s.normalize("NFKC").replace(/\s+/g, "");
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** セレクタを上から試し、当たった要素(重ねて当たったものは 1 つに数える) */
+/** 画面に出ているか(たたまれた所の中など、表示されていない要素は押しても、サービスの値に入らないことがある) */
+const shown = (el: Element) => el.getClientRects().length > 0;
+
+/** セレクタを上から試し、当たって画面に出ている要素(重ねて当たったものは 1 つに数える) */
 function findAll(selectors: string[]): HTMLElement[] {
   for (const selector of selectors) {
     let found: HTMLElement[] = [];
     try {
-      found = Array.from(document.querySelectorAll<HTMLElement>(selector));
+      found = Array.from(document.querySelectorAll<HTMLElement>(selector)).filter(shown);
     } catch {
       continue;
     }
     if (found.length) return found;
   }
   return [];
+}
+
+/** たたまれた設定(「すべて表示」など)を開く。ボタンの文字がたたまれているときのものなら 1 回だけ押し、文字が変わるまで待つ */
+async function openCollapsed(expand: SnsExpand): Promise<void> {
+  const [button] = findAll(expand.selectors);
+  if (!button) return;
+  const collapsed = () => expand.collapsedText.map(norm).some((t) => norm(button.textContent ?? "").includes(t));
+  if (!collapsed()) return;
+  try {
+    button.scrollIntoView?.({ block: "center" });
+    safeClick(button, `投稿画面の「${expand.label}」`);
+  } catch {
+    return; // 押さない文字に当たった(押していない)。中の設定は見つからないとして知らせる
+  }
+  for (let i = 0; i < 20 && collapsed(); i++) await wait(100);
+  // 開いた中身が描かれるのを少し待つ
+  await wait(300);
 }
 
 async function fillChoice(req: Extract<SnsSettingRequest, { kind: "choice" }>): Promise<SnsFieldResult> {
@@ -116,8 +136,9 @@ async function fillTags(req: Extract<SnsSettingRequest, { kind: "tags" }>): Prom
 }
 
 /** 設定を順に入れる。設定ごとに結果を返す(SnsFieldResult)。この中でだけ、投稿画面の SNS_FORBID も押さない */
-export function fillSnsSettings(requests: SnsSettingRequest[]): Promise<SnsFieldResult[]> {
+export function fillSnsSettings(requests: SnsSettingRequest[], expand?: SnsExpand): Promise<SnsFieldResult[]> {
   return withForbid(SNS_FORBID, async () => {
+    if (expand && requests.some((r) => r.kind !== "invalid")) await openCollapsed(expand);
     const results: SnsFieldResult[] = [];
     for (const req of requests) {
       if (req.kind === "invalid") results.push("invalid");
