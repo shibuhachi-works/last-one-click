@@ -282,9 +282,9 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
         results.push("failed");
         continue;
       }
-      // 入れ替える欄は、中身がまだすべて選ばれているかも見る(人が欄の中をクリックして選びが外れていたら、書き足しになるので入れない)
+      // 入れ替える欄は、中身がまだすべて選ばれているかも見る(人が欄の中をクリックして選びが外れていたら、書き足しになるので入れない)。空の欄はカーソルだけでよい
       const sel2 = window.getSelection();
-      if (req.replace && (!sel2 || sel2.isCollapsed || norm(sel2.toString()) !== norm(read()))) {
+      if (req.replace && (!sel2 || (norm(read()) !== "" && (sel2.isCollapsed || norm(sel2.toString()) !== norm(read()))))) {
         results.push("failed");
         continue;
       }

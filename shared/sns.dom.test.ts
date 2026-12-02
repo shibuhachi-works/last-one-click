@@ -202,6 +202,21 @@ describe("fillSnsFields (DOM。#258)", () => {
     assert.equal(r.text, "video-01");
   });
 
+  it("入れ替える欄が空なら(人が先に消していたら)、カーソルだけでも文字として入れる(filled)", async () => {
+    await page.setContent(`<!doctype html><html><body><div role="textbox" contenteditable="true"></div></body></html>`);
+    const r = await page.evaluate(
+      async ({ src, req }) => {
+        const fill = new Function(`return (${src})`)() as (r: unknown) => Promise<string[]>;
+        const ed = document.querySelector('[contenteditable="true"]')!;
+        const results = await fill([{ ...req, replace: true }]);
+        return { results, text: ed.textContent ?? "" };
+      },
+      { src, req: xReq("キャプション") },
+    );
+    assert.deepEqual(r.results, ["filled"]);
+    assert.equal(r.text, "キャプション");
+  });
+
   it("サービスの一覧のセレクタは、どれも CSS として読める", async () => {
     await page.setContent("<!doctype html><html><body></body></html>");
     for (const s of SNS_SERVICES) {
