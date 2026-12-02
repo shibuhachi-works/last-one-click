@@ -114,8 +114,15 @@ export async function rewriteNoteTab(target: { tabId: number; key: string }, art
     await chrome.storage.local.remove(STORAGE.pendingArticle);
     throw new Error(res?.error ?? "ページを再読み込みしてから、もう一度押してください。");
   }
-  if (isWindow) await chrome.tabs.update(target.tabId, { active: true }).catch(() => undefined);
   setStatus("書き換えを始めました。続きは右下のバナーで案内します。", { near: "submit" });
+  // note は、本文の欄にフォーカスがあるときだけ「+」(メニューを開く)の並びを出す。ポップアップにフォーカスが残っていると
+  // 目次を入れられない(2026-12-02 実機)。記事のタブにフォーカスを渡す。ツールバーのポップアップは閉じる(閉じるとタブに戻る)
+  if (isWindow) {
+    await chrome.tabs.update(target.tabId, { active: true }).catch(() => undefined);
+    if (tab?.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => undefined);
+  } else {
+    window.close();
+  }
 }
 
 /**
