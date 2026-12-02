@@ -21,14 +21,9 @@ export const THREADS_SERVICE: SnsService = {
     },
   ],
   // ログイン中のアカウント。Threads も Instagram と同じく、アイコンの alt が「<ユーザー名>のプロフィール写真」と見込む(実機でまだ確かめていない)。
-  // 投稿の画面(dialog)の中の自分のアイコンを先に見る
+  // タイムラインにはほかの人のアイコンもあるので、投稿の画面(dialog)の中の自分のアイコンだけを見る(無ければ出さない)
   account: {
-    icon: [
-      'div[role="dialog"] img[alt$="のプロフィール写真"]',
-      `div[role="dialog"] img[alt$="'s profile picture"]`,
-      'img[alt$="のプロフィール写真"]',
-      `img[alt$="'s profile picture"]`,
-    ],
+    icon: ['div[role="dialog"] img[alt$="のプロフィール写真"]', `div[role="dialog"] img[alt$="'s profile picture"]`],
     nameFromIconAlt: ["のプロフィール写真", "'s profile picture"],
     namePrefix: "@",
   },

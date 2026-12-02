@@ -66,9 +66,11 @@ describe("readSnsAccount: 投稿画面のログイン中のアカウント(DOM�
     assert.equal(r.clicks, 0);
   });
 
-  it("Instagram: アイコンの alt(「<ユーザー名>のプロフィール写真」)から @ユーザー名", async () => {
-    const r = await read(INSTAGRAM_SERVICE, `<a href="https://www.instagram.com/aun_jump/" role="link"><img alt="aun_jumpのプロフィール写真" src="${ICON}"></a>`);
+  it("Instagram: 「作成」の画面(dialog)の中のアイコンの alt(「<ユーザー名>のプロフィール写真」)から @ユーザー名", async () => {
+    const r = await read(INSTAGRAM_SERVICE, `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article><div role="dialog"><img alt="aun_jumpのプロフィール写真" src="${ICON}"></div>`);
     assert.deepEqual(r.account, { name: "@aun_jump", iconUrl: ICON });
+    // 「作成」の画面を開いていなければ、フィードのほかの人のアイコンを本人として出さない
+    assert.equal((await read(INSTAGRAM_SERVICE, `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article>`)).account, null);
   });
 
   it("TikTok Studio: 右上のアイコンと、動画の見本に出る名前(名前が無ければアイコンだけ)", async () => {
@@ -90,6 +92,8 @@ describe("readSnsAccount: 投稿画面のログイン中のアカウント(DOM�
       `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article><div role="dialog"><img alt="aun_jumpのプロフィール写真" src="${ICON}"></div>`,
     );
     assert.deepEqual(r.account, { name: "@aun_jump", iconUrl: ICON });
+    // 「新規スレッド」を開いていなければ、タイムラインのほかの人のアイコンを本人として出さない
+    assert.equal((await read(THREADS_SERVICE, `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article>`)).account, null);
   });
 
   it("どれも無ければ null。https でないアイコンは出さない", async () => {

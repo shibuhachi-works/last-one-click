@@ -43,9 +43,10 @@ export const INSTAGRAM_SERVICE: SnsService = {
       rowText: ["コメントをオフにする", "Turn off commenting"],
     },
   ],
-  // ログイン中のアカウント。アイコンの alt が「<ユーザー名>のプロフィール写真」。保存した画面の HTML から取った
+  // ログイン中のアカウント。アイコンの alt が「<ユーザー名>のプロフィール写真」。保存した画面の HTML では、「作成」の画面(dialog)の中に自分のアイコンがある。
+  // フィードにはほかの人のアイコンもあるので、dialog の中だけを見る(無ければ出さない)
   account: {
-    icon: ['img[alt$="のプロフィール写真"]', `img[alt$="'s profile picture"]`],
+    icon: ['div[role="dialog"] img[alt$="のプロフィール写真"]', `div[role="dialog"] img[alt$="'s profile picture"]`],
     nameFromIconAlt: ["のプロフィール写真", "'s profile picture"],
     namePrefix: "@",
   },
