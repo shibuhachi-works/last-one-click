@@ -28,6 +28,11 @@ instagram_ai_label: いいえ               # ↓ Instagram の投稿画面の�
 instagram_hide_likes: いいえ             # 「いいね！」数と閲覧数を隠す
 instagram_comments_off: いいえ           # コメントをオフにする
 tiktok: "TikTok のキャプション #LastOneClick"
+tiktok_allow_comments: はい              # ↓ TikTok の設定(「さらに表示」の中)。はい でオン、いいえ でオフ(書いた分だけ、今と違えば押す)。コメントを許可
+tiktok_allow_reuse: はい                 # コンテンツの再利用を許可
+tiktok_allow_remix: はい                 # リミックスを許可
+tiktok_ai_label: いいえ                  # AI 生成コンテンツ
+tiktok_age_restriction: いいえ           # 視聴者制限(18 歳以上)
 ---
 
 ## 最初の見出し

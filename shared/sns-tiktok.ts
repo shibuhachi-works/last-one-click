@@ -1,8 +1,16 @@
 // ショート動画の投稿(#258): TikTok。TikTok Studio のアップロードの画面の「キャプション」の欄に、md の tiktok: の文を入れる
-// - TikTok は自動の操作に厳しい。拡張は、人がボタンを押したときに 1 回だけ欄に文字を入れる。クリック・投稿はしない(「投稿」は人が押す)
+// - TikTok は自動の操作に厳しい。拡張は、人がボタンを押したときに 1 回だけ入れる。投稿・繰り返しはしない(「投稿」は人が押す)
+// - 設定(ユーザーに許可する項目のチェックボックス・AI 生成コンテンツ・視聴者制限のスイッチ)は、md に書いたときだけ、md の値と違うものを safeClick で押す。
+//   セレクタは 2026-12-02 に保存したアップロードの画面の HTML から取った(data-e2e の入れ物の中を、同じ段の文字で見分ける)。押す動きは実機でまだ確かめていない。
+//   公開範囲(一覧から選ぶ)・投稿コンテンツを開示(オンにすると続けて選ぶものが出る)・投稿のタイミング(予約投稿はやらない)は入れない
 // - 動画を選ぶと、TikTok がキャプションの欄に動画のファイル名を先に入れるので、replace: true で入れ替える。
 //   そのため、欄にもう文字があれば(人が書いた文も)md の文に入れ替わる
 import type { SnsService } from "./sns.js";
+
+/** 「ユーザーに許可する項目」のチェックボックス */
+const PERM = '[data-e2e="user_perm_container"] input[type="checkbox"]';
+/** 「さらに表示」の中のスイッチ */
+const ADVANCED_SWITCH = '[data-e2e="advanced_settings_container"] input[role="switch"]';
 
 /** TikTok のキャプションの上限(文字数) */
 export const TIKTOK_MAX_WEIGHT = 4000;
@@ -24,7 +32,14 @@ export const TIKTOK_SERVICE: SnsService = {
       replace: true,
     },
   ],
+  settings: [
+    { key: "tiktok_allow_comments", label: "コメントを許可", kind: "switch", selectors: [PERM], rowText: ["コメント", "Comment"] },
+    { key: "tiktok_allow_reuse", label: "コンテンツの再利用を許可", kind: "switch", selectors: [PERM], rowText: ["コンテンツの再利用", "Reuse of content"] },
+    { key: "tiktok_allow_remix", label: "リミックスを許可", kind: "switch", selectors: [PERM], rowText: ["リミックス", "Remix"] },
+    { key: "tiktok_ai_label", label: "AI 生成コンテンツ", kind: "switch", selectors: [ADVANCED_SWITCH], rowText: ["AI生成コンテンツ", "AI-generated content"] },
+    { key: "tiktok_age_restriction", label: "視聴者制限(18 歳以上)", kind: "switch", selectors: [ADVANCED_SWITCH], rowText: ["視聴者制限", "Audience controls"] },
+  ],
   postLabel: "投稿",
-  openHint: "TikTok Studio のアップロードの画面(「アップロード」)を開いて動画を選び、キャプションの欄が出てから、もう一度押してください。",
+  openHint: "TikTok Studio のアップロードの画面(「アップロード」)を開いて動画を選び、キャプションの欄が出てから(設定は「さらに表示」も開いてから)、もう一度押してください。",
   maxWeight: TIKTOK_MAX_WEIGHT,
 };

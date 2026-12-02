@@ -59,7 +59,7 @@ describe("templates/note/article.md(見本)", () => {
     assert.equal(a.magazine, undefined);
   });
 
-  it("ショート動画を投稿するときの文と YouTube・Instagram の設定(SNS_FRONT_MATTER_KEYS)が全部あり、note の本文には入らない(#258)", async () => {
+  it("ショート動画を投稿するときの文と YouTube・Instagram・TikTok の設定(SNS_FRONT_MATTER_KEYS)が全部あり、note の本文には入らない(#258)", async () => {
     const { data } = parseFrontMatter(src, parseYaml);
     assert.deepEqual(Object.keys(data.sns ?? {}).sort(), [...SNS_FRONT_MATTER_KEYS].sort());
     // ハッシュタグも文に入る(YAML で、引用符なしの値の「 #」から後ろはコメントになるため、見本は引用符で囲む)
