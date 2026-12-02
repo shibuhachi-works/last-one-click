@@ -85,14 +85,11 @@ export function renderRewrite() {
 }
 
 /**
- * 新しいタブで追加の対応先の新規記事を開いて入れるか。今のタブが編集画面でなく、許可があり、
+ * 選び直していないとき、新しいタブで追加の対応先の新規記事を開くか。今のタブが編集画面でなく、許可があり、
  * 記事の target が note 以外のとき(note と同じく、別のページからも作れるように)
  */
-export function extraSiteNewMode(): boolean {
+function autoExtraSiteNew(): boolean {
   if (!EXTRA_SITE_ENABLED || !state.extraSiteGranted || state.extraSiteFillTabId !== undefined || !markdownEl.value.trim()) return false;
-  // 入れる先を選び直したときは、それに従う
-  if (state.picked === "note") return false;
-  if (state.picked === "extra-site") return true;
   try {
     const t = parseFrontMatter(markdownEl.value, parseYaml).data.target?.trim();
     return !!t && t.toLowerCase() !== "note";
@@ -109,7 +106,21 @@ export function destination(): Destination {
   if (state.picked === "note") return "note";
   // 許可をまだ確かめていないあいだ(ウィンドウで開いた直後)も、選んだ先のままにする
   if (state.picked === "extra-site" && EXTRA_SITE_ENABLED && (state.extraSiteGranted || !state.extraSiteGrantKnown)) return "extra-site";
-  return state.extraSiteFillTabId !== undefined || extraSiteNewMode() ? "extra-site" : "note";
+  if (state.picked !== undefined && state.picked !== "extra-site") return "note";
+  return state.extraSiteFillTabId !== undefined || autoExtraSiteNew() ? "extra-site" : "note";
+}
+
+/**
+ * 新しいタブで追加の対応先の新規記事を開いて入れるか。入れる先(destination)が追加の対応先で、今のタブがその編集画面でないとき。
+ * 送る先は destination だけで決める(確かめた先と送る先を同じにする)
+ */
+export function extraSiteNewMode(): boolean {
+  return destination() === "extra-site" && state.extraSiteFillTabId === undefined && !!markdownEl.value.trim();
+}
+
+/** 選び直した追加の対応先の許可を、まだ確かめていないか(ウィンドウで開いた直後)。そのあいだは作成のボタンを押せなくする */
+export function waitingExtraSiteGrant(): boolean {
+  return state.picked === "extra-site" && !state.extraSiteGrantKnown;
 }
 
 /**
@@ -205,7 +216,7 @@ export function checkTargetNow() {
   const problem = hasMd && !toSns ? (targetProblem(markdownEl.value, destination(), parseYaml) ?? noteUrlMismatch()) : null;
   // md を入れるまでは作成のボタンを押せなくし、③ を薄くする(#194)
   document.body.classList.toggle("no-md", !hasMd);
-  submitEl.disabled = !hasMd || problem !== null;
+  submitEl.disabled = !hasMd || problem !== null || waitingExtraSiteGrant();
   submitNewEl.disabled = !hasMd;
   const submitStatusEl = document.getElementById(STATUS_IDS.submit);
   if (problem) {

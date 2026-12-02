@@ -8,7 +8,7 @@ import { setStatus } from "./dom";
 import { state } from "./state";
 import { notesText, extraSiteMessage } from "./extra-site-message";
 import { isWindow, markdownEl, titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, submitEl, skipReviewEl, insertTocEl, creditLinkEl, submitNewEl } from "./elements";
-import { rewriteMode, extraSiteNewMode, destination, checkTargetNow } from "./destination";
+import { destination, checkTargetNow, waitingExtraSiteGrant } from "./destination";
 
 /** 「note の下書きを作成」(書き換えのときは「この記事を書き換える」)。forceNew なら、書き換えずに新しい下書きを作る */
 export async function submitArticle(forceNew: boolean) {
@@ -20,6 +20,9 @@ export async function submitArticle(forceNew: boolean) {
   for (const b of document.querySelectorAll<HTMLButtonElement>("#dest-picker button")) b.disabled = true;
   try {
     if (!markdownEl.value.trim()) throw new Error("md ファイルを選んでください。");
+    if (waitingExtraSiteGrant()) throw new Error("追加の対応先の許可を確かめています。少し待ってから、もう一度押してください。");
+    // 入れる先は押したときに 1 回だけ決め、確かめる(buildArticle)のにも送るのにも同じ先を使う
+    const dest = destination();
 
     setStatus("記事を組み立て中...", { near: "submit" });
     const article = await buildArticle({
@@ -31,32 +34,29 @@ export async function submitArticle(forceNew: boolean) {
       override: {
         title: titleEl.value,
         hashtags: hashtagsEl.value,
-        magazine: destination() === "note" ? magazineEl.value : "",
-        price: destination() === "note" ? priceEl.value : "",
+        magazine: dest === "note" ? magazineEl.value : "",
+        price: dest === "note" ? priceEl.value : "",
         final: true,
         // 有料の区切りも note にだけある設定。追加の対応先では、印の行を取り除くだけで、価格が無くても止めない
-        ignorePaywall: destination() !== "note",
+        ignorePaywall: dest !== "note",
       },
       // 追加の対応先の編集画面には、最後のクレジットは入れない(note にだけある設定。押せなくしてある)
-      creditLink: destination() === "note" && creditLinkEl.checked,
+      creditLink: dest === "note" && creditLinkEl.checked,
       // 本文の画像は、いつも入れる(切るチェックは外した。整理のため)
       insertImages: true,
       bodyImageFiles: state.bodyImageFiles,
       bodyImagesBySrc: state.bodyImagesBySrc,
       // front matter の target と入れる先が合わなければ、ここで止まる(タブを開く前)
-      destination: destination(),
+      destination: dest,
     });
 
-    if (state.extraSiteFillTabId !== undefined && destination() === "extra-site") {
-      await fillExtraSiteTab(state.extraSiteFillTabId, article);
-      return;
-    }
-    if (extraSiteNewMode()) {
-      await openExtraSiteAndFill(article);
+    if (dest === "extra-site") {
+      if (state.extraSiteFillTabId !== undefined) await fillExtraSiteTab(state.extraSiteFillTabId, article);
+      else await openExtraSiteAndFill(article);
       return;
     }
 
-    if (!forceNew && rewriteMode()) {
+    if (!forceNew && state.rewriteTarget !== undefined) {
       await rewriteNoteTab(state.rewriteTarget!, article);
       return;
     }

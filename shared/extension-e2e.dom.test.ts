@@ -15,7 +15,7 @@ import { chromium, type BrowserContext, type Page, type Route } from "playwright
 import { collectClickLabels } from "./click-labels.js";
 import { makeZip } from "./zip-fixture.test.js";
 import { assertClickAllowed } from "./forbidden-click.js";
-import { EXTRA_SITE_HOST } from "./extra-site.js";
+import { EXTRA_SITE_HOST, EXTRA_SITE_NEW_SUBMIT_LABEL } from "./extra-site.js";
 
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../extension/dist");
 
@@ -287,7 +287,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await setup.goto(`chrome-extension://${extensionId}/popup.html`);
     await setup.evaluate(async () => {
       const c = (globalThis as unknown as { chrome: { storage: { session: { set: (v: unknown) => Promise<void> } } } }).chrome;
-      await c.storage.session.set({ windowHandoff: { markdown: "", title: "", hashtags: "", magazine: "", picked: "extra-site" } });
+      await c.storage.session.set({ windowHandoff: { markdown: "# 記事\n\n本文", title: "記事", hashtags: "", magazine: "", picked: "extra-site" } });
     });
     await setup.close();
     const win = await context.newPage();
@@ -298,8 +298,12 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await win.goto(`chrome-extension://${extensionId}/popup.html?window=1`);
     await win.waitForTimeout(500);
     assert.deepEqual(await pressedDest(win), [EXTRA_SITE_HOST]);
+    // 許可を確かめ終わるまでは、作成のボタンを押せない(確かめた先と違う note に送らない)
+    assert.equal(await win.locator("#submit").isDisabled(), true);
     await win.waitForTimeout(1_500);
     assert.deepEqual(await pressedDest(win), [EXTRA_SITE_HOST]);
+    assert.equal(await win.locator("#submit").isDisabled(), false);
+    assert.equal((await win.locator("#submit").textContent())?.trim(), EXTRA_SITE_NEW_SUBMIT_LABEL);
     await win.close();
   });
 
