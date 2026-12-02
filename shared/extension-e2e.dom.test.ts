@@ -458,8 +458,10 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
       await popup.locator("#fields").waitFor({ state: "visible" });
       assert.equal(await popup.locator("#submit").isDisabled(), false);
+      // 書き換えを始めたら、ツールバーのポップアップは閉じて、記事のタブにフォーカスを渡す(「+」の並びはフォーカスがあるときだけ出るため)
+      const closed = popup.waitForEvent("close", { timeout: 10_000 });
       await safeClickLike(popup, "#submit");
-      await popup.waitForFunction(() => /書き換えを始めました/.test(document.getElementById("status")?.textContent ?? ""), null, { timeout: 10_000 });
+      await closed;
 
       await editor.waitForFunction(() => /書き換えました/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""), null, { timeout: 30_000 });
       assert.equal(await editor.locator("#title").inputValue(), "新しいタイトル");
