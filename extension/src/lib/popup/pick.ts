@@ -31,7 +31,10 @@ export function renderPicker(articleDestination: () => "note" | "extra-site", on
   const current = currentPick(articleDestination);
   const items: Array<{ id: PickId; label: string }> = [{ id: "note", label: "note" }];
   // 追加の対応先は、許可がある人にだけ出す(note だけを使う人には何も出さない)。名前は、許可した画面と同じドメインで出す
-  if (EXTRA_SITE_ENABLED && state.extraSiteGranted) items.push({ id: "extra-site", label: EXTRA_SITE_HOST });
+  // 許可を確かめる前でも、引き継いだ選択が追加の対応先なら出しておく
+  if (EXTRA_SITE_ENABLED && (state.extraSiteGranted || (!state.extraSiteGrantKnown && state.picked === "extra-site"))) {
+    items.push({ id: "extra-site", label: EXTRA_SITE_HOST });
+  }
   for (const s of SNS_SERVICES) items.push({ id: s.id, label: s.name });
   const buttons = items.map((it) => {
     const b = document.createElement("button");

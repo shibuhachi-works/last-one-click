@@ -36,6 +36,7 @@ export async function showExtraSiteAccount(): Promise<void> {
 
 export function showExtraSiteSetting(granted: boolean) {
   state.extraSiteGranted = granted;
+  state.extraSiteGrantKnown = true;
   if (granted) void showExtraSiteAccount();
   else {
     // 許可を外したら、そのサイトのアカウントも出さない(読んだものは捨てる。付け直したら読み直す)

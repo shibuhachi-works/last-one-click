@@ -281,6 +281,28 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("入れる先の並び: ウィンドウに引き継いだ追加の対応先は、許可を確かめ終わる前に消さない", async () => {
+    // 引き継ぎのデータを置いてから、ウィンドウの画面を開く。許可の確認は、引き継ぎの復元より遅く返す
+    const setup = await context.newPage();
+    await setup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await setup.evaluate(async () => {
+      const c = (globalThis as unknown as { chrome: { storage: { session: { set: (v: unknown) => Promise<void> } } } }).chrome;
+      await c.storage.session.set({ windowHandoff: { markdown: "", title: "", hashtags: "", magazine: "", picked: "extra-site" } });
+    });
+    await setup.close();
+    const win = await context.newPage();
+    await win.addInitScript(() => {
+      const p = (globalThis as unknown as { chrome: { permissions: { contains: (q: unknown) => Promise<boolean> } } }).chrome.permissions;
+      p.contains = () => new Promise((r) => setTimeout(() => r(true), 1_500));
+    });
+    await win.goto(`chrome-extension://${extensionId}/popup.html?window=1`);
+    await win.waitForTimeout(500);
+    assert.deepEqual(await pressedDest(win), [EXTRA_SITE_HOST]);
+    await win.waitForTimeout(1_500);
+    assert.deepEqual(await pressedDest(win), [EXTRA_SITE_HOST]);
+    await win.close();
+  });
+
   it("入れる先の並び: SNS でないタブでは note を選ぶ", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);

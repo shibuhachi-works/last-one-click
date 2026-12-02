@@ -107,7 +107,8 @@ export function extraSiteNewMode(): boolean {
  */
 export function destination(): Destination {
   if (state.picked === "note") return "note";
-  if (state.picked === "extra-site" && EXTRA_SITE_ENABLED && state.extraSiteGranted) return "extra-site";
+  // 許可をまだ確かめていないあいだ(ウィンドウで開いた直後)も、選んだ先のままにする
+  if (state.picked === "extra-site" && EXTRA_SITE_ENABLED && (state.extraSiteGranted || !state.extraSiteGrantKnown)) return "extra-site";
   return state.extraSiteFillTabId !== undefined || extraSiteNewMode() ? "extra-site" : "note";
 }
 
@@ -137,8 +138,8 @@ export function applyDestination() {
  * 入れる先は記事の target でも変わる(新しいタブで追加の対応先を開くとき)ので、記事を読むたびに checkTargetNow から呼ぶ
  */
 export function applyDestinationControls() {
-  // 追加の対応先の許可を外したら、選び直した先も戻す
-  if (state.picked === "extra-site" && !(EXTRA_SITE_ENABLED && state.extraSiteGranted)) state.picked = undefined;
+  // 追加の対応先の許可が無いと分かったら(外したら)、選び直した先も戻す。確かめる前は戻さない(引き継いだ選択を消さない)
+  if (state.picked === "extra-site" && !(EXTRA_SITE_ENABLED && (state.extraSiteGranted || !state.extraSiteGrantKnown))) state.picked = undefined;
   // 入れる先の並び。SNS のときは、記事の作成(note・追加の対応先)の欄と設定を隠し、SNS のボタンを出す(popup.css の body.dest-sns)
   renderPicker(destination, checkTargetNow);
   document.body.classList.toggle("dest-sns", pickedSnsService(destination) !== undefined);

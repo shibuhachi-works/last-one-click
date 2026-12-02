@@ -27,6 +27,8 @@ export const state = {
   rewriteTarget: undefined as { tabId: number; key: string; title: string } | undefined,
   /** 追加の対応先の許可があるか(showExtraSiteSetting で決まる) */
   extraSiteGranted: false,
+  /** 追加の対応先の許可を、開いてから 1 回でも確かめたか(確かめる前は extraSiteGranted が false でも、許可が無いとは限らない) */
+  extraSiteGrantKnown: false,
   /** 追加の対応先のアカウントを出せたか(読めたときだけ true) */
   extraSiteAccountShown: false,
   /** 追加の対応先のアカウントを、もう聞いたか(1 回だけ聞く) */
