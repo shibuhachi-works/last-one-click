@@ -1,7 +1,7 @@
 // ショート動画の投稿(#258): Instagram の、ページを使わない部分
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { matchesService, snsFillMessage, snsRequests } from "./sns.js";
+import { matchesService, settingChoices, snsFillMessage, snsRequests, snsSettingRequests } from "./sns.js";
 import { snsServiceForUrl } from "./sns-services.js";
 import { INSTAGRAM_MAX_WEIGHT, INSTAGRAM_SERVICE } from "./sns-instagram.js";
 
@@ -33,5 +33,26 @@ describe("Instagram(#258)", () => {
     assert.equal(ok.error, false);
     assert.match(ok.text, /自分で「シェア」を押してください/);
     assert.match(snsFillMessage(INSTAGRAM_SERVICE, f, ["notFound"]).text, /「作成」から動画を選び/);
+  });
+});
+
+describe("Instagram の設定(スイッチ。#258)", () => {
+  it("snsSettingRequests: はい ならオン、いいえ ならオフ。分からない値は invalid", () => {
+    const reqs = snsSettingRequests(INSTAGRAM_SERVICE, { instagram_ai_label: "いいえ", instagram_hide_likes: "true", instagram_comments_off: "たぶん", instagram: "キャプション" });
+    assert.deepEqual(
+      reqs.map((r) => r.request),
+      [
+        { kind: "switch", label: "AI ラベル", selectors: ['div[role="dialog"] input[role="switch"]'], rowText: ["AIラベルを追加", "Add AI label"], on: false },
+        {
+          kind: "switch",
+          label: "「いいね！」数と閲覧数を隠す",
+          selectors: ['div[role="dialog"] input[role="switch"]'],
+          rowText: ["「いいね！」数と閲覧数を非表示にする", "Hide like and view counts"],
+          on: true,
+        },
+        { kind: "invalid", label: "コメントをオフ" },
+      ],
+    );
+    assert.deepEqual(settingChoices(reqs[2]!.setting), { はい: [], いいえ: [] });
   });
 });

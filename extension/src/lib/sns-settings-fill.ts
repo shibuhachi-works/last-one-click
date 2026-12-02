@@ -1,13 +1,13 @@
 // ショート動画の投稿(#258)の、文字の欄のほかの設定(タグ・ラジオボタン)を、開いている投稿画面に入れる。
 // ポップアップが activeTab で extension/src/sns-settings.ts を入れ、そこから呼ぶ(content script と同じ ISOLATED の世界で動く)。
-// - クリックは safeClick だけを通す(AGENTS.md)。押すのは、md で選んだ値のラジオボタン 1 つだけ。「公開」「次へ」「保存」は押さない
+// - クリックは safeClick だけを通す(AGENTS.md)。押すのは、md で選んだ値のラジオボタンと、md の値と違うスイッチだけ。「公開」「シェア」「次へ」「保存」は押さない
 // - タグは欄に 1 つずつ入れ、safeKey の Enter で確定する(クリックはしない)
 // - もう選ばれているラジオボタン・もう入っているタグは、そのままにする(押さない・重ねない)
 import type { SnsFieldResult, SnsSettingRequest } from "../../../shared/sns";
 import { safeClick, safeKey, withForbid } from "./safe-click";
 
 /** 投稿画面でだけ、さらに押さない文字(部分一致)。ラジオボタンの文字はこれに当たらない */
-const SNS_FORBID = ["次へ", "保存", "公開", "Next", "Save", "Publish"];
+const SNS_FORBID = ["次へ", "保存", "公開", "シェア", "Next", "Save", "Publish", "Share"];
 
 const norm = (s: string) => s.normalize("NFKC").replace(/\s+/g, "");
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -41,6 +41,38 @@ async function fillChoice(req: Extract<SnsSettingRequest, { kind: "choice" }>): 
   }
   for (let i = 0; i < 10 && !checked(); i++) await wait(100);
   return checked() ? "filled" : "failed";
+}
+
+/** selectors で当たったスイッチのうち、同じ段(スイッチを 1 つだけ含む、いちばん外側の親)に rowText のどれかの文字があるもの */
+function findSwitches(req: Extract<SnsSettingRequest, { kind: "switch" }>): HTMLElement[] {
+  const all = findAll(req.selectors);
+  const want = req.rowText.map(norm);
+  return all.filter((sw) => {
+    let row: HTMLElement = sw;
+    for (let p = sw.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (all.filter((o) => p!.contains(o)).length > 1) break;
+      row = p;
+    }
+    const text = norm(row.textContent ?? "");
+    return want.some((w) => text.includes(w));
+  });
+}
+
+async function fillSwitch(req: Extract<SnsSettingRequest, { kind: "switch" }>): Promise<SnsFieldResult> {
+  const found = findSwitches(req);
+  if (found.length === 0) return "notFound";
+  if (found.length > 1) return "many";
+  const el = found[0]!;
+  const isOn = () => el.getAttribute("aria-checked") === "true" || (el instanceof HTMLInputElement && el.checked);
+  if (isOn() === req.on) return "filled";
+  try {
+    el.scrollIntoView?.({ block: "center" });
+    safeClick(el, `投稿画面の「${req.label}」`);
+  } catch {
+    return "failed";
+  }
+  for (let i = 0; i < 10 && isOn() !== req.on; i++) await wait(100);
+  return isOn() === req.on ? "filled" : "failed";
 }
 
 async function fillTags(req: Extract<SnsSettingRequest, { kind: "tags" }>): Promise<SnsFieldResult> {
@@ -85,6 +117,7 @@ export function fillSnsSettings(requests: SnsSettingRequest[]): Promise<SnsField
     for (const req of requests) {
       if (req.kind === "invalid") results.push("invalid");
       else if (req.kind === "tags") results.push(await fillTags(req));
+      else if (req.kind === "switch") results.push(await fillSwitch(req));
       else results.push(await fillChoice(req));
     }
     return results;

@@ -24,6 +24,9 @@ youtube_paid_promotion: いいえ           # 有料プロモーションを含�
 youtube_ai: いいえ                       # AI の使用(実在の人物や出来事を作り変えたか)
 youtube_remix: 動画と音声                # ショート リミックス。動画と音声 か 音声のみ
 instagram: "Instagram のキャプション #LastOneClick"
+instagram_ai_label: いいえ               # ↓ Instagram の投稿画面のスイッチ。はい でオン、いいえ でオフ(書いた分だけ、今と違えば押す)。AI ラベル
+instagram_hide_likes: いいえ             # 「いいね！」数と閲覧数を隠す
+instagram_comments_off: いいえ           # コメントをオフにする
 tiktok: "TikTok のキャプション #LastOneClick"
 ---
 

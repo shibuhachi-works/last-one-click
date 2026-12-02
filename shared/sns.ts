@@ -17,6 +17,9 @@ export const SNS_FRONT_MATTER_KEYS = [
   "youtube_ai",
   "youtube_remix",
   "instagram",
+  "instagram_ai_label",
+  "instagram_hide_likes",
+  "instagram_comments_off",
   "tiktok",
 ] as const;
 export type SnsFrontMatterKey = (typeof SNS_FRONT_MATTER_KEYS)[number];
@@ -66,15 +69,19 @@ export type SnsService = {
  * 文字の欄のほかの設定 1 つ。
  * - choice: md の値(「はい」など)に合うラジオボタンを 1 つ押す。choices は 値 → そのボタンのセレクタ
  * - tags: タグの欄に、md の値(「,」区切りか [a, b])を 1 つずつ入れて確定する
+ * - switch: オン・オフのスイッチ。md の値が はい ならオン、いいえ ならオフにする(今と同じなら押さない)。
+ *   スイッチに決まった名前が無いサービス(Instagram)向けに、selectors で当たったスイッチのうち、同じ段に rowText の文字があるものを選ぶ
  */
 export type SnsSetting =
   | { key: SnsFrontMatterKey; label: string; kind: "choice"; choices: Record<string, string[]> }
-  | { key: SnsFrontMatterKey; label: string; kind: "tags"; selectors: string[] };
+  | { key: SnsFrontMatterKey; label: string; kind: "tags"; selectors: string[] }
+  | { key: SnsFrontMatterKey; label: string; kind: "switch"; selectors: string[]; rowText: string[] };
 
 /** ページに渡す、設定 1 つ分の指示。invalid は md の値が choices に無いとき(ページでは何もしない) */
 export type SnsSettingRequest =
   | { kind: "choice"; label: string; selectors: string[] }
   | { kind: "tags"; label: string; selectors: string[]; tags: string[] }
+  | { kind: "switch"; label: string; selectors: string[]; rowText: string[]; on: boolean }
   | { kind: "invalid"; label: string };
 
 /** はい・いいえの値の書き方のゆれを、choices の名前にそろえる(YAML の true/false・yes/no も受ける) */
@@ -107,9 +114,26 @@ export function snsSettingRequests(
       if (setting.kind === "tags") {
         return { setting, request: { kind: "tags", label: setting.label, selectors: setting.selectors, tags: splitTags(value) } };
       }
+      if (setting.kind === "switch") {
+        const v = normalizeChoice(value);
+        return {
+          setting,
+          request:
+            v === "はい" || v === "いいえ"
+              ? { kind: "switch", label: setting.label, selectors: setting.selectors, rowText: setting.rowText, on: v === "はい" }
+              : { kind: "invalid", label: setting.label },
+        };
+      }
       const selectors = setting.choices[normalizeChoice(value)];
       return { setting, request: selectors ? { kind: "choice", label: setting.label, selectors } : { kind: "invalid", label: setting.label } };
     });
+}
+
+/** 設定の知らせに出す、書ける値(choice は choices の名前、switch は はい・いいえ。tags は無し) */
+export function settingChoices(setting: SnsSetting): Record<string, string[]> | undefined {
+  if (setting.kind === "choice") return setting.choices;
+  if (setting.kind === "switch") return { はい: [], いいえ: [] };
+  return undefined;
 }
 
 /** URL がそのサービスのホストか(ページの中では何もしない。URL だけで見る) */

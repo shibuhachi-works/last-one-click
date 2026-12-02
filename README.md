@@ -53,6 +53,7 @@ thumbnail: ./thumbnail.png  # 省略可(1280x670 推奨)
 | `youtube` | - | (Chrome 拡張版。v0.2.1 から)YouTube に投稿するときの説明。`youtube_title` と同じボタンで説明の欄に入る(欄にもう文字があれば消さずに止める)。note には入れない |
 | `youtube_tags` | - | (Chrome 拡張版。v0.2.1 から)YouTube のタグ。`[a, b]` か「,」区切り。同じボタンで、「すべて表示」の中のタグの欄に 1 つずつ入る(もうあるタグは重ねない)。note には入れない |
 | `youtube_kids`・`youtube_age_restriction`・`youtube_paid_promotion`・`youtube_ai` | - | (Chrome 拡張版。v0.2.1 から)YouTube の「詳細」の、子ども向けか・年齢制限・有料プロモーション・AI の使用。`はい` か `いいえ`。同じボタンで、その値のラジオボタンだけを押す(書かなければ押さない)。note には入れない |
+| `instagram_ai_label`・`instagram_hide_likes`・`instagram_comments_off` | - | (Chrome 拡張版。v0.2.1 から)Instagram の投稿画面の、AI ラベル・「いいね！」数と閲覧数を隠す・コメントをオフにするのスイッチ。`はい` でオン、`いいえ` でオフ。キャプションと同じボタンで、今と違うスイッチだけを押す(書かなければ押さない)。note には入れない |
 | `youtube_remix` | - | (Chrome 拡張版。v0.2.1 から)YouTube のショート リミックス。`動画と音声` か `音声のみ`。note には入れない |
 | `instagram` | - | (Chrome 拡張版。v0.2.1 から)Instagram に投稿するときのキャプション。Instagram の「作成」で動画を選び、キャプションの画面まで進めたタブで拡張のウィンドウを開くと、「Instagram の投稿画面にキャプションを入れる」でキャプションの欄に入る(動画は Instagram の画面で自分で選ぶ。「シェア」は押さない)。note には入れない |
 | `tiktok` | - | (Chrome 拡張版。v0.2.1 から)TikTok に投稿するときのキャプション。TikTok Studio のアップロードの画面で動画を選んだあと、そのタブで拡張のウィンドウを開くと、「TikTok の投稿画面にキャプションを入れる」でキャプションの欄に入る。TikTok が先に入れる動画のファイル名は入れ替える(欄にもう文字があれば、自分で書いた文も入れ替わる)。「投稿」は押さない。note には入れない |
