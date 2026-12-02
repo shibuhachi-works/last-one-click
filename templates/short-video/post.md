@@ -1,0 +1,36 @@
+---
+# ショート動画を X・YouTube・Instagram・TikTok に投稿するときの md の見本(v0.2.1 から)。
+# 書き方は同じフォルダの README.md。動画は各サービスの画面で自分で選び、投稿のボタンも自分で押す
+title: ショート動画の投稿の見本          # 管理用の題(SNS には入れない)
+
+# ↓ キャプション。「#…」を含む文は "…" で囲む(囲まないと「 #」から後ろが消える)
+x: "X に投稿するときのキャプション #LastOneClick"
+youtube_title: "YouTube のタイトル #Shorts"
+youtube: |
+  YouTube の説明です。複数行は「youtube: |」の次の行から字下げして書きます。
+  #LastOneClick
+instagram: "Instagram のキャプション #LastOneClick"
+tiktok: "TikTok のキャプション #LastOneClick"
+
+# ↓ YouTube の設定(「詳細」。タグ・有料プロモーションなどは「すべて表示」の中)。書いた分だけ入れる
+youtube_tags: [LastOneClick, 個人開発]
+youtube_kids: いいえ                     # 子ども向けか。はい か いいえ
+youtube_age_restriction: いいえ          # 18 歳以上に制限するか
+youtube_paid_promotion: いいえ           # 有料プロモーションを含むか
+youtube_ai: いいえ                       # AI の使用(実在の人物や出来事を作り変えたか)
+youtube_remix: 動画と音声                # ショート リミックス。動画と音声 か 音声のみ
+
+# ↓ Instagram の設定(スイッチ)。はい でオン、いいえ でオフ(今と違えば押す)
+instagram_ai_label: いいえ               # AI ラベル
+instagram_hide_likes: いいえ             # 「いいね！」数と閲覧数を隠す
+instagram_comments_off: いいえ           # コメントをオフにする
+
+# ↓ TikTok の設定(「さらに表示」の中)。はい でオン、いいえ でオフ(今と違えば押す)
+tiktok_allow_comments: はい              # コメントを許可
+tiktok_allow_reuse: はい                 # コンテンツの再利用を許可
+tiktok_allow_remix: はい                 # リミックスを許可
+tiktok_ai_label: いいえ                  # AI 生成コンテンツ
+tiktok_age_restriction: いいえ           # 視聴者制限(18 歳以上)
+---
+
+ショート動画の投稿では、本文は使いません(note の記事にはしない見本です)。

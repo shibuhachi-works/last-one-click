@@ -89,7 +89,7 @@ md の `![説明](image1.png)` のようにファイル名で書いた画像を�
 
 ### Markdown の形
 
-書き換えて使える見本は [templates/note/](../templates/note/) にあります。
+書き換えて使える見本は [templates/note/](../templates/note/) にあります。ショート動画の投稿の見本は [templates/short-video/](../templates/short-video/) にあります(v0.2.1 から)。
 
 ```markdown
 ---
