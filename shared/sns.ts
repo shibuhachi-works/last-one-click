@@ -225,12 +225,24 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
       continue;
     }
     // 書ける欄: 入れ替えるときは中身を選び、そうでなければ最後にカーソルを置いて、貼り付ける
+    // 選び方を変えたら、少し待ってから貼り付ける。Draft.js(TikTok など)は、選んだ範囲を selectionchange のあとで
+    // 自分の中に写すので、すぐに貼り付けると前の位置(文の最後)に入り、入れ替えずに書き足してしまう
+    const settle = async () => {
+      document.dispatchEvent(new Event("selectionchange"));
+      await new Promise((r) => setTimeout(r, 120));
+    };
     const range = document.createRange();
     range.selectNodeContents(target);
     if (!req.replace) range.collapse(false);
     const sel = window.getSelection();
     sel?.removeAllRanges();
     sel?.addRange(range);
+    await settle();
+    // 待つあいだに人が書いた・ほかの呼び出しが入れたら、文字のある欄には入れない(入れ替える欄はそのまま入れ替える)
+    if (!req.replace && norm(read()) !== "") {
+      results.push(done() ? "filled" : "notEmpty");
+      continue;
+    }
     const before = norm(read());
     const dt = new DataTransfer();
     dt.setData("text/plain", req.text);
@@ -253,6 +265,29 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
       if (!req.replace) range2.collapse(false);
       sel?.removeAllRanges();
       sel?.addRange(range2);
+      await settle();
+      // 待つあいだに、ほかの呼び出し(続けて押したとき)が入れていたら、重ねて入れない
+      if (done() && (req.replace || norm(read()) !== before)) {
+        results.push("filled");
+        continue;
+      }
+      if (!req.replace && norm(read()) !== before) {
+        results.push("notEmpty");
+        continue;
+      }
+      // 待つあいだに、人がほかの欄を選んでいたら入れない(insertText は、今カーソルのある欄に入るため)
+      const active = document.activeElement;
+      const anchor = window.getSelection()?.anchorNode ?? null;
+      if (!active || !(active === target || target.contains(active)) || !anchor || !target.contains(anchor)) {
+        results.push("failed");
+        continue;
+      }
+      // 入れ替える欄は、中身がまだすべて選ばれているかも見る(人が欄の中をクリックして選びが外れていたら、書き足しになるので入れない)。空の欄はカーソルだけでよい
+      const sel2 = window.getSelection();
+      if (req.replace && (!sel2 || (norm(read()) !== "" && (sel2.isCollapsed || norm(sel2.toString()) !== norm(read()))))) {
+        results.push("failed");
+        continue;
+      }
       document.execCommand("insertText", false, req.text);
       for (let i = 0; i < 10 && !ok; i++) {
         await new Promise((r) => setTimeout(r, 100));

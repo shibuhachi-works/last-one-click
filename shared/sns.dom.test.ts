@@ -145,6 +145,78 @@ describe("fillSnsFields (DOM。#258)", () => {
     for (const x of r.both.flat()) assert.ok(x === "filled" || x === "notEmpty", x);
   });
 
+  it("選び直して待つあいだに人が文字を書いたら、その欄には貼り付けない(notEmpty)", async () => {
+    await page.setContent(`<!doctype html><html><body><div role="textbox" contenteditable="true"></div></body></html>`);
+    const r = await page.evaluate(
+      async ({ src, req }) => {
+        const fill = new Function(`return (${src})`)() as (r: unknown) => Promise<string[]>;
+        const ed = document.querySelector('[contenteditable="true"]')!;
+        setTimeout(() => (ed.textContent = "人が書いた文"), 20);
+        const results = await fill([req]);
+        return { results, text: ed.textContent ?? "" };
+      },
+      { src, req: xReq("キャプション") },
+    );
+    assert.deepEqual(r.results, ["notEmpty"]);
+    assert.equal(r.text, "人が書いた文");
+  });
+
+  it("文字として入れる前に待つあいだ、人がほかの欄を選んだら、そちらには入れない(failed)", async () => {
+    await page.setContent(`<!doctype html><html><body><div role="textbox" contenteditable="true"></div><textarea id="other"></textarea></body></html>`);
+    const r = await page.evaluate(
+      async ({ src, req }) => {
+        const fill = new Function(`return (${src})`)() as (r: unknown) => Promise<string[]>;
+        const other = document.getElementById("other") as HTMLTextAreaElement;
+        // 貼り付けを受け取らない欄なので、約 1 秒待ってから文字として入れる。その手前で、人がほかの欄を選ぶ
+        setTimeout(() => other.focus(), 1200);
+        const results = await fill([req]);
+        return { results, text: document.querySelector('[contenteditable="true"]')?.textContent ?? "", other: other.value };
+      },
+      { src, req: xReq("キャプション") },
+    );
+    assert.deepEqual(r.results, ["failed"]);
+    assert.equal(r.other, "");
+    assert.equal(r.text, "");
+  });
+
+  it("入れ替える欄で、文字として入れる前に人が欄の中をクリックして選びが外れたら、書き足さない(failed)", async () => {
+    await page.setContent(`<!doctype html><html><body><div role="textbox" contenteditable="true">video-01</div></body></html>`);
+    const r = await page.evaluate(
+      async ({ src, req }) => {
+        const fill = new Function(`return (${src})`)() as (r: unknown) => Promise<string[]>;
+        const ed = document.querySelector('[contenteditable="true"]')!;
+        // 貼り付けを受け取らない欄なので、約 1 秒待ってから文字として入れる。その手前で、人が欄の最後をクリックする(選びが外れる)
+        setTimeout(() => {
+          const range = document.createRange();
+          range.selectNodeContents(ed);
+          range.collapse(false);
+          getSelection()!.removeAllRanges();
+          getSelection()!.addRange(range);
+        }, 1200);
+        const results = await fill([{ ...req, replace: true }]);
+        return { results, text: ed.textContent ?? "" };
+      },
+      { src, req: xReq("キャプション") },
+    );
+    assert.deepEqual(r.results, ["failed"]);
+    assert.equal(r.text, "video-01");
+  });
+
+  it("入れ替える欄が空なら(人が先に消していたら)、カーソルだけでも文字として入れる(filled)", async () => {
+    await page.setContent(`<!doctype html><html><body><div role="textbox" contenteditable="true"></div></body></html>`);
+    const r = await page.evaluate(
+      async ({ src, req }) => {
+        const fill = new Function(`return (${src})`)() as (r: unknown) => Promise<string[]>;
+        const ed = document.querySelector('[contenteditable="true"]')!;
+        const results = await fill([{ ...req, replace: true }]);
+        return { results, text: ed.textContent ?? "" };
+      },
+      { src, req: xReq("キャプション") },
+    );
+    assert.deepEqual(r.results, ["filled"]);
+    assert.equal(r.text, "キャプション");
+  });
+
   it("サービスの一覧のセレクタは、どれも CSS として読める", async () => {
     await page.setContent("<!doctype html><html><body></body></html>");
     for (const s of SNS_SERVICES) {

@@ -44,6 +44,40 @@ const TIKTOK_LIKE = `<!doctype html><html><body>
   </script>
 </body></html>`;
 
+// Draft.js のように、選んだ範囲を selectionchange のあとで(少し遅れて)自分の中に写す欄。
+// 貼り付けのときは、写した範囲だけを見る(DOM の選び方を見ない)。範囲を写す前に貼り付けると、文の最後に書き足す
+const LAGGING_SELECTION = `<!doctype html><html><body>
+  <div data-e2e="caption_container"><div class="public-DraftEditor-content" contenteditable="true" role="combobox" id="ed">video-01</div></div>
+  <script>
+  {
+    const ed = document.getElementById("ed");
+    let all = false; // 欄の中身がすべて選ばれていると、欄が知っているか
+    let mutedUntil = 0; // 自分で中身を書き換えた直後の selectionchange は見ない(書き換えで選び方が動くため)
+    document.addEventListener("selectionchange", () => {
+      if (performance.now() < mutedUntil) return;
+      setTimeout(() => {
+        const sel = getSelection();
+        all = !!sel && !sel.isCollapsed && sel.toString() === ed.textContent;
+      }, 30);
+    });
+    const put = (text) => {
+      ed.textContent = all ? text : ed.textContent + text;
+      all = false;
+      mutedUntil = performance.now() + 60;
+    };
+    ed.addEventListener("paste", (e) => {
+      e.preventDefault();
+      put(e.clipboardData.getData("text/plain"));
+    });
+    // 文字の入力(execCommand の insertText。Chrome では textInput が起きる。React・Draft.js はこれを受ける)も、写した範囲だけを見る
+    ed.addEventListener("textInput", (e) => {
+      e.preventDefault();
+      put(e.data);
+    });
+  }
+  </script>
+</body></html>`;
+
 describe("fillSnsFields: TikTok (DOM。#258)", () => {
   let browser: Browser;
   let page: Page;
@@ -74,5 +108,19 @@ describe("fillSnsFields: TikTok (DOM。#258)", () => {
     assert.equal(r.value, "TikTok のキャプション#ハッシュタグ");
     assert.deepEqual(r.clicks, []);
     assert.equal(r.posted, false);
+  });
+
+  it("選んだ範囲を遅れて写す欄でも、ファイル名を入れ替える(書き足さない。2026-12-02 に実機で書き足しになった)", async () => {
+    await page.setContent(LAGGING_SELECTION);
+    const requests = snsRequests(TIKTOK_SERVICE, { tiktok: "md のキャプション #タグ" }).map((r) => r.request);
+    const r = await page.evaluate(
+      async ({ src, requests }) => {
+        const results = await (new Function(`return (${src})`)() as (r: unknown) => Promise<string[]>)(requests);
+        return { results, value: document.getElementById("ed")!.textContent };
+      },
+      { src, requests },
+    );
+    assert.deepEqual(r.results, ["filled"]);
+    assert.equal(r.value, "md のキャプション #タグ");
   });
 });
