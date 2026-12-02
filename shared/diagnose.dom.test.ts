@@ -44,6 +44,8 @@ describe("診断の結果 (DOM)", () => {
   before(async () => {
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
     page = await browser.newPage();
+    // 画像は外へ読みに行かない(example.com が遅いと、setContent が load を待って 30 秒で落ちる。2026-12-02 の main の CI)
+    await page.route(/^https?:\/\//, (r) => r.fulfill({ status: 204 }));
     await page.setContent(PAGE);
     await page.addScriptTag({ content: bundle() });
     report = await page.evaluate((S) => {
@@ -99,6 +101,8 @@ describe("診断の結果: ログイン中のアカウントの手がかり (DOM
   before(async () => {
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
     const page = await browser.newPage();
+    // 画像は外へ読みに行かない(example.com が遅いと、setContent が load を待って 30 秒で落ちる。2026-12-02 の main の CI)
+    await page.route(/^https?:\/\//, (r) => r.fulfill({ status: 204 }));
     await page.setContent(ACCOUNT_PAGE);
     await page.addScriptTag({ content: bundle() });
     report = await page.evaluate((S) => {
@@ -173,6 +177,8 @@ describe("診断の結果: 埋め込まれたデータの道筋は、重複を�
   before(async () => {
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
     const page = await browser.newPage();
+    // 画像は外へ読みに行かない(example.com が遅いと、setContent が load を待って 30 秒で落ちる。2026-12-02 の main の CI)
+    await page.route(/^https?:\/\//, (r) => r.fulfill({ status: 204 }));
     await page.setContent(LIST_PAGE);
     await page.addScriptTag({ content: bundle() });
     report = await page.evaluate((S) => {
@@ -208,6 +214,8 @@ describe("診断の結果: ログイン中のユーザーの問い合わせ (DOM
   before(async () => {
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
     const page = await browser.newPage();
+    // 画像は外へ読みに行かない(example.com が遅いと、setContent が load を待って 30 秒で落ちる。2026-12-02 の main の CI)
+    await page.route(/^https?:\/\//, (r) => r.fulfill({ status: 204 }));
     // 問い合わせで読めた名前が、画面のボタンにも出ている(アカウントの手がかりとしては拾われない所)
     await page.setContent(`<!doctype html><html><body><button type="button">別名テスト太郎さんへ</button><textarea placeholder="記事タイトル">t</textarea></body></html>`);
     await page.addScriptTag({ content: bundle() });
