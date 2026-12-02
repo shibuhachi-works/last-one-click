@@ -58,6 +58,8 @@ describe("追加の対応先の診断 (DOM)", () => {
   before(async () => {
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
     page = await browser.newPage();
+    // 画像は外へ読みに行かない(example.com が遅いと、setContent が load を待って 30 秒で落ちる。2026-12-02 の main の CI)
+    await page.route(/^https?:\/\//, (r) => r.fulfill({ status: 204 }));
     await page.goto("about:blank");
     await page.setContent(PAGE);
     await page.addScriptTag({ content: bundle() });
