@@ -1,0 +1,92 @@
+// ショート動画の投稿(#258)の、文字の欄のほかの設定(タグ・ラジオボタン)を、開いている投稿画面に入れる。
+// ポップアップが activeTab で extension/src/sns-settings.ts を入れ、そこから呼ぶ(content script と同じ ISOLATED の世界で動く)。
+// - クリックは safeClick だけを通す(AGENTS.md)。押すのは、md で選んだ値のラジオボタン 1 つだけ。「公開」「次へ」「保存」は押さない
+// - タグは欄に 1 つずつ入れ、safeKey の Enter で確定する(クリックはしない)
+// - もう選ばれているラジオボタン・もう入っているタグは、そのままにする(押さない・重ねない)
+import type { SnsFieldResult, SnsSettingRequest } from "../../../shared/sns";
+import { safeClick, safeKey, withForbid } from "./safe-click";
+
+/** 投稿画面でだけ、さらに押さない文字(部分一致)。ラジオボタンの文字はこれに当たらない */
+const SNS_FORBID = ["次へ", "保存", "公開", "Next", "Save", "Publish"];
+
+const norm = (s: string) => s.normalize("NFKC").replace(/\s+/g, "");
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** セレクタを上から試し、当たった要素(重ねて当たったものは 1 つに数える) */
+function findAll(selectors: string[]): HTMLElement[] {
+  for (const selector of selectors) {
+    let found: HTMLElement[] = [];
+    try {
+      found = Array.from(document.querySelectorAll<HTMLElement>(selector));
+    } catch {
+      continue;
+    }
+    if (found.length) return found;
+  }
+  return [];
+}
+
+async function fillChoice(req: Extract<SnsSettingRequest, { kind: "choice" }>): Promise<SnsFieldResult> {
+  const found = findAll(req.selectors);
+  if (found.length === 0) return "notFound";
+  if (found.length > 1) return "many";
+  const el = found[0]!;
+  const checked = () => el.getAttribute("aria-checked") === "true";
+  if (checked()) return "filled";
+  try {
+    el.scrollIntoView?.({ block: "center" });
+    safeClick(el, `投稿画面の「${req.label}」`);
+  } catch {
+    return "failed"; // 押さない文字に当たった(押していない)
+  }
+  for (let i = 0; i < 10 && !checked(); i++) await wait(100);
+  return checked() ? "filled" : "failed";
+}
+
+async function fillTags(req: Extract<SnsSettingRequest, { kind: "tags" }>): Promise<SnsFieldResult> {
+  const found = findAll(req.selectors);
+  if (found.length === 0) return "notFound";
+  if (found.length > 1) return "many";
+  const input = found[0] as HTMLInputElement;
+  // 入ったタグは、欄の外側(チップの並び)の文字に出る。input の値は文字に数えない
+  const bar = (input.closest("ytcp-chip-bar, ytcp-free-text-chip-bar, ytcp-form-input-container") as HTMLElement | null) ?? input.parentElement ?? input;
+  const has = (tag: string) => norm(bar.textContent ?? "").includes(norm(tag));
+  const setValue = (v: string) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, v);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  let ok = true;
+  for (const tag of req.tags) {
+    if (has(tag)) continue;
+    input.focus();
+    setValue(tag);
+    try {
+      safeKey(input, `投稿画面の「${req.label}」`, "Enter");
+    } catch {
+      return "failed";
+    }
+    let done = has(tag);
+    for (let i = 0; i < 10 && !done; i++) {
+      await wait(100);
+      done = has(tag);
+    }
+    if (!done) {
+      setValue(""); // 確定できなかった文字を、欄に残さない
+      ok = false;
+    }
+  }
+  return ok ? "filled" : "failed";
+}
+
+/** 設定を順に入れる。設定ごとに結果を返す(SnsFieldResult)。この中でだけ、投稿画面の SNS_FORBID も押さない */
+export function fillSnsSettings(requests: SnsSettingRequest[]): Promise<SnsFieldResult[]> {
+  return withForbid(SNS_FORBID, async () => {
+    const results: SnsFieldResult[] = [];
+    for (const req of requests) {
+      if (req.kind === "invalid") results.push("invalid");
+      else if (req.kind === "tags") results.push(await fillTags(req));
+      else results.push(await fillChoice(req));
+    }
+    return results;
+  });
+}

@@ -1,7 +1,11 @@
-// ショート動画の投稿(#258): YouTube。YouTube Studio のアップロードの画面(「詳細」)の、タイトルと説明の欄に、md の youtube_title:・youtube: の文を入れる
-// セレクタは、YouTube Studio の画面の作り(ytcp-social-suggestions-textbox の中の #textbox)から見当を付けたもので、実機ではまだ確かめていない。
+// ショート動画の投稿(#258): YouTube。YouTube Studio のアップロードの画面(「詳細」)の、タイトルと説明の欄に、md の youtube_title:・youtube: の文を入れる。
+// タイトル・説明のセレクタは、2026-12-02 に実機で入ることを確かめた。
+// タグ・ラジオボタン(子ども向けか・年齢制限・有料プロモーション・AI の使用・ショート リミックス)のセレクタは、
+// 2026-12-02 にメンテナーが保存した「詳細」の画面の HTML から取った(ラジオボタンは name で選ぶ)。押す・入れる動きは実機でまだ確かめていない。
 // 当たらなかったら、実機で確かめて足す(古いものは消さない)
 import type { SnsService } from "./sns.js";
+
+const radio = (name: string) => [`tp-yt-paper-radio-button[name="${name}"]`];
 
 // 文字数の上限は欄ごとに違う(タイトル 100・説明 5000)。今の SnsService は上限をサービスに 1 つしか持てないので、まだ出さない(maxWeight を書かない)
 export const YOUTUBE_SERVICE: SnsService = {
@@ -22,6 +26,43 @@ export const YOUTUBE_SERVICE: SnsService = {
       selectors: ["#description-textarea #textbox", 'ytcp-social-suggestions-textbox#description-textarea [contenteditable="true"]'],
     },
   ],
+  settings: [
+    // 「すべて表示」の中のタグの欄(ytcp-chip-bar)。1 つずつ入れて Enter で確定する
+    { key: "youtube_tags", label: "タグ", kind: "tags", selectors: ["#tags-container input#text-input", "ytcp-free-text-chip-bar input#text-input"] },
+    {
+      key: "youtube_kids",
+      label: "子ども向けか",
+      kind: "choice",
+      choices: { はい: radio("VIDEO_MADE_FOR_KIDS_MFK"), いいえ: radio("VIDEO_MADE_FOR_KIDS_NOT_MFK") },
+    },
+    {
+      key: "youtube_age_restriction",
+      label: "年齢制限",
+      kind: "choice",
+      choices: { はい: radio("VIDEO_AGE_RESTRICTION_SELF"), いいえ: radio("VIDEO_AGE_RESTRICTION_NONE") },
+    },
+    {
+      key: "youtube_paid_promotion",
+      label: "有料プロモーション",
+      kind: "choice",
+      choices: { はい: radio("VIDEO_PAID_PRODUCT_PLACEMENT_NOTIFY"), いいえ: radio("VIDEO_PAID_PRODUCT_PLACEMENT_NO") },
+    },
+    {
+      key: "youtube_ai",
+      label: "AI の使用",
+      kind: "choice",
+      choices: { はい: radio("VIDEO_HAS_ALTERED_CONTENT_YES"), いいえ: radio("VIDEO_HAS_ALTERED_CONTENT_NO") },
+    },
+    {
+      key: "youtube_remix",
+      label: "ショート リミックス",
+      kind: "choice",
+      choices: {
+        動画と音声: radio("REMIX_SOURCE_OPTION_OPT_IN"),
+        音声のみ: radio("REMIX_SOURCE_OPTION_VISUAL_OPT_OUT_AND_PERFORM_ACTIONS"),
+      },
+    },
+  ],
   postLabel: "公開",
-  openHint: "YouTube Studio で動画を選び、アップロードの画面の「詳細」を開いてから、もう一度押してください。",
+  openHint: "YouTube Studio で動画を選び、アップロードの画面の「詳細」を開いてから(タグ・有料プロモーションなどは、下の「すべて表示」も開いてから)、もう一度押してください。",
 };
