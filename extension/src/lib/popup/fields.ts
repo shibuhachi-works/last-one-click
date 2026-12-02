@@ -6,7 +6,8 @@ import { state } from "./state";
 import { titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, fieldsEl } from "./elements";
 import { destination, checkTargetNow } from "./destination";
 import { renderAccountTarget } from "./account";
-import { renderSns } from "./sns";
+import { renderSns, snsSummaryNodes } from "./sns";
+import { pickedSnsService } from "./pick";
 import { renderArticleCheck } from "./check";
 
 // GitHub から読んだ記事を少し直しても、見出し画像・本文の画像は同じフォルダから取る(state.baseUrl を残す)。
@@ -24,6 +25,14 @@ export function forgetSource() {
  * 値が無いものは「なし」。タイトルが無いときは開いて知らせる
  */
 export function renderFieldsSummary() {
+  // SNS に入れるときは、そのサービスに入る文と設定だけを出す
+  const sns = pickedSnsService(destination);
+  if (sns) {
+    $("fields-summary").replaceChildren(...snsSummaryNodes(sns));
+    renderSns();
+    renderArticleCheck();
+    return;
+  }
   // マガジン・価格は note にだけある設定。追加の対応先に入れるときは入らないので、行ごと出さない(「直す」の欄も同じ。#191)
   const noteOnly = destination() !== "note";
   const rows: [string, string][] = [

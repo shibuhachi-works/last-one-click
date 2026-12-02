@@ -10,6 +10,7 @@ import { state } from "./state";
 import { isWindow, markdownEl, submitEl, skipReviewEl, noteSubmitText, REWRITE_SUBMIT_LABEL, submitNewEl, submitHintEl, noteSubmitHint, NOTE_ONLY_CONTROLS, UNAVAILABLE_NOTE } from "./elements";
 import { renderAccountTarget } from "./account";
 import { renderFieldsSummary } from "./fields";
+import { pickedSnsService, renderPicker } from "./pick";
 
 /**
  * 入れる先(このタブか、新しい note のタブか)とボタンの文字を決め直す。開いたときと、許可が変わったとき(#120)。
@@ -74,7 +75,7 @@ export function renderRewrite() {
   if (on) {
     $("rewrite-target").textContent = `今開いている記事:『${state.rewriteTarget!.title || "(タイトルなし)"}』`;
     submitHintEl.textContent = "今開いているタブに入れます。";
-  } else if (state.extraSiteFillTabId !== undefined) {
+  } else if (state.extraSiteFillTabId !== undefined && destination() === "extra-site") {
     submitHintEl.textContent = "今開いているページに下書きを入れます。";
   } else if (extraSiteNewMode()) {
     submitHintEl.textContent = "新規記事を新しいタブで開いて、下書きを入れます。";
@@ -84,10 +85,10 @@ export function renderRewrite() {
 }
 
 /**
- * 新しいタブで追加の対応先の新規記事を開いて入れるか。今のタブが編集画面でなく、許可があり、
+ * 選び直していないとき、新しいタブで追加の対応先の新規記事を開くか。今のタブが編集画面でなく、許可があり、
  * 記事の target が note 以外のとき(note と同じく、別のページからも作れるように)
  */
-export function extraSiteNewMode(): boolean {
+function autoExtraSiteNew(): boolean {
   if (!EXTRA_SITE_ENABLED || !state.extraSiteGranted || state.extraSiteFillTabId !== undefined || !markdownEl.value.trim()) return false;
   try {
     const t = parseFrontMatter(markdownEl.value, parseYaml).data.target?.trim();
@@ -97,9 +98,29 @@ export function extraSiteNewMode(): boolean {
   }
 }
 
-/** 入れる先。今のタブが追加の対応先の編集画面か、記事の target が note 以外で許可があれば extra-site */
+/**
+ * 記事の入れる先。選び直していればそれ。選び直していなければ、今のタブが追加の対応先の編集画面か、
+ * 記事の target が note 以外で許可があれば extra-site。入れる先が SNS のときは使わない(pick.ts)
+ */
 export function destination(): Destination {
-  return state.extraSiteFillTabId !== undefined || extraSiteNewMode() ? "extra-site" : "note";
+  if (state.picked === "note") return "note";
+  // 許可をまだ確かめていないあいだ(ウィンドウで開いた直後)も、選んだ先のままにする
+  if (state.picked === "extra-site" && EXTRA_SITE_ENABLED && (state.extraSiteGranted || !state.extraSiteGrantKnown)) return "extra-site";
+  if (state.picked !== undefined && state.picked !== "extra-site") return "note";
+  return state.extraSiteFillTabId !== undefined || autoExtraSiteNew() ? "extra-site" : "note";
+}
+
+/**
+ * 新しいタブで追加の対応先の新規記事を開いて入れるか。入れる先(destination)が追加の対応先で、今のタブがその編集画面でないとき。
+ * 送る先は destination だけで決める(確かめた先と送る先を同じにする)
+ */
+export function extraSiteNewMode(): boolean {
+  return destination() === "extra-site" && state.extraSiteFillTabId === undefined && !!markdownEl.value.trim();
+}
+
+/** 選び直した追加の対応先の許可を、まだ確かめていないか(ウィンドウで開いた直後)。そのあいだは作成のボタンを押せなくする */
+export function waitingExtraSiteGrant(): boolean {
+  return state.picked === "extra-site" && !state.extraSiteGrantKnown;
 }
 
 /**
@@ -113,7 +134,7 @@ export function accountSite(): Destination {
 
 /** ボタンの文字を、入れる先に合わせる */
 export function submitTextFor(): string {
-  if (state.extraSiteFillTabId !== undefined) return EXTRA_SITE_SUBMIT_LABEL;
+  if (state.extraSiteFillTabId !== undefined && destination() === "extra-site") return EXTRA_SITE_SUBMIT_LABEL;
   if (rewriteMode()) return REWRITE_SUBMIT_LABEL;
   return extraSiteNewMode() ? EXTRA_SITE_NEW_SUBMIT_LABEL : noteSubmitText;
 }
@@ -128,6 +149,11 @@ export function applyDestination() {
  * 入れる先は記事の target でも変わる(新しいタブで追加の対応先を開くとき)ので、記事を読むたびに checkTargetNow から呼ぶ
  */
 export function applyDestinationControls() {
+  // 追加の対応先の許可が無いと分かったら(外したら)、選び直した先も戻す。確かめる前は戻さない(引き継いだ選択を消さない)
+  if (state.picked === "extra-site" && !(EXTRA_SITE_ENABLED && (state.extraSiteGranted || !state.extraSiteGrantKnown))) state.picked = undefined;
+  // 入れる先の並び。SNS のときは、記事の作成(note・追加の対応先)の欄と設定を隠し、SNS のボタンを出す(popup.css の body.dest-sns)
+  renderPicker(destination, checkTargetNow);
+  document.body.classList.toggle("dest-sns", pickedSnsService(destination) !== undefined);
   submitEl.textContent = submitTextFor();
   const toExtraSite = destination() === "extra-site";
   for (const el of NOTE_ONLY_CONTROLS) {
@@ -185,10 +211,12 @@ export function checkTargetNow() {
   if (state.submitting) return;
   applyDestinationControls();
   const hasMd = !!markdownEl.value.trim();
-  const problem = hasMd ? (targetProblem(markdownEl.value, destination(), parseYaml) ?? noteUrlMismatch()) : null;
+  // SNS に入れるときは、記事の target は見ない(記事の作成のボタンは隠れている)
+  const toSns = pickedSnsService(destination) !== undefined;
+  const problem = hasMd && !toSns ? (targetProblem(markdownEl.value, destination(), parseYaml) ?? noteUrlMismatch()) : null;
   // md を入れるまでは作成のボタンを押せなくし、③ を薄くする(#194)
   document.body.classList.toggle("no-md", !hasMd);
-  submitEl.disabled = !hasMd || problem !== null;
+  submitEl.disabled = !hasMd || problem !== null || waitingExtraSiteGrant();
   submitNewEl.disabled = !hasMd;
   const submitStatusEl = document.getElementById(STATUS_IDS.submit);
   if (problem) {

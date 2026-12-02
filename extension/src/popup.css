@@ -105,8 +105,18 @@ details details, details .indent { margin-left: 12px; }
 .rewrite-box .hint { margin-top: 4px; }
 .submit-new { display: block; width: 100%; margin-top: 6px; }
 .submit-new[hidden] { display: none; }
-/* ショート動画の投稿(#258)。X の投稿画面にキャプションを入れる */
-.sns-box { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #d0d7de; }
+/* 入れる先の並び(lib/popup/pick.ts)。note・追加の対応先・SNS を同じ形のボタンで出し、選んでいるものを塗る */
+.dest-row { margin: 4px 0 2px; }
+.dest-head { margin: 0 0 4px; font-weight: 700; font-size: 12px; color: #1f2328; }
+.dest-picker { display: flex; flex-wrap: wrap; gap: 4px; }
+button.dest { padding: 3px 10px; font-size: 12px; border-radius: 999px; background: #fff; }
+button.dest[aria-pressed="true"] { background: #41c9b4; border-color: #35b3a0; color: #fff; font-weight: 700; }
+/* 入れる先が SNS のとき(body.dest-sns)は、記事の作成(note・追加の対応先)の欄と設定を隠す。それ以外は SNS のボタンを隠す */
+body.dest-sns #submit, body.dest-sns #submit-new, body.dest-sns #submit-hint, body.dest-sns #status, body.dest-sns #rewrite-box,
+body.dest-sns .accounts, body.dest-sns #account-target, body.dest-sns label:has(#credit-link), body.dest-sns #article-options,
+body.dest-sns #fields-edit, body.dest-sns #article-check, body.dest-sns #article-check-ok { display: none; }
+body:not(.dest-sns) #sns-box { display: none; }
+body.no-md #sns-hint { opacity: .45; }
 /* 記事の点検(#225)。② の一覧の下に 1 行。⚠ のときは開くと中身が出る */
 .article-check { margin: 6px 0 0; font-size: 12px; }
 .article-check.ok { color: #1a7f37; }

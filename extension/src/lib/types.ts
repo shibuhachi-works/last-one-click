@@ -140,4 +140,6 @@ export type WindowHandoff = {
   skippedImageName?: string;
   /** 書き換える記事の編集画面のタブ(#174)。ウィンドウで開いても、同じ記事を書き換えられるように */
   rewriteTabId?: number;
+  /** 入れる先を並びのボタンで選び直していれば、その先(lib/popup/pick.ts)。ウィンドウでも同じ先に入れるように */
+  picked?: string;
 };

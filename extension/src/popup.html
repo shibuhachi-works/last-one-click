@@ -7,7 +7,7 @@
 </head>
 <body class="no-md">
   <div class="head">
-    <h1>Last One Click <small style="font-weight:400;color:#666">note の下書きツール</small></h1>
+    <h1>Last One Click <small style="font-weight:400;color:#666">下書き作成ツール</small></h1>
     <div class="head-links">
       <a id="usage-link" href="https://note.com/shibuhachi/n/n9c41926f2a3a" target="_blank" rel="noopener noreferrer">使い方</a>
       <button id="open-window" type="button" class="small" title="別ウィンドウで開きます。ファイルをドロップするときに使ってください。">ウィンドウで開く</button>
@@ -20,6 +20,10 @@
     <button id="extra-site-enable" type="button" class="small">使えるようにする</button>
   </div>
   <p id="status-extra-site-offer" class="status" hidden></p>
+  <div class="dest-row">
+    <p class="dest-head">入れる先 <small id="dest-auto" class="hint-inline"></small></p>
+    <div id="dest-picker" class="dest-picker" role="group" aria-label="入れる先"></div>
+  </div>
   <h2 class="step first">① ファイルを入れる</h2>
   <div id="dropzone" class="dropzone">
     <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -86,7 +90,7 @@ magazine: マガジン名
   <p id="status" class="status" hidden></p>
   <p id="submit-hint" class="hint">note を新しいタブで開いて、下書きを入れます。</p>
   <div id="sns-box" class="sns-box" hidden>
-    <button id="sns-fill" type="button">投稿画面にキャプションを入れる</button>
+    <button id="sns-fill" type="button" class="primary">下書きを作成</button>
     <p id="sns-hint" class="hint"></p>
     <p id="status-sns" class="status" hidden></p>
   </div>

@@ -15,6 +15,7 @@ import { chromium, type BrowserContext, type Page, type Route } from "playwright
 import { collectClickLabels } from "./click-labels.js";
 import { makeZip } from "./zip-fixture.test.js";
 import { assertClickAllowed } from "./forbidden-click.js";
+import { EXTRA_SITE_HOST, EXTRA_SITE_NEW_SUBMIT_LABEL } from "./extra-site.js";
 
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../extension/dist");
 
@@ -201,6 +202,117 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     // 追加の対応先の許可が無い状態では、案内もスイッチも出ない(note だけを使う人の見た目は変わらない)
     assert.equal(await popup.locator("#extra-site-offer").isVisible(), false);
     assert.equal(await popup.locator("#extra-site-row").isVisible(), false);
+    await popup.close();
+  });
+
+  /** 入れる先の並びで、押されているボタンの文字 */
+  const pressedDest = (popup: Page) => popup.locator('#dest-picker button[aria-pressed="true"]').allTextContents();
+
+  it("入れる先の並び: 今のタブが SNS の投稿画面ならそのサービスを選び、② と ③ をそのサービスの形にする。note を押すと記事の形に戻る", async () => {
+    const popup = await context.newPage();
+    // 今のタブを YouTube Studio のアップロードの画面に見せる(本物には出ていかない。押さないので入れる先のタブは無くてよい)
+    await popup.addInitScript(() => {
+      type Tab = { id?: number; url?: string };
+      type Tabs = { query: (q: Record<string, unknown>) => Promise<Tab[]> };
+      const tabs = (globalThis as unknown as { chrome: { tabs: Tabs } }).chrome.tabs;
+      const query = tabs.query.bind(tabs);
+      tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987654, url: "https://studio.youtube.com/channel/UCxxxx/videos/upload" }] : query(q));
+    });
+    const errors: string[] = [];
+    popup.on("pageerror", (e) => errors.push(e.message));
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#sns-fill").waitFor({ state: "visible" });
+    assert.deepEqual(await pressedDest(popup), ["YouTube"]);
+    assert.deepEqual(await popup.locator("#dest-picker button").allTextContents(), ["note", "X", "YouTube", "Instagram", "TikTok"]);
+    assert.equal((await popup.locator("#sns-fill").textContent())?.trim(), "YouTube の下書きを作成");
+    assert.equal(await popup.locator("#submit").isVisible(), false);
+    // md を入れる前は押せない
+    assert.equal(await popup.locator("#sns-fill").isDisabled(), true);
+    const md = ["---", "title: テスト", 'youtube_title: "声で跳ぶゲーム #Shorts"', "youtube: 説明の文", "youtube_ai: いいえ", 'x: "X の文"', "---", "", "本文"].join("\n");
+    await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+    await popup.locator("#fields").waitFor({ state: "visible" });
+    const summary = (await popup.locator("#fields-summary").textContent()) ?? "";
+    assert.match(summary, /声で跳ぶゲーム #Shorts/);
+    assert.match(summary, /説明の文/);
+    assert.doesNotMatch(summary, /X の文/);
+    assert.equal(await popup.locator("#fields-edit").isVisible(), false);
+    assert.equal(await popup.locator("#sns-fill").isDisabled(), false);
+    // X を選ぶと、② は X の文になり、今のタブは X ではないので押せない
+    await safeClickLike(popup, '#dest-picker button[data-dest="x"]');
+    assert.deepEqual(await pressedDest(popup), ["X"]);
+    assert.match((await popup.locator("#fields-summary").textContent()) ?? "", /X の文/);
+    assert.equal(await popup.locator("#sns-fill").isDisabled(), true);
+    assert.match((await popup.locator("#sns-hint").textContent()) ?? "", /X の投稿画面のタブを開いて/);
+    // note を選ぶと、記事の作成の形に戻る
+    await safeClickLike(popup, '#dest-picker button[data-dest="note"]');
+    assert.deepEqual(await pressedDest(popup), ["note"]);
+    assert.equal(await popup.locator("#sns-fill").isVisible(), false);
+    assert.equal(await popup.locator("#submit").isVisible(), true);
+    assert.equal((await popup.locator("#submit").textContent())?.trim(), "note の下書きを作成");
+    assert.match((await popup.locator("#fields-summary").textContent()) ?? "", /タイトルテスト/);
+    assert.deepEqual(errors, []);
+    await popup.close();
+  });
+
+  it("入れる先の並び: 選び直した先は「ウィンドウで開く」でも引き継ぐ", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#dest-picker button").first().waitFor();
+    await safeClickLike(popup, '#dest-picker button[data-dest="tiktok"]');
+    const opened = context.waitForEvent("page", { predicate: (p) => p.url().includes("popup.html?window=1") });
+    await safeClickLike(popup, "#open-window");
+    const win = await opened;
+    await win.locator('#dest-picker button[aria-pressed="true"]').waitFor();
+    assert.deepEqual(await pressedDest(win), ["TikTok"]);
+    await win.close();
+    if (!popup.isClosed()) await popup.close();
+  });
+
+  it("入れる先の並び: 追加の対応先を許可していれば、そのドメインの名前で並ぶ(許可が無ければ出ない)", async () => {
+    const popup = await context.newPage();
+    await popup.addInitScript(() => {
+      // 許可の有無だけを、許可があることにする(ページには出ていかない)
+      const p = (globalThis as unknown as { chrome: { permissions: { contains: (q: unknown) => Promise<boolean> } } }).chrome.permissions;
+      p.contains = async () => true;
+    });
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator('#dest-picker button[data-dest="extra-site"]').waitFor();
+    assert.deepEqual(await popup.locator("#dest-picker button").allTextContents(), ["note", EXTRA_SITE_HOST, "X", "YouTube", "Instagram", "TikTok"]);
+    await popup.close();
+  });
+
+  it("入れる先の並び: ウィンドウに引き継いだ追加の対応先は、許可を確かめ終わる前に消さない", async () => {
+    // 引き継ぎのデータを置いてから、ウィンドウの画面を開く。許可の確認は、引き継ぎの復元より遅く返す
+    const setup = await context.newPage();
+    await setup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await setup.evaluate(async () => {
+      const c = (globalThis as unknown as { chrome: { storage: { session: { set: (v: unknown) => Promise<void> } } } }).chrome;
+      await c.storage.session.set({ windowHandoff: { markdown: "# 記事\n\n本文", title: "記事", hashtags: "", magazine: "", picked: "extra-site" } });
+    });
+    await setup.close();
+    const win = await context.newPage();
+    await win.addInitScript(() => {
+      const p = (globalThis as unknown as { chrome: { permissions: { contains: (q: unknown) => Promise<boolean> } } }).chrome.permissions;
+      p.contains = () => new Promise((r) => setTimeout(() => r(true), 1_500));
+    });
+    await win.goto(`chrome-extension://${extensionId}/popup.html?window=1`);
+    await win.waitForTimeout(500);
+    assert.deepEqual(await pressedDest(win), [EXTRA_SITE_HOST]);
+    // 許可を確かめ終わるまでは、作成のボタンを押せない(確かめた先と違う note に送らない)
+    assert.equal(await win.locator("#submit").isDisabled(), true);
+    await win.waitForTimeout(1_500);
+    assert.deepEqual(await pressedDest(win), [EXTRA_SITE_HOST]);
+    assert.equal(await win.locator("#submit").isDisabled(), false);
+    assert.equal((await win.locator("#submit").textContent())?.trim(), EXTRA_SITE_NEW_SUBMIT_LABEL);
+    await win.close();
+  });
+
+  it("入れる先の並び: SNS でないタブでは note を選ぶ", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#dest-picker button").first().waitFor();
+    assert.deepEqual(await pressedDest(popup), ["note"]);
+    assert.equal(await popup.locator("#sns-box").isVisible(), false);
     await popup.close();
   });
 
@@ -471,7 +583,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
-  it("X のタブでないときは、md に x: があっても「X の投稿画面にキャプションを入れる」を出さない(#258)", async () => {
+  it("X のタブでないときは、md に x: があっても「X の下書きを作成」を出さない(#258)", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     const md = "---\ntitle: 動画\nx: X 用のキャプション\n---\n\n本文\n";
