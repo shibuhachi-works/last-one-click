@@ -1,5 +1,8 @@
 // ショート動画の投稿(#258): Instagram。Web の「作成」で開く画面の、キャプションの段の欄に、md の instagram: の文を入れる
-// - Instagram は自動の操作に厳しい。拡張は、人がボタンを押したときに 1 回だけ文を入れる(クリック・投稿・繰り返しはしない)
+// - Instagram は自動の操作に厳しい。拡張は、人がボタンを押したときに 1 回だけ入れる(投稿・繰り返しはしない)
+// - キャプションは 2026-12-02 に実機で入った(そのとき保存した画面の欄の aria-label は「キャプションを追加…」)
+// - 設定のスイッチ(AI ラベル・「いいね！」数を隠す・コメントをオフ)は、md に書いたときだけ、md の値と違うものを safeClick で押す。
+//   スイッチには決まった名前が無いので、同じ段の文字で選ぶ。セレクタは 2026-12-02 に保存した画面の HTML から取った。押す動きは実機でまだ確かめていない
 import type { SnsService } from "./sns.js";
 
 /** Instagram のキャプションの上限(文字数) */
@@ -13,12 +16,31 @@ export const INSTAGRAM_SERVICE: SnsService = {
     {
       key: "instagram",
       label: "キャプション",
-      // 「作成」の画面(dialog)の中の、Lexical の欄。実機ではまだ確かめていない(推測)。当たらなければ、実機で確かめて足す
+      // 「作成」の画面(dialog)の中の、Lexical の欄。当たらなければ、実機で確かめて足す(古いものは消さない)
       selectors: [
+        'div[role="dialog"] div[aria-label="キャプションを追加…"][contenteditable="true"]',
         'div[role="dialog"] div[aria-label="キャプションを入力…"][contenteditable="true"]',
         'div[role="dialog"] div[aria-label="Write a caption..."][contenteditable="true"]',
         'div[role="dialog"] div[contenteditable="true"][role="textbox"]',
       ],
+    },
+  ],
+  settings: [
+    // 「詳細設定」「アクセシビリティ」を開かなくても、スイッチは画面の中にある(保存した HTML で確かめた)
+    { key: "instagram_ai_label", label: "AI ラベル", kind: "switch", selectors: ['div[role="dialog"] input[role="switch"]'], rowText: ["AIラベルを追加", "Add AI label"] },
+    {
+      key: "instagram_hide_likes",
+      label: "「いいね！」数と閲覧数を隠す",
+      kind: "switch",
+      selectors: ['div[role="dialog"] input[role="switch"]'],
+      rowText: ["「いいね！」数と閲覧数を非表示にする", "Hide like and view counts"],
+    },
+    {
+      key: "instagram_comments_off",
+      label: "コメントをオフ",
+      kind: "switch",
+      selectors: ['div[role="dialog"] input[role="switch"]'],
+      rowText: ["コメントをオフにする", "Turn off commenting"],
     },
   ],
   postLabel: "シェア",

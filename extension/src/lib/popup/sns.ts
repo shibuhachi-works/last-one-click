@@ -4,7 +4,7 @@
 // タグ・ラジオボタンなどの設定(SnsService.settings)が md にあれば、続けて extension/src/sns-settings.ts を今のタブに入れて呼ぶ(safeClick を通す)
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
-import { fillSnsFields, snsFillMessage, snsRequests, snsSettingRequests, type SnsFieldResult, type SnsService, type SnsSettingRequest } from "../../../../shared/sns";
+import { fillSnsFields, settingChoices, snsFillMessage, snsRequests, snsSettingRequests, type SnsFieldResult, type SnsService, type SnsSettingRequest } from "../../../../shared/sns";
 import { snsServiceForUrl } from "../../../../shared/sns-services";
 import { $, setStatus } from "./dom";
 import { isWindow, markdownEl } from "./elements";
@@ -47,7 +47,7 @@ export function renderSns() {
   $("sns-fill").textContent = settings.length ? `${s.name} の投稿画面にキャプションと設定を入れる` : `${s.name} の投稿画面にキャプションを入れる`;
   const labels = [...reqs.map((r) => r.field), ...settings.map((r) => r.setting)].map((f) => `「${f.label}」(${f.key}:)`).join("・");
   let hint = `md の${labels}を、今開いている ${s.name} の投稿画面に入れます。動画は ${s.name} の画面で選んでください。「${s.postLabel}」は押しません。`;
-  if (settings.some((r) => r.setting.kind === "choice")) hint += " 設定は、md で選んだ値のボタンだけを押します。";
+  if (settings.some((r) => r.setting.kind !== "tags")) hint += " 設定は、md で選んだ値のボタン・スイッチだけを押します(今と同じなら押しません)。";
   if (s.maxWeight && reqs.length) {
     const w = Math.max(...reqs.map((r) => (s.weight ?? ((t: string) => [...t].length))(r.request.text)));
     hint += ` 文字数は約 ${w}/${s.maxWeight} です。`;
@@ -92,7 +92,7 @@ export async function fillSns() {
       const got = r?.result as SnsFieldResult[] | undefined;
       results = got && got.length === settings.length ? [...results, ...got] : undefined;
     }
-    const items = [...reqs.map((x) => x.field), ...settings.map((x) => ({ label: x.setting.label, choices: x.setting.kind === "choice" ? x.setting.choices : undefined }))];
+    const items = [...reqs.map((x) => x.field), ...settings.map((x) => ({ label: x.setting.label, choices: settingChoices(x.setting) }))];
     const m = snsFillMessage(service, items, results);
     setStatus(m.text, { error: m.error, near: "sns" });
   } catch (e) {
