@@ -63,7 +63,8 @@ async function fillSwitch(req: Extract<SnsSettingRequest, { kind: "switch" }>): 
   if (found.length === 0) return "notFound";
   if (found.length > 1) return "many";
   const el = found[0]!;
-  const isOn = () => el.getAttribute("aria-checked") === "true" || (el instanceof HTMLInputElement && el.checked);
+  // input(チェックボックス・スイッチ)は checked で見る(aria-checked は、ページが書き換えるまで古いことがある)
+  const isOn = () => (el instanceof HTMLInputElement ? el.checked : el.getAttribute("aria-checked") === "true");
   if (isOn() === req.on) return "filled";
   try {
     el.scrollIntoView?.({ block: "center" });

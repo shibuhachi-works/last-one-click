@@ -1,7 +1,7 @@
 // ショート動画の投稿(#258): TikTok の、ページを使わない部分
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { matchesService, snsFillMessage, snsRequests } from "./sns.js";
+import { matchesService, snsFillMessage, snsRequests, snsSettingRequests } from "./sns.js";
 import { snsServiceForUrl } from "./sns-services.js";
 import { TIKTOK_MAX_WEIGHT, TIKTOK_SERVICE } from "./sns-tiktok.js";
 
@@ -32,5 +32,18 @@ describe("ショート動画の投稿(#258): TikTok", () => {
     assert.equal(ok.error, false);
     assert.match(ok.text, /^TikTok の「キャプション」に入れました。.*自分で「投稿」を押してください/);
     assert.match(snsFillMessage(TIKTOK_SERVICE, f, ["notFound"]).text, /アップロード/);
+  });
+});
+
+describe("TikTok の設定(チェックボックス・スイッチ。#258)", () => {
+  it("snsSettingRequests: md に値がある設定だけ。はい でオン、いいえ でオフ", () => {
+    const reqs = snsSettingRequests(TIKTOK_SERVICE, { tiktok_allow_reuse: "いいえ", tiktok_ai_label: "yes", tiktok: "キャプション" }).map((r) => r.request);
+    assert.deepEqual(
+      reqs.map((r) => (r.kind === "switch" ? [r.label, r.on, r.selectors[0]] : r.kind)),
+      [
+        ["コンテンツの再利用を許可", false, '[data-e2e="user_perm_container"] input[type="checkbox"]'],
+        ["AI 生成コンテンツ", true, '[data-e2e="advanced_settings_container"] input[role="switch"]'],
+      ],
+    );
   });
 });

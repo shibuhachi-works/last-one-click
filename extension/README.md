@@ -55,7 +55,7 @@ x: |
 3. 押すと、投稿の欄に文が入る。欄にもう文字があれば、消さずに止める
 4. 動画は X の画面で自分で選び、中身を確かめてから「ポストする」を押す(拡張は押さない)
 
-サービスごとの欄(セレクタ)は `shared/sns-<サービス>.ts` に書き、`shared/sns-services.ts` に並べます。front matter の名前は `x`・`youtube_title`・`youtube`・`instagram`・`tiktok` と、YouTube の設定の `youtube_tags`・`youtube_kids`・`youtube_age_restriction`・`youtube_paid_promotion`・`youtube_ai`・`youtube_remix`、Instagram の設定の `instagram_ai_label`・`instagram_hide_likes`・`instagram_comments_off` を使います(`shared/sns.ts` の `SNS_FRONT_MATTER_KEYS`)。
+サービスごとの欄(セレクタ)は `shared/sns-<サービス>.ts` に書き、`shared/sns-services.ts` に並べます。front matter の名前は `x`・`youtube_title`・`youtube`・`instagram`・`tiktok` と、YouTube の設定の `youtube_tags`・`youtube_kids`・`youtube_age_restriction`・`youtube_paid_promotion`・`youtube_ai`・`youtube_remix`、Instagram の設定の `instagram_ai_label`・`instagram_hide_likes`・`instagram_comments_off`、TikTok の設定の `tiktok_allow_comments`・`tiktok_allow_reuse`・`tiktok_allow_remix`・`tiktok_ai_label`・`tiktok_age_restriction` を使います(`shared/sns.ts` の `SNS_FRONT_MATTER_KEYS`)。
 
 X への権限は増やしていません。ツールバーのアイコンを押したタブにだけ、`activeTab` で 1 回だけ入れます(ウィンドウで開いたポップアップでは出ません)。文字数は、全角 2・半角 1・URL 23 で数えたおおよその値をボタンの下に出します(上限 280 を超えても止めません)。
 
@@ -63,7 +63,7 @@ YouTube も同じ手順で使えます(v0.2.1 から)。md に `youtube_title:`(
 
 YouTube では、タグと「詳細」のラジオボタン(子ども向けか・年齢制限・有料プロモーション・AI の使用・ショート リミックス)も入れられます(v0.2.1 から。md の `youtube_tags:` など)。md に書いた設定があると、ボタンは「YouTube の投稿画面にキャプションと設定を入れる」になります。ラジオボタンは md で選んだ値のものだけを、safeClick を通して押します(「公開」「次へ」「保存」は押しません)。タグは欄に 1 つずつ入れて Enter で確定します。タグ・有料プロモーションなどは「すべて表示」の中にあるので、開いてから押します。設定のセレクタは保存した画面の HTML から取ったもので、押す動きは実機でまだ確かめていません。ページの中では `extension/src/sns-settings.ts` が動きます(ポップアップが activeTab で入れてから呼ぶ)。
 - **Instagram**(v0.2.1 から): md の `instagram:` の文を、Web の Instagram で「作成」から動画を選び、キャプションの画面まで進めたタブで、「Instagram の投稿画面にキャプションを入れる」を押すと入れます。「シェア」は押しません。Instagram は自動の操作に厳しいので、拡張は押したときに 1 回だけ文を入れます。キャプションは 2026-12-02 に実機で入ることを確かめました。md の `instagram_ai_label:`・`instagram_hide_likes:`・`instagram_comments_off:`(`はい` か `いいえ`)を書くと、同じボタンで、AI ラベル・「いいね！」数と閲覧数を隠す・コメントをオフにするのスイッチのうち、md の値と違うものだけを safeClick で押します(「シェア」は押しません)。スイッチは同じ段の文字で見分けます。押す動きは実機でまだ確かめていません。文字数の上限は 2200 です
-TikTok も同じように使えます(md の `tiktok:`)。TikTok Studio のアップロードの画面(「アップロード」)で動画を選び、キャプションの欄が出てから、そのタブで「TikTok の投稿画面にキャプションを入れる」を押します。TikTok は動画のファイル名を先に欄に入れるので、**欄の文字は md の文に入れ替えます**(自分で書いた文があっても入れ替わります)。拡張はボタンを押したときに 1 回だけ文字を入れ、「投稿」は押しません。欄のセレクタはまだ実機で確かめていません。
+TikTok も同じように使えます(md の `tiktok:`)。TikTok Studio のアップロードの画面(「アップロード」)で動画を選び、キャプションの欄が出てから、そのタブで「TikTok の投稿画面にキャプションを入れる」を押します。TikTok は動画のファイル名を先に欄に入れるので、**欄の文字は md の文に入れ替えます**(自分で書いた文があっても入れ替わります)。拡張はボタンを押したときに 1 回だけ文字を入れ、「投稿」は押しません。キャプションは 2026-12-02 に実機で入ることを確かめました。 md の `tiktok_allow_comments:`・`tiktok_allow_reuse:`・`tiktok_allow_remix:`・`tiktok_ai_label:`・`tiktok_age_restriction:`(`はい` か `いいえ`)を書くと、同じボタンで、「さらに表示」の中の許可する項目のチェックボックスと、AI 生成コンテンツ・視聴者制限のスイッチのうち、md の値と違うものだけを safeClick で押します(「投稿」「下書きを保存」は押しません)。押す動きは実機でまだ確かめていません。公開範囲・投稿コンテンツを開示・投稿のタイミングは入れません。
 
 ## 使い方
 

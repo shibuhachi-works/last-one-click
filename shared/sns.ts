@@ -21,6 +21,11 @@ export const SNS_FRONT_MATTER_KEYS = [
   "instagram_hide_likes",
   "instagram_comments_off",
   "tiktok",
+  "tiktok_allow_comments",
+  "tiktok_allow_reuse",
+  "tiktok_allow_remix",
+  "tiktok_ai_label",
+  "tiktok_age_restriction",
 ] as const;
 export type SnsFrontMatterKey = (typeof SNS_FRONT_MATTER_KEYS)[number];
 
@@ -69,7 +74,7 @@ export type SnsService = {
  * 文字の欄のほかの設定 1 つ。
  * - choice: md の値(「はい」など)に合うラジオボタンを 1 つ押す。choices は 値 → そのボタンのセレクタ
  * - tags: タグの欄に、md の値(「,」区切りか [a, b])を 1 つずつ入れて確定する
- * - switch: オン・オフのスイッチ。md の値が はい ならオン、いいえ ならオフにする(今と同じなら押さない)。
+ * - switch: オン・オフのスイッチ(チェックボックスも)。md の値が はい ならオン、いいえ ならオフにする(今と同じなら押さない)。
  *   スイッチに決まった名前が無いサービス(Instagram)向けに、selectors で当たったスイッチのうち、同じ段に rowText の文字があるものを選ぶ
  */
 export type SnsSetting =
