@@ -179,6 +179,29 @@ describe("fillSnsFields (DOM。#258)", () => {
     assert.equal(r.text, "");
   });
 
+  it("入れ替える欄で、文字として入れる前に人が欄の中をクリックして選びが外れたら、書き足さない(failed)", async () => {
+    await page.setContent(`<!doctype html><html><body><div role="textbox" contenteditable="true">video-01</div></body></html>`);
+    const r = await page.evaluate(
+      async ({ src, req }) => {
+        const fill = new Function(`return (${src})`)() as (r: unknown) => Promise<string[]>;
+        const ed = document.querySelector('[contenteditable="true"]')!;
+        // 貼り付けを受け取らない欄なので、約 1 秒待ってから文字として入れる。その手前で、人が欄の最後をクリックする(選びが外れる)
+        setTimeout(() => {
+          const range = document.createRange();
+          range.selectNodeContents(ed);
+          range.collapse(false);
+          getSelection()!.removeAllRanges();
+          getSelection()!.addRange(range);
+        }, 1200);
+        const results = await fill([{ ...req, replace: true }]);
+        return { results, text: ed.textContent ?? "" };
+      },
+      { src, req: xReq("キャプション") },
+    );
+    assert.deepEqual(r.results, ["failed"]);
+    assert.equal(r.text, "video-01");
+  });
+
   it("サービスの一覧のセレクタは、どれも CSS として読める", async () => {
     await page.setContent("<!doctype html><html><body></body></html>");
     for (const s of SNS_SERVICES) {
