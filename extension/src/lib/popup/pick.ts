@@ -29,9 +29,9 @@ export function pickedSnsService(articleDestination: () => "note" | "extra-site"
 export function renderPicker(articleDestination: () => "note" | "extra-site", onChange: () => void) {
   const row = $("dest-picker");
   const current = currentPick(articleDestination);
-  const items: Array<{ id: PickId; label: string; title?: string }> = [{ id: "note", label: "note" }];
-  // 追加の対応先は、許可がある人にだけ出す(note だけを使う人には何も出さない)
-  if (EXTRA_SITE_ENABLED && state.extraSiteGranted) items.push({ id: "extra-site", label: "追加の対応先", title: EXTRA_SITE_HOST });
+  const items: Array<{ id: PickId; label: string }> = [{ id: "note", label: "note" }];
+  // 追加の対応先は、許可がある人にだけ出す(note だけを使う人には何も出さない)。名前は、許可した画面と同じドメインで出す
+  if (EXTRA_SITE_ENABLED && state.extraSiteGranted) items.push({ id: "extra-site", label: EXTRA_SITE_HOST });
   for (const s of SNS_SERVICES) items.push({ id: s.id, label: s.name });
   const buttons = items.map((it) => {
     const b = document.createElement("button");
@@ -39,7 +39,6 @@ export function renderPicker(articleDestination: () => "note" | "extra-site", on
     b.className = "dest";
     b.dataset.dest = it.id;
     b.textContent = it.label;
-    if (it.title) b.title = it.title;
     b.setAttribute("aria-pressed", String(it.id === current));
     // 下書きを組み立てて送っているあいだは選び直せない(確かめた先と、送る先が変わらないように)
     b.disabled = state.submitting;

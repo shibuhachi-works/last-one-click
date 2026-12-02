@@ -15,6 +15,7 @@ import { chromium, type BrowserContext, type Page, type Route } from "playwright
 import { collectClickLabels } from "./click-labels.js";
 import { makeZip } from "./zip-fixture.test.js";
 import { assertClickAllowed } from "./forbidden-click.js";
+import { EXTRA_SITE_HOST } from "./extra-site.js";
 
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../extension/dist");
 
@@ -265,6 +266,19 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     assert.deepEqual(await pressedDest(win), ["TikTok"]);
     await win.close();
     if (!popup.isClosed()) await popup.close();
+  });
+
+  it("入れる先の並び: 追加の対応先を許可していれば、そのドメインの名前で並ぶ(許可が無ければ出ない)", async () => {
+    const popup = await context.newPage();
+    await popup.addInitScript(() => {
+      // 許可の有無だけを、許可があることにする(ページには出ていかない)
+      const p = (globalThis as unknown as { chrome: { permissions: { contains: (q: unknown) => Promise<boolean> } } }).chrome.permissions;
+      p.contains = async () => true;
+    });
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator('#dest-picker button[data-dest="extra-site"]').waitFor();
+    assert.deepEqual(await popup.locator("#dest-picker button").allTextContents(), ["note", EXTRA_SITE_HOST, "X", "YouTube", "Instagram", "TikTok"]);
+    await popup.close();
   });
 
   it("入れる先の並び: SNS でないタブでは note を選ぶ", async () => {
