@@ -1,7 +1,9 @@
 // ショート動画の投稿(#258): YouTube(YouTube Studio)の、ページを使わない部分を確かめる
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { matchesService, snsFillMessage, snsRequests } from "./sns.js";
+import { parse as parseYaml } from "yaml";
+import { parseFrontMatter } from "./article.js";
+import { matchesService, snsFillMessage, snsRequests, snsSettingRequests, splitTags } from "./sns.js";
 import { snsServiceForUrl } from "./sns-services.js";
 import { YOUTUBE_SERVICE } from "./sns-youtube.js";
 
@@ -40,5 +42,45 @@ describe("ショート動画の投稿: YouTube(#258)", () => {
     const nf = snsFillMessage(YOUTUBE_SERVICE, f, ["notFound", "notFound"]);
     assert.equal(nf.error, true);
     assert.match(nf.text, /「詳細」/);
+  });
+});
+
+describe("ショート動画の投稿: YouTube の設定(タグ・ラジオボタン。#258)", () => {
+  it("snsSettingRequests: md に値がある設定だけ。はい・いいえは yes/no・true/false も受け、ラジオボタンのセレクタにする", () => {
+    const reqs = snsSettingRequests(YOUTUBE_SERVICE, {
+      youtube_tags: "#あうんジャンプ, 個人開発、ゲーム開発",
+      youtube_kids: "いいえ",
+      youtube_age_restriction: "false",
+      youtube_ai: "Yes",
+      youtube_remix: "音声のみ",
+      youtube: "説明",
+    }).map((r) => r.request);
+    assert.deepEqual(reqs, [
+      { kind: "tags", label: "タグ", selectors: ["#tags-container input#text-input", "ytcp-free-text-chip-bar input#text-input"], tags: ["あうんジャンプ", "個人開発", "ゲーム開発"] },
+      { kind: "choice", label: "子ども向けか", selectors: ['tp-yt-paper-radio-button[name="VIDEO_MADE_FOR_KIDS_NOT_MFK"]'] },
+      { kind: "choice", label: "年齢制限", selectors: ['tp-yt-paper-radio-button[name="VIDEO_AGE_RESTRICTION_NONE"]'] },
+      { kind: "choice", label: "AI の使用", selectors: ['tp-yt-paper-radio-button[name="VIDEO_HAS_ALTERED_CONTENT_YES"]'] },
+      { kind: "choice", label: "ショート リミックス", selectors: ['tp-yt-paper-radio-button[name="REMIX_SOURCE_OPTION_VISUAL_OPT_OUT_AND_PERFORM_ACTIONS"]'] },
+    ]);
+    // 分からない値は invalid(ページでは何もしない)。知らせには書ける値を出す
+    const [bad] = snsSettingRequests(YOUTUBE_SERVICE, { youtube_kids: "たぶん" });
+    assert.deepEqual(bad!.request, { kind: "invalid", label: "子ども向けか" });
+    const m = snsFillMessage(YOUTUBE_SERVICE, [{ label: "子ども向けか", choices: { はい: [], いいえ: [] } }], ["invalid"]);
+    assert.equal(m.error, true);
+    assert.match(m.text, /はい・いいえ のどれかで書いてください/);
+  });
+
+  it("splitTags: 空白は区切らない(タグに空白が入ることがあるため)", () => {
+    assert.deepEqual(splitTags("[Last One Click, 個人開発]"), ["Last One Click", "個人開発"]);
+    assert.deepEqual(splitTags("a,,b"), ["a", "b"]);
+  });
+
+  it("front matter のタグは配列でも書ける", () => {
+    const md = "---\nyoutube_tags: [あうんジャンプ, 個人開発]\nyoutube_kids: いいえ\nyoutube_ai: no\n---\n本文";
+    const sns = parseFrontMatter(md, parseYaml).data.sns!;
+    assert.equal(sns.youtube_tags, "あうんジャンプ, 個人開発");
+    assert.deepEqual(splitTags(sns.youtube_tags!), ["あうんジャンプ", "個人開発"]);
+    assert.equal(sns.youtube_kids, "いいえ");
+    assert.equal(sns.youtube_ai, "no");
   });
 });

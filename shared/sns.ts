@@ -1,11 +1,24 @@
 // ショート動画の投稿(#258)。md に書いた、サービスごとのキャプションを、開いている投稿画面の欄に入れる。
 // - 動画は人が各サービスの画面で選ぶ。拡張は文字だけを入れる(2026-11-30 の決定。動画は大きく、今の渡し方では渡せないため)
 // - 「ポストする」「投稿」「公開」は押さない。欄に入れる関数(fillSnsFields)はクリックをしない
+// - タグ・ラジオボタンなどの設定(SnsService.settings)は、extension/src/sns-settings.ts が safeClick を通して入れる。押すのは md で選んだラジオボタンだけ
 // - ツールバーのアイコンを押したタブにだけ、activeTab で 1 回動かす(ホストの権限は増やさない)
 // - サービスごとの欄(セレクタ)は shared/sns-<サービス>.ts に書き、shared/sns-services.ts で並べる
 
 /** md の front matter で、サービスのキャプションに使う項目の名前(note には入れない) */
-export const SNS_FRONT_MATTER_KEYS = ["x", "youtube_title", "youtube", "instagram", "tiktok"] as const;
+export const SNS_FRONT_MATTER_KEYS = [
+  "x",
+  "youtube_title",
+  "youtube",
+  "youtube_tags",
+  "youtube_kids",
+  "youtube_age_restriction",
+  "youtube_paid_promotion",
+  "youtube_ai",
+  "youtube_remix",
+  "instagram",
+  "tiktok",
+] as const;
 export type SnsFrontMatterKey = (typeof SNS_FRONT_MATTER_KEYS)[number];
 
 /** 投稿画面の欄 1 つ */
@@ -36,6 +49,11 @@ export type SnsService = {
   fields: SnsField[];
   /** 人が押すボタンの名前(知らせに出す。拡張は押さない) */
   postLabel: string;
+  /**
+   * 文字の欄のほかに入れる設定(タグ・ラジオボタン)。押す・選ぶ操作が要るので、ページの中では
+   * extension/src/sns-settings.ts(safeClick を通す)で入れる。無ければ文字の欄だけ
+   */
+  settings?: SnsSetting[];
   /** 欄が見つからないときに、開く画面を案内する文 */
   openHint: string;
   /** 文字数の上限(あれば、ポップアップに「約 N/上限」を出す。超えても止めない) */
@@ -43,6 +61,56 @@ export type SnsService = {
   /** 文字数の数え方(maxWeight があるとき)。書かなければ 1 文字 1 */
   weight?: (text: string) => number;
 };
+
+/**
+ * 文字の欄のほかの設定 1 つ。
+ * - choice: md の値(「はい」など)に合うラジオボタンを 1 つ押す。choices は 値 → そのボタンのセレクタ
+ * - tags: タグの欄に、md の値(「,」区切りか [a, b])を 1 つずつ入れて確定する
+ */
+export type SnsSetting =
+  | { key: SnsFrontMatterKey; label: string; kind: "choice"; choices: Record<string, string[]> }
+  | { key: SnsFrontMatterKey; label: string; kind: "tags"; selectors: string[] };
+
+/** ページに渡す、設定 1 つ分の指示。invalid は md の値が choices に無いとき(ページでは何もしない) */
+export type SnsSettingRequest =
+  | { kind: "choice"; label: string; selectors: string[] }
+  | { kind: "tags"; label: string; selectors: string[]; tags: string[] }
+  | { kind: "invalid"; label: string };
+
+/** はい・いいえの値の書き方のゆれを、choices の名前にそろえる(YAML の true/false・yes/no も受ける) */
+export function normalizeChoice(value: string): string {
+  const v = value.trim().normalize("NFKC").toLowerCase();
+  if (["はい", "yes", "true", "y"].includes(v)) return "はい";
+  if (["いいえ", "no", "false", "n"].includes(v)) return "いいえ";
+  return value.trim();
+}
+
+/** タグの値を 1 つずつに分ける(「,」「、」区切り・[a, b]・先頭の # を外す。空白は区切らない。タグに空白が入ることがあるため) */
+export function splitTags(value: string): string[] {
+  return value
+    .trim()
+    .replace(/^\[|\]$/g, "")
+    .split(/[,、\n]+/)
+    .map((t) => t.trim().replace(/^"(.*)"$/, "$1").replace(/^'(.*)'$/, "$1").trim().replace(/^#/, ""))
+    .filter(Boolean);
+}
+
+/** 入れる設定(md に値があるものだけ)。無ければ空 */
+export function snsSettingRequests(
+  service: SnsService,
+  texts: Partial<Record<SnsFrontMatterKey, string>>,
+): Array<{ setting: SnsSetting; request: SnsSettingRequest }> {
+  return (service.settings ?? [])
+    .filter((s) => (texts[s.key] ?? "").trim() !== "")
+    .map((setting) => {
+      const value = texts[setting.key]!;
+      if (setting.kind === "tags") {
+        return { setting, request: { kind: "tags", label: setting.label, selectors: setting.selectors, tags: splitTags(value) } };
+      }
+      const selectors = setting.choices[normalizeChoice(value)];
+      return { setting, request: selectors ? { kind: "choice", label: setting.label, selectors } : { kind: "invalid", label: setting.label } };
+    });
+}
 
 /** URL がそのサービスのホストか(ページの中では何もしない。URL だけで見る) */
 export function matchesService(service: Pick<SnsService, "hosts">, url: string | undefined): boolean {
@@ -55,7 +123,7 @@ export function matchesService(service: Pick<SnsService, "hosts">, url: string |
   }
 }
 
-export type SnsFieldResult = "filled" | "notFound" | "many" | "notEmpty" | "failed";
+export type SnsFieldResult = "filled" | "notFound" | "many" | "notEmpty" | "failed" | "invalid";
 
 /** ページに渡す、欄 1 つ分の指示 */
 export type SnsFillRequest = { selectors: string[]; text: string; replace: boolean };
@@ -175,7 +243,11 @@ export function snsRequests(service: SnsService, texts: Partial<Record<SnsFrontM
 }
 
 /** fillSnsFields の結果を、ポップアップに出す文にする */
-export function snsFillMessage(service: SnsService, fields: SnsField[], results: SnsFieldResult[] | undefined): { text: string; error: boolean } {
+export function snsFillMessage(
+  service: SnsService,
+  fields: Array<Pick<SnsField, "label"> & { choices?: Record<string, string[]> }>,
+  results: SnsFieldResult[] | undefined,
+): { text: string; error: boolean } {
   if (!results || results.length !== fields.length) {
     return { text: `${service.name} の投稿画面に入れられませんでした。${service.openHint}`, error: true };
   }
@@ -189,6 +261,8 @@ export function snsFillMessage(service: SnsService, fields: SnsField[], results:
           return `「${f.label}」の欄が見つかりませんでした`;
         case "many":
           return `「${f.label}」の欄が 2 つ以上あり、どれに入れるか分かりませんでした`;
+        case "invalid":
+          return `「${f.label}」の値が分かりませんでした(${Object.keys(f.choices ?? {}).join("・")} のどれかで書いてください)`;
         case "notEmpty":
           return `「${f.label}」の欄にもう文字があるので、消さずに止めました`;
         default:

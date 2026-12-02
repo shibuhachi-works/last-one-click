@@ -82,8 +82,13 @@ export function safePress(el: HTMLElement, context: string, at: { x: number; y: 
  * キーボードでボタンを押す(keydown → keyup)。禁止クリックの判定は safeClick と同じ。
  * pointer / click に反応しない部品(キー操作だけ別のハンドラで開くもの)向けの最後の手段
  */
-export function safeKey(el: HTMLElement, context: string, key: "Enter" | " " | "Backspace") {
-  assertClickAllowed(collectClickLabels(el), context, scopedForbid);
+export function safeKey(el: HTMLElement, context: string, key: "Enter" | " " | "Backspace", opts: { ignoreOwnValue?: boolean } = {}) {
+  // ignoreOwnValue: 打つ欄(タグの欄など)の値は、人が書いた文字でボタンの名前ではないので、判定から外す。
+  // 欄の aria-label・親のボタンの文字などは、今までどおり見る
+  const own = opts.ignoreOwnValue && el instanceof HTMLInputElement ? el.value : null;
+  const labels = collectClickLabels(el);
+  const ownIndex = own === null ? -1 : labels.lastIndexOf(own);
+  assertClickAllowed(ownIndex === -1 ? labels : labels.filter((_, i) => i !== ownIndex), context, scopedForbid);
   const init = { key, code: key === " " ? "Space" : key, bubbles: true, cancelable: true, composed: true };
   el.dispatchEvent(new KeyboardEvent("keydown", init));
   el.dispatchEvent(new KeyboardEvent("keyup", init));

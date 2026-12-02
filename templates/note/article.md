@@ -17,6 +17,12 @@ thumbnail: ./thumbnail.png       # 省略可。GitHub から読み込むとき�
 x: "X に投稿するときのキャプション #LastOneClick"
 youtube_title: YouTube のタイトル
 youtube: YouTube の説明
+youtube_tags: [LastOneClick, 個人開発]   # YouTube のタグ(「すべて表示」の中の欄に 1 つずつ入る)
+youtube_kids: いいえ                     # ↓ YouTube の「詳細」のラジオボタン。はい か いいえ(書いた分だけ押す)。子ども向けか
+youtube_age_restriction: いいえ          # 18 歳以上に制限するか
+youtube_paid_promotion: いいえ           # 有料プロモーションを含むか
+youtube_ai: いいえ                       # AI の使用(実在の人物や出来事を作り変えたか)
+youtube_remix: 動画と音声                # ショート リミックス。動画と音声 か 音声のみ
 instagram: "Instagram のキャプション #LastOneClick"
 tiktok: "TikTok のキャプション #LastOneClick"
 ---

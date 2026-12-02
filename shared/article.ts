@@ -150,7 +150,9 @@ export function parseFrontMatter(md: string, parseYaml: YamlParse): { data: Fron
   const noteAccount = normalizeNoteAccount(scalarToString(obj.note_account));
   if (noteAccount) data.noteAccount = noteAccount;
   for (const key of SNS_FRONT_MATTER_KEYS) {
-    const v = scalarToString(obj[key])?.trim();
+    // タグは [a, b] の配列でも書ける(「,」でつないで渡し、shared/sns.ts の splitTags で分ける)
+    const raw = obj[key];
+    const v = (Array.isArray(raw) ? raw.map((x) => scalarToString(x) ?? "").filter(Boolean).join(", ") : scalarToString(raw))?.trim();
     if (v) (data.sns ??= {})[key] = v;
   }
   const noteUrl = scalarToString(obj.note_url)?.trim();
