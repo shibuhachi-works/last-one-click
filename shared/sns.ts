@@ -47,6 +47,9 @@ export type SnsField = {
   replace?: boolean;
 };
 
+/** たたまれた設定を開くボタン(SnsService.expand) */
+export type SnsExpand = { label: string; selectors: string[]; collapsedText: string[] };
+
 /** 対応するサービス 1 つ */
 export type SnsService = {
   id: string;
@@ -62,6 +65,11 @@ export type SnsService = {
    * extension/src/sns-settings.ts(safeClick を通す)で入れる。無ければ文字の欄だけ
    */
   settings?: SnsSetting[];
+  /**
+   * 設定がたたまれた所(YouTube の「すべて表示」・TikTok の「さらに表示」)にあるとき、開くボタン。
+   * 設定を入れる前に、ボタンの文字が collapsedText のどれかなら(たたまれていれば)safeClick で 1 回押して開く。開いていれば押さない
+   */
+  expand?: SnsExpand;
   /** 欄が見つからないときに、開く画面を案内する文 */
   openHint: string;
   /** 文字数の上限(あれば、ポップアップに「約 N/上限」を出す。超えても止めない) */

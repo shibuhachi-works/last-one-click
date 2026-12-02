@@ -24,7 +24,8 @@ const radio = (name: string, label: string, checked = false) =>
   `<tp-yt-paper-radio-button name="${name}" role="radio" aria-checked="${checked}"><div id="radioLabel">${label}</div></tp-yt-paper-radio-button>`;
 
 // 「詳細」に似せたページ。ラジオボタンは押すと同じ組の中で 1 つだけ選ばれる。タグの欄は Enter で入っている文字をチップにする
-const studio = (opts: { chips?: string[]; kidsChecked?: boolean; noAdvanced?: boolean } = {}) => `<!doctype html><html><body>
+// collapsed は「すべて表示」がたたまれた状態(中の欄は DOM にあるが表示されない)。toggle が無ければ、開くボタンも無い
+const studio = (opts: { chips?: string[]; kidsChecked?: boolean; noAdvanced?: boolean; collapsed?: boolean; noToggle?: boolean } = {}) => `<!doctype html><html><body>
 <ytcp-uploads-dialog>
   <div id="audience">
     <tp-yt-paper-radio-group>
@@ -39,7 +40,8 @@ const studio = (opts: { chips?: string[]; kidsChecked?: boolean; noAdvanced?: bo
   ${
     opts.noAdvanced
       ? ""
-      : `<div id="advanced">
+      : `${opts.noToggle ? "" : `<ytcp-video-metadata-editor><ytcp-button id="toggle-button">${opts.collapsed ? "すべて表示" : "折りたたむ"}</ytcp-button></ytcp-video-metadata-editor>`}
+  <div id="advanced"${opts.collapsed ? " hidden" : ""}>
     <tp-yt-paper-radio-group>
       ${radio("VIDEO_PAID_PRODUCT_PLACEMENT_NOTIFY", "はい、この動画には有料プロモーションが含まれています")}
       ${radio("VIDEO_PAID_PRODUCT_PLACEMENT_NO", "いいえ、この動画には有料プロモーションは含まれていません")}
@@ -64,6 +66,17 @@ const studio = (opts: { chips?: string[]; kidsChecked?: boolean; noAdvanced?: bo
 { // setContent は同じ window に書き直すので、ブロックで包む(const を重ねて宣言しない)
   window.pressed = [];
   window.clicks = [];
+  window.toggles = 0;
+  const toggle = document.getElementById("toggle-button");
+  toggle?.addEventListener("click", () => {
+    window.toggles++;
+    // 本物と同じく、少し遅れて開く
+    setTimeout(() => {
+      const adv = document.getElementById("advanced");
+      adv.hidden = !adv.hidden;
+      toggle.textContent = adv.hidden ? "すべて表示" : "折りたたむ";
+    }, 150);
+  });
   for (const r of document.querySelectorAll("tp-yt-paper-radio-button")) {
     r.addEventListener("click", () => {
       window.clicks.push(r.getAttribute("name"));
@@ -100,14 +113,14 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
     await page.setContent(html);
     await page.addScriptTag({ content: script });
     const requests = snsSettingRequests(YOUTUBE_SERVICE, texts).map((r) => r.request);
-    return page.evaluate(async (requests) => {
-      const w = window as unknown as { __lastOneClickSnsSettings: (r: unknown) => Promise<string[]>; pressed: string[]; clicks: string[] };
-      const results = await w.__lastOneClickSnsSettings(requests);
+    return page.evaluate(async ({ requests, expand }) => {
+      const w = window as unknown as { __lastOneClickSnsSettings: (r: unknown, e: unknown) => Promise<string[]>; pressed: string[]; clicks: string[]; toggles: number };
+      const results = await w.__lastOneClickSnsSettings(requests, expand);
       const checked = Array.from(document.querySelectorAll('tp-yt-paper-radio-button[aria-checked="true"]')).map((r) => r.getAttribute("name"));
       const chips = Array.from(document.querySelectorAll("ytcp-chip")).map((c) => c.textContent);
       const input = (document.getElementById("text-input") as HTMLInputElement | null)?.value ?? null;
-      return { results, checked, chips, input, pressed: w.pressed, clicks: w.clicks };
-    }, requests);
+      return { results, checked, chips, input, pressed: w.pressed, clicks: w.clicks, toggles: w.toggles };
+    }, { requests, expand: YOUTUBE_SERVICE.expand });
   }
 
   it("md で選んだ値のラジオボタンだけを押し、タグを 1 つずつ入れる。「公開」「次へ」は押さない", async () => {
@@ -150,6 +163,33 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
     assert.deepEqual(r.chips, ["ゲーム開発", "開発", "動画公開", "保存方法"]);
     assert.equal(r.input, "");
     assert.deepEqual(r.pressed, []);
+  });
+
+  it("「すべて表示」がたたまれていれば 1 回だけ押して開き、中の設定(有料プロモーション・AI の使用・タグ)を入れる(2026-12-02 の実機で入らなかった件)", async () => {
+    const r = await run(studio({ collapsed: true }), {
+      youtube_tags: "あうんジャンプ, 個人開発",
+      youtube_kids: "いいえ",
+      youtube_paid_promotion: "いいえ",
+      youtube_ai: "いいえ",
+    });
+    assert.equal(r.toggles, 1);
+    assert.deepEqual(r.results, ["filled", "filled", "filled", "filled"]);
+    assert.deepEqual(r.chips, ["あうんジャンプ", "個人開発"]);
+    assert.deepEqual(r.checked, ["VIDEO_MADE_FOR_KIDS_NOT_MFK", "VIDEO_PAID_PRODUCT_PLACEMENT_NO", "VIDEO_HAS_ALTERED_CONTENT_NO", "REMIX_SOURCE_OPTION_OPT_IN"]);
+    assert.deepEqual(r.pressed, []);
+  });
+
+  it("「すべて表示」が開いていれば押さない(閉じない)", async () => {
+    const r = await run(studio(), { youtube_ai: "いいえ" });
+    assert.equal(r.toggles, 0);
+    assert.deepEqual(r.results, ["filled"]);
+  });
+
+  it("たたまれていて開けないとき、表示されていない欄は押さずに notFound(「入れました」と出さない)", async () => {
+    const r = await run(studio({ collapsed: true, noToggle: true }), { youtube_tags: "あうんジャンプ", youtube_kids: "いいえ", youtube_ai: "いいえ" });
+    assert.deepEqual(r.results, ["notFound", "filled", "notFound"]);
+    assert.deepEqual(r.clicks, ["VIDEO_MADE_FOR_KIDS_NOT_MFK"]);
+    assert.deepEqual(r.chips, []);
   });
 
   it("値が分からないものは何もしない(invalid)。「すべて表示」を開いていなくて欄が無ければ notFound", async () => {

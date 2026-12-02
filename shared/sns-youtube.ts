@@ -63,6 +63,9 @@ export const YOUTUBE_SERVICE: SnsService = {
       },
     },
   ],
+  // 有料プロモーション・AI の使用・タグなどは「すべて表示」の中にある。たたまれていると、押しても YouTube の値に入らなかった(2026-12-02 に実機で)。
+  // ボタンは保存した HTML の ytcp-video-metadata-editor の #toggle-button(開いているときの文字は「折りたたむ」)
+  expand: { label: "すべて表示", selectors: ["ytcp-video-metadata-editor #toggle-button", "#toggle-button"], collapsedText: ["すべて表示", "Show more", "Showmore"] },
   postLabel: "公開",
-  openHint: "YouTube Studio で動画を選び、アップロードの画面の「詳細」を開いてから(タグ・有料プロモーションなどは、下の「すべて表示」も開いてから)、もう一度押してください。",
+  openHint: "YouTube Studio で動画を選び、アップロードの画面の「詳細」を開いてから、もう一度押してください。",
 };

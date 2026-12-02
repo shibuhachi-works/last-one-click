@@ -4,7 +4,7 @@
 // タグ・ラジオボタンなどの設定(SnsService.settings)が md にあれば、続けて extension/src/sns-settings.ts を今のタブに入れて呼ぶ(safeClick を通す)
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
-import { fillSnsFields, settingChoices, snsFillMessage, snsRequests, snsSettingRequests, type SnsFieldResult, type SnsService, type SnsSettingRequest } from "../../../../shared/sns";
+import { fillSnsFields, settingChoices, snsFillMessage, snsRequests, snsSettingRequests, type SnsFieldResult, type SnsExpand, type SnsService, type SnsSettingRequest } from "../../../../shared/sns";
 import { snsServiceForUrl } from "../../../../shared/sns-services";
 import { $, setStatus } from "./dom";
 import { checkTargetNow, destination } from "./destination";
@@ -133,9 +133,11 @@ export async function fillSns() {
       await chrome.scripting.executeScript({ target: { tabId: target.tabId }, files: ["sns-settings.js"] });
       const [r] = await chrome.scripting.executeScript({
         target: { tabId: target.tabId },
-        func: (requests: SnsSettingRequest[]) =>
-          (globalThis as unknown as { __lastOneClickSnsSettings?: (r: SnsSettingRequest[]) => Promise<SnsFieldResult[]> }).__lastOneClickSnsSettings?.(requests),
-        args: [settings.map((x) => x.request)],
+        func: (requests: SnsSettingRequest[], expand: SnsExpand | null) =>
+          (
+            globalThis as unknown as { __lastOneClickSnsSettings?: (r: SnsSettingRequest[], e?: SnsExpand) => Promise<SnsFieldResult[]> }
+          ).__lastOneClickSnsSettings?.(requests, expand ?? undefined),
+        args: [settings.map((x) => x.request), service.expand ?? null],
       });
       const got = r?.result as SnsFieldResult[] | undefined;
       results = got && got.length === settings.length ? [...results, ...got] : undefined;

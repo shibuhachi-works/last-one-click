@@ -39,6 +39,9 @@ export const TIKTOK_SERVICE: SnsService = {
     { key: "tiktok_ai_label", label: "AI 生成コンテンツ", kind: "switch", selectors: [ADVANCED_SWITCH], rowText: ["AI生成コンテンツ", "AI-generated content"] },
     { key: "tiktok_age_restriction", label: "視聴者制限(18 歳以上)", kind: "switch", selectors: [ADVANCED_SWITCH], rowText: ["視聴者制限", "Audience controls"] },
   ],
+  // 許可する項目などは「さらに表示」の中にある。ボタンは保存した HTML の advanced_settings_container の .more-btn(開いているときの文字は「折りたたみ表示」)。
+  // たたまれているときの文字は実機でまだ確かめていない
+  expand: { label: "さらに表示", selectors: ['[data-e2e="advanced_settings_container"] .more-btn'], collapsedText: ["さらに表示", "Show more", "Showmore"] },
   postLabel: "投稿",
   openHint: "TikTok Studio のアップロードの画面(「アップロード」)を開いて動画を選び、キャプションの欄が出てから(設定は「さらに表示」も開いてから)、もう一度押してください。",
   maxWeight: TIKTOK_MAX_WEIGHT,
