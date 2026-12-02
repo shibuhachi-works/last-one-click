@@ -307,6 +307,28 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await win.close();
   });
 
+  it("SNS の投稿画面のタブでは、ログイン中のアカウントを note と同じ形で出す(読めなければ出さない)", async () => {
+    const popup = await context.newPage();
+    await popup.addInitScript(() => {
+      type Tab = { id?: number; url?: string };
+      const c = (globalThis as unknown as {
+        chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<Tab[]> }; scripting: { executeScript: (i: unknown) => Promise<unknown[]> } };
+      }).chrome;
+      const query = c.tabs.query.bind(c.tabs);
+      c.tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987654, url: "https://studio.youtube.com/channel/UCxxxx/videos/upload" }] : query(q));
+      // 画面から読んだ結果だけを返す(本物のタブには入れない)
+      c.scripting.executeScript = async () => [{ result: { name: "テストのチャンネル", iconUrl: "https://example.com/icon.jpg" } }];
+    });
+    await popup.route("https://example.com/**", (r) => r.fulfill({ status: 204 }));
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#sns-account").waitFor({ state: "visible" });
+    assert.equal((await popup.locator("#sns-account").textContent())?.replace(/\s+/g, ""), "YouTube:テストのチャンネル");
+    // 別のサービスを選ぶと、今のタブのアカウントは出さない
+    await safeClickLike(popup, '#dest-picker button[data-dest="x"]');
+    assert.equal(await popup.locator("#sns-account").isVisible(), false);
+    await popup.close();
+  });
+
   it("入れる先の並び: SNS でないタブでは note を選ぶ", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);

@@ -4,9 +4,9 @@
 // タグ・ラジオボタンなどの設定(SnsService.settings)が md にあれば、続けて extension/src/sns-settings.ts を今のタブに入れて呼ぶ(safeClick を通す)
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
-import { fillSnsFields, settingChoices, snsFillMessage, snsRequests, snsSettingRequests, type SnsFieldResult, type SnsExpand, type SnsService, type SnsSettingRequest } from "../../../../shared/sns";
+import { fillSnsFields, readSnsAccount, settingChoices, snsFillMessage, snsRequests, snsSettingRequests, type SnsFieldResult, type SnsAccount, type SnsExpand, type SnsService, type SnsSettingRequest } from "../../../../shared/sns";
 import { snsServiceForUrl } from "../../../../shared/sns-services";
-import { $, setStatus } from "./dom";
+import { $, accountRow, setStatus } from "./dom";
 import { checkTargetNow, destination } from "./destination";
 import { pickedSnsService } from "./pick";
 import { isWindow, markdownEl } from "./elements";
@@ -35,7 +35,20 @@ export function refreshSnsTarget() {
       state.snsTarget = target;
       // 入れる先は今のタブで決まるので、並び・② の一覧・ボタンを出し直す
       checkTargetNow();
+      if (target) void readAccount(target.tabId, target.service);
     });
+}
+
+/** 今のタブの画面に出ている、ログイン中のアカウントを 1 回だけ読む(activeTab。読むだけで、押さない・保存しない) */
+async function readAccount(tabId: number, service: SnsService) {
+  if (!service.account) return;
+  try {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: readSnsAccount, args: [service.account] });
+    state.snsAccount = (r?.result as SnsAccount | null | undefined) ?? null;
+  } catch {
+    state.snsAccount = null;
+  }
+  renderSns();
 }
 
 /** 入れているあいだか(続けて押すと、欄に文が 2 回入ることがあるため、押せなくしておく) */
@@ -100,6 +113,14 @@ export function renderSns() {
     }
   }
   button.disabled = !ready || filling;
+  // ログイン中のアカウントは、今のタブのサービスを選んでいるときだけ「(サービス): [アイコン] 名前」で出す(note と同じ形)
+  const account = onTab ? state.snsAccount : null;
+  const accountEl = $("sns-account");
+  accountEl.hidden = !account;
+  if (account) {
+    accountEl.replaceChildren(...accountRow(service.name, account.iconUrl, account.name));
+    accountEl.title = `${service.name} でログイン中のアカウントです(今のタブの画面から読みました)。`;
+  }
   $("sns-hint").textContent = hint;
 }
 

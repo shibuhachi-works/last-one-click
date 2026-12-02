@@ -43,6 +43,12 @@ export const INSTAGRAM_SERVICE: SnsService = {
       rowText: ["コメントをオフにする", "Turn off commenting"],
     },
   ],
+  // ログイン中のアカウント。アイコンの alt が「<ユーザー名>のプロフィール写真」。保存した画面の HTML から取った
+  account: {
+    icon: ['img[alt$="のプロフィール写真"]', `img[alt$="'s profile picture"]`],
+    nameFromIconAlt: ["のプロフィール写真", "'s profile picture"],
+    namePrefix: "@",
+  },
   postLabel: "シェア",
   openHint: "「作成」から動画を選び、キャプション(キャプションを入力)の画面まで進めてから、もう一度押してください。",
   maxWeight: INSTAGRAM_MAX_WEIGHT,

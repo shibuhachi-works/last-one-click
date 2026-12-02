@@ -47,6 +47,51 @@ export type SnsField = {
   replace?: boolean;
 };
 
+/**
+ * 投稿画面に出ているログイン中のアカウントの読み方(SnsService.account)。セレクタは上から試し、当たったものを使う。
+ * - name: 名前の文字を読む要素
+ * - icon: アイコンの img(src が https のときだけ出す)
+ * - nameFromIconAlt: name で読めなかったとき、アイコンの alt の末尾からこの文字を外して名前にする(「〜のプロフィール写真」)
+ * - namePrefix: 名前の前に付ける文字(ユーザー名に「@」など)
+ */
+export type SnsAccountSpec = { name?: string[]; icon?: string[]; nameFromIconAlt?: string[]; namePrefix?: string };
+
+/** 読めたアカウント。どちらも無ければ null */
+export type SnsAccount = { name?: string; iconUrl?: string };
+
+/**
+ * 今のタブの画面から、ログイン中のアカウントの名前とアイコンを読む。ページに入れて 1 回だけ動かすので、import を使わずこの中で完結させる。
+ * 読むだけで、押さない・書き換えない・保存しない
+ */
+export function readSnsAccount(spec: SnsAccountSpec): SnsAccount | null {
+  const first = (selectors: string[] | undefined): Element | null => {
+    for (const s of selectors ?? []) {
+      try {
+        const el = document.querySelector(s);
+        if (el) return el;
+      } catch {
+        // 読めないセレクタは飛ばす
+      }
+    }
+    return null;
+  };
+  const clean = (t: string | null | undefined) => (t ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+  let name = clean(first(spec.name)?.textContent);
+  const icon = first(spec.icon);
+  const iconUrl = icon instanceof HTMLImageElement && icon.src.startsWith("https://") ? icon.src : undefined;
+  if (!name && icon instanceof HTMLImageElement) {
+    const alt = icon.alt.trim();
+    for (const suffix of spec.nameFromIconAlt ?? []) {
+      if (alt.endsWith(suffix) && alt.length > suffix.length) {
+        name = clean(alt.slice(0, -suffix.length));
+        break;
+      }
+    }
+  }
+  if (name && spec.namePrefix && !name.startsWith(spec.namePrefix)) name = spec.namePrefix + name;
+  return name || iconUrl ? { ...(name ? { name } : {}), ...(iconUrl ? { iconUrl } : {}) } : null;
+}
+
 /** たたまれた設定を開くボタン(SnsService.expand) */
 export type SnsExpand = { label: string; selectors: string[]; collapsedText: string[] };
 
@@ -70,6 +115,8 @@ export type SnsService = {
    * 設定を入れる前に、ボタンの文字が collapsedText のどれかなら(たたまれていれば)safeClick で 1 回押して開く。開いていれば押さない
    */
   expand?: SnsExpand;
+  /** 投稿画面に出ているログイン中のアカウントの読み方(ポップアップに note と同じ形で出す。読めなければ出さない) */
+  account?: SnsAccountSpec;
   /** 欄が見つからないときに、開く画面を案内する文 */
   openHint: string;
   /** 文字数の上限(あれば、ポップアップに「約 N/上限」を出す。超えても止めない) */

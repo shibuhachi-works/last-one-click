@@ -113,7 +113,7 @@ button.dest { padding: 3px 10px; font-size: 12px; border-radius: 999px; backgrou
 button.dest[aria-pressed="true"] { background: #41c9b4; border-color: #35b3a0; color: #fff; font-weight: 700; }
 /* 入れる先が SNS のとき(body.dest-sns)は、記事の作成(note・追加の対応先)の欄と設定を隠す。それ以外は SNS のボタンを隠す */
 body.dest-sns #submit, body.dest-sns #submit-new, body.dest-sns #submit-hint, body.dest-sns #status, body.dest-sns #rewrite-box,
-body.dest-sns .accounts, body.dest-sns #account-target, body.dest-sns label:has(#credit-link), body.dest-sns #article-options,
+body.dest-sns .accounts:not(.sns-accounts), body.dest-sns #account-target, body.dest-sns label:has(#credit-link), body.dest-sns #article-options,
 body.dest-sns #fields-edit, body.dest-sns #article-check, body.dest-sns #article-check-ok { display: none; }
 body:not(.dest-sns) #sns-box { display: none; }
 body.no-md #sns-hint { opacity: .45; }
