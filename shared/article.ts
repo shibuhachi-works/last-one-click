@@ -44,7 +44,7 @@ export type FrontMatter = {
   /** 読了目安時間を出すか(front matter の「読了目安時間」。表示する/表示しない・true/false)。note には入れない */
   readingTime?: boolean;
   /**
-   * ショート動画を投稿するときの、サービスごとの文(front matter の x・youtube_title・youtube・instagram・tiktok。#258)。
+   * ショート動画を投稿するときの、サービスごとの文(front matter の x・threads・youtube_title・youtube・instagram・tiktok。#258)。
    * note には入れない。開いている投稿画面の欄に入れる
    */
   sns?: Partial<Record<SnsFrontMatterKey, string>>;

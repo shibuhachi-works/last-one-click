@@ -1,10 +1,11 @@
 ---
-# ショート動画を X・YouTube・Instagram・TikTok に投稿するときの md の見本(v0.2.1 から)。
+# ショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するときの md の見本(v0.2.1 から)。
 # 書き方は同じフォルダの README.md。動画は各サービスの画面で自分で選び、投稿のボタンも自分で押す
 title: ショート動画の投稿の見本          # 管理用の題(SNS には入れない)
 
 # ↓ キャプション。「#…」を含む文は "…" で囲む(囲まないと「 #」から後ろが消える)
 x: "X に投稿するときのキャプション #LastOneClick"
+threads: "Threads に投稿するときの文 #LastOneClick"
 youtube_title: "YouTube のタイトル #Shorts"
 youtube: |
   YouTube の説明です。複数行は「youtube: |」の次の行から字下げして書きます。

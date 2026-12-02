@@ -1,6 +1,6 @@
 # ショート動画の投稿の見本
 
-Last One Click(Chrome 拡張)で、同じショート動画を X・YouTube・Instagram・TikTok に投稿するときの、md ファイルの見本です。[post.md](post.md) をダウンロードして、中身を書き換えて使えます。
+Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するときの、md ファイルの見本です。[post.md](post.md) をダウンロードして、中身を書き換えて使えます。
 
 **v0.2.1 から使えます。** それより前の版では、キャプション・設定の項目は読まれません。
 
@@ -10,6 +10,7 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・YouTube・Ins
 
 1. 投稿するサービスの画面を開いて、動画を選ぶ
    - X:ホームの上の投稿の欄か、「ポストする」で開く画面
+   - Threads:「新規スレッド」(「+」か「今なにしてる？」)で開く投稿の画面
    - YouTube:YouTube Studio で動画をアップロードして出る「詳細」の画面(「すべて表示」がたたまれていれば、拡張が開く)
    - Instagram:「作成」で動画を選び、キャプションの画面まで進める
    - TikTok:TikTok Studio の「アップロード」の画面(「さらに表示」がたたまれていれば、拡張が開く)
@@ -17,7 +18,7 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・YouTube・Ins
 3. md をドロップし、「(サービス名) の下書きを作成」を押す(ポップアップの上の「入れる先」は、開いているタブから自動で選ばれる)
 4. 中身を確かめてから、投稿のボタンを自分で押す
 
-1 本の md で 4 つのサービスに使えます。サービスごとに、その画面で 2〜4 をくり返します。
+1 本の md で 5 つのサービスに使えます。サービスごとに、その画面で 2〜4 をくり返します。
 
 ## 書き方の決まり
 
@@ -34,6 +35,7 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・YouTube・Ins
 | 項目 | 上限 |
 | --- | --- |
 | `x` | 280(全角 2・半角 1・URL 23 で数える。全角だけなら 140 字) |
+| `threads` | 500 字 |
 | `youtube_title` | 100 字 |
 | `youtube` | 5000 字 |
 | `instagram` | 2200 字 |
@@ -41,7 +43,7 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・YouTube・Ins
 
 ### 欄にもう文字があるとき
 
-- X・YouTube の説明・Instagram:消さずに止める(欄を空にしてから押し直す)
+- X・Threads・YouTube の説明・Instagram:消さずに止める(欄を空にしてから押し直す)
 - YouTube のタイトル・TikTok:サービスが先に入れた動画のファイル名を、md の文に入れ替える
 
 ## AI に作ってもらうとき
@@ -49,7 +51,7 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・YouTube・Ins
 次の文に、動画の内容を足して渡すと、この見本の形で作ってもらえます。
 
 ```text
-次のショート動画を X・YouTube・Instagram・TikTok に投稿するための md を、
+次のショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するための md を、
 https://github.com/shibuhachi-works/last-one-click/blob/main/templates/short-video/post.md の形で作ってください。
 - 書き方の決まりは、同じフォルダの README.md のとおり(「#」を含む値は "…" で囲む・文字数の上限を守る)
 - 設定は、変えたいものだけ書く
