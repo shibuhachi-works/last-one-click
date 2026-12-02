@@ -48,9 +48,12 @@ async function fillTags(req: Extract<SnsSettingRequest, { kind: "tags" }>): Prom
   if (found.length === 0) return "notFound";
   if (found.length > 1) return "many";
   const input = found[0] as HTMLInputElement;
-  // 入ったタグは、欄の外側(チップの並び)の文字に出る。input の値は文字に数えない
+  // 入ったタグは、欄の外側のチップ(ytcp-chip)1 つずつに出る。タグ単位の完全一致で見る(「開発」が「ゲーム開発」に含まれても、入ったことにしない)
   const bar = (input.closest("ytcp-chip-bar, ytcp-free-text-chip-bar, ytcp-form-input-container") as HTMLElement | null) ?? input.parentElement ?? input;
-  const has = (tag: string) => norm(bar.textContent ?? "").includes(norm(tag));
+  const key = (s: string) => s.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+  const chips = () =>
+    Array.from(bar.querySelectorAll("ytcp-chip")).map((c) => key(c.querySelector("#chip-text, #text")?.textContent ?? c.textContent ?? ""));
+  const has = (tag: string) => chips().includes(key(tag));
   const setValue = (v: string) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, v);
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -61,7 +64,8 @@ async function fillTags(req: Extract<SnsSettingRequest, { kind: "tags" }>): Prom
     input.focus();
     setValue(tag);
     try {
-      safeKey(input, `投稿画面の「${req.label}」`, "Enter");
+      // タグの文字(「動画公開」など)は押さない文字の判定に入れない。欄の名前・親のボタンは見る
+      safeKey(input, `投稿画面の「${req.label}」`, "Enter", { ignoreOwnValue: true });
     } catch {
       return "failed";
     }

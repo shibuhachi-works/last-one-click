@@ -144,6 +144,14 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
     assert.deepEqual(r.pressed, []);
   });
 
+  it("タグはチップ 1 つずつの完全一致で見る。「動画公開」のような文字のタグも入れる(タグの文字は押さない文字の判定に入れない)", async () => {
+    const r = await run(studio({ chips: ["ゲーム開発"] }), { youtube_tags: "開発, 動画公開, 保存方法" });
+    assert.deepEqual(r.results, ["filled"]);
+    assert.deepEqual(r.chips, ["ゲーム開発", "開発", "動画公開", "保存方法"]);
+    assert.equal(r.input, "");
+    assert.deepEqual(r.pressed, []);
+  });
+
   it("値が分からないものは何もしない(invalid)。「すべて表示」を開いていなくて欄が無ければ notFound", async () => {
     const r = await run(studio({ noAdvanced: true }), {
       youtube_tags: "あうんジャンプ",
