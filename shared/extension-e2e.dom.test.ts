@@ -253,6 +253,20 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("入れる先の並び: 選び直した先は「ウィンドウで開く」でも引き継ぐ", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#dest-picker button").first().waitFor();
+    await safeClickLike(popup, '#dest-picker button[data-dest="tiktok"]');
+    const opened = context.waitForEvent("page", { predicate: (p) => p.url().includes("popup.html?window=1") });
+    await safeClickLike(popup, "#open-window");
+    const win = await opened;
+    await win.locator('#dest-picker button[aria-pressed="true"]').waitFor();
+    assert.deepEqual(await pressedDest(win), ["TikTok"]);
+    await win.close();
+    if (!popup.isClosed()) await popup.close();
+  });
+
   it("入れる先の並び: SNS でないタブでは note を選ぶ", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);

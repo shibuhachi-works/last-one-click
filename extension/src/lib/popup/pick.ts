@@ -41,7 +41,10 @@ export function renderPicker(articleDestination: () => "note" | "extra-site", on
     b.textContent = it.label;
     if (it.title) b.title = it.title;
     b.setAttribute("aria-pressed", String(it.id === current));
+    // 下書きを組み立てて送っているあいだは選び直せない(確かめた先と、送る先が変わらないように)
+    b.disabled = state.submitting;
     b.addEventListener("click", () => {
+      if (state.submitting) return;
       state.picked = it.id;
       onChange();
     });

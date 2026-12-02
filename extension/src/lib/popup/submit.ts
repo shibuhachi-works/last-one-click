@@ -16,6 +16,8 @@ export async function submitArticle(forceNew: boolean) {
   submitEl.disabled = true;
   submitNewEl.disabled = true;
   state.submitting = true;
+  // 入れる先の並びも押せなくする(終わったら checkTargetNow で出し直す)
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#dest-picker button")) b.disabled = true;
   try {
     if (!markdownEl.value.trim()) throw new Error("md ファイルを選んでください。");
 

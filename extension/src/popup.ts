@@ -38,6 +38,7 @@ $("open-window").addEventListener("click", async () => {
       mdName: state.pickedMdName,
       fieldsEdited: { ...fieldsEdited },
       ...(state.rewriteTarget ? { rewriteTabId: state.rewriteTarget.tabId } : {}),
+      ...(state.picked !== undefined ? { picked: state.picked } : {}),
     };
     const img = thumbnailEl.files?.[0];
     if (img && img.size <= HANDOFF_IMAGE_MAX_BYTES) handoff.thumbnail = await fileToPayload(img);
@@ -57,6 +58,8 @@ if (isWindow) {
     const h = s[STORAGE.windowHandoff] as WindowHandoff | undefined;
     if (!h) return;
     await chrome.storage.session.remove(STORAGE.windowHandoff);
+    // 選び直した入れる先は、一覧・ボタンを出し直すより先に戻す
+    if (h.picked !== undefined) state.picked = h.picked;
     markdownEl.value = h.markdown;
     if (h.markdown) {
       markdownBoxEl.hidden = false;
