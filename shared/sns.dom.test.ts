@@ -161,6 +161,24 @@ describe("fillSnsFields (DOM。#258)", () => {
     assert.equal(r.text, "人が書いた文");
   });
 
+  it("文字として入れる前に待つあいだ、人がほかの欄を選んだら、そちらには入れない(failed)", async () => {
+    await page.setContent(`<!doctype html><html><body><div role="textbox" contenteditable="true"></div><textarea id="other"></textarea></body></html>`);
+    const r = await page.evaluate(
+      async ({ src, req }) => {
+        const fill = new Function(`return (${src})`)() as (r: unknown) => Promise<string[]>;
+        const other = document.getElementById("other") as HTMLTextAreaElement;
+        // 貼り付けを受け取らない欄なので、約 1 秒待ってから文字として入れる。その手前で、人がほかの欄を選ぶ
+        setTimeout(() => other.focus(), 1200);
+        const results = await fill([req]);
+        return { results, text: document.querySelector('[contenteditable="true"]')?.textContent ?? "", other: other.value };
+      },
+      { src, req: xReq("キャプション") },
+    );
+    assert.deepEqual(r.results, ["failed"]);
+    assert.equal(r.other, "");
+    assert.equal(r.text, "");
+  });
+
   it("サービスの一覧のセレクタは、どれも CSS として読める", async () => {
     await page.setContent("<!doctype html><html><body></body></html>");
     for (const s of SNS_SERVICES) {

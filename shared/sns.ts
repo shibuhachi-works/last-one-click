@@ -275,6 +275,13 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
         results.push("notEmpty");
         continue;
       }
+      // 待つあいだに、人がほかの欄を選んでいたら入れない(insertText は、今カーソルのある欄に入るため)
+      const active = document.activeElement;
+      const anchor = window.getSelection()?.anchorNode ?? null;
+      if (!active || !(active === target || target.contains(active)) || !anchor || !target.contains(anchor)) {
+        results.push("failed");
+        continue;
+      }
       document.execCommand("insertText", false, req.text);
       for (let i = 0; i < 10 && !ok; i++) {
         await new Promise((r) => setTimeout(r, 100));
