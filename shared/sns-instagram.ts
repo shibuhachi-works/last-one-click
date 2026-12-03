@@ -49,13 +49,7 @@ export const INSTAGRAM_SERVICE: SnsService = {
     icon: ['div[role="dialog"] img[alt$="のプロフィール写真"]', `div[role="dialog"] img[alt$="'s profile picture"]`],
     nameFromIconAlt: ["のプロフィール写真", "'s profile picture"],
     // 「作成」の画面でないとき(フィードなど)は、ページに埋め込まれたログイン中の本人の情報(PolarisViewer)から読む。保存した画面の HTML で確かめた
-    fromScriptText: {
-      selector: 'script[type="application/json"]',
-      marker: '"PolarisViewer",[],{"data":',
-      nameKey: "username",
-      iconKey: "profile_pic_url",
-      within: 6000,
-    },
+    fromJsonEntry: { selector: 'script[type="application/json"]', entry: "PolarisViewer", nameKey: "username", iconKey: "profile_pic_url" },
     namePrefix: "@",
   },
   postLabel: "シェア",

@@ -80,6 +80,9 @@ describe("readSnsAccount: 投稿画面のログイン中のアカウント(DOM�
       `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article><script type="application/json">${viewer}</script>`,
     );
     assert.deepEqual(r.account, { name: "@sample_writer", iconUrl: "https://example.com/me.jpg" });
+    // 本人の情報の data が空なら、後ろにあるほかの人の情報を本人として出さない(Codex の指摘)
+    const empty = `{"require":[["PolarisViewer",[],{"data":null}],["Other",[],{"data":{"username":"someone_else","profile_pic_url":"https:\\/\\/example.com\\/other.jpg"}}]]}`;
+    assert.equal((await read(INSTAGRAM_SERVICE, `<script type="application/json">${empty}</script>`)).account, null);
   });
 
   it("TikTok Studio: 右上のアイコンと、動画の見本に出る名前(名前が無ければアイコンだけ)", async () => {

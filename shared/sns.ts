@@ -55,8 +55,9 @@ export type SnsField = {
  * - nameFromIconAlt: name で読めなかったとき、アイコンの alt の末尾からこの文字を外して名前にする(「〜のプロフィール写真」)
  * - nameFromAttr: name で読めなかったとき、要素の属性の値から名前を取る(stripPrefix はその前の決まった文字。X の data-testid="UserAvatar-Container-<ユーザー名>")
  * - nameFromJson: それでも無ければ、ページに埋め込まれた JSON(script の中身)の中から、keys をすべて持つ最初のものを探し、keys[0] の値を名前にする(TikTok Studio のログイン中のユーザー)
- * - fromScriptText: それでも名前かアイコンが無ければ、ページに埋め込まれた script の文字の中から marker を探し、そのすぐ後ろの nameKey・iconKey の値を読む
- *   (Instagram の「PolarisViewer」= ログイン中の本人の情報。フィードのほかの人の情報と混ざらないよう、marker の後ろの近い所だけを見る)
+ * - fromJsonEntry: それでも名前かアイコンが無ければ、ページに埋め込まれた JSON(script の中身)から、先頭が entry の配列 [entry, …, { data: {…} }] を探し、
+ *   その data の中だけから nameKey・iconKey の値を読む(Instagram の「PolarisViewer」= ログイン中の本人の情報。data が無い・項目が無いときは読まない。
+ *   ほかのところにある、ほかの人の情報は使わない)
  * - namePrefix: 名前の前に付ける文字(ユーザー名に「@」など)
  */
 export type SnsAccountSpec = {
@@ -65,7 +66,7 @@ export type SnsAccountSpec = {
   nameFromIconAlt?: string[];
   nameFromAttr?: { selector: string; attr: string; stripPrefix?: string };
   nameFromJson?: { selector: string; keys: string[] };
-  fromScriptText?: { selector: string; marker: string; nameKey: string; iconKey?: string; within: number };
+  fromJsonEntry?: { selector: string; entry: string; nameKey: string; iconKey?: string };
   namePrefix?: string;
 };
 
@@ -136,28 +137,40 @@ export function readSnsAccount(spec: SnsAccountSpec): SnsAccount | null {
       }
     }
   }
-  if ((!name || !iconUrl) && spec.fromScriptText) {
-    const f = spec.fromScriptText;
-    // JSON の文字の値("…")を、書き方(\/ や \uXXXX)を戻して読む
-    const value = (seg: string, key: string): string => {
-      const m = seg.match(new RegExp(`"${key}":"((?:[^"\\\\]|\\\\.)*)"`));
-      if (!m) return "";
-      try {
-        return JSON.parse(`"${m[1]}"`) as string;
-      } catch {
-        return "";
+  if ((!name || !iconUrl) && spec.fromJsonEntry) {
+    const f = spec.fromJsonEntry;
+    // 先頭が entry の配列を探し、その中の { data: {…} } の data を返す(深さ優先。深すぎるものは見ない)
+    const findData = (o: unknown, depth: number): Record<string, unknown> | null => {
+      if (!o || typeof o !== "object" || depth > 12) return null;
+      if (Array.isArray(o) && o[0] === f.entry) {
+        for (const v of o.slice(1)) {
+          const d = v && typeof v === "object" ? (v as Record<string, unknown>).data : null;
+          if (d && typeof d === "object" && !Array.isArray(d)) return d as Record<string, unknown>;
+        }
+        return null;
       }
+      for (const v of Object.values(o as Record<string, unknown>)) {
+        const hit = findData(v, depth + 1);
+        if (hit) return hit;
+      }
+      return null;
     };
     for (const el of Array.from(document.querySelectorAll(f.selector))) {
       const text = el.textContent ?? "";
-      const at = text.indexOf(f.marker);
-      if (at < 0) continue;
-      const seg = text.slice(at, at + f.within);
-      if (!name) name = clean(value(seg, f.nameKey));
-      if (!iconUrl && f.iconKey) {
-        const u = value(seg, f.iconKey);
-        if (u.startsWith("https://")) iconUrl = u;
+      // 目印の名前が無い script は読まない(大きい JSON をすべて読み解かないように)
+      if (!text.includes(`"${f.entry}"`)) continue;
+      let parsed: unknown = null;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        continue;
       }
+      const data = findData(parsed, 0);
+      if (!data) continue;
+      const n = data[f.nameKey];
+      if (!name && typeof n === "string") name = clean(n);
+      const u = f.iconKey ? data[f.iconKey] : undefined;
+      if (!iconUrl && typeof u === "string" && u.startsWith("https://")) iconUrl = u;
       break;
     }
   }
