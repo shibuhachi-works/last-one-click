@@ -66,6 +66,8 @@ export const YOUTUBE_SERVICE: SnsService = {
   // 有料プロモーション・AI の使用・タグなどは「すべて表示」の中にある。たたまれていると、押しても YouTube の値に入らなかった(2026-12-02 に実機で)。
   // ボタンは保存した HTML の ytcp-video-metadata-editor の #toggle-button(開いているときの文字は「折りたたむ」)
   expand: { label: "すべて表示", selectors: ["ytcp-video-metadata-editor #toggle-button", "#toggle-button"], collapsedText: ["すべて表示", "Show more", "Showmore"] },
+  // ログイン中のチャンネル(左の欄のチャンネル名と、右上のアイコン)。保存した画面の HTML から取った
+  account: { name: ["ytcp-navigation-drawer #entity-name"], icon: ["#avatar-btn img", "ytcp-navigation-drawer img"] },
   postLabel: "公開",
   openHint: "YouTube Studio で動画を選び、アップロードの画面の「詳細」を開いてから、もう一度押してください。",
 };

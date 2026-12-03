@@ -33,6 +33,11 @@ export const X_SERVICE: SnsService = {
       selectors: ['[data-testid="tweetTextarea_0"]', 'div[role="textbox"][contenteditable="true"]'],
     },
   ],
+  // ログイン中のアカウント(左下のアカウントのボタン)。実機の画面でまだ確かめていない
+  account: {
+    name: ['[data-testid="SideNav_AccountSwitcher_Button"] [dir="ltr"] span'],
+    icon: ['[data-testid="SideNav_AccountSwitcher_Button"] img'],
+  },
   postLabel: "ポストする",
   openHint: "投稿の画面(ホームの上の欄か「ポストする」で開く画面)だけを開いてから、もう一度押してください。",
   maxWeight: X_MAX_WEIGHT,

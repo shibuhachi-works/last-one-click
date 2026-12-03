@@ -20,6 +20,13 @@ export const THREADS_SERVICE: SnsService = {
       selectors: ['div[role="dialog"] div[contenteditable="true"][role="textbox"]', 'div[role="dialog"] [contenteditable="true"]'],
     },
   ],
+  // ログイン中のアカウント。Threads も Instagram と同じく、アイコンの alt が「<ユーザー名>のプロフィール写真」と見込む(実機でまだ確かめていない)。
+  // タイムラインにはほかの人のアイコンもあるので、投稿の画面(dialog)の中の自分のアイコンだけを見る(無ければ出さない)
+  account: {
+    icon: ['div[role="dialog"] img[alt$="のプロフィール写真"]', `div[role="dialog"] img[alt$="'s profile picture"]`],
+    nameFromIconAlt: ["のプロフィール写真", "'s profile picture"],
+    namePrefix: "@",
+  },
   postLabel: "投稿",
   openHint: "Threads で「新規スレッド」(「+」か「今なにしてる？」)を押して投稿の画面を開き、動画を選んでから、もう一度押してください。",
   maxWeight: THREADS_MAX_WEIGHT,
