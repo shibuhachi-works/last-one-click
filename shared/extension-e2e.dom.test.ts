@@ -619,6 +619,116 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("① の「md を貼り付ける」は普段たたまれている。貼って「読み込む」を押すと、同じ md をファイルで選んだときと同じ内容が ② に出る(#226)", async () => {
+    const md = "---\ntitle: 貼り付けのテスト\nhashtags: [AI, 個人開発]\nmagazine: テストのマガジン\nprice: 300\n---\n\n## 見出し\n\n![図1](image1.png)\n\n本文です。\n";
+    /** ② に出た内容(一覧と、直す欄の値)と、作成のボタンが押せるか */
+    const shown = async (popup: Page) => ({
+      summary: (await popup.locator("#fields-summary").textContent()) ?? "",
+      title: await popup.locator("#title").inputValue(),
+      hashtags: await popup.locator("#hashtags").inputValue(),
+      magazine: await popup.locator("#magazine").inputValue(),
+      price: await popup.locator("#price").inputValue(),
+      check: (await popup.locator("#article-check-line").textContent()) ?? "",
+      submitDisabled: await popup.locator("#submit").isDisabled(),
+    });
+    const byFile = await context.newPage();
+    await byFile.goto(`chrome-extension://${extensionId}/popup.html`);
+    await byFile.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+    await byFile.locator("#fields").waitFor({ state: "visible" });
+    const fromFile = await shown(byFile);
+    await byFile.close();
+
+    const popup = await context.newPage();
+    const errors: string[] = [];
+    popup.on("pageerror", (e) => errors.push(e.message));
+    const requests: string[] = [];
+    popup.on("request", (r) => requests.push(r.url()));
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    requests.length = 0;
+    // 普段はたたまれている
+    assert.equal(await popup.locator("#paste-fold").evaluate((d) => (d as HTMLDetailsElement).open), false);
+    assert.equal(await popup.locator("#paste-md").isVisible(), false);
+    await safeClickLike(popup, "#paste-fold > summary");
+    await popup.locator("#paste-md").fill(md);
+    await safeClickLike(popup, "#paste-load");
+    await popup.locator("#fields").waitFor({ state: "visible" });
+    assert.deepEqual(await shown(popup), fromFile);
+    assert.equal(fromFile.title, "貼り付けのテスト");
+    assert.equal(fromFile.hashtags, "AI, 個人開発");
+    assert.equal(fromFile.magazine, "テストのマガジン");
+    assert.equal(fromFile.price, "300");
+    assert.match((await popup.locator("#status-drop").textContent()) ?? "", /貼り付けた md を読み込みました/);
+    assert.match((await popup.locator("#picked").textContent()) ?? "", /md ファイル: 貼り付けた md/);
+    assert.match(fromFile.check, /気をつけること/, "画像を受け取る前は、足りない画像を知らせる");
+
+    // 「画像を選ぶ」で足した画像は、本文のファイル名(image1.png)と結ばれ、それ以外の 1 枚は見出し画像になる
+    const png = Buffer.from([137, 80, 78, 71]);
+    await popup.setInputFiles("#pick-images", [
+      { name: "image1.png", mimeType: "image/png", buffer: png },
+      { name: "cover.png", mimeType: "image/png", buffer: png },
+    ]);
+    await popup.waitForFunction(() => /本文の画像: 1 枚/.test(document.getElementById("picked")?.textContent ?? ""), null, { timeout: 5_000 });
+    const picked = (await popup.locator("#picked").textContent()) ?? "";
+    assert.match(picked, /見出し画像: cover\.png/);
+    assert.equal(await popup.locator("#article-check").isVisible(), false, "本文の画像を受け取ったので、足りない画像の知らせは消える");
+    assert.equal(await popup.locator("#article-check-ok").isVisible(), true);
+    // 貼った文字はどこにも送らない
+    assert.deepEqual(requests.filter((u) => !u.startsWith("chrome-extension://")), []);
+    assert.deepEqual(errors, []);
+    await popup.close();
+  });
+
+  it("ファイルと貼り付けの両方を入れたときは、あとから入れたほうを使う(両方の順で。#226)", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    const fileMd = "---\ntitle: ファイルの記事\nhashtags: [ファイル]\n---\n\n本文\n";
+    const pasteMd = "---\ntitle: 貼った記事\nhashtags: [貼り付け]\n---\n\n本文\n";
+    await safeClickLike(popup, "#paste-fold > summary");
+    // 貼り付け → ファイル: ファイルを使う
+    await popup.locator("#paste-md").fill(pasteMd);
+    await safeClickLike(popup, "#paste-load");
+    await popup.waitForFunction(() => (document.getElementById("title") as HTMLInputElement).value === "貼った記事");
+    await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(fileMd) });
+    await popup.waitForFunction(() => (document.getElementById("title") as HTMLInputElement).value === "ファイルの記事");
+    assert.equal(await popup.locator("#hashtags").inputValue(), "ファイル");
+    assert.equal(await popup.locator("#markdown").inputValue(), fileMd);
+    assert.match((await popup.locator("#picked").textContent()) ?? "", /md ファイル: article\.md/);
+    // ファイル → 貼り付け: 貼り付けを使う
+    await safeClickLike(popup, "#paste-load");
+    await popup.waitForFunction(() => (document.getElementById("title") as HTMLInputElement).value === "貼った記事");
+    assert.equal(await popup.locator("#hashtags").inputValue(), "貼り付け");
+    assert.equal(await popup.locator("#markdown").inputValue(), pasteMd);
+    assert.match((await popup.locator("#picked").textContent()) ?? "", /md ファイル: 貼り付けた md/);
+    await popup.close();
+  });
+
+  it("空のまま・front matter が読めない文字を貼ったときは、ファイルのときと同じ知らせが出て、作成のボタンも同じ条件になる(#226)", async () => {
+    /** 知らせ(md の名前は除く)と、作成のボタンが押せるか */
+    const result = async (popup: Page, name: string) => ({
+      status: ((await popup.locator("#status-drop").textContent()) ?? "").replace(name, "<名前>"),
+      statusError: await popup.locator("#status-drop").evaluate((el) => el.classList.contains("error")),
+      submitDisabled: await popup.locator("#submit").isDisabled(),
+      title: await popup.locator("#title").inputValue(),
+    });
+    for (const md of ["", "---\ntitle: [閉じていない\n---\n\n本文\n"]) {
+      const byFile = await context.newPage();
+      await byFile.goto(`chrome-extension://${extensionId}/popup.html`);
+      await byFile.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+      await byFile.waitForFunction(() => /読み込みました/.test(document.getElementById("status-drop")?.textContent ?? ""), null, { timeout: 5_000 });
+      const fromFile = await result(byFile, "article.md");
+      await byFile.close();
+
+      const popup = await context.newPage();
+      await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+      await safeClickLike(popup, "#paste-fold > summary");
+      await popup.locator("#paste-md").fill(md);
+      await safeClickLike(popup, "#paste-load");
+      await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-drop")?.textContent ?? ""), null, { timeout: 5_000 });
+      assert.deepEqual(await result(popup, "貼り付けた md"), fromFile, JSON.stringify(md));
+      await popup.close();
+    }
+  });
+
   it("② の一覧の下に、記事の点検を 1 行出す。問題が無ければ ✓ と数、あれば ⚠ と件数で、開くと中身が出る(#225)", async () => {
     const popup = await context.newPage();
     const requests: string[] = [];

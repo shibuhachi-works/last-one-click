@@ -48,6 +48,17 @@ export async function loadMarkdownFile(file: File) {
   }
 }
 
+/** ① の「md を貼り付ける」で読み込んだときに、md ファイルの名前の代わりに出す名前(#226) */
+export const PASTED_MD_NAME = "貼り付けた md";
+
+/**
+ * ① の「md を貼り付ける」(#226)。md ファイルを選んだときと同じ読み方をする(front matter・大きさの上限・知らせも同じ)。
+ * 貼った文字は、ファイルのときと同じくこのポップアップの中にだけ置き、どこにも送らない
+ */
+export async function loadPastedMarkdown(text: string) {
+  await loadMarkdownFile(new File([text], PASTED_MD_NAME, { type: "text/markdown" }));
+}
+
 /** md と画像を、ばらばらにドロップしたとき。md の本文に ![説明](ファイル名) で書いてある画像は本文の画像、それ以外の 1 枚は見出し画像にする */
 export async function loadLooseFiles(files: File[]) {
   const imgs = files.filter((f) => f.type.startsWith("image/"));

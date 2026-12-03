@@ -34,9 +34,22 @@
     </p>
     <p id="picked" class="dz-picked" hidden></p>
   </div>
+  <!-- md のファイルが無いとき(AI のチャットの答えなど)は、文字を貼って読み込む(#226)。普段はたたんでおく -->
+  <details id="paste-fold" class="paste-fold">
+    <summary>md を貼り付ける</summary>
+    <textarea id="paste-md" aria-label="貼り付ける md" placeholder="---
+title: 記事タイトル
+hashtags: [AI, 個人開発]
+---
+
+## 本文はここから"></textarea>
+    <button id="paste-load" type="button">読み込む</button>
+    <p class="hint">md ファイルを選んだときと同じく読みます。本文の画像は「画像を選ぶ」で足してください。<br>貼った文字はこの拡張の中にだけ置き、どこにも送りません。</p>
+  </details>
   <p id="status-drop" class="status" hidden></p>
   <input id="markdown-file" type="file" accept=".md,.markdown,.txt,.zip,text/markdown,text/plain,application/zip" hidden>
   <input id="thumbnail" type="file" accept="image/*" hidden>
+  <input id="pick-images" type="file" accept="image/*" multiple hidden>
 
   <div id="step-check">
   <h2 class="step">② 内容を確認する</h2>
