@@ -48,7 +48,7 @@ describe("ショート動画の投稿: YouTube(#258)", () => {
 describe("ショート動画の投稿: YouTube の設定(タグ・ラジオボタン。#258)", () => {
   it("snsSettingRequests: md に値がある設定だけ。はい・いいえは yes/no・true/false も受け、ラジオボタンのセレクタにする", () => {
     const reqs = snsSettingRequests(YOUTUBE_SERVICE, {
-      youtube_tags: "#あうんジャンプ, 個人開発、ゲーム開発",
+      youtube_tags: "#見本のタグ, 個人開発、ゲーム開発",
       youtube_kids: "いいえ",
       youtube_age_restriction: "false",
       youtube_ai: "Yes",
@@ -56,7 +56,7 @@ describe("ショート動画の投稿: YouTube の設定(タグ・ラジオボ�
       youtube: "説明",
     }).map((r) => r.request);
     assert.deepEqual(reqs, [
-      { kind: "tags", label: "タグ", selectors: ["#tags-container input#text-input", "ytcp-free-text-chip-bar input#text-input"], tags: ["あうんジャンプ", "個人開発", "ゲーム開発"] },
+      { kind: "tags", label: "タグ", selectors: ["#tags-container input#text-input", "ytcp-free-text-chip-bar input#text-input"], tags: ["見本のタグ", "個人開発", "ゲーム開発"] },
       { kind: "choice", label: "子ども向けか", selectors: ['tp-yt-paper-radio-button[name="VIDEO_MADE_FOR_KIDS_NOT_MFK"]'] },
       { kind: "choice", label: "年齢制限", selectors: ['tp-yt-paper-radio-button[name="VIDEO_AGE_RESTRICTION_NONE"]'] },
       { kind: "choice", label: "AI の使用", selectors: ['tp-yt-paper-radio-button[name="VIDEO_HAS_ALTERED_CONTENT_YES"]'] },
@@ -76,10 +76,10 @@ describe("ショート動画の投稿: YouTube の設定(タグ・ラジオボ�
   });
 
   it("front matter のタグは配列でも書ける", () => {
-    const md = "---\nyoutube_tags: [あうんジャンプ, 個人開発]\nyoutube_kids: いいえ\nyoutube_ai: no\n---\n本文";
+    const md = "---\nyoutube_tags: [見本のタグ, 個人開発]\nyoutube_kids: いいえ\nyoutube_ai: no\n---\n本文";
     const sns = parseFrontMatter(md, parseYaml).data.sns!;
-    assert.equal(sns.youtube_tags, "あうんジャンプ, 個人開発");
-    assert.deepEqual(splitTags(sns.youtube_tags!), ["あうんジャンプ", "個人開発"]);
+    assert.equal(sns.youtube_tags, "見本のタグ, 個人開発");
+    assert.deepEqual(splitTags(sns.youtube_tags!), ["見本のタグ", "個人開発"]);
     assert.equal(sns.youtube_kids, "いいえ");
     assert.equal(sns.youtube_ai, "no");
   });

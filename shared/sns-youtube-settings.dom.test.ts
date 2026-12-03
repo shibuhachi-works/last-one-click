@@ -125,7 +125,7 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
 
   it("md で選んだ値のラジオボタンだけを押し、タグを 1 つずつ入れる。「公開」「次へ」は押さない", async () => {
     const r = await run(studio(), {
-      youtube_tags: "あうんジャンプ, 個人開発",
+      youtube_tags: "見本のタグ, 個人開発",
       youtube_kids: "いいえ",
       youtube_age_restriction: "いいえ",
       youtube_paid_promotion: "いいえ",
@@ -133,7 +133,7 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
       youtube_remix: "音声のみ",
     });
     assert.deepEqual(r.results, ["filled", "filled", "filled", "filled", "filled", "filled"]);
-    assert.deepEqual(r.chips, ["あうんジャンプ", "個人開発"]);
+    assert.deepEqual(r.chips, ["見本のタグ", "個人開発"]);
     assert.equal(r.input, "");
     assert.deepEqual(r.checked, [
       "VIDEO_MADE_FOR_KIDS_NOT_MFK",
@@ -146,13 +146,13 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
   });
 
   it("もう選ばれているボタンは押さない。もう入っているタグは重ねない", async () => {
-    const r = await run(studio({ chips: ["あうんジャンプ"], kidsChecked: true }), {
-      youtube_tags: "[あうんジャンプ, 個人開発]",
+    const r = await run(studio({ chips: ["見本のタグ"], kidsChecked: true }), {
+      youtube_tags: "[見本のタグ, 個人開発]",
       youtube_kids: "いいえ",
       youtube_remix: "動画と音声",
     });
     assert.deepEqual(r.results, ["filled", "filled", "filled"]);
-    assert.deepEqual(r.chips, ["あうんジャンプ", "個人開発"]);
+    assert.deepEqual(r.chips, ["見本のタグ", "個人開発"]);
     assert.deepEqual(r.clicks, []);
     assert.deepEqual(r.pressed, []);
   });
@@ -167,14 +167,14 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
 
   it("「すべて表示」がたたまれていれば 1 回だけ押して開き、中の設定(有料プロモーション・AI の使用・タグ)を入れる(2026-12-02 の実機で入らなかった件)", async () => {
     const r = await run(studio({ collapsed: true }), {
-      youtube_tags: "あうんジャンプ, 個人開発",
+      youtube_tags: "見本のタグ, 個人開発",
       youtube_kids: "いいえ",
       youtube_paid_promotion: "いいえ",
       youtube_ai: "いいえ",
     });
     assert.equal(r.toggles, 1);
     assert.deepEqual(r.results, ["filled", "filled", "filled", "filled"]);
-    assert.deepEqual(r.chips, ["あうんジャンプ", "個人開発"]);
+    assert.deepEqual(r.chips, ["見本のタグ", "個人開発"]);
     assert.deepEqual(r.checked, ["VIDEO_MADE_FOR_KIDS_NOT_MFK", "VIDEO_PAID_PRODUCT_PLACEMENT_NO", "VIDEO_HAS_ALTERED_CONTENT_NO", "REMIX_SOURCE_OPTION_OPT_IN"]);
     assert.deepEqual(r.pressed, []);
   });
@@ -186,7 +186,7 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
   });
 
   it("たたまれていて開けないとき、表示されていない欄は押さずに notFound(「入れました」と出さない)", async () => {
-    const r = await run(studio({ collapsed: true, noToggle: true }), { youtube_tags: "あうんジャンプ", youtube_kids: "いいえ", youtube_ai: "いいえ" });
+    const r = await run(studio({ collapsed: true, noToggle: true }), { youtube_tags: "見本のタグ", youtube_kids: "いいえ", youtube_ai: "いいえ" });
     assert.deepEqual(r.results, ["notFound", "filled", "notFound"]);
     assert.deepEqual(r.clicks, ["VIDEO_MADE_FOR_KIDS_NOT_MFK"]);
     assert.deepEqual(r.chips, []);
@@ -194,7 +194,7 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
 
   it("値が分からないものは何もしない(invalid)。「すべて表示」を開いていなくて欄が無ければ notFound", async () => {
     const r = await run(studio({ noAdvanced: true }), {
-      youtube_tags: "あうんジャンプ",
+      youtube_tags: "見本のタグ",
       youtube_kids: "たぶん",
       youtube_age_restriction: "no",
       youtube_paid_promotion: "いいえ",

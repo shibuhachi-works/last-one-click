@@ -60,33 +60,33 @@ describe("readSnsAccount: 投稿画面のログイン中のアカウント(DOM�
     const r = await read(
       YOUTUBE_SERVICE,
       `<ytd-topbar-menu-button-renderer><button id="avatar-btn"><yt-img-shadow><img id="img" src="${ICON}"></yt-img-shadow></button></ytd-topbar-menu-button-renderer>
-       <ytcp-navigation-drawer><div id="entity-name" class="entity-name"> あうん じゃんぷ【公式】 <ytcp-tooltip></ytcp-tooltip></div></ytcp-navigation-drawer>`,
+       <ytcp-navigation-drawer><div id="entity-name" class="entity-name"> 見本の書き手【公式】 <ytcp-tooltip></ytcp-tooltip></div></ytcp-navigation-drawer>`,
     );
-    assert.deepEqual(r.account, { name: "あうん じゃんぷ【公式】", iconUrl: ICON });
+    assert.deepEqual(r.account, { name: "見本の書き手【公式】", iconUrl: ICON });
     assert.equal(r.clicks, 0);
   });
 
   it("Instagram: 「作成」の画面(dialog)の中のアイコンの alt(「<ユーザー名>のプロフィール写真」)から @ユーザー名", async () => {
-    const r = await read(INSTAGRAM_SERVICE, `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article><div role="dialog"><img alt="aun_jumpのプロフィール写真" src="${ICON}"></div>`);
-    assert.deepEqual(r.account, { name: "@aun_jump", iconUrl: ICON });
+    const r = await read(INSTAGRAM_SERVICE, `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article><div role="dialog"><img alt="sample_writerのプロフィール写真" src="${ICON}"></div>`);
+    assert.deepEqual(r.account, { name: "@sample_writer", iconUrl: ICON });
     // 「作成」の画面を開いていなければ、フィードのほかの人のアイコンを本人として出さない
     assert.equal((await read(INSTAGRAM_SERVICE, `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article>`)).account, null);
   });
 
   it("TikTok Studio: 右上のアイコンと、動画の見本に出る名前(名前が無ければアイコンだけ)", async () => {
     const header = `<button><div data-tt="components_Avatar_AvatarContainer"><img src="${ICON}" data-tt="components_Avatar_AvatarImg"></div></button>`;
-    const r = await read(TIKTOK_SERVICE, `${header}<div class="username-container"><div class="username">あうん じゃんぷ【公式】</div></div>`);
-    assert.deepEqual(r.account, { name: "あうん じゃんぷ【公式】", iconUrl: ICON });
+    const r = await read(TIKTOK_SERVICE, `${header}<div class="username-container"><div class="username">見本の書き手【公式】</div></div>`);
+    assert.deepEqual(r.account, { name: "見本の書き手【公式】", iconUrl: ICON });
     const onlyIcon = await read(TIKTOK_SERVICE, header);
     assert.deepEqual(onlyIcon.account, { iconUrl: ICON });
     // 動画の見本が無くても、埋め込まれたログイン中のユーザーの情報から名前を読む(保存した画面の作り)
-    const ctx = JSON.stringify({ isGoofy: true, user: { uid: "1", nickName: "あうん じゃんぷ【公式】", uniqueId: "aun_jump" }, abtest: { nickname_web_display: { vid: "v1" } } });
+    const ctx = JSON.stringify({ isGoofy: true, user: { uid: "1", nickName: "見本の書き手【公式】", uniqueId: "sample_writer" }, abtest: { nickname_web_display: { vid: "v1" } } });
     const fromJson = await read(TIKTOK_SERVICE, `${header}<script type="application/json" id="__Creator_Center_Context__">${ctx}</script>`);
-    assert.deepEqual(fromJson.account, { name: "あうん じゃんぷ【公式】", iconUrl: ICON });
+    assert.deepEqual(fromJson.account, { name: "見本の書き手【公式】", iconUrl: ICON });
     // 保存した画面のように、JSON の「"」が「&quot;」と書かれていても読む
     const escaped = ctx.replace(/"/g, "&quot;");
     const fromEscaped = await read(TIKTOK_SERVICE, `${header}<script type="application/json" id="__Creator_Center_Context__">${escaped}</script>`);
-    assert.deepEqual(fromEscaped.account, { name: "あうん じゃんぷ【公式】", iconUrl: ICON });
+    assert.deepEqual(fromEscaped.account, { name: "見本の書き手【公式】", iconUrl: ICON });
   });
 
   it("X: 左下のアカウントのボタン", async () => {
@@ -101,9 +101,9 @@ describe("readSnsAccount: 投稿画面のログイン中のアカウント(DOM�
   it("Threads: 投稿の画面(dialog)の中の自分のアイコンの alt から @ユーザー名(dialog の外の、ほかの人のアイコンより先に見る)", async () => {
     const r = await read(
       THREADS_SERVICE,
-      `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article><div role="dialog"><img alt="aun_jumpのプロフィール写真" src="${ICON}"></div>`,
+      `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article><div role="dialog"><img alt="sample_writerのプロフィール写真" src="${ICON}"></div>`,
     );
-    assert.deepEqual(r.account, { name: "@aun_jump", iconUrl: ICON });
+    assert.deepEqual(r.account, { name: "@sample_writer", iconUrl: ICON });
     // 「新規スレッド」を開いていなければ、タイムラインのほかの人のアイコンを本人として出さない
     assert.equal((await read(THREADS_SERVICE, `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article>`)).account, null);
   });
