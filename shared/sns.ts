@@ -55,6 +55,8 @@ export type SnsField = {
  * - nameFromIconAlt: name で読めなかったとき、アイコンの alt の末尾からこの文字を外して名前にする(「〜のプロフィール写真」)
  * - nameFromAttr: name で読めなかったとき、要素の属性の値から名前を取る(stripPrefix はその前の決まった文字。X の data-testid="UserAvatar-Container-<ユーザー名>")
  * - nameFromJson: それでも無ければ、ページに埋め込まれた JSON(script の中身)の中から、keys をすべて持つ最初のものを探し、keys[0] の値を名前にする(TikTok Studio のログイン中のユーザー)
+ * - fromScriptText: それでも名前かアイコンが無ければ、ページに埋め込まれた script の文字の中から marker を探し、そのすぐ後ろの nameKey・iconKey の値を読む
+ *   (Instagram の「PolarisViewer」= ログイン中の本人の情報。フィードのほかの人の情報と混ざらないよう、marker の後ろの近い所だけを見る)
  * - namePrefix: 名前の前に付ける文字(ユーザー名に「@」など)
  */
 export type SnsAccountSpec = {
@@ -63,6 +65,7 @@ export type SnsAccountSpec = {
   nameFromIconAlt?: string[];
   nameFromAttr?: { selector: string; attr: string; stripPrefix?: string };
   nameFromJson?: { selector: string; keys: string[] };
+  fromScriptText?: { selector: string; marker: string; nameKey: string; iconKey?: string; within: number };
   namePrefix?: string;
 };
 
@@ -123,7 +126,7 @@ export function readSnsAccount(spec: SnsAccountSpec): SnsAccount | null {
     if (typeof v === "string") name = clean(v);
   }
   const icon = first(spec.icon);
-  const iconUrl = icon instanceof HTMLImageElement && icon.src.startsWith("https://") ? icon.src : undefined;
+  let iconUrl = icon instanceof HTMLImageElement && icon.src.startsWith("https://") ? icon.src : undefined;
   if (!name && icon instanceof HTMLImageElement) {
     const alt = icon.alt.trim();
     for (const suffix of spec.nameFromIconAlt ?? []) {
@@ -131,6 +134,31 @@ export function readSnsAccount(spec: SnsAccountSpec): SnsAccount | null {
         name = clean(alt.slice(0, -suffix.length));
         break;
       }
+    }
+  }
+  if ((!name || !iconUrl) && spec.fromScriptText) {
+    const f = spec.fromScriptText;
+    // JSON の文字の値("…")を、書き方(\/ や \uXXXX)を戻して読む
+    const value = (seg: string, key: string): string => {
+      const m = seg.match(new RegExp(`"${key}":"((?:[^"\\\\]|\\\\.)*)"`));
+      if (!m) return "";
+      try {
+        return JSON.parse(`"${m[1]}"`) as string;
+      } catch {
+        return "";
+      }
+    };
+    for (const el of Array.from(document.querySelectorAll(f.selector))) {
+      const text = el.textContent ?? "";
+      const at = text.indexOf(f.marker);
+      if (at < 0) continue;
+      const seg = text.slice(at, at + f.within);
+      if (!name) name = clean(value(seg, f.nameKey));
+      if (!iconUrl && f.iconKey) {
+        const u = value(seg, f.iconKey);
+        if (u.startsWith("https://")) iconUrl = u;
+      }
+      break;
     }
   }
   if (name && spec.namePrefix && !name.startsWith(spec.namePrefix)) name = spec.namePrefix + name;

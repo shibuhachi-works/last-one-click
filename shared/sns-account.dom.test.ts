@@ -73,6 +73,15 @@ describe("readSnsAccount: 投稿画面のログイン中のアカウント(DOM�
     assert.equal((await read(INSTAGRAM_SERVICE, `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article>`)).account, null);
   });
 
+  it("Instagram: 「作成」の画面でなくても、埋め込まれたログイン中の本人の情報(PolarisViewer)から @ユーザー名とアイコンを読む。ほかの人の情報は使わない", async () => {
+    const viewer = `{"require":[["Other",[],{"username":"someone_else"}],["PolarisViewer",[],{"data":{"full_name":"見本","profile_pic_url":"https:\\/\\/example.com\\/me.jpg","username":"sample_writer"}}]]}`;
+    const r = await read(
+      INSTAGRAM_SERVICE,
+      `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article><script type="application/json">${viewer}</script>`,
+    );
+    assert.deepEqual(r.account, { name: "@sample_writer", iconUrl: "https://example.com/me.jpg" });
+  });
+
   it("TikTok Studio: 右上のアイコンと、動画の見本に出る名前(名前が無ければアイコンだけ)", async () => {
     const header = `<button><div data-tt="components_Avatar_AvatarContainer"><img src="${ICON}" data-tt="components_Avatar_AvatarImg"></div></button>`;
     const r = await read(TIKTOK_SERVICE, `${header}<div class="username-container"><div class="username">見本の書き手【公式】</div></div>`);
