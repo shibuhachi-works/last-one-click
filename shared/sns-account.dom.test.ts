@@ -79,11 +79,23 @@ describe("readSnsAccount: 投稿画面のログイン中のアカウント(DOM�
     assert.deepEqual(r.account, { name: "あうん じゃんぷ【公式】", iconUrl: ICON });
     const onlyIcon = await read(TIKTOK_SERVICE, header);
     assert.deepEqual(onlyIcon.account, { iconUrl: ICON });
+    // 動画の見本が無くても、埋め込まれたログイン中のユーザーの情報から名前を読む(保存した画面の作り)
+    const ctx = JSON.stringify({ isGoofy: true, user: { uid: "1", nickName: "あうん じゃんぷ【公式】", uniqueId: "aun_jump" }, abtest: { nickname_web_display: { vid: "v1" } } });
+    const fromJson = await read(TIKTOK_SERVICE, `${header}<script type="application/json" id="__Creator_Center_Context__">${ctx}</script>`);
+    assert.deepEqual(fromJson.account, { name: "あうん じゃんぷ【公式】", iconUrl: ICON });
+    // 保存した画面のように、JSON の「"」が「&quot;」と書かれていても読む
+    const escaped = ctx.replace(/"/g, "&quot;");
+    const fromEscaped = await read(TIKTOK_SERVICE, `${header}<script type="application/json" id="__Creator_Center_Context__">${escaped}</script>`);
+    assert.deepEqual(fromEscaped.account, { name: "あうん じゃんぷ【公式】", iconUrl: ICON });
   });
 
   it("X: 左下のアカウントのボタン", async () => {
-    const r = await read(X_SERVICE, `<button data-testid="SideNav_AccountSwitcher_Button"><img src="${ICON}"><div dir="ltr"><span>表示名</span></div><div dir="ltr"><span>@handle</span></div></button>`);
-    assert.deepEqual(r.account, { name: "表示名", iconUrl: ICON });
+    // 実機では、ボタンの中の文字の span から名前が読めなかった。アイコンを包む要素の data-testid から @ユーザー名を読む
+    const r = await read(
+      X_SERVICE,
+      `<button data-testid="SideNav_AccountSwitcher_Button"><div data-testid="UserAvatar-Container-handle_1"><img src="${ICON}"></div><div dir="ltr"><span></span><span>表示名</span></div><div dir="ltr"><span>@handle_1</span></div></button>`,
+    );
+    assert.deepEqual(r.account, { name: "@handle_1", iconUrl: ICON });
   });
 
   it("Threads: 投稿の画面(dialog)の中の自分のアイコンの alt から @ユーザー名(dialog の外の、ほかの人のアイコンより先に見る)", async () => {

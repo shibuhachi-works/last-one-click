@@ -53,9 +53,18 @@ export type SnsField = {
  * - name: 名前の文字を読む要素
  * - icon: アイコンの img(src が https のときだけ出す)
  * - nameFromIconAlt: name で読めなかったとき、アイコンの alt の末尾からこの文字を外して名前にする(「〜のプロフィール写真」)
+ * - nameFromAttr: name で読めなかったとき、要素の属性の値から名前を取る(stripPrefix はその前の決まった文字。X の data-testid="UserAvatar-Container-<ユーザー名>")
+ * - nameFromJson: それでも無ければ、ページに埋め込まれた JSON(script の中身)の中から、keys をすべて持つ最初のものを探し、keys[0] の値を名前にする(TikTok Studio のログイン中のユーザー)
  * - namePrefix: 名前の前に付ける文字(ユーザー名に「@」など)
  */
-export type SnsAccountSpec = { name?: string[]; icon?: string[]; nameFromIconAlt?: string[]; namePrefix?: string };
+export type SnsAccountSpec = {
+  name?: string[];
+  icon?: string[];
+  nameFromIconAlt?: string[];
+  nameFromAttr?: { selector: string; attr: string; stripPrefix?: string };
+  nameFromJson?: { selector: string; keys: string[] };
+  namePrefix?: string;
+};
 
 /** 読めたアカウント。どちらも無ければ null */
 export type SnsAccount = { name?: string; iconUrl?: string };
@@ -78,6 +87,41 @@ export function readSnsAccount(spec: SnsAccountSpec): SnsAccount | null {
   };
   const clean = (t: string | null | undefined) => (t ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   let name = clean(first(spec.name)?.textContent);
+  if (!name && spec.nameFromAttr) {
+    const v = first([spec.nameFromAttr.selector])?.getAttribute(spec.nameFromAttr.attr) ?? "";
+    const pre = spec.nameFromAttr.stripPrefix ?? "";
+    if (v.startsWith(pre) && v.length > pre.length) name = clean(v.slice(pre.length));
+  }
+  if (!name && spec.nameFromJson) {
+    const { keys } = spec.nameFromJson;
+    // 保存した TikTok Studio の画面では、JSON の「"」が「&quot;」と書かれていた。そのまま読めなければ、よく使う文字の書き方を戻して読む
+    const raw = first([spec.nameFromJson.selector])?.textContent ?? "null";
+    const unescape = (t: string) =>
+      t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    let data: unknown = null;
+    for (const t of [raw, unescape(raw)]) {
+      try {
+        data = JSON.parse(t);
+        break;
+      } catch {
+        data = null;
+      }
+    }
+    // keys をすべて持つ最初のもの(深さ優先。深すぎるものは見ない)
+    const find = (o: unknown, depth: number): Record<string, unknown> | null => {
+      if (!o || typeof o !== "object" || depth > 8) return null;
+      const r = o as Record<string, unknown>;
+      if (keys.every((k) => k in r)) return r;
+      for (const v of Object.values(r)) {
+        const hit = find(v, depth + 1);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    const hit = find(data, 0);
+    const v = hit?.[keys[0]!];
+    if (typeof v === "string") name = clean(v);
+  }
   const icon = first(spec.icon);
   const iconUrl = icon instanceof HTMLImageElement && icon.src.startsWith("https://") ? icon.src : undefined;
   if (!name && icon instanceof HTMLImageElement) {
