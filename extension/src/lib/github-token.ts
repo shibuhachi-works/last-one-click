@@ -1,6 +1,5 @@
 // GitHub トークンの読み書き(拡張の中の chrome.storage.local だけ)。選び方の決まりは shared/github-tokens.ts
 import {
-  addGitHubTokenPin,
   githubAccountOf,
   githubCommitBaseOf,
   githubTokenFor,
@@ -39,13 +38,16 @@ export async function rememberGitHubTokenChoice(url: string, choice: string): Pr
 }
 
 /**
- * フォークの PR の記事(commit を指した raw の URL)を、その commit の下だけ、選んだトークンで読むよう覚える。
+ * フォークの PR の記事(commit を指した URL)を、その commit の下だけ、選んだトークンで読むよう覚える(前のものは消す)。
  * アカウント・組織ごとの選択は書き換えない。commit を指した URL でなければ何もしない
  */
 export async function pinGitHubTokenChoice(articleUrl: string, choice: string): Promise<void> {
   const base = githubCommitBaseOf(articleUrl);
   if (!base) return;
-  const s = await chrome.storage.local.get(STORAGE.githubTokenPins);
-  const pins = addGitHubTokenPin(readGitHubTokenPins(s[STORAGE.githubTokenPins]), base, choice);
-  await chrome.storage.local.set({ [STORAGE.githubTokenPins]: pins });
+  await chrome.storage.local.set({ [STORAGE.githubTokenPins]: { [base]: choice } });
+}
+
+/** 前の読み込みの 1 回だけの選択を消す(「読み込む」を押したときの今の選択で読むため) */
+export async function clearGitHubTokenPins(): Promise<void> {
+  await chrome.storage.local.remove(STORAGE.githubTokenPins);
 }

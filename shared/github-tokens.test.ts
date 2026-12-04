@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   MAX_GITHUB_TOKENS,
-  MAX_GITHUB_TOKEN_PINS,
-  addGitHubTokenPin,
   githubCommitBaseOf,
   readGitHubTokenPins,
   NO_TOKEN,
@@ -126,14 +124,7 @@ describe("1 回だけの選択(フォークの PR の記事)", () => {
     assert.equal(githubTokenFor([A, B], choices, "https://raw.githubusercontent.com/fork/r/main/x/article.md", pins), PAT_B);
     assert.equal(githubTokenFor([A, B], choices, `https://raw.githubusercontent.com/fork/r/${"f".repeat(40)}/x.md`, pins), PAT_B);
   });
-  it("読むときは形の崩れたものを捨て、足すときは上限を超えた古いものから消す", () => {
+  it("読むときは形の崩れたものを捨てる", () => {
     assert.deepEqual(readGitHubTokenPins({ [base]: "a", "https://example.com/": "b", x: 1 }), { [base]: "a" });
-    let pins = {};
-    for (let i = 0; i < MAX_GITHUB_TOKEN_PINS + 2; i++) {
-      pins = addGitHubTokenPin(pins, `https://raw.githubusercontent.com/fork/r${i}/${sha}/`, "a");
-    }
-    const keys = Object.keys(pins);
-    assert.equal(keys.length, MAX_GITHUB_TOKEN_PINS);
-    assert.equal(keys[0], `https://raw.githubusercontent.com/fork/r2/${sha}/`);
   });
 });

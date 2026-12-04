@@ -92,13 +92,10 @@ export function chooseGitHubToken(tokens: readonly GitHubToken[], choices: GitHu
 /**
  * 1 回の読み込みだけに使う選択。PR のブランチがフォーク(別のアカウント・組織)にあるとき、
  * その PR の記事と画像(フォークのリポジトリの、その commit の下)を、PR で選んだトークンで読むために使う。
- * アカウント・組織ごとの選択(GitHubTokenChoices)は書き換えない
+ * アカウント・組織ごとの選択(GitHubTokenChoices)は書き換えない。次に「読み込む」を押したら消す(持ち越さない)
  * (キーは `https://raw.githubusercontent.com/<アカウント・組織>/<リポジトリ>/<commit>/` → トークンの id か NO_TOKEN)
  */
 export type GitHubTokenPins = Record<string, string>;
-
-/** 覚えておく 1 回だけの選択の数(古いものから消す) */
-export const MAX_GITHUB_TOKEN_PINS = 20;
 
 const COMMIT = /^[0-9a-f]{40}$/;
 
@@ -132,13 +129,6 @@ export function readGitHubTokenPins(v: unknown): GitHubTokenPins {
     if (typeof c === "string" && githubCommitBaseOf(k) === k) out[k] = c;
   }
   return out;
-}
-
-/** 1 回だけの選択を足す(同じキーは置き換え、上限を超えたら古いものから消す) */
-export function addGitHubTokenPin(pins: GitHubTokenPins, base: string, choice: string): GitHubTokenPins {
-  const entries = Object.entries(pins).filter(([k]) => k !== base);
-  entries.push([base, choice]);
-  return Object.fromEntries(entries.slice(-MAX_GITHUB_TOKEN_PINS));
 }
 
 /**

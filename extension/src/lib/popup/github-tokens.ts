@@ -9,7 +9,7 @@ import {
   normalizeGitHubTokens,
   type GitHubToken,
 } from "../../../../shared/github-tokens";
-import { loadGitHubTokens, pinGitHubTokenChoice, rememberGitHubTokenChoice, saveGitHubTokens } from "../github-token";
+import { clearGitHubTokenPins, loadGitHubTokens, pinGitHubTokenChoice, rememberGitHubTokenChoice, saveGitHubTokens } from "../github-token";
 import { $, setStatus } from "./dom";
 import { githubUrlEl } from "./elements";
 
@@ -87,6 +87,8 @@ export async function refreshGitHubTokenChoice(): Promise<void> {
 
 /** 読み込む前に、選んだトークンを URL のアカウント・組織に覚える(以後の取得は、覚えたトークンだけを送る) */
 export async function rememberChosenGitHubToken(): Promise<void> {
+  // 前の PR の読み込みで、フォークの記事にだけ使った選択は持ち越さない
+  await clearGitHubTokenPins();
   // 欄の選択が今の URL に合わせたものでなければ、選び直す(覚えている選択を、別の URL に合わせた選択で上書きしない)
   if (choiceAccount !== githubAccountOf(githubUrlEl.value)) await refreshGitHubTokenChoice();
   if ($("github-token-pick").hidden) return;

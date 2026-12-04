@@ -1363,6 +1363,13 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       await safeClickLike(popup, "#github-load");
       await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
       assert.deepEqual(asked.map((a) => a.auth), [`Bearer ${tokB}`]);
+      // PR で読んだ commit の記事の URL を直接読むときは、PR のときの選択を持ち越さず、今の選択で読む
+      asked.length = 0;
+      await popup.locator("#github-url").fill(`https://github.com/org-b/r/blob/${sha}/posts/tok3/article.md`);
+      assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "別プロジェクト用");
+      await safeClickLike(popup, "#github-load");
+      await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
+      assert.deepEqual(asked.map((a) => [a.url, a.auth]), [[`https://raw.githubusercontent.com/org-b/r/${sha}/posts/tok3/article.md`, `Bearer ${tokB}`]]);
     } finally {
       await context.unroute(re, handler);
       await context.unroute(api, apiHandler);

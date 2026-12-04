@@ -111,7 +111,7 @@ export const STORAGE = {
   githubTokens: "githubTokens",
   /** アカウント・組織ごとに選んだトークン(アカウント・組織 → トークンの id か "none") */
   githubTokenChoices: "githubTokenChoices",
-  /** フォークの PR の記事を読むときだけ使う選択(commit の下 → トークンの id か "none"。shared/github-tokens.ts) */
+  /** フォークの PR の記事を読むときだけ使う選択(commit の下 → トークンの id か "none"。次に「読み込む」を押したら消す。shared/github-tokens.ts) */
   githubTokenPins: "githubTokenPins",
   /** GitHub 連携と上級者向けの設定を表示するか(「拡張機能の設定」のチェックで切り替わる) */
   advancedMode: "advancedMode",
