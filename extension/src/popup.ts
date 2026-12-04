@@ -39,6 +39,9 @@ $("open-window").addEventListener("click", async () => {
       fieldsEdited: { ...fieldsEdited },
       ...(state.rewriteTarget ? { rewriteTabId: state.rewriteTarget.tabId } : {}),
       ...(state.picked !== undefined ? { picked: state.picked } : {}),
+      // 「md を貼り付ける」の欄は、まだ読み込んでいない文字も引き継ぐ
+      ...($<HTMLTextAreaElement>("paste-md").value ? { pasteMd: $<HTMLTextAreaElement>("paste-md").value } : {}),
+      ...($<HTMLDetailsElement>("paste-fold").open ? { pasteOpen: true } : {}),
     };
     const img = thumbnailEl.files?.[0];
     if (img && img.size <= HANDOFF_IMAGE_MAX_BYTES) handoff.thumbnail = await fileToPayload(img);
@@ -61,6 +64,9 @@ if (isWindow) {
     // 選び直した入れる先は、一覧・ボタンを出し直すより先に戻す
     if (h.picked !== undefined) state.picked = h.picked;
     markdownEl.value = h.markdown;
+    // 「md を貼り付ける」の欄の文字と、開いていたかを戻す(読み込みはしない。押すかどうかは人が決める)
+    if (h.pasteMd) $<HTMLTextAreaElement>("paste-md").value = h.pasteMd;
+    if (h.pasteOpen || h.pasteMd) $<HTMLDetailsElement>("paste-fold").open = true;
     if (h.markdown) {
       markdownBoxEl.hidden = false;
       fieldsEl.hidden = false;
@@ -81,7 +87,7 @@ if (isWindow) {
     if (h.rewriteTabId !== undefined) void refreshRewriteTarget(h.rewriteTabId);
     if (h.skippedImageName) {
       setStatus(`見出し画像「${h.skippedImageName}」は大きいので引き継げませんでした。もう一度選んでください。`, { error: true, near: "drop" });
-    } else if (h.markdown || h.thumbnail) {
+    } else if (h.markdown || h.thumbnail || h.pasteMd) {
       setStatus("入力途中の内容を引き継ぎました。", { near: "drop" });
     }
     // 引き継いだ md に合わせて、作成のボタン・③ の薄さを直す(target が合わなければ、引き継ぎの知らせより先にこちらを出す。#194)

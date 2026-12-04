@@ -329,6 +329,22 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("「md を貼り付ける」の欄の、まだ読み込んでいない文字も「ウィンドウで開く」で引き継ぐ", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#paste-fold > summary").click();
+    await popup.locator("#paste-md").fill("# 貼った見本\n\nまだ読み込んでいない本文");
+    const opened = context.waitForEvent("page", { predicate: (p) => p.url().includes("popup.html?window=1") });
+    await safeClickLike(popup, "#open-window");
+    const win = await opened;
+    await win.waitForFunction(() => (document.getElementById("paste-md") as HTMLTextAreaElement | null)?.value.includes("まだ読み込んでいない本文"), null, { timeout: 10_000 });
+    assert.equal(await win.locator("#paste-fold").evaluate((d) => (d as HTMLDetailsElement).open), true);
+    // 引き継いだだけで、読み込みはしない(② は出ない)
+    assert.equal(await win.locator("#fields").isVisible(), false);
+    await win.close();
+    if (!popup.isClosed()) await popup.close();
+  });
+
   it("入れる先の並び: SNS でないタブでは note を選ぶ", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
