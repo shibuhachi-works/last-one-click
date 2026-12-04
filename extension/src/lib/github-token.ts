@@ -1,8 +1,11 @@
 // GitHub トークンの読み書き(拡張の中の chrome.storage.local だけ)。選び方の決まりは shared/github-tokens.ts
 import {
+  addGitHubTokenPin,
   githubAccountOf,
+  githubCommitBaseOf,
   githubTokenFor,
   readGitHubTokenChoices,
+  readGitHubTokenPins,
   readGitHubTokens,
   type GitHubToken,
   type GitHubTokenChoices,
@@ -17,7 +20,8 @@ export async function loadGitHubTokens(): Promise<{ tokens: GitHubToken[]; choic
 /** その URL を読むときに送るトークン(送らないなら undefined) */
 export async function githubTokenForUrl(url: string): Promise<string | undefined> {
   const { tokens, choices } = await loadGitHubTokens();
-  return githubTokenFor(tokens, choices, url);
+  const s = await chrome.storage.local.get(STORAGE.githubTokenPins);
+  return githubTokenFor(tokens, choices, url, readGitHubTokenPins(s[STORAGE.githubTokenPins]));
 }
 
 /** 一覧を保存する(前の版の 1 本だけの保存は消す) */
@@ -32,4 +36,16 @@ export async function rememberGitHubTokenChoice(url: string, choice: string): Pr
   if (!account) return;
   const { choices } = await loadGitHubTokens();
   await chrome.storage.local.set({ [STORAGE.githubTokenChoices]: { ...choices, [account]: choice } });
+}
+
+/**
+ * フォークの PR の記事(commit を指した raw の URL)を、その commit の下だけ、選んだトークンで読むよう覚える。
+ * アカウント・組織ごとの選択は書き換えない。commit を指した URL でなければ何もしない
+ */
+export async function pinGitHubTokenChoice(articleUrl: string, choice: string): Promise<void> {
+  const base = githubCommitBaseOf(articleUrl);
+  if (!base) return;
+  const s = await chrome.storage.local.get(STORAGE.githubTokenPins);
+  const pins = addGitHubTokenPin(readGitHubTokenPins(s[STORAGE.githubTokenPins]), base, choice);
+  await chrome.storage.local.set({ [STORAGE.githubTokenPins]: pins });
 }

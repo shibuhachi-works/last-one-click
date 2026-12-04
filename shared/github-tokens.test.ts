@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   MAX_GITHUB_TOKENS,
+  MAX_GITHUB_TOKEN_PINS,
+  addGitHubTokenPin,
+  githubCommitBaseOf,
+  readGitHubTokenPins,
   NO_TOKEN,
   chooseGitHubToken,
   githubAccountOf,
@@ -100,5 +104,36 @@ describe("normalizeGitHubTokens・isGitHubTokenFormat(登録するとき)", () =
   it("呼び名が空なら番号で出す", () => {
     assert.equal(githubTokenLabel(A, 0), "仕事用");
     assert.equal(githubTokenLabel(B, 1), "トークン 2");
+  });
+});
+
+describe("1 回だけの選択(フォークの PR の記事)", () => {
+  const sha = "0123456789abcdef0123456789abcdef01234567";
+  const base = `https://raw.githubusercontent.com/fork/r/${sha}/`;
+  it("commit を指した raw の URL だけ、その commit の下を表すキーにする", () => {
+    assert.equal(githubCommitBaseOf(`https://raw.githubusercontent.com/Fork/R/${sha}/posts/a/article.md`), base);
+    assert.equal(githubCommitBaseOf("https://raw.githubusercontent.com/fork/r/main/posts/a/article.md"), null);
+    assert.equal(githubCommitBaseOf(`https://github.com/fork/r/blob/${sha}/posts/a/article.md`), base);
+    assert.equal(githubCommitBaseOf("https://github.com/fork/r/blob/main/a.md"), null);
+    assert.equal(githubCommitBaseOf(`https://github.com/fork/r/pull/${sha}`), null);
+    assert.equal(githubCommitBaseOf(`http://raw.githubusercontent.com/fork/r/${sha}/a.md`), null);
+  });
+  it("その commit の下だけ 1 回だけの選択を使い、アカウント・組織ごとの選択はほかで使う", () => {
+    const choices = { fork: "b" };
+    const pins = { [base]: NO_TOKEN };
+    assert.equal(githubTokenFor([A, B], choices, `${base}posts/a/article.md`, pins), undefined);
+    assert.equal(githubTokenFor([A, B], choices, `${base}posts/a/img.png`, { [base]: "a" }), PAT_A);
+    assert.equal(githubTokenFor([A, B], choices, "https://raw.githubusercontent.com/fork/r/main/x/article.md", pins), PAT_B);
+    assert.equal(githubTokenFor([A, B], choices, `https://raw.githubusercontent.com/fork/r/${"f".repeat(40)}/x.md`, pins), PAT_B);
+  });
+  it("読むときは形の崩れたものを捨て、足すときは上限を超えた古いものから消す", () => {
+    assert.deepEqual(readGitHubTokenPins({ [base]: "a", "https://example.com/": "b", x: 1 }), { [base]: "a" });
+    let pins = {};
+    for (let i = 0; i < MAX_GITHUB_TOKEN_PINS + 2; i++) {
+      pins = addGitHubTokenPin(pins, `https://raw.githubusercontent.com/fork/r${i}/${sha}/`, "a");
+    }
+    const keys = Object.keys(pins);
+    assert.equal(keys.length, MAX_GITHUB_TOKEN_PINS);
+    assert.equal(keys[0], `https://raw.githubusercontent.com/fork/r2/${sha}/`);
   });
 });

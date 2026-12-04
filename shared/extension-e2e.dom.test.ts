@@ -1269,9 +1269,16 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     const sha = "0123456789abcdef0123456789abcdef01234567";
     const re = /^https:\/\/raw\.githubusercontent\.com\/(org-a|org-b)\/r\/(main|0123456789abcdef0123456789abcdef01234567)\/posts\/tok[0-9]?\//;
     const cors = { "Access-Control-Allow-Origin": "*" };
-    const api = /^https:\/\/api\.github\.com\/repos\/org-a\/r\/pulls\/2/;
+    const api = /^https:\/\/api\.github\.com\/repos\/org-a\/r\/pulls\/[23]/;
     const apiHandler = (route: Route) => {
       const url = route.request().url();
+      // pulls/3 は、ブランチがフォーク(org-b/r)にある PR
+      if (url === "https://api.github.com/repos/org-a/r/pulls/3") {
+        return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ head: { sha, repo: { full_name: "org-b/r" } } }) });
+      }
+      if (url.startsWith("https://api.github.com/repos/org-a/r/pulls/3/files")) {
+        return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify([{ filename: "posts/tok3/article.md", status: "added" }]) });
+      }
       if (url === "https://api.github.com/repos/org-a/r/pulls/2") {
         return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ head: { sha, repo: { full_name: "org-a/r" } } }) });
       }
@@ -1338,10 +1345,28 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       await popup.locator("#github-url").fill("https://github.com/org-a/r/pull/1");
       assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "仕事用");
       assert.deepEqual(await popup.evaluate(async () => (await (globalThis as unknown as { chrome: { storage: { local: Local } } }).chrome.storage.local.get("githubTokenChoices")).githubTokenChoices), { "org-a": (await popup.evaluate(async () => ((await (globalThis as unknown as { chrome: { storage: { local: Local } } }).chrome.storage.local.get("githubTokens")).githubTokens as Array<{ id: string; label: string }>).find((t) => t.label === "仕事用")?.id)) });
+
+      // フォークの PR を読んでも、フォーク側のアカウント・組織で覚えた選択は書き換えない(その PR の記事にだけ使う)
+      await popup.locator("#github-url").fill("https://github.com/org-b/r/tree/main/posts/tok");
+      await popup.locator("#github-token-choice").selectOption({ label: "別プロジェクト用" });
+      await safeClickLike(popup, "#github-load");
+      await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
+      asked.length = 0;
+      await popup.locator("#github-url").fill("https://github.com/org-a/r/pull/3");
+      await popup.locator("#github-token-choice").selectOption({ label: "なし(公開のリポジトリ)" });
+      await safeClickLike(popup, "#github-load");
+      await popup.waitForFunction(() => /「posts\/tok3」を読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
+      assert.deepEqual(asked.map((a) => [a.url, a.auth]), [[`https://raw.githubusercontent.com/org-b/r/${sha}/posts/tok3/article.md`, undefined]]);
+      await popup.locator("#github-url").fill("https://github.com/org-b/r/tree/main/posts/tok");
+      assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "別プロジェクト用");
+      asked.length = 0;
+      await safeClickLike(popup, "#github-load");
+      await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
+      assert.deepEqual(asked.map((a) => a.auth), [`Bearer ${tokB}`]);
     } finally {
       await context.unroute(re, handler);
       await context.unroute(api, apiHandler);
-      await popup.evaluate(async () => (globalThis as unknown as { chrome: { storage: { local: Local } } }).chrome.storage.local.remove(["advancedMode", "githubTokens", "githubTokenChoices", "githubToken"]));
+      await popup.evaluate(async () => (globalThis as unknown as { chrome: { storage: { local: Local } } }).chrome.storage.local.remove(["advancedMode", "githubTokens", "githubTokenChoices", "githubTokenPins", "githubToken"]));
       await popup.close();
     }
   });

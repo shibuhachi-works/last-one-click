@@ -9,7 +9,7 @@ import {
   normalizeGitHubTokens,
   type GitHubToken,
 } from "../../../../shared/github-tokens";
-import { loadGitHubTokens, rememberGitHubTokenChoice, saveGitHubTokens } from "../github-token";
+import { loadGitHubTokens, pinGitHubTokenChoice, rememberGitHubTokenChoice, saveGitHubTokens } from "../github-token";
 import { $, setStatus } from "./dom";
 import { githubUrlEl } from "./elements";
 
@@ -116,11 +116,11 @@ export function setupGitHubTokens(): void {
 }
 
 /**
- * PR のブランチが別のアカウント・組織(フォーク)にあるときは、その記事を読むときにも同じトークンを使うよう覚える。
- * 選んだのは PR の URL を読むときなので、その PR の記事にだけ広げる
+ * PR のブランチが別のアカウント・組織(フォーク)にあるときは、その PR の記事と画像(フォークの、その commit の下)にだけ
+ * 同じトークンを使うよう覚える。フォーク側のアカウント・組織で覚えた選択は書き換えない
  */
 export async function rememberChosenGitHubTokenForArticle(articleUrl: string): Promise<void> {
   if ($("github-token-pick").hidden) return;
   if (githubAccountOf(articleUrl) === githubAccountOf(githubUrlEl.value)) return;
-  await rememberGitHubTokenChoice(articleUrl, choiceEl().value);
+  await pinGitHubTokenChoice(articleUrl, choiceEl().value);
 }

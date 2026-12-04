@@ -89,9 +89,71 @@ export function chooseGitHubToken(tokens: readonly GitHubToken[], choices: GitHu
   return tokens.length === 1 ? tokens[0].id : NO_TOKEN;
 }
 
-/** その URL を読むときに送るトークン(送らないなら undefined) */
-export function githubTokenFor(tokens: readonly GitHubToken[], choices: GitHubTokenChoices, url: string): string | undefined {
-  const id = chooseGitHubToken(tokens, choices, githubAccountOf(url));
+/**
+ * 1 回の読み込みだけに使う選択。PR のブランチがフォーク(別のアカウント・組織)にあるとき、
+ * その PR の記事と画像(フォークのリポジトリの、その commit の下)を、PR で選んだトークンで読むために使う。
+ * アカウント・組織ごとの選択(GitHubTokenChoices)は書き換えない
+ * (キーは `https://raw.githubusercontent.com/<アカウント・組織>/<リポジトリ>/<commit>/` → トークンの id か NO_TOKEN)
+ */
+export type GitHubTokenPins = Record<string, string>;
+
+/** 覚えておく 1 回だけの選択の数(古いものから消す) */
+export const MAX_GITHUB_TOKEN_PINS = 20;
+
+const COMMIT = /^[0-9a-f]{40}$/;
+
+/**
+ * commit を指した URL(raw.githubusercontent.com/<o>/<r>/<commit>/… か github.com/<o>/<r>/blob|tree/<commit>/…)なら、
+ * その commit の下を表すキー(raw の形)を返す(それ以外は null)。ブランチ名の URL には使わない(あとで中身が変わるため)
+ */
+export function githubCommitBaseOf(url: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:") return null;
+  const parts = u.pathname.split("/").filter(Boolean);
+  let owner: string | undefined, repo: string | undefined, sha: string | undefined;
+  if (u.hostname === "raw.githubusercontent.com") [owner, repo, sha] = parts;
+  else if (u.hostname === "github.com" && (parts[2] === "blob" || parts[2] === "tree")) [owner, repo, , sha] = parts;
+  else return null;
+  if (!owner || !repo || !sha || !NAME.test(owner) || !NAME.test(repo) || !COMMIT.test(sha)) return null;
+  if ([owner, repo].some((n) => n === "." || n === "..")) return null;
+  return `https://raw.githubusercontent.com/${owner.toLowerCase()}/${repo.toLowerCase()}/${sha}/`;
+}
+
+/** 保存してある 1 回だけの選択を読む(形の崩れたものは捨てる) */
+export function readGitHubTokenPins(v: unknown): GitHubTokenPins {
+  const out: GitHubTokenPins = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [k, c] of Object.entries(v as Record<string, unknown>)) {
+    if (typeof c === "string" && githubCommitBaseOf(k) === k) out[k] = c;
+  }
+  return out;
+}
+
+/** 1 回だけの選択を足す(同じキーは置き換え、上限を超えたら古いものから消す) */
+export function addGitHubTokenPin(pins: GitHubTokenPins, base: string, choice: string): GitHubTokenPins {
+  const entries = Object.entries(pins).filter(([k]) => k !== base);
+  entries.push([base, choice]);
+  return Object.fromEntries(entries.slice(-MAX_GITHUB_TOKEN_PINS));
+}
+
+/**
+ * その URL を読むときに送るトークン(送らないなら undefined)。
+ * 1 回だけの選択(pins)でその commit の下を選んでいれば、それを使う。無ければアカウント・組織ごとの選択
+ */
+export function githubTokenFor(
+  tokens: readonly GitHubToken[],
+  choices: GitHubTokenChoices,
+  url: string,
+  pins: GitHubTokenPins = {},
+): string | undefined {
+  const base = githubCommitBaseOf(url);
+  const pinned = base ? pins[base] : undefined;
+  const id = pinned ?? chooseGitHubToken(tokens, choices, githubAccountOf(url));
   return tokens.find((t) => t.id === id)?.token;
 }
 
