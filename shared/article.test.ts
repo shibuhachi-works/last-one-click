@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { Marked } from "marked";
 import { parse as parseYaml } from "yaml";
-import { checkTarget, parseFrontMatter, targetProblem, parsePrice, renderArticle, resolveArticleUrl, splitList } from "./article.js";
+import { checkTarget, parseFrontMatter, targetProblem, parsePrice, renderArticle, resolveArticleUrl, splitList, articleMdCandidates, fetchFirstMarkdown } from "./article.js";
 import { SAFE_RENDERER } from "./markdown-safe.js";
 
 const md = new Marked({ gfm: true, breaks: true, renderer: SAFE_RENDERER as never });
@@ -27,6 +27,55 @@ describe("resolveArticleUrl", () => {
   it("対応しない URL はエラー", () => {
     assert.throws(() => resolveArticleUrl("https://example.com/o/r/tree/main/x"), /対応していない/);
     assert.throws(() => resolveArticleUrl("https://github.com/o/r"), /tree\/blob/);
+  });
+});
+
+describe("articleMdCandidates・fetchFirstMarkdown(フォルダの URL は article.md、無ければ post.md)", () => {
+  const base = "https://raw.githubusercontent.com/o/r/main/sns/x";
+  it("フォルダの URL は article.md → post.md の順。ファイルの URL はそのファイルだけ", () => {
+    assert.deepEqual(articleMdCandidates("https://github.com/o/r/tree/main/sns/x/"), { mdUrls: [`${base}/article.md`, `${base}/post.md`], baseUrl: base });
+    assert.deepEqual(articleMdCandidates("https://github.com/o/r/blob/main/sns/x/post.md"), { mdUrls: [`${base}/post.md`], baseUrl: base });
+    assert.deepEqual(articleMdCandidates(`${base}/article.md`), { mdUrls: [`${base}/article.md`], baseUrl: base });
+    // 拡張子が大文字でもファイル(PR で選ぶ Note.MD など。フォルダと取り違えて Note.MD/article.md を読まない)
+    assert.deepEqual(articleMdCandidates("https://github.com/o/r/blob/main/sns/x/Note.MD"), { mdUrls: [`${base}/Note.MD`], baseUrl: base });
+    assert.deepEqual(resolveArticleUrl(`${base}/Note.Md`), { mdUrl: `${base}/Note.Md`, baseUrl: base });
+  });
+
+  const fakeGet = (files: Record<string, string>, status = 404) => {
+    const asked: string[] = [];
+    const get = async (url: string) => {
+      asked.push(url);
+      if (!(url in files)) throw new Error(`取得失敗 ${status}: ${url}`);
+      return { text: async () => files[url] };
+    };
+    return { asked, get };
+  };
+
+  it("article.md があればそれを読み、post.md は読まない", async () => {
+    const { asked, get } = fakeGet({ [`${base}/article.md`]: "A", [`${base}/post.md`]: "P" });
+    assert.equal(await fetchFirstMarkdown([`${base}/article.md`, `${base}/post.md`], get), "A");
+    assert.deepEqual(asked, [`${base}/article.md`]);
+  });
+
+  it("article.md が無ければ(404)post.md を読む", async () => {
+    const { get } = fakeGet({ [`${base}/post.md`]: "P" });
+    assert.equal(await fetchFirstMarkdown([`${base}/article.md`, `${base}/post.md`], get), "P");
+  });
+
+  it("どちらも無ければ、探した名前を出して止める", async () => {
+    const { get } = fakeGet({});
+    await assert.rejects(fetchFirstMarkdown([`${base}/article.md`, `${base}/post.md`], get), /記事\(article\.md・post\.md\)がありません/);
+  });
+
+  it("404 でない失敗(トークンが要るなど)は、次を試さずにそのまま止める", async () => {
+    const { asked, get } = fakeGet({ [`${base}/post.md`]: "P" }, 401);
+    await assert.rejects(fetchFirstMarkdown([`${base}/article.md`, `${base}/post.md`], get), /取得失敗 401/);
+    assert.deepEqual(asked, [`${base}/article.md`]);
+  });
+
+  it("ファイルの URL(候補が 1 つ)で見つからなければ、元の失敗のまま", async () => {
+    const { get } = fakeGet({});
+    await assert.rejects(fetchFirstMarkdown([`${base}/post.md`], get), /取得失敗 404/);
   });
 });
 

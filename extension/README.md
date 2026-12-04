@@ -43,7 +43,7 @@ note のほかに、追加の対応先の記事の編集画面にも下書きを
 
 ### SNS のログイン中のアカウント(v0.2.1 から)
 
-SNS(X・Threads・YouTube・Instagram・TikTok)の投稿画面のタブでポップアップを開くと、③ のボタンのすぐ上に「YouTube: [アイコン] 名前」のように、ログイン中のアカウントを出します(note と同じ形)。違うアカウントで投稿しないように確かめるためです。そのタブの画面に出ている名前とアイコンを、`activeTab` で 1 回だけ読みます(`shared/sns.ts` の `readSnsAccount`。読むだけで、押さない・保存しない・送らない)。読めなければ何も出しません。読む場所はサービスごとに `shared/sns-<サービス>.ts` の `account` に書きます。YouTube・Instagram・TikTok は保存した画面の HTML から取りました。X は、左下のアカウントのボタンのアイコンと、アイコンを包む要素の `data-testid`(`UserAvatar-Container-<ユーザー名>`)から @ユーザー名を読みます。Instagram は「作成」の画面のアイコンから読み、それ以外の画面(フィードなど)では、ページに埋め込まれたログイン中の本人の情報(JSON の `PolarisViewer` の `data` の中だけ)からユーザー名とアイコンを読みます。TikTok の名前は、動画の見本に出るまで画面に無いので、ページに埋め込まれたログイン中のユーザーの情報(`script#__Creator_Center_Context__` の `nickName`)から読みます。X の名前と Threads は実機でまだ確かめていません。
+SNS(X・Threads・YouTube・Instagram・TikTok)の投稿画面のタブでポップアップを開くと、③ のボタンのすぐ上に「YouTube: [アイコン] 名前」のように、ログイン中のアカウントを出します(note と同じ形)。違うアカウントで投稿しないように確かめるためです。そのタブの画面に出ている名前とアイコンを、`activeTab` で 1 回だけ読みます(`shared/sns.ts` の `readSnsAccount`。読むだけで、押さない・保存しない・送らない)。読めなければ何も出しません。読む場所はサービスごとに `shared/sns-<サービス>.ts` の `account` に書きます。YouTube・Instagram・TikTok は保存した画面の HTML から取りました。X は、左下のアカウントのボタンのアイコンと、アイコンを包む要素の `data-testid`(`UserAvatar-Container-<ユーザー名>`)から @ユーザー名を読みます。Instagram は「作成」の画面のアイコンから読み、それ以外の画面(フィードなど)では、ページに埋め込まれたログイン中の本人の情報(JSON の `PolarisViewer` の `data` の中だけ)からユーザー名とアイコンを読みます。TikTok の名前は、動画の見本に出るまで画面に無いので、ページに埋め込まれたログイン中のユーザーの情報(`script#__Creator_Center_Context__` の `nickName`)から読みます。Threads は「新規スレッド」の画面のアイコンから読み、それ以外の画面(ホームなど)では、ページに埋め込まれたログイン中の本人の情報(JSON の `viewer` の中だけ)からユーザー名とアイコンを読みます。
 
 ### X の投稿画面にキャプションを入れる(v0.2.1 から)
 
@@ -145,8 +145,8 @@ front matter の `thumbnail: ./xxx.png` のような相対パスは、GitHub か
 ### GitHub から読む場合(上級者向け。普段は隠れている)
 
 「拡張機能の設定」を開いて「上級者向けの設定を表示する」にチェックを入れると、「GitHub から読み込む」と、selectors の URL・GitHub トークンの設定が出て、読み込んだ内容の欄が編集(貼り付け)できるようになります(チェックを外すと隠れる。状態は覚える)。
-「GitHub から読み込む」に記事ディレクトリの URL(`.../tree/main/posts/xxx`)を貼ると md ファイルを取得し、② に出します。
-PR の URL(`https://github.com/<owner>/<repo>/pull/123`)も貼れます。その PR で足したり直したりした `article.md` を、PR の最新のコミットの中身で読みます。記事が 2 本以上ある PR では、読む記事を選ぶ欄が出ます。相対パスの画像・見出し画像は、その `article.md` と同じフォルダから取ります。PR に画像を足したり差し替えたりしたら、もう一度「読み込む」を押すと最新のコミットで取り直します。拡張の権限は増えません(GitHub の API はどこからでも読めるように開かれています)。
+「GitHub から読み込む」に記事ディレクトリの URL(`.../tree/main/posts/xxx`)を貼ると md ファイルを取得し、② に出します。フォルダの中の `article.md` を読み、無ければ `post.md` を読みます(`post.md` は v0.2.1 から)。md ファイルの URL(`.../blob/main/...`)なら、名前にかかわらずそのファイルを読みます。
+PR の URL(`https://github.com/<owner>/<repo>/pull/123`)も貼れます。その PR で足したり直したりした `article.md`・`post.md` を、PR の最新のコミットの中身で読みます。どちらも無い PR では、変わったほかの `.md`(`README.md` などの説明は除く)を読みます(`post.md`・ほかの `.md` は v0.2.1 から)。記事が 2 本以上ある PR では、読む記事を選ぶ欄が出ます。相対パスの画像・見出し画像は、その md と同じフォルダから取ります。PR に画像を足したり差し替えたりしたら、もう一度「読み込む」を押すと最新のコミットで取り直します。拡張の権限は増えません(GitHub の API はどこからでも読めるように開かれています)。
 front matter の `thumbnail: ./thumbnail.png` も同じディレクトリから自動で取ります。private リポジトリは GitHub トークンを入れてください(`Contents: Read` だけで十分。PR の URL で読むときは `Pull requests: Read` も)。
 
 ## note の画面が変わって動かなくなったら
