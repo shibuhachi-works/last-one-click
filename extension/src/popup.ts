@@ -281,6 +281,9 @@ $("github-load").addEventListener("click", () => void whileLoadingGitHub(async (
 $("github-pick-load").addEventListener("click", () => void whileLoadingGitHub(async () => {
   const opt = githubArticleEl.selectedOptions[0];
   if (!opt) return;
+  // 一覧を出したあとに「使うトークン」を選び直していても、今の選択で読む(フォークの記事にも同じ選択を使う)
+  await rememberChosenGitHubToken();
+  await rememberChosenGitHubTokenForArticle(opt.value);
   setStatus("GitHub から取得中...", { near: "github" });
   await loadGitHubArticle(opt.value, opt.text);
 }));
