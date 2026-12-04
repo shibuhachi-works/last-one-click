@@ -7,7 +7,7 @@ import { STORAGE, type ExtraSiteFillResponse, type Message, type NoteRewriteResp
 import { setStatus } from "./dom";
 import { state } from "./state";
 import { notesText, extraSiteMessage } from "./extra-site-message";
-import { isWindow, markdownEl, titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, submitEl, skipReviewEl, insertTocEl, creditLinkEl, submitNewEl } from "./elements";
+import { isWindow, markdownEl, titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, submitEl, skipReviewEl, insertTocEl, tablesAsListEl, creditLinkEl, submitNewEl } from "./elements";
 import { destination, checkTargetNow, waitingExtraSiteGrant } from "./destination";
 
 /** 「note の下書きを作成」(書き換えのときは「この記事を書き換える」)。forceNew なら、書き換えずに新しい下書きを作る */
@@ -42,6 +42,8 @@ export async function submitArticle(forceNew: boolean) {
       },
       // 追加の対応先の編集画面には、最後のクレジットは入れない(note にだけある設定。押せなくしてある)
       creditLink: dest === "note" && creditLinkEl.checked,
+      // 表は、note に入れるときだけ箇条書きにする(#227)。追加の対応先は今までどおり「入らない書き方」で知らせる
+      tablesAsList: dest === "note" && tablesAsListEl.checked,
       // 本文の画像は、いつも入れる(切るチェックは外した。整理のため)
       insertImages: true,
       bodyImageFiles: state.bodyImageFiles,

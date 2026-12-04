@@ -10,6 +10,7 @@ import { CJK_EMPHASIS_EXTENSIONS } from "../../../shared/cjk-emphasis";
 import { appendCreditHtml, withCreditHashtag } from "../../../shared/credit";
 import { MAX_PENDING_BYTES, collectBodyImageFiles, findDroppedImage, imageFileName, makeImageRenderer, makeMarkerTag, localImageNames as sharedLocalImageNames, localImageSrcs as sharedLocalImageSrcs, type BodyImageRef } from "../../../shared/body-images";
 import { SAFE_RENDERER } from "../../../shared/markdown-safe";
+import { countTables, tableAsListRenderer } from "../../../shared/table-list";
 import { STORAGE, type ArticlePayload } from "./types";
 
 // 記事に書かれた生の HTML は通さず、javascript: などのリンクも落とす
@@ -33,16 +34,28 @@ export type BuildInput = {
   bodyImageFiles?: File[];
   /** 記事のフォルダ・ZIP から、本文に書いた参照先(相対パス)ごとに見つけた画像。bodyImageFiles より先に使う */
   bodyImagesBySrc?: Map<string, File>;
+  /**
+   * 表を箇条書きに書き換えて入れるか(#227。「記事の設定」のスイッチ)。note に入れるときだけ渡す。
+   * 追加の対応先には渡さない(表は今までどおり「入らない書き方」として知らせる)
+   */
+  tablesAsList?: boolean;
   /** 入れる先。front matter の target と合わなければ、画像を取りに行く前に止める(checkTarget) */
   destination?: Destination;
 };
 
-/** 本文の画像を目印にする変換。refs に、どの画像をどこに入れるかが集まる */
-function imageParser(refs: BodyImageRef[], markdown: string): Marked {
+/**
+ * 本文の変換。insertImages なら本文の画像を目印にし(refs に、どの画像をどこに入れるかが集まる)、
+ * tablesAsList なら表を箇条書きにする(#227)。どちらも無ければ、ふだんの marked と同じ変換
+ */
+function bodyParser(refs: BodyImageRef[], markdown: string, opts: { insertImages?: boolean; tablesAsList?: boolean }): Marked {
   return new Marked({
     gfm: true,
     breaks: true,
-    renderer: { ...SAFE_RENDERER, image: makeImageRenderer(refs, SAFE_RENDERER.image, makeMarkerTag(markdown)) } as never,
+    renderer: {
+      ...SAFE_RENDERER,
+      ...(opts.insertImages ? { image: makeImageRenderer(refs, SAFE_RENDERER.image, makeMarkerTag(markdown)) } : {}),
+      ...(opts.tablesAsList ? { table: tableAsListRenderer } : {}),
+    } as never,
     extensions: CJK_EMPHASIS_EXTENSIONS as never,
   });
 }
@@ -60,12 +73,17 @@ export function localImageSrcs(markdown: string): string[] {
 export async function buildArticle(input: BuildInput): Promise<Omit<ArticlePayload, "tabId" | "skipBodyReview" | "insertToc" | "embedUrls">> {
   // 本文の画像を入れるときは、相対パスの画像を目印の文字にして、どの画像をどこに入れるかを集める
   const refs: BodyImageRef[] = [];
-  const parser = input.insertImages ? imageParser(refs, input.markdown) : marked;
-  // 印がコードの中かを確かめる変換(probe)は、本文の画像を集めない marked にする(imageParser は呼ぶたびに refs に足すため)
+  const parser = input.insertImages || input.tablesAsList ? bodyParser(refs, input.markdown, input) : marked;
+  // 書き換えた表の数(#227)。本文(front matter を外したもの)を、変換と同じ設定で読んで数える
+  let tableLists = 0;
+  // 印がコードの中かを確かめる変換(probe)は、本文の画像を集めない marked にする(bodyParser は呼ぶたびに refs に足すため)
   const a = await renderArticle(
     input.markdown,
     {
-      markdown: (body) => parser.parse(body, { gfm: true, breaks: true }) as string,
+      markdown: (body) => {
+        if (input.tablesAsList) tableLists = countTables(parser.lexer(body, { gfm: true, breaks: true }));
+        return parser.parse(body, { gfm: true, breaks: true }) as string;
+      },
       probe: (body) => marked.parse(body, { gfm: true, breaks: true }) as string,
       yaml: parseYaml,
     },
@@ -91,7 +109,7 @@ export async function buildArticle(input: BuildInput): Promise<Omit<ArticlePaylo
   // 本文の画像は、本文と見出し画像を入れたうえで、保存できる残りの大きさまで入れる
   const used = new TextEncoder().encode(html).length + (thumbnail?.base64.length ?? 0);
   const { images, imageNotes } = await collectBodyImages(refs, input, MAX_PENDING_BYTES - used);
-  return { title: a.title, hashtags: withCreditHashtag(a.hashtags, credit), magazine: a.magazine, ...(a.price ? { price: a.price } : {}), ...(a.paywallAnchor !== undefined ? { paywallAnchor: a.paywallAnchor } : {}), ...(a.noteAccount ? { noteAccount: a.noteAccount } : {}), ...(a.noteUrl ? { noteUrl: a.noteUrl } : {}), ...(a.summary !== undefined ? { summary: a.summary } : {}), ...(a.category !== undefined ? { category: a.category } : {}), ...(a.publishScope ? { publishScope: a.publishScope } : {}), ...(a.readingTime !== undefined ? { readingTime: a.readingTime } : {}), html, thumbnail, images, imageNotes, createdAt: Date.now() };
+  return { title: a.title, hashtags: withCreditHashtag(a.hashtags, credit), magazine: a.magazine, ...(a.price ? { price: a.price } : {}), ...(a.paywallAnchor !== undefined ? { paywallAnchor: a.paywallAnchor } : {}), ...(a.noteAccount ? { noteAccount: a.noteAccount } : {}), ...(a.noteUrl ? { noteUrl: a.noteUrl } : {}), ...(a.summary !== undefined ? { summary: a.summary } : {}), ...(a.category !== undefined ? { category: a.category } : {}), ...(a.publishScope ? { publishScope: a.publishScope } : {}), ...(a.readingTime !== undefined ? { readingTime: a.readingTime } : {}), ...(tableLists ? { tableLists } : {}), html, thumbnail, images, imageNotes, createdAt: Date.now() };
 }
 
 /**

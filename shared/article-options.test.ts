@@ -12,6 +12,10 @@ describe("articleOptionsLabel", () => {
   it("目次と公開設定まで進むだけでも並べる", () => {
     assert.equal(articleOptionsLabel({ toc: true, skipReview: true }), "(目次・公開設定まで進む)");
   });
+  it("表を箇条書きにする(#227)も並べる", () => {
+    assert.equal(articleOptionsLabel({ toc: true, tablesAsList: true }), "(目次・表を箇条書き)");
+    assert.equal(articleOptionsLabel({ toc: false, tablesAsList: true, skipReview: true }), "(表を箇条書き・公開設定まで進む)");
+  });
   it("全部オフなら「なし」", () => {
     assert.equal(articleOptionsLabel({ toc: false, embed: false }), "(なし)");
   });

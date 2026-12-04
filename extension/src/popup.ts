@@ -15,13 +15,14 @@ import { STORAGE, type DiagnoseResponse, type Message, type WindowHandoff } from
 import { $, setStatus } from "./lib/popup/dom";
 import { state } from "./lib/popup/state";
 import { isZip, zipItems } from "./lib/popup/zip";
-import { isWindow, HANDOFF_IMAGE_MAX_BYTES, markdownEl, titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, githubUrlEl, markdownFileEl, markdownBoxEl, submitEl, skipReviewEl, insertTocEl, creditLinkEl, extraSiteOfferEl, extraSiteToggleEl, submitNewEl, advancedToggle, githubPickEl, githubArticleEl, fieldsEl } from "./lib/popup/elements";
+import { isWindow, HANDOFF_IMAGE_MAX_BYTES, markdownEl, titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, githubUrlEl, markdownFileEl, markdownBoxEl, submitEl, skipReviewEl, insertTocEl, tablesAsListEl, creditLinkEl, extraSiteOfferEl, extraSiteToggleEl, submitNewEl, advancedToggle, githubPickEl, githubArticleEl, fieldsEl } from "./lib/popup/elements";
 import { showArticleOptions, applyAdvanced, showCopied } from "./lib/popup/settings";
 import { refreshExtraSiteFillTarget, refreshRewriteTarget, checkTargetNow } from "./lib/popup/destination";
 import { showExtraSiteSetting, findExtraSiteTab, findNoteTab, showAccount, readNoteAccount, renderAccountTarget } from "./lib/popup/account";
 import { loadGitHubArticle, loadMarkdownFile, loadLooseFiles, loadBundle, loadPastedMarkdown } from "./lib/popup/sources";
 import { forgetSource, renderFieldsSummary, fieldsEdited, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./lib/popup/fields";
 import { submitArticle } from "./lib/popup/submit";
+import { renderArticleCheck } from "./lib/popup/check";
 import { refreshSnsTarget, fillSns } from "./lib/popup/sns";
 
 // 別ウィンドウ表示(isWindow の説明は lib/popup/elements.ts)。入力途中の状態は chrome.storage.session で新しいウィンドウに引き継ぐ
@@ -96,18 +97,26 @@ if (isWindow) {
 }
 
 // 設定の読み書き
-chrome.storage.local.get([STORAGE.selectorsUrl, STORAGE.githubToken, STORAGE.advancedMode, STORAGE.skipBodyReview, STORAGE.insertToc, STORAGE.embedUrls, STORAGE.insertImages, STORAGE.creditLink]).then((s) => {
+chrome.storage.local.get([STORAGE.selectorsUrl, STORAGE.githubToken, STORAGE.advancedMode, STORAGE.skipBodyReview, STORAGE.insertToc, STORAGE.tablesAsList, STORAGE.embedUrls, STORAGE.insertImages, STORAGE.creditLink]).then((s) => {
   $<HTMLInputElement>("selectors-url").value = (s[STORAGE.selectorsUrl] as string | undefined) ?? "";
   $<HTMLInputElement>("github-token").value = (s[STORAGE.githubToken] as string | undefined) ?? "";
   applyAdvanced(Boolean(s[STORAGE.advancedMode]));
   skipReviewEl.checked = Boolean(s[STORAGE.skipBodyReview]);
   // 目次・埋め込み・本文の画像は、一度も触っていなければ(undefined)入れる。外した人は外したまま
   insertTocEl.checked = s[STORAGE.insertToc] === undefined ? true : Boolean(s[STORAGE.insertToc]);
+  // 表を箇条書きにするのも、一度も触っていなければ(undefined)書き換える。切った人は切ったまま(#227)
+  tablesAsListEl.checked = s[STORAGE.tablesAsList] === undefined ? true : Boolean(s[STORAGE.tablesAsList]);
   // 最後のリンクと #LastOneClick は、既定で入れる(何が入るかはチェックの文言に書いてある)。外した人は外したまま
   creditLinkEl.checked = s[STORAGE.creditLink] === undefined ? true : Boolean(s[STORAGE.creditLink]);
   showArticleOptions();
+  renderArticleCheck();
 });
-for (const el of [insertTocEl, skipReviewEl]) el.addEventListener("change", showArticleOptions);
+for (const el of [insertTocEl, tablesAsListEl, skipReviewEl]) el.addEventListener("change", showArticleOptions);
+// 表を箇条書きにするかで、記事の点検(表を気をつけることに数えるか)も変わる。次回も同じにする(#227)
+tablesAsListEl.addEventListener("change", () => {
+  renderArticleCheck();
+  void chrome.storage.local.set({ [STORAGE.tablesAsList]: tablesAsListEl.checked });
+});
 // 「本文の確認を飛ばして、公開設定まで進む」は次回も同じにする
 skipReviewEl.addEventListener("change", () => chrome.storage.local.set({ [STORAGE.skipBodyReview]: skipReviewEl.checked }));
 // 「記事の先頭に目次を入れる」も次回も同じにする

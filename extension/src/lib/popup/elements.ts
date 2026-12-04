@@ -41,6 +41,9 @@ export const insertTocEl = $<HTMLInputElement>("insert-toc");
 
 export const creditLinkEl = $<HTMLInputElement>("credit-link");
 
+/** 「表を箇条書きにする」(#227)。note に入れるときだけ使う */
+export const tablesAsListEl = $<HTMLInputElement>("tables-as-list");
+
 // 追加の対応先(library.libecity.com)。そのサイトのページ(エディタ以外でも)を開いてツールバーのアイコンを押した人にだけ案内を出し、
 // 「使えるようにする」を押したときに任意の権限を求める。許可が無い人(note だけを使う人)には何も出さない
 export const extraSiteOfferEl = $<HTMLDivElement>("extra-site-offer");
@@ -65,7 +68,7 @@ export const noteSubmitHint = submitHintEl.innerHTML;
  */
 // 「本文の確認を飛ばして、公開設定まで進む」は、note の本文と公開設定が別の画面だからある設定。
 // 追加の対応先は記事の設定も 1 回で入れて止まるので、使わない(値も渡していない)
-export const NOTE_ONLY_CONTROLS = [insertTocEl, creditLinkEl, magazineEl, priceEl, skipReviewEl];
+export const NOTE_ONLY_CONTROLS = [insertTocEl, tablesAsListEl, creditLinkEl, magazineEl, priceEl, skipReviewEl];
 
 export const UNAVAILABLE_NOTE = "(このページでは使えません)";
 

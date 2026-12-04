@@ -2,12 +2,13 @@
 import { articleOptionsLabel } from "../../../../shared/article-options";
 import { $ } from "./dom";
 import { state } from "./state";
-import { markdownEl, markdownBoxEl, skipReviewEl, insertTocEl, advancedToggle } from "./elements";
+import { markdownEl, markdownBoxEl, skipReviewEl, insertTocEl, tablesAsListEl, advancedToggle } from "./elements";
 
 // 「記事の設定」はたたんでおき、見出しの横にオンになっているものを出す
 export function showArticleOptions() {
   $("article-options-on").textContent = articleOptionsLabel({
     toc: insertTocEl.checked,
+    tablesAsList: tablesAsListEl.checked,
     skipReview: skipReviewEl.checked,
   });
 }
