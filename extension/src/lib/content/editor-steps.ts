@@ -20,8 +20,25 @@ export async function clearBody(S: Selectors) {
   }
 }
 
-export async function clearBodyOnce(S: Selectors) {
-  const el = await waitFor(S.body, 10_000);
+/** 消したあと、本文が空のままかを見張る時間。note のエディタが前の本文を描き直すことがある(#296) */
+export const CLEAR_SETTLE_MS = 1_500;
+/** 消しても前の本文が戻ったとき、消し直す回数 */
+export const CLEAR_RETRIES = 2;
+
+/** 本文の欄(selectors の body に合うもの全部。有料記事などで欄が分かれていても見落とさない)が、すべて空か */
+function bodiesEmpty(S: Selectors): boolean {
+  const els = Array.from(document.querySelectorAll<HTMLElement>(S.body));
+  return els.length > 0 && els.every((el) => (el.innerText ?? "").trim() === "" && !el.querySelector("img, iframe, figure"));
+}
+
+/** 本文の欄の文字(書き換えの前後で、前の本文が残っていないかを比べるため。#296) */
+export function bodyText(S: Selectors): string {
+  return Array.from(document.querySelectorAll<HTMLElement>(S.body))
+    .map((el) => el.innerText ?? "")
+    .join("\n");
+}
+
+async function deleteAllIn(el: HTMLElement) {
   el.focus();
   const range = document.createRange();
   range.selectNodeContents(el);
@@ -30,9 +47,22 @@ export async function clearBodyOnce(S: Selectors) {
   sel?.addRange(range);
   await sleep(200);
   document.execCommand("delete", false);
-  const empty = await waitUntil(() => ((el.innerText ?? "").trim() === "" && !el.querySelector("img, iframe, figure") ? true : null), 3_000);
-  if (!empty) throw new StopError("今の本文を消せませんでした。本文は入れていません");
-  return "消しました";
+}
+
+export async function clearBodyOnce(S: Selectors) {
+  await waitFor(S.body, 10_000);
+  for (let attempt = 0; attempt <= CLEAR_RETRIES; attempt++) {
+    // 本文の欄が 2 つ以上あっても、中身のあるものを全部消す
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(S.body))) {
+      if ((el.innerText ?? "").trim() !== "" || el.querySelector("img, iframe, figure")) await deleteAllIn(el);
+    }
+    const empty = await waitUntil(() => (bodiesEmpty(S) ? true : null), 3_000);
+    if (!empty) continue;
+    // 空になったあとも、しばらく空のままかを確かめる。消した直後は空でも、エディタが前の本文を描き直すことがある(#296)
+    await sleep(CLEAR_SETTLE_MS);
+    if (bodiesEmpty(S)) return attempt ? `消しました(${attempt + 1} 回目)` : "消しました";
+  }
+  throw new StopError("今の本文を消せませんでした(消しても前の本文が戻りました)。本文は入れていません");
 }
 
 /** エディタのいちばん上(タイトル欄)まで画面を戻す。ページ全体と、エディタを包むスクロールする箱のどちらにも効くようにする */

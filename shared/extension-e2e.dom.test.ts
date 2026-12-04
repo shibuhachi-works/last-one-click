@@ -551,6 +551,78 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     }
   });
 
+  // 有料記事の書き換えで、消したはずの前の本文が新しい本文の下に残った(#296)。エディタが前の本文を描き直す動きを、模擬の画面で再現する
+  const OLD_LONG = "<p>これは書き換える前の本文の最初の段落で、十分に長い文です</p><h2>前の版の見出し</h2><p>これは書き換える前の本文の最後の段落で、やはり長い文です</p>";
+  async function rewriteWith(editor: Page, popup: Page, restore: "once" | "always" | "after-paste") {
+    await popup.locator("#rewrite-box").waitFor({ state: "visible", timeout: 10_000 });
+    await editor.evaluate(
+      ([old, mode]) => {
+        const body = document.getElementById("body")!;
+        body.innerHTML = old;
+        let restored = 0;
+        if (mode === "after-paste") {
+          // 新しい本文を貼ったあとに、前の本文が下に戻る
+          body.addEventListener("paste", () => setTimeout(() => body.insertAdjacentHTML("beforeend", old), 100));
+          return;
+        }
+        new MutationObserver(() => {
+          if ((body.innerText ?? "").trim() !== "" || (mode === "once" && restored)) return;
+          restored++;
+          setTimeout(() => (body.innerHTML = old), 300);
+        }).observe(body, { childList: true, subtree: true, characterData: true });
+      },
+      [OLD_LONG, restore] as const,
+    );
+    const md = "---\ntitle: 新しいタイトル\n---\n\n## 新しい見出し\n\n新しい本文です\n";
+    await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+    await popup.locator("#fields").waitFor({ state: "visible" });
+    await safeClickLike(popup, "#submit");
+    await editor.waitForFunction(() => /書き換えました|書き換えられませんでした/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""), null, { timeout: 40_000 });
+    return { text: await rewriteBanner(editor), body: await editor.locator("#body").innerText() };
+  }
+
+  it("消した直後に前の本文が 1 回戻っても、消し直してから新しい本文を入れる(#296)", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const { text, body } = await rewriteWith(editor, popup, "once");
+      assert.match(text, /書き換えました/);
+      assert.match(text, /今の本文を消す ✓\(消しました\(2 回目\)\)/);
+      assert.match(text, /前の本文が残っていないか ✓/);
+      assert.match(body, /新しい本文です/);
+      assert.doesNotMatch(body, /書き換える前の本文/);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  it("消しても前の本文が戻り続けるなら、本文は入れずに知らせる(#296)", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const { text, body } = await rewriteWith(editor, popup, "always");
+      assert.match(text, /書き換えられませんでした/);
+      assert.match(text, /今の本文を消す ✗ 今の本文を消せませんでした\(消しても前の本文が戻りました\)/);
+      assert.match(text, /本文 —\(今の本文を消せなかったので、入れていません/);
+      assert.doesNotMatch(body, /新しい本文です/);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  it("入れ終えたあとに前の本文が残っていたら、✗ で知らせる(#296)", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const { text } = await rewriteWith(editor, popup, "after-paste");
+      assert.match(text, /書き換えられませんでした/);
+      assert.match(text, /前の本文が残っていないか ✗ 前の本文が残っています/);
+      assert.match(text, /保存せずに閉じて/);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
   it("md の note_url が開いている記事と違えば、書き換えのボタンを押せなくする。新しい下書きとしては作れる(#174)", async () => {
     const { editor, popup } = await openRewrite("n0123abcd");
     try {

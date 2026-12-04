@@ -8,11 +8,13 @@ import { diagnoseCurrentUser, fetchCurrentUser, type CurrentUser } from "../../s
 import { checkNoteAccount, noteAccountMismatchMessage, noteAccountUnknownMessage } from "../../shared/note-account";
 import { NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS } from "../../shared/forbidden-click";
 import { checkNoteUrl, noteEditKey, noteUrlProblem, rewriteSkippedLines } from "../../shared/note-rewrite";
+import { leftoverLines, leftoverMessage } from "../../shared/rewrite-leftover";
+import { htmlToText } from "../../shared/markdown-safe";
 import { STORAGE, type AccountResponse, type ArticlePayload, type DiagnoseResponse, type Message, type NoteArticleResponse, type NoteRewriteResponse, type Selectors, type SelectorsResponse, type WhoAmIResponse } from "./lib/types";
-import { clearBody, scrollToTop, fillTitle, type TocRef, insertToc, pasteBody, embedUrlLines, insertBodyImages } from "./lib/content/editor-steps";
+import { clearBody, bodyText, scrollToTop, fillTitle, type TocRef, insertToc, pasteBody, embedUrlLines, insertBodyImages } from "./lib/content/editor-steps";
 import { setThumbnail } from "./lib/content/eyecatch";
 import { fillPublishSettings, setPaidPrice, setPaywallLine, selectMagazine } from "./lib/content/publish-settings";
-import { step, banner } from "./lib/content/banner";
+import { step, banner, StopError } from "./lib/content/banner";
 import { waitFor } from "./lib/content/dom";
 import { withForbid } from "./lib/safe-click";
 
@@ -209,6 +211,8 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   banner(`書き換え中... (selectors: ${source})`);
   const keyRef: ArticleKeyRef = { key: open };
   await step("タイトル", results, () => fillTitle(titleEl, article));
+  // 前の本文の文字を覚えておく。入れ終えたあとに残っていないかを確かめるため(#296)
+  const before = bodyText(S);
   // 今の本文を消せなかったら、本文の工程(目次・本文・画像・埋め込み)は入れない(前の本文と混ざらないように)
   const cleared = await step("今の本文を消す", results, () => clearBody(S));
   if (cleared) {
@@ -218,6 +222,12 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
     await step("本文", results, () => pasteBody(S, article, tocRef));
     if (article.images?.length || article.imageNotes?.length) await step("本文の画像", results, () => insertBodyImages(S, article));
     if (article.embedUrls) await step("埋め込み", results, () => embedUrlLines(S));
+    // 有料記事で、消したはずの前の本文が新しい本文の下に残ったことがある(#296)。残っていたら ✗ にして知らせる
+    await step("前の本文が残っていないか", results, () => {
+      const left = leftoverLines(before, htmlToText(article.html), bodyText(S));
+      if (left.length) throw new StopError(leftoverMessage(left));
+      return "残っていません";
+    });
   } else {
     results.push("本文 —(今の本文を消せなかったので、入れていません)");
   }
