@@ -1260,6 +1260,68 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     }
   });
 
+  it("GitHub トークンを何本か登録し、読み込むときに選んだ 1 本だけを送る。選んだものはアカウント・組織ごとに覚える", async () => {
+    // テストだけの見本(本物のトークンではない)
+    const tokA = `github_pat_${"A".repeat(30)}`;
+    const tokB = `ghp_${"b".repeat(36)}`;
+    const md = "---\ntitle: トークンのテスト\n---\n\n本文\n";
+    const asked: Array<{ url: string; auth: string | undefined }> = [];
+    const re = /^https:\/\/raw\.githubusercontent\.com\/(org-a|org-b)\/r\/main\/posts\/tok\//;
+    const handler = async (route: Route) => {
+      const url = route.request().url();
+      asked.push({ url, auth: (await route.request().allHeaders()).authorization });
+      if (url.endsWith("/article.md")) return route.fulfill({ status: 200, contentType: "text/plain; charset=utf-8", body: md });
+      return route.fallback();
+    };
+    await context.route(re, handler);
+    const popup = await context.newPage();
+    type Local = { get: (k: string) => Promise<Record<string, unknown>>; set: (v: object) => Promise<void>; remove: (k: string[]) => Promise<void> };
+    try {
+      await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+      await safeClickLike(popup, "details:has(#advanced-toggle) > summary");
+      await safeClickLike(popup, "#advanced-toggle");
+      // 設定の欄で 2 本登録する。形の違うものは保存しない
+      await popup.locator("#github-tokens .token-label").first().fill("仕事用");
+      await popup.locator("#github-tokens .token-value").first().fill(tokA);
+      await safeClickLike(popup, "#github-token-add");
+      await popup.locator("#github-tokens .token-value").nth(1).fill("適当な文字");
+      await safeClickLike(popup, "#save-settings");
+      assert.match((await popup.locator("#status-settings").textContent()) ?? "", /「トークン 2」は GitHub のトークンの形ではありません/);
+      assert.equal((await popup.evaluate(async () => (await (globalThis as unknown as { chrome: { storage: { local: Local } } }).chrome.storage.local.get("githubTokens")).githubTokens)) ?? null, null);
+      await popup.locator("#github-tokens .token-label").nth(1).fill("特命用");
+      await popup.locator("#github-tokens .token-value").nth(1).fill(tokB);
+      await safeClickLike(popup, "#save-settings");
+      assert.match((await popup.locator("#status-settings").textContent()) ?? "", /保存しました/);
+      assert.deepEqual(await popup.locator("#github-token-choice option").allTextContents(), ["なし(公開のリポジトリ)", "仕事用", "特命用"]);
+
+      // 選んだことが無いアカウント・組織では、2 本あると「なし」で、トークンを送らない
+      await popup.locator("#github-url").fill("https://github.com/org-a/r/tree/main/posts/tok");
+      assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "なし(公開のリポジトリ)");
+      await safeClickLike(popup, "#github-load");
+      await popup.waitForFunction(() => (document.getElementById("title") as HTMLInputElement).value === "トークンのテスト", null, { timeout: 10_000 });
+      assert.deepEqual(asked.map((a) => a.auth), [undefined]);
+
+      // 選ぶと、その 1 本だけを送る
+      asked.length = 0;
+      await popup.locator("#github-token-choice").selectOption({ label: "特命用" });
+      await safeClickLike(popup, "#github-load");
+      await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
+      assert.deepEqual(asked.map((a) => a.auth), [`Bearer ${tokB}`]);
+
+      // 別のアカウント・組織の URL では、選び直しになる(覚えた選択を、ほかに使わない)
+      await popup.locator("#github-url").fill("https://github.com/org-b/r/tree/main/posts/tok");
+      assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "なし(公開のリポジトリ)");
+      // 同じアカウント・組織の URL に戻すと、覚えた選択が最初から選ばれている
+      await popup.locator("#github-url").fill("https://github.com/org-a/r/pull/1");
+      assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "特命用");
+      assert.deepEqual(await popup.evaluate(async () => (await (globalThis as unknown as { chrome: { storage: { local: Local } } }).chrome.storage.local.get("githubTokenChoices")).githubTokenChoices), { "org-a": (await popup.evaluate(async () => ((await (globalThis as unknown as { chrome: { storage: { local: Local } } }).chrome.storage.local.get("githubTokens")).githubTokens as Array<{ id: string; label: string }>).find((t) => t.label === "特命用")?.id)) });
+    } finally {
+      await context.unroute(re, handler);
+      await popup.evaluate(async () => (globalThis as unknown as { chrome: { storage: { local: Local } } }).chrome.storage.local.remove(["advancedMode", "githubTokens", "githubTokenChoices", "githubToken"]));
+      await popup.close();
+    }
+  });
+
   it("URL だけの行が上限(20 件)を超えたら、超えた件数をバナーで知らせる", async () => {
     const many = Array.from({ length: 21 }, (_, i) => `https://example.com/many-${i + 1}`).join("\n\n");
     const { editor, errors } = await draftFromPopup(

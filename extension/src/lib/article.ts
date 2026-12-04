@@ -5,12 +5,13 @@ import { Marked, marked } from "marked";
 import { parse as parseYaml } from "yaml";
 import { articleMdCandidates, checkTarget, fetchFirstMarkdown, renderArticle, type Destination } from "../../../shared/article";
 import { decideGitHubFetch, resolveThumbnailUrl } from "../../../shared/github-url";
-import { findPullArticles, isPullApiUrl, pullApiError, type PullRef } from "../../../shared/github-pr";
+import { findPullArticles, isPullApiUrl, pullApiError, pullApiUrl, type PullRef } from "../../../shared/github-pr";
 import { CJK_EMPHASIS_EXTENSIONS } from "../../../shared/cjk-emphasis";
 import { appendCreditHtml, withCreditHashtag } from "../../../shared/credit";
 import { MAX_PENDING_BYTES, collectBodyImageFiles, findDroppedImage, imageFileName, makeImageRenderer, makeMarkerTag, localImageNames as sharedLocalImageNames, localImageSrcs as sharedLocalImageSrcs, type BodyImageRef } from "../../../shared/body-images";
 import { SAFE_RENDERER } from "../../../shared/markdown-safe";
-import { STORAGE, type ArticlePayload } from "./types";
+import { githubTokenForUrl } from "./github-token";
+import type { ArticlePayload } from "./types";
 
 // 記事に書かれた生の HTML は通さず、javascript: などのリンクも落とす
 marked.use({ renderer: SAFE_RENDERER as never });
@@ -144,7 +145,8 @@ export async function fetchGitHub(url: string, scopeBase?: string): Promise<Resp
   if (!decision.allowed) throw new Error(decision.reason);
   const headers: Record<string, string> = {};
   if (decision.sendToken) {
-    const { [STORAGE.githubToken]: token } = await chrome.storage.local.get(STORAGE.githubToken);
+    // その URL のアカウント・組織で選んだトークンだけを送る(shared/github-tokens.ts)
+    const token = await githubTokenForUrl(url);
     if (token) headers.Authorization = `Bearer ${token}`;
   }
   const res = await fetch(url, { headers });
@@ -160,10 +162,10 @@ export async function fetchMarkdownFromGitHub(input: string): Promise<{ markdown
 
 /**
  * PR の記事を探す(#172)。送り先は api.github.com の PR の問い合わせだけ(isPullApiUrl)。
- * トークンを入れていれば付ける(非公開のリポジトリの PR を読むため)
+ * その PR のアカウント・組織で選んだトークンがあれば付ける(非公開のリポジトリの PR を読むため)
  */
 export async function findPullArticlesOnGitHub(ref: PullRef): ReturnType<typeof findPullArticles> {
-  const { [STORAGE.githubToken]: token } = await chrome.storage.local.get(STORAGE.githubToken);
+  const token = await githubTokenForUrl(pullApiUrl(ref));
   return findPullArticles(ref, async (url) => {
     if (!isPullApiUrl(url)) throw new Error(`GitHub の PR の問い合わせ以外には送りません: ${url}`);
     const headers: Record<string, string> = { Accept: "application/vnd.github+json" };
