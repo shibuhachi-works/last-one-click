@@ -8,11 +8,13 @@ import { diagnoseCurrentUser, fetchCurrentUser, type CurrentUser } from "../../s
 import { checkNoteAccount, noteAccountMismatchMessage, noteAccountUnknownMessage } from "../../shared/note-account";
 import { NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS } from "../../shared/forbidden-click";
 import { checkNoteUrl, noteEditKey, noteUrlProblem, rewriteSkippedLines } from "../../shared/note-rewrite";
+import { leftoverLines, leftoverMessage } from "../../shared/rewrite-leftover";
+import { htmlToText } from "../../shared/markdown-safe";
 import { STORAGE, type AccountResponse, type ArticlePayload, type DiagnoseResponse, type Message, type NoteArticleResponse, type NoteRewriteResponse, type Selectors, type SelectorsResponse, type WhoAmIResponse } from "./lib/types";
-import { clearBody, scrollToTop, fillTitle, type TocRef, insertToc, pasteBody, embedUrlLines, insertBodyImages } from "./lib/content/editor-steps";
+import { clearBody, bodyText, scrollToTop, fillTitle, type TocRef, insertToc, pasteBody, embedUrlLines, insertBodyImages } from "./lib/content/editor-steps";
 import { setThumbnail } from "./lib/content/eyecatch";
 import { fillPublishSettings, setPaidPrice, setPaywallLine, selectMagazine } from "./lib/content/publish-settings";
-import { step, banner } from "./lib/content/banner";
+import { step, banner, StopError } from "./lib/content/banner";
 import { waitFor } from "./lib/content/dom";
 import { withForbid } from "./lib/safe-click";
 
@@ -187,6 +189,9 @@ async function main() {
   await runPublishSettings(S, article, results, keyRef);
 }
 
+/** 書き換えのあとに、前の本文が残っていないかを確かめる工程の名前(#296) */
+const LEFTOVER_STEP = "前の本文が残っていないか";
+
 /**
  * 開いている記事の編集画面を、md の内容で書き換える(#174)。
  * タイトル・本文(今の本文を消してから)・目次・本文の画像・埋め込み・見出し画像を入れて止まる。
@@ -209,6 +214,8 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   banner(`書き換え中... (selectors: ${source})`);
   const keyRef: ArticleKeyRef = { key: open };
   await step("タイトル", results, () => fillTitle(titleEl, article));
+  // 前の本文の文字を覚えておく。入れ終えたあとに残っていないかを確かめるため(#296)
+  const before = bodyText(S);
   // 今の本文を消せなかったら、本文の工程(目次・本文・画像・埋め込み)は入れない(前の本文と混ざらないように)
   const cleared = await step("今の本文を消す", results, () => clearBody(S));
   if (cleared) {
@@ -218,6 +225,14 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
     await step("本文", results, () => pasteBody(S, article, tocRef));
     if (article.images?.length || article.imageNotes?.length) await step("本文の画像", results, () => insertBodyImages(S, article));
     if (article.embedUrls) await step("埋め込み", results, () => embedUrlLines(S));
+    // 有料記事で、消したはずの前の本文が新しい本文の下に残ったことがある(#296)。残っていたら ✗ にして知らせる
+    await step(LEFTOVER_STEP, results, () => {
+      // 新しい本文には、md の本文と、入れる画像のキャプションを含める(キャプションは article.html に入っていない)
+      const fresh = [htmlToText(article.html), ...(article.images ?? []).map((i) => i.caption ?? "")].join("\n");
+      const left = leftoverLines(before, fresh, bodyText(S));
+      if (left.length) throw new StopError(leftoverMessage(left));
+      return "残っていません";
+    });
   } else {
     results.push("本文 —(今の本文を消せなかったので、入れていません)");
   }
@@ -229,17 +244,21 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   const moved = !isSameArticle(keyRef.key, articleKey(location.pathname));
 
   const failed = results.some((r) => r.includes("✗"));
+  // 前の本文が残っているときは、保存すると前の本文ごと公開されるので、たたんだままでも見える 1 行目で止める(#296)
+  const leftover = results.some((r) => r.startsWith(`${LEFTOVER_STEP} ✗`));
   const skipped = rewriteSkippedLines(article);
   banner(
     accountWarning(results) +
-      (moved
+      (leftover
+        ? `⚠️ 前の本文が残っています。保存せずに閉じてください。\n「更新する」「下書き保存」を押すと、前の本文も一緒に保存されます。\n\n`
+        : moved
         ? `⚠️ 途中で別の記事に移りました。\n書き換えた記事を開いて確認してください。\n\n`
         : failed
           ? `⚠️ 一部は書き換えられませんでした。\n足りないものを直して、保存してください。\n\n`
           : `✅ 書き換えました。\n確認して問題がなければ、保存してください。\n\n`) +
       (skipped.length ? `公開設定は入れていません:\n${skipped.join("\n")}\n\n` : "") +
       results.join("\n"),
-    failed || moved ? "warn" : "ok",
+    leftover ? "error" : failed || moved ? "warn" : "ok",
     [],
     account ?? (await readAccount(S)),
   );
