@@ -9,7 +9,7 @@ import { CJK_EMPHASIS_EXTENSIONS } from "../../shared/cjk-emphasis.js";
 import { SAFE_RENDERER } from "../../shared/markdown-safe.js";
 
 export { resolveArticleUrl } from "../../shared/article.js";
-import { resolveArticleUrl } from "../../shared/article.js";
+import { articleMdCandidates, fetchFirstMarkdown } from "../../shared/article.js";
 
 // 記事に書かれた生の HTML は通さず、javascript: などのリンクも落とす
 marked.use({ renderer: SAFE_RENDERER as never });
@@ -45,8 +45,9 @@ async function fetchRaw(url: string, scopeBase?: string): Promise<Response> {
 }
 
 export async function loadArticle(input: string): Promise<Article> {
-  const { mdUrl, baseUrl } = resolveArticleUrl(input);
-  const md = await (await fetchRaw(mdUrl)).text();
+  // フォルダの URL なら article.md、無ければ post.md を読む
+  const { mdUrls, baseUrl } = articleMdCandidates(input);
+  const md = await fetchFirstMarkdown(mdUrls, (url) => fetchRaw(url));
   const a = await renderArticle(md, { markdown: (body) => marked.parse(body, { gfm: true, breaks: true }), yaml: parseYaml });
   checkTarget(a.target, "note"); // Playwright 版は note にだけ入れる
 

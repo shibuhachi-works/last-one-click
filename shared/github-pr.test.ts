@@ -73,6 +73,31 @@ describe("pickPullArticles", () => {
     ];
     assert.deepEqual(pickPullArticles(files), ["posts/a/article.md", "posts/b/article.md", "posts/f/article.md", "article.md"]);
   });
+
+  it("post.md も記事として選ぶ(article.md と並べて、出てきた順)", () => {
+    const files: PullFile[] = [
+      { filename: "sns/x/post.md", status: "added" },
+      { filename: "posts/a/article.md", status: "modified" },
+      { filename: "sns/y/post.md", status: "removed" },
+      { filename: "sns/z/Post.md", status: "added" },
+      { filename: "sns/z/notes.md", status: "added" },
+    ];
+    assert.deepEqual(pickPullArticles(files), ["sns/x/post.md", "posts/a/article.md"]);
+  });
+
+  it("article.md・post.md が無ければ、ほかの .md を選ぶ(README などのリポジトリの説明・消したものは選ばない)", () => {
+    const files: PullFile[] = [
+      { filename: "README.md", status: "modified" },
+      { filename: "games/a/social/intro-05.md", status: "added" },
+      { filename: "games/a/tools/intro-05/README.md", status: "added" },
+      { filename: "docs/CHANGELOG.md", status: "modified" },
+      { filename: "AGENTS.md", status: "modified" },
+      { filename: "games/a/social/old.md", status: "removed" },
+      { filename: "games/a/social/run.mjs", status: "added" },
+      { filename: "games/a/social/Note.MD", status: "added" },
+    ];
+    assert.deepEqual(pickPullArticles(files), ["games/a/social/intro-05.md", "games/a/social/Note.MD"]);
+  });
 });
 
 describe("pullHead・pullArticleUrl", () => {
@@ -97,6 +122,9 @@ describe("pullHead・pullArticleUrl", () => {
   it("選ぶときの名前は記事のフォルダ", () => {
     assert.equal(pullArticleLabel("posts/2026-11-25-x/article.md"), "posts/2026-11-25-x");
     assert.equal(pullArticleLabel("article.md"), "article.md");
+    // article.md でなければ、同じフォルダのほかのファイルと見分けられるよう、ファイルのパスで出す
+    assert.equal(pullArticleLabel("sns/x/post.md"), "sns/x/post.md");
+    assert.equal(pullArticleLabel("games/a/social/intro-05.md"), "games/a/social/intro-05.md");
   });
 });
 
@@ -130,7 +158,7 @@ describe("findPullArticles", () => {
 
   it("記事が無ければ止める", async () => {
     const { getJson } = fake([[{ filename: "README.md", status: "modified" }]]);
-    await assert.rejects(findPullArticles({ repo: "o/r", number: 7 }, getJson), /記事\(article\.md\)がありません/);
+    await assert.rejects(findPullArticles({ repo: "o/r", number: 7 }, getJson), /記事\(\.md\)がありません/);
   });
 });
 

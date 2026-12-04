@@ -145,8 +145,8 @@ front matter の `thumbnail: ./xxx.png` のような相対パスは、GitHub か
 ### GitHub から読む場合(上級者向け。普段は隠れている)
 
 「拡張機能の設定」を開いて「上級者向けの設定を表示する」にチェックを入れると、「GitHub から読み込む」と、selectors の URL・GitHub トークンの設定が出て、読み込んだ内容の欄が編集(貼り付け)できるようになります(チェックを外すと隠れる。状態は覚える)。
-「GitHub から読み込む」に記事ディレクトリの URL(`.../tree/main/posts/xxx`)を貼ると md ファイルを取得し、② に出します。
-PR の URL(`https://github.com/<owner>/<repo>/pull/123`)も貼れます。その PR で足したり直したりした `article.md` を、PR の最新のコミットの中身で読みます。記事が 2 本以上ある PR では、読む記事を選ぶ欄が出ます。相対パスの画像・見出し画像は、その `article.md` と同じフォルダから取ります。PR に画像を足したり差し替えたりしたら、もう一度「読み込む」を押すと最新のコミットで取り直します。拡張の権限は増えません(GitHub の API はどこからでも読めるように開かれています)。
+「GitHub から読み込む」に記事ディレクトリの URL(`.../tree/main/posts/xxx`)を貼ると md ファイルを取得し、② に出します。フォルダの中の `article.md` を読み、無ければ `post.md` を読みます(`post.md` は v0.2.1 から)。md ファイルの URL(`.../blob/main/...`)なら、名前にかかわらずそのファイルを読みます。
+PR の URL(`https://github.com/<owner>/<repo>/pull/123`)も貼れます。その PR で足したり直したりした `article.md`・`post.md` を、PR の最新のコミットの中身で読みます。どちらも無い PR では、変わったほかの `.md`(`README.md` などの説明は除く)を読みます(`post.md`・ほかの `.md` は v0.2.1 から)。記事が 2 本以上ある PR では、読む記事を選ぶ欄が出ます。相対パスの画像・見出し画像は、その md と同じフォルダから取ります。PR に画像を足したり差し替えたりしたら、もう一度「読み込む」を押すと最新のコミットで取り直します。拡張の権限は増えません(GitHub の API はどこからでも読めるように開かれています)。
 front matter の `thumbnail: ./thumbnail.png` も同じディレクトリから自動で取ります。private リポジトリは GitHub トークンを入れてください(`Contents: Read` だけで十分。PR の URL で読むときは `Pull requests: Read` も)。
 
 ## note の画面が変わって動かなくなったら

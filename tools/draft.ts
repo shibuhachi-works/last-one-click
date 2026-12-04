@@ -4,7 +4,7 @@
 //
 //   npm run draft -- https://github.com/you/last-one-click/tree/main/posts/2026-10-28-xxx
 //
-// URL は、記事のフォルダ(tree)・article.md(blob)・raw・PR(…/pull/123)のどれでもよい(拡張の「GitHub から読み込む」と同じ)。
+// URL は、記事のフォルダ(tree。article.md、無ければ post.md)・md(blob)・raw・PR(…/pull/123)のどれでもよい(拡張の「GitHub から読み込む」と同じ)。
 //
 // 引数なし: タイトル・本文・見出し画像から公開設定(ハッシュタグ・マガジン・有料と価格・有料ライン)まで入れて止まる。
 //   ブラウザで確かめて「投稿する」を自分で押し、ブラウザを閉じると終わる。
