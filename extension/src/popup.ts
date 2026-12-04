@@ -19,7 +19,7 @@ import { isWindow, HANDOFF_IMAGE_MAX_BYTES, markdownEl, titleEl, hashtagsEl, mag
 import { showArticleOptions, applyAdvanced, showCopied } from "./lib/popup/settings";
 import { refreshExtraSiteFillTarget, refreshRewriteTarget, checkTargetNow } from "./lib/popup/destination";
 import { showExtraSiteSetting, findExtraSiteTab, findNoteTab, showAccount, readNoteAccount, renderAccountTarget } from "./lib/popup/account";
-import { loadGitHubArticle, loadMarkdownFile, loadLooseFiles, loadBundle } from "./lib/popup/sources";
+import { loadGitHubArticle, loadMarkdownFile, loadLooseFiles, loadBundle, loadPastedMarkdown } from "./lib/popup/sources";
 import { forgetSource, renderFieldsSummary, fieldsEdited, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./lib/popup/fields";
 import { submitArticle } from "./lib/popup/submit";
 import { refreshSnsTarget, fillSns } from "./lib/popup/sns";
@@ -39,6 +39,9 @@ $("open-window").addEventListener("click", async () => {
       fieldsEdited: { ...fieldsEdited },
       ...(state.rewriteTarget ? { rewriteTabId: state.rewriteTarget.tabId } : {}),
       ...(state.picked !== undefined ? { picked: state.picked } : {}),
+      // 「md を貼り付ける」の欄は、まだ読み込んでいない文字も引き継ぐ
+      ...($<HTMLTextAreaElement>("paste-md").value ? { pasteMd: $<HTMLTextAreaElement>("paste-md").value } : {}),
+      ...($<HTMLDetailsElement>("paste-fold").open ? { pasteOpen: true } : {}),
     };
     const img = thumbnailEl.files?.[0];
     if (img && img.size <= HANDOFF_IMAGE_MAX_BYTES) handoff.thumbnail = await fileToPayload(img);
@@ -61,6 +64,9 @@ if (isWindow) {
     // 選び直した入れる先は、一覧・ボタンを出し直すより先に戻す
     if (h.picked !== undefined) state.picked = h.picked;
     markdownEl.value = h.markdown;
+    // 「md を貼り付ける」の欄の文字と、開いていたかを戻す(読み込みはしない。押すかどうかは人が決める)
+    if (h.pasteMd) $<HTMLTextAreaElement>("paste-md").value = h.pasteMd;
+    if (h.pasteOpen || h.pasteMd) $<HTMLDetailsElement>("paste-fold").open = true;
     if (h.markdown) {
       markdownBoxEl.hidden = false;
       fieldsEl.hidden = false;
@@ -81,7 +87,7 @@ if (isWindow) {
     if (h.rewriteTabId !== undefined) void refreshRewriteTarget(h.rewriteTabId);
     if (h.skippedImageName) {
       setStatus(`見出し画像「${h.skippedImageName}」は大きいので引き継げませんでした。もう一度選んでください。`, { error: true, near: "drop" });
-    } else if (h.markdown || h.thumbnail) {
+    } else if (h.markdown || h.thumbnail || h.pasteMd) {
       setStatus("入力途中の内容を引き継ぎました。", { near: "drop" });
     }
     // 引き継いだ md に合わせて、作成のボタン・③ の薄さを直す(target が合わなければ、引き継ぎの知らせより先にこちらを出す。#194)
@@ -329,7 +335,30 @@ document.body.addEventListener("drop", async (e) => {
 // 「md ファイルを選ぶ」「画像を選ぶ」は本物の button(キーボードでも押せる)。隠した file input を開く。
 // 拡張内の file input でも、クリックは必ず safeClick() を通す(AGENTS.md)
 $("pick-md").addEventListener("click", () => safeClick(markdownFileEl, "popup.pickMarkdown"));
-$("pick-image").addEventListener("click", () => safeClick(thumbnailEl, "popup.pickImage"));
+// 「画像を選ぶ」は、ドロップと同じく振り分ける: md の本文に ![説明](ファイル名) で書いてある画像は本文の画像、それ以外の 1 枚は見出し画像(#226)。
+// 貼り付けた md でも、本文の画像をここから足せるように
+const pickImagesEl = $<HTMLInputElement>("pick-images");
+$("pick-image").addEventListener("click", () => safeClick(pickImagesEl, "popup.pickImage"));
+pickImagesEl.addEventListener("change", async () => {
+  const files = Array.from(pickImagesEl.files ?? []);
+  pickImagesEl.value = ""; // 同じ画像をもう一度選んでも change が出るように
+  if (files.length === 0) return;
+  try {
+    await loadLooseFiles(files);
+  } catch (e) {
+    setStatus((e as Error).message, { error: true, near: "drop" });
+  }
+});
+
+// ① の「md を貼り付ける」(#226)。「読み込む」を押すと、md ファイルを選んだときと同じく ② に内容が出る。
+// ファイルと貼り付けの両方を入れたときは、あとから入れたほうを使う(どちらも読み込むたびに入れ替える)
+$("paste-load").addEventListener("click", async () => {
+  try {
+    await loadPastedMarkdown($<HTMLTextAreaElement>("paste-md").value);
+  } catch (e) {
+    setStatus((e as Error).message, { error: true, near: "drop" });
+  }
+});
 
 for (const el of [titleEl, hashtagsEl, magazineEl, priceEl]) el.addEventListener("input", renderFieldsSummary);
 titleEl.addEventListener("input", () => {

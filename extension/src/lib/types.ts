@@ -142,4 +142,8 @@ export type WindowHandoff = {
   rewriteTabId?: number;
   /** 入れる先を並びのボタンで選び直していれば、その先(lib/popup/pick.ts)。ウィンドウでも同じ先に入れるように */
   picked?: string;
+  /** 「md を貼り付ける」の欄の文字(まだ「読み込む」を押していない分や、読み込んだあとに直した分も)。空なら無い */
+  pasteMd?: string;
+  /** 「md を貼り付ける」を開いていたか */
+  pasteOpen?: boolean;
 };
