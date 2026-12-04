@@ -36,6 +36,9 @@ describe("articleMdCandidates・fetchFirstMarkdown(フォルダの URL は artic
     assert.deepEqual(articleMdCandidates("https://github.com/o/r/tree/main/sns/x/"), { mdUrls: [`${base}/article.md`, `${base}/post.md`], baseUrl: base });
     assert.deepEqual(articleMdCandidates("https://github.com/o/r/blob/main/sns/x/post.md"), { mdUrls: [`${base}/post.md`], baseUrl: base });
     assert.deepEqual(articleMdCandidates(`${base}/article.md`), { mdUrls: [`${base}/article.md`], baseUrl: base });
+    // 拡張子が大文字でもファイル(PR で選ぶ Note.MD など。フォルダと取り違えて Note.MD/article.md を読まない)
+    assert.deepEqual(articleMdCandidates("https://github.com/o/r/blob/main/sns/x/Note.MD"), { mdUrls: [`${base}/Note.MD`], baseUrl: base });
+    assert.deepEqual(resolveArticleUrl(`${base}/Note.Md`), { mdUrl: `${base}/Note.Md`, baseUrl: base });
   });
 
   const fakeGet = (files: Record<string, string>, status = 404) => {

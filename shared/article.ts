@@ -101,7 +101,8 @@ export function resolveArticleUrl(input: string): { mdUrl: string; baseUrl: stri
   }
 
   const raw = `https://raw.githubusercontent.com${path.replace(/\/$/, "")}`;
-  if (raw.endsWith(".md")) {
+  // 拡張子の大文字・小文字は問わない(PR で選ぶ Note.MD なども、フォルダと取り違えない)
+  if (/\.md$/i.test(raw)) {
     return { mdUrl: raw, baseUrl: raw.slice(0, raw.lastIndexOf("/")) };
   }
   return { mdUrl: `${raw}/article.md`, baseUrl: raw };
@@ -117,7 +118,7 @@ export const FOLDER_ARTICLE_NAMES = ["article.md", "post.md"] as const;
 export function articleMdCandidates(input: string): { mdUrls: string[]; baseUrl: string } {
   const { mdUrl, baseUrl } = resolveArticleUrl(input);
   // resolveArticleUrl と同じ見分け方(末尾の / を除いて .md で終わればファイル)
-  if (new URL(input).pathname.replace(/\/$/, "").endsWith(".md")) return { mdUrls: [mdUrl], baseUrl };
+  if (/\.md$/i.test(new URL(input).pathname.replace(/\/$/, ""))) return { mdUrls: [mdUrl], baseUrl };
   return { mdUrls: FOLDER_ARTICLE_NAMES.map((name) => `${baseUrl}/${name}`), baseUrl };
 }
 
