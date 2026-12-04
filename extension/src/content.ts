@@ -189,6 +189,9 @@ async function main() {
   await runPublishSettings(S, article, results, keyRef);
 }
 
+/** 書き換えのあとに、前の本文が残っていないかを確かめる工程の名前(#296) */
+const LEFTOVER_STEP = "前の本文が残っていないか";
+
 /**
  * 開いている記事の編集画面を、md の内容で書き換える(#174)。
  * タイトル・本文(今の本文を消してから)・目次・本文の画像・埋め込み・見出し画像を入れて止まる。
@@ -223,8 +226,10 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
     if (article.images?.length || article.imageNotes?.length) await step("本文の画像", results, () => insertBodyImages(S, article));
     if (article.embedUrls) await step("埋め込み", results, () => embedUrlLines(S));
     // 有料記事で、消したはずの前の本文が新しい本文の下に残ったことがある(#296)。残っていたら ✗ にして知らせる
-    await step("前の本文が残っていないか", results, () => {
-      const left = leftoverLines(before, htmlToText(article.html), bodyText(S));
+    await step(LEFTOVER_STEP, results, () => {
+      // 新しい本文には、md の本文と、入れる画像のキャプションを含める(キャプションは article.html に入っていない)
+      const fresh = [htmlToText(article.html), ...(article.images ?? []).map((i) => i.caption ?? "")].join("\n");
+      const left = leftoverLines(before, fresh, bodyText(S));
       if (left.length) throw new StopError(leftoverMessage(left));
       return "残っていません";
     });
@@ -239,17 +244,21 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   const moved = !isSameArticle(keyRef.key, articleKey(location.pathname));
 
   const failed = results.some((r) => r.includes("✗"));
+  // 前の本文が残っているときは、保存すると前の本文ごと公開されるので、たたんだままでも見える 1 行目で止める(#296)
+  const leftover = results.some((r) => r.startsWith(`${LEFTOVER_STEP} ✗`));
   const skipped = rewriteSkippedLines(article);
   banner(
     accountWarning(results) +
-      (moved
+      (leftover
+        ? `⚠️ 前の本文が残っています。保存せずに閉じてください。\n「更新する」「下書き保存」を押すと、前の本文も一緒に保存されます。\n\n`
+        : moved
         ? `⚠️ 途中で別の記事に移りました。\n書き換えた記事を開いて確認してください。\n\n`
         : failed
           ? `⚠️ 一部は書き換えられませんでした。\n足りないものを直して、保存してください。\n\n`
           : `✅ 書き換えました。\n確認して問題がなければ、保存してください。\n\n`) +
       (skipped.length ? `公開設定は入れていません:\n${skipped.join("\n")}\n\n` : "") +
       results.join("\n"),
-    failed || moved ? "warn" : "ok",
+    leftover ? "error" : failed || moved ? "warn" : "ok",
     [],
     account ?? (await readAccount(S)),
   );

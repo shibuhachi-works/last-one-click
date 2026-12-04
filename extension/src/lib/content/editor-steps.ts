@@ -31,11 +31,21 @@ function bodiesEmpty(S: Selectors): boolean {
   return els.length > 0 && els.every((el) => (el.innerText ?? "").trim() === "" && !el.querySelector("img, iframe, figure"));
 }
 
-/** 本文の欄の文字(書き換えの前後で、前の本文が残っていないかを比べるため。#296) */
+/**
+ * 本文の欄の文字(書き換えの前後で、前の本文が残っていないかを比べるため。#296)。
+ * 画像(キャプション)・埋め込みのカードは数えない。カードの文字はリンク先のページから来るので、md の本文に無く、
+ * 同じ URL を入れ直しただけでも「前の本文が残っている」と誤って出るため
+ */
 export function bodyText(S: Selectors): string {
-  return Array.from(document.querySelectorAll<HTMLElement>(S.body))
-    .map((el) => el.innerText ?? "")
-    .join("\n");
+  const lines: string[] = [];
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>(S.body))) {
+    for (const child of Array.from(el.children)) {
+      if (!(child instanceof HTMLElement)) continue;
+      if (child.matches("figure, iframe") || child.querySelector("figure, iframe, img")) continue;
+      lines.push(child.innerText ?? "");
+    }
+  }
+  return lines.join("\n");
 }
 
 async function deleteAllIn(el: HTMLElement) {

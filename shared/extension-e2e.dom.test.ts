@@ -553,13 +553,14 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
 
   // 有料記事の書き換えで、消したはずの前の本文が新しい本文の下に残った(#296)。エディタが前の本文を描き直す動きを、模擬の画面で再現する
   const OLD_LONG = "<p>これは書き換える前の本文の最初の段落で、十分に長い文です</p><h2>前の版の見出し</h2><p>これは書き換える前の本文の最後の段落で、やはり長い文です</p>";
-  async function rewriteWith(editor: Page, popup: Page, restore: "once" | "always" | "after-paste") {
+  async function rewriteWith(editor: Page, popup: Page, restore: "none" | "once" | "always" | "after-paste", old = OLD_LONG) {
     await popup.locator("#rewrite-box").waitFor({ state: "visible", timeout: 10_000 });
     await editor.evaluate(
       ([old, mode]) => {
         const body = document.getElementById("body")!;
         body.innerHTML = old;
         let restored = 0;
+        if (mode === "none") return;
         if (mode === "after-paste") {
           // 新しい本文を貼ったあとに、前の本文が下に戻る
           body.addEventListener("paste", () => setTimeout(() => body.insertAdjacentHTML("beforeend", old), 100));
@@ -571,13 +572,13 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
           setTimeout(() => (body.innerHTML = old), 300);
         }).observe(body, { childList: true, subtree: true, characterData: true });
       },
-      [OLD_LONG, restore] as const,
+      [old, restore] as const,
     );
     const md = "---\ntitle: 新しいタイトル\n---\n\n## 新しい見出し\n\n新しい本文です\n";
     await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
     await popup.locator("#fields").waitFor({ state: "visible" });
     await safeClickLike(popup, "#submit");
-    await editor.waitForFunction(() => /書き換えました|書き換えられませんでした/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""), null, { timeout: 40_000 });
+    await editor.waitForFunction(() => /書き換えました|書き換えられませんでした|前の本文が残っています。保存せずに/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""), null, { timeout: 40_000 });
     return { text: await rewriteBanner(editor), body: await editor.locator("#body").innerText() };
   }
 
@@ -590,6 +591,27 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.match(text, /前の本文が残っていないか ✓/);
       assert.match(body, /新しい本文です/);
       assert.doesNotMatch(body, /書き換える前の本文/);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  it("前の本文の画像のキャプション・埋め込みのカードの文字は、残っているかの比べ方に入れない(#296)", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      // 前の本文に、長いキャプションの画像と、埋め込みのカード(リンク先の文字)がある。新しい本文にも同じものが入った体にする
+      const old = `${OLD_LONG}<figure><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><figcaption>これは画像のキャプションで、十分に長い文になっています</figcaption></figure><figure><iframe></iframe><figcaption>埋め込みのカードに出るリンク先のページの題名です</figcaption></figure>`;
+      await editor.evaluate((html) => {
+        const body = document.getElementById("body")!;
+        body.addEventListener("paste", () =>
+          setTimeout(() => body.insertAdjacentHTML("beforeend", `<figure><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><figcaption>これは画像のキャプションで、十分に長い文になっています</figcaption></figure><figure><iframe></iframe><figcaption>埋め込みのカードに出るリンク先のページの題名です</figcaption></figure>`), 100),
+        );
+        void html;
+      }, old);
+      const { text } = await rewriteWith(editor, popup, "none", old);
+      assert.match(text, /前の本文が残っていないか ✓/);
+      assert.match(text, /書き換えました/);
     } finally {
       await popup.close();
       await editor.close();
@@ -614,9 +636,10 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     const { editor, popup } = await openRewrite("n0123abcd");
     try {
       const { text } = await rewriteWith(editor, popup, "after-paste");
-      assert.match(text, /書き換えられませんでした/);
+      // たたんだままでも見える 1 行目で、保存せずに閉じるよう知らせる
+      assert.match(text, /⚠️ 前の本文が残っています。保存せずに閉じてください。/);
+      assert.doesNotMatch(text, /足りないものを直して、保存してください/);
       assert.match(text, /前の本文が残っていないか ✗ 前の本文が残っています/);
-      assert.match(text, /保存せずに閉じて/);
     } finally {
       await popup.close();
       await editor.close();
