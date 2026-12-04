@@ -25,10 +25,13 @@ export const CLEAR_SETTLE_MS = 1_500;
 /** 消しても前の本文が戻ったとき、消し直す回数 */
 export const CLEAR_RETRIES = 2;
 
+/** 文字が無くても本文に残っていれば「空ではない」とみなすもの(画像・埋め込み・区切り線) */
+const NON_TEXT_BLOCKS = "img, iframe, figure, hr";
+
 /** 本文の欄(selectors の body に合うもの全部。有料記事などで欄が分かれていても見落とさない)が、すべて空か */
 function bodiesEmpty(S: Selectors): boolean {
   const els = Array.from(document.querySelectorAll<HTMLElement>(S.body));
-  return els.length > 0 && els.every((el) => (el.innerText ?? "").trim() === "" && !el.querySelector("img, iframe, figure"));
+  return els.length > 0 && els.every((el) => (el.innerText ?? "").trim() === "" && !el.querySelector(NON_TEXT_BLOCKS));
 }
 
 /**
@@ -62,10 +65,8 @@ async function deleteAllIn(el: HTMLElement) {
 export async function clearBodyOnce(S: Selectors) {
   await waitFor(S.body, 10_000);
   for (let attempt = 0; attempt <= CLEAR_RETRIES; attempt++) {
-    // 本文の欄が 2 つ以上あっても、中身のあるものを全部消す
-    for (const el of Array.from(document.querySelectorAll<HTMLElement>(S.body))) {
-      if ((el.innerText ?? "").trim() !== "" || el.querySelector("img, iframe, figure")) await deleteAllIn(el);
-    }
+    // 本文の欄が 2 つ以上あっても、全部の中身を消す(文字の無い区切り線などだけでも消す。前の版と同じく、中身を見ずに全部選んで消す)
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(S.body))) await deleteAllIn(el);
     const empty = await waitUntil(() => (bodiesEmpty(S) ? true : null), 3_000);
     if (!empty) continue;
     // 空になったあとも、しばらく空のままかを確かめる。消した直後は空でも、エディタが前の本文を描き直すことがある(#296)

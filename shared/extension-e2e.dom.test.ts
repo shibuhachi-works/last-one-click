@@ -618,6 +618,20 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     }
   });
 
+  it("前の本文が区切り線だけでも、消してから入れる(#296)", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const { text } = await rewriteWith(editor, popup, "none", "<hr><p><br></p>");
+      assert.match(text, /今の本文を消す ✓/);
+      // 新しい本文の最後にも区切り線(「Last One Click で下書きしました」の上)が入るので、数ではなく、前の区切り線が先頭に残っていないかで見る
+      assert.notEqual(await editor.evaluate(() => document.getElementById("body")!.firstElementChild?.tagName), "HR", "前の区切り線は残さない");
+      assert.match(await editor.locator("#body").innerText(), /新しい本文です/);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
   it("消しても前の本文が戻り続けるなら、本文は入れずに知らせる(#296)", async () => {
     const { editor, popup } = await openRewrite("n0123abcd");
     try {
