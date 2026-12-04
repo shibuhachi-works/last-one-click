@@ -1,7 +1,7 @@
 // GitHub の PR の URL から記事を読む(#172)。拡張と Playwright 版で共通の、通信しない判断だけを置く。
 //
 // 流れ: PR の URL → API で PR(最新のコミットの SHA・どのリポジトリのブランチか)と変わったファイルを読む
-// → 変わった article.md を選ぶ → そのコミットの raw URL で読む(ブランチ名では読まない。押した時点の中身にする)。
+// → 変わった記事(article.md・post.md。どちらも無ければ、ほかの .md)を選ぶ → そのコミットの raw URL で読む(ブランチ名では読まない。押した時点の中身にする)。
 // API(api.github.com)は CORS がどこからでも開いているので、拡張の権限は増やさない。
 
 export const API_HOST = "api.github.com";
@@ -56,20 +56,43 @@ export type PullInfo = { head: { sha: string; repo: { full_name: string } | null
 /** API の変わったファイルのうち、使う項目だけ */
 export type PullFile = { filename: string; status: string };
 
-/** 記事のファイルか(フォルダの中の `article.md`。小文字だけ。フォルダの URL で読むときと同じ名前) */
-function isArticleFile(filename: string): boolean {
-  return filename === "article.md" || filename.endsWith("/article.md");
+/** 記事のファイルの名前(フォルダの URL で読むときと同じ。小文字だけ)。先に書いたほうを先に探す */
+export const ARTICLE_FILE_NAMES = ["article.md", "post.md"] as const;
+
+function baseName(filename: string): string {
+  return filename.slice(filename.lastIndexOf("/") + 1);
 }
 
-/** 変わったファイルから、読める記事(消したものは除く)を出てきた順に選ぶ */
+/** 記事のファイルか(フォルダの中の `article.md`・`post.md`) */
+function isArticleFile(filename: string): boolean {
+  return (ARTICLE_FILE_NAMES as readonly string[]).includes(baseName(filename));
+}
+
+/** 記事でないと決まっている .md(リポジトリの説明など)。大文字・小文字は問わない */
+const NOT_ARTICLE = /^(readme|changelog|license|contributing|code_of_conduct|security|agents|claude)(\.[a-z]+)?\.md$/i;
+
+/** 記事の名前でなくても、記事として読める .md か */
+function isOtherMarkdown(filename: string): boolean {
+  const name = baseName(filename);
+  return /\.md$/i.test(name) && !NOT_ARTICLE.test(name);
+}
+
+/**
+ * 変わったファイルから、読める記事(消したものは除く)を出てきた順に選ぶ。
+ * article.md・post.md を選ぶ。どちらも無ければ、ほかの .md(README などは除く)を選ぶ
+ */
 export function pickPullArticles(files: readonly PullFile[]): string[] {
-  const out: string[] = [];
-  for (const f of files) {
-    if (f.status === "removed") continue;
-    if (!isArticleFile(f.filename)) continue;
-    if (!out.includes(f.filename)) out.push(f.filename);
-  }
-  return out;
+  const pick = (ok: (filename: string) => boolean) => {
+    const out: string[] = [];
+    for (const f of files) {
+      if (f.status === "removed") continue;
+      if (!ok(f.filename)) continue;
+      if (!out.includes(f.filename)) out.push(f.filename);
+    }
+    return out;
+  };
+  const articles = pick(isArticleFile);
+  return articles.length > 0 ? articles : pick(isOtherMarkdown);
 }
 
 /** PR の最新のコミットの、どのリポジトリから読むか。消されたフォークなど、読めなければエラー */
@@ -89,10 +112,10 @@ export function pullArticleUrl(head: { repo: string; sha: string }, filename: st
   return `https://github.com/${head.repo}/blob/${head.sha}/${path}`;
 }
 
-/** 選ぶときに出す名前(記事のフォルダ。リポジトリの直下なら article.md) */
+/** 選ぶときに出す名前(article.md なら記事のフォルダ。リポジトリの直下やほかの名前なら、ファイルのパス) */
 export function pullArticleLabel(filename: string): string {
   const i = filename.lastIndexOf("/");
-  return i < 0 ? filename : filename.slice(0, i);
+  return i < 0 || baseName(filename) !== "article.md" ? filename : filename.slice(0, i);
 }
 
 /** API を 1 回読む(拡張は fetch とトークン、テストは差し替え)。読めなければエラーを投げる */
@@ -115,7 +138,7 @@ export async function findPullArticles(
     if (got.length < FILES_PER_PAGE) break;
   }
   const names = pickPullArticles(files);
-  if (names.length === 0) throw new Error(`この PR には記事(article.md)がありません: ${ref.repo}#${ref.number}`);
+  if (names.length === 0) throw new Error(`この PR には記事(.md)がありません: ${ref.repo}#${ref.number}`);
   return { head, articles: names.map((filename) => ({ filename, label: pullArticleLabel(filename), url: pullArticleUrl(head, filename) })) };
 }
 

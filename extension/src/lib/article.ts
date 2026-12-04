@@ -3,7 +3,7 @@
 // ここに残るのは、ブラウザの fetch(トークンは chrome.storage)と、サムネイルを base64 で持つ部分だけ。
 import { Marked, marked } from "marked";
 import { parse as parseYaml } from "yaml";
-import { checkTarget, renderArticle, resolveArticleUrl, type Destination } from "../../../shared/article";
+import { articleMdCandidates, checkTarget, fetchFirstMarkdown, renderArticle, type Destination } from "../../../shared/article";
 import { decideGitHubFetch, resolveThumbnailUrl } from "../../../shared/github-url";
 import { findPullArticles, isPullApiUrl, pullApiError, type PullRef } from "../../../shared/github-pr";
 import { CJK_EMPHASIS_EXTENSIONS } from "../../../shared/cjk-emphasis";
@@ -153,8 +153,9 @@ export async function fetchGitHub(url: string, scopeBase?: string): Promise<Resp
 }
 
 export async function fetchMarkdownFromGitHub(input: string): Promise<{ markdown: string; baseUrl: string }> {
-  const { mdUrl, baseUrl } = resolveArticleUrl(input);
-  return { markdown: await (await fetchGitHub(mdUrl)).text(), baseUrl };
+  // フォルダの URL なら article.md、無ければ post.md を読む
+  const { mdUrls, baseUrl } = articleMdCandidates(input);
+  return { markdown: await fetchFirstMarkdown(mdUrls, (url) => fetchGitHub(url)), baseUrl };
 }
 
 /**
