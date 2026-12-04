@@ -58,6 +58,8 @@ export type SnsField = {
  * - fromJsonEntry: それでも名前かアイコンが無ければ、ページに埋め込まれた JSON(script の中身)から、先頭が entry の配列 [entry, …, { data: {…} }] を探し、
  *   その data の中だけから nameKey・iconKey の値を読む(Instagram の「PolarisViewer」= ログイン中の本人の情報。data が無い・項目が無いときは読まない。
  *   ほかのところにある、ほかの人の情報は使わない)
+ * - fromJsonObject: それでも名前かアイコンが無ければ、ページに埋め込まれた JSON から、名前が key の項目(中に nameKey を持つもの)を探し、その中だけから nameKey・iconKey を読む
+ *   (Threads の「viewer」= ログイン中の本人の情報。ほかのところにある、ほかの人の情報は使わない)
  * - namePrefix: 名前の前に付ける文字(ユーザー名に「@」など)
  */
 export type SnsAccountSpec = {
@@ -67,6 +69,7 @@ export type SnsAccountSpec = {
   nameFromAttr?: { selector: string; attr: string; stripPrefix?: string };
   nameFromJson?: { selector: string; keys: string[] };
   fromJsonEntry?: { selector: string; entry: string; nameKey: string; iconKey?: string };
+  fromJsonObject?: { selector: string; key: string; nameKey: string; iconKey?: string };
   namePrefix?: string;
 };
 
@@ -170,6 +173,38 @@ export function readSnsAccount(spec: SnsAccountSpec): SnsAccount | null {
       const n = data[f.nameKey];
       if (!name && typeof n === "string") name = clean(n);
       const u = f.iconKey ? data[f.iconKey] : undefined;
+      if (!iconUrl && typeof u === "string" && u.startsWith("https://")) iconUrl = u;
+      break;
+    }
+  }
+  if ((!name || !iconUrl) && spec.fromJsonObject) {
+    const f = spec.fromJsonObject;
+    // 名前が key の項目で、中に nameKey を持つものを探す(深さ優先。深すぎるものは見ない)
+    const findObj = (o: unknown, depth: number): Record<string, unknown> | null => {
+      if (!o || typeof o !== "object" || depth > 16) return null;
+      const r = o as Record<string, unknown>;
+      const v = Array.isArray(o) ? undefined : r[f.key];
+      if (v && typeof v === "object" && !Array.isArray(v) && f.nameKey in (v as Record<string, unknown>)) return v as Record<string, unknown>;
+      for (const c of Object.values(r)) {
+        const hit = findObj(c, depth + 1);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    for (const el of Array.from(document.querySelectorAll(f.selector))) {
+      const text = el.textContent ?? "";
+      if (!text.includes(`"${f.key}":`)) continue;
+      let parsed: unknown = null;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        continue;
+      }
+      const obj = findObj(parsed, 0);
+      if (!obj) continue;
+      const n = obj[f.nameKey];
+      if (!name && typeof n === "string") name = clean(n);
+      const u = f.iconKey ? obj[f.iconKey] : undefined;
       if (!iconUrl && typeof u === "string" && u.startsWith("https://")) iconUrl = u;
       break;
     }

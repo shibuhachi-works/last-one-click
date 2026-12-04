@@ -43,7 +43,7 @@ note のほかに、追加の対応先の記事の編集画面にも下書きを
 
 ### SNS のログイン中のアカウント(v0.2.1 から)
 
-SNS(X・Threads・YouTube・Instagram・TikTok)の投稿画面のタブでポップアップを開くと、③ のボタンのすぐ上に「YouTube: [アイコン] 名前」のように、ログイン中のアカウントを出します(note と同じ形)。違うアカウントで投稿しないように確かめるためです。そのタブの画面に出ている名前とアイコンを、`activeTab` で 1 回だけ読みます(`shared/sns.ts` の `readSnsAccount`。読むだけで、押さない・保存しない・送らない)。読めなければ何も出しません。読む場所はサービスごとに `shared/sns-<サービス>.ts` の `account` に書きます。YouTube・Instagram・TikTok は保存した画面の HTML から取りました。X は、左下のアカウントのボタンのアイコンと、アイコンを包む要素の `data-testid`(`UserAvatar-Container-<ユーザー名>`)から @ユーザー名を読みます。Instagram は「作成」の画面のアイコンから読み、それ以外の画面(フィードなど)では、ページに埋め込まれたログイン中の本人の情報(JSON の `PolarisViewer` の `data` の中だけ)からユーザー名とアイコンを読みます。TikTok の名前は、動画の見本に出るまで画面に無いので、ページに埋め込まれたログイン中のユーザーの情報(`script#__Creator_Center_Context__` の `nickName`)から読みます。X の名前と Threads は実機でまだ確かめていません。
+SNS(X・Threads・YouTube・Instagram・TikTok)の投稿画面のタブでポップアップを開くと、③ のボタンのすぐ上に「YouTube: [アイコン] 名前」のように、ログイン中のアカウントを出します(note と同じ形)。違うアカウントで投稿しないように確かめるためです。そのタブの画面に出ている名前とアイコンを、`activeTab` で 1 回だけ読みます(`shared/sns.ts` の `readSnsAccount`。読むだけで、押さない・保存しない・送らない)。読めなければ何も出しません。読む場所はサービスごとに `shared/sns-<サービス>.ts` の `account` に書きます。YouTube・Instagram・TikTok は保存した画面の HTML から取りました。X は、左下のアカウントのボタンのアイコンと、アイコンを包む要素の `data-testid`(`UserAvatar-Container-<ユーザー名>`)から @ユーザー名を読みます。Instagram は「作成」の画面のアイコンから読み、それ以外の画面(フィードなど)では、ページに埋め込まれたログイン中の本人の情報(JSON の `PolarisViewer` の `data` の中だけ)からユーザー名とアイコンを読みます。TikTok の名前は、動画の見本に出るまで画面に無いので、ページに埋め込まれたログイン中のユーザーの情報(`script#__Creator_Center_Context__` の `nickName`)から読みます。Threads は「新規スレッド」の画面のアイコンから読み、それ以外の画面(ホームなど)では、ページに埋め込まれたログイン中の本人の情報(JSON の `viewer` の中だけ)からユーザー名とアイコンを読みます。
 
 ### X の投稿画面にキャプションを入れる(v0.2.1 から)
 
