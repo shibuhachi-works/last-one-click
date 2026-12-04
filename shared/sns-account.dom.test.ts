@@ -120,6 +120,15 @@ describe("readSnsAccount: 投稿画面のログイン中のアカウント(DOM�
     assert.equal((await read(THREADS_SERVICE, `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article>`)).account, null);
   });
 
+  it("Threads: 「新規スレッド」を開いていなくても、埋め込まれたログイン中の本人の情報(viewer)から @ユーザー名とアイコンを読む。ほかの人の情報は使わない", async () => {
+    const data = `{"require":[["X",[],{"user":{"username":"someone_else","profile_picture_url":"https:\\/\\/example.com\\/other.jpg"}}],["Y",[],{"viewer":{"id":"1","username":"sample_writer","profile_picture_url":"https:\\/\\/example.com\\/me.jpg"}}]]}`;
+    const r = await read(
+      THREADS_SERVICE,
+      `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article><script type="application/json">${data}</script>`,
+    );
+    assert.deepEqual(r.account, { name: "@sample_writer", iconUrl: "https://example.com/me.jpg" });
+  });
+
   it("どれも無ければ null。https でないアイコンは出さない", async () => {
     assert.equal((await read(YOUTUBE_SERVICE, "<p>なし</p>")).account, null);
     const r = await read(YOUTUBE_SERVICE, `<button id="avatar-btn"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></button>`);
