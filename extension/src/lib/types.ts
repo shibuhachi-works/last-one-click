@@ -48,6 +48,8 @@ export type ArticlePayload = {
   /** 本文の画像。本文の中の目印(［画像1・ab12: image1.png］。ab12 は変換のたびに変わる印)の位置に、この画像を貼り付ける(#51) */
   /** caption は md で ![説明](image1.png "キャプション") と書いたときの「キャプション」。note の画像のキャプションに入れる */
   images?: { marker: string; name: string; mimeType: string; base64: string; caption?: string }[];
+  /** 表を箇条書きに書き換えた数(#227)。0 なら無い。バナーの結果に「表を箇条書きにしました(n つ)」と出す */
+  tableLists?: number;
   /** 本文の画像で、入れられなかったもの(上限・見つからない・大きすぎる)の知らせ。バナーに出す */
   imageNotes?: string[];
 };
@@ -121,6 +123,8 @@ export const STORAGE = {
   creditLink: "creditLink",
   /** 「記事の先頭に目次を入れる」のチェック(覚えておく) */
   insertToc: "insertToc",
+  /** 「表を箇条書きにする」のスイッチ(#227。覚えておく。値が無いときは書き換える) */
+  tablesAsList: "tablesAsList",
   /** 「URL だけの行を埋め込みにする」のチェック(覚えておく) */
   embedUrls: "embedUrls",
   /** 「本文の画像を入れる」のチェック(覚えておく。値が無いときは入れる) */

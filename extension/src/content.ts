@@ -10,6 +10,7 @@ import { NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS } from "../../shared/forbidden-
 import { checkNoteUrl, noteEditKey, noteUrlProblem, rewriteSkippedLines } from "../../shared/note-rewrite";
 import { leftoverLines, leftoverMessage } from "../../shared/rewrite-leftover";
 import { htmlToText } from "../../shared/markdown-safe";
+import { tableAsListNote } from "../../shared/table-list";
 import { STORAGE, type AccountResponse, type ArticlePayload, type DiagnoseResponse, type Message, type NoteArticleResponse, type NoteRewriteResponse, type Selectors, type SelectorsResponse, type WhoAmIResponse } from "./lib/types";
 import { clearBody, bodyText, scrollToTop, fillTitle, type TocRef, insertToc, pasteBody, embedUrlLines, insertBodyImages } from "./lib/content/editor-steps";
 import { setThumbnail } from "./lib/content/eyecatch";
@@ -149,6 +150,7 @@ async function main() {
   if (article.insertToc && !hasTocHeadings(article.html)) results.push("目次 —(見出しが無いので入れていません)");
   else if (article.insertToc) await step("目次", results, () => insertToc(S, tocRef));
   await step("本文", results, () => pasteBody(S, article, tocRef));
+  if (article.tableLists) results.push(tableAsListNote(article.tableLists));
   if (article.images?.length || article.imageNotes?.length) await step("本文の画像", results, () => insertBodyImages(S, article));
   if (article.embedUrls) await step("埋め込み", results, () => embedUrlLines(S));
   const goOn = await step("見出し画像", results, () => setThumbnail(S, article));
@@ -223,6 +225,7 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
     if (article.insertToc && !hasTocHeadings(article.html)) results.push("目次 —(見出しが無いので入れていません)");
     else if (article.insertToc) await step("目次", results, () => insertToc(S, tocRef));
     await step("本文", results, () => pasteBody(S, article, tocRef));
+    if (article.tableLists) results.push(tableAsListNote(article.tableLists));
     if (article.images?.length || article.imageNotes?.length) await step("本文の画像", results, () => insertBodyImages(S, article));
     if (article.embedUrls) await step("埋め込み", results, () => embedUrlLines(S));
     // 有料記事で、消したはずの前の本文が新しい本文の下に残ったことがある(#296)。残っていたら ✗ にして知らせる

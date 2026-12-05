@@ -870,16 +870,34 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(warn) });
     await popup.locator("#article-check").waitFor({ state: "visible" });
     assert.equal(await popup.locator("#article-check-ok").isVisible(), false);
-    assert.match((await popup.locator("#article-check-line").textContent()) ?? "", /^⚠ 点検: 気をつけること 3 件\(\d+ 字・約 1 分・見出し 0・画像 1\)$/);
+    // 表は既定で箇条書きにするので(#227)、気をつけることに数えず、書き換える数を 1 行で出す
+    assert.match((await popup.locator("#article-check-line").textContent()) ?? "", /^⚠ 点検: 気をつけること 2 件\(\d+ 字・約 1 分・見出し 0・画像 1\)$/);
+    assert.equal(await popup.locator("#article-check-tables").textContent(), "✓ 表を箇条書きにしました(1 つ)");
     // 中身は、たたんだ一覧を開くと出る
     assert.equal(await popup.locator("#article-check").evaluate((d) => (d as HTMLDetailsElement).open), false);
     await safeClickLike(popup, "#article-check-line");
+    assert.deepEqual(await popup.locator("#article-check-list li").allTextContents(), [
+      "見出し(## と ###)が 1 つもありません",
+      "md に書いたのに受け取っていない画像が 1 枚あります: fig9.png",
+    ]);
+    // 「表を箇条書きにして入れる」を切ると、今までどおり表を気をつけることに数える
+    await safeClickLike(popup, "#article-options > summary");
+    await safeClickLike(popup, "#tables-as-list");
+    await popup.waitForFunction(() => /気をつけること 3 件/.test(document.getElementById("article-check-line")?.textContent ?? ""), null, { timeout: 5_000 });
+    assert.equal(await popup.locator("#article-check-tables").isVisible(), false);
     const items = await popup.locator("#article-check-list li").allTextContents();
     assert.deepEqual(items, [
       "見出し(## と ###)が 1 つもありません",
       "md に書いたのに受け取っていない画像が 1 枚あります: fig9.png",
       "表が 1 個あります(note に入りません。箇条書きにしてください)",
     ]);
+    // 切ったことは覚える(次のテストに残さないよう、確かめたら戻す)
+    const again = await context.newPage();
+    await again.goto(`chrome-extension://${extensionId}/popup.html`);
+    await again.waitForFunction(() => !(document.getElementById("tables-as-list") as HTMLInputElement).checked, null, { timeout: 5_000 });
+    await again.close();
+    await safeClickLike(popup, "#tables-as-list");
+    assert.equal(await popup.locator("#tables-as-list").isChecked(), true);
     // 画像を受け取ると、足りない画像の知らせは消える
     await popup.evaluate((text) => {
       const dt = new DataTransfer();
@@ -893,6 +911,27 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     // 点検は読むだけ。ポップアップから外へ何も取りに行かない
     assert.deepEqual(requests.filter((u) => !u.startsWith("chrome-extension://")), []);
     await popup.close();
+  });
+
+  it("表のある md: 既定で表を箇条書きにして入れ、② とバナーに「表を箇条書きにしました(n つ)」を出す(#227)", async () => {
+    const md = "---\ntitle: 表のある記事\n---\n\n## 料金\n\n| プラン | 料金 | 容量 |\n|---|---|---|\n| ベーシック | 無料 | 5GB |\n\n本文です。\n\n| 名前 | 値 |\n|---|---|\n| **x** | [リンク](https://example.com) |\n\n```\n| a | b |\n|---|---|\n```\n";
+    const { editor, errors } = await draftFromPopup(async (popup) => {
+      assert.equal(await popup.locator("#tables-as-list").isChecked(), true, "既定はオン");
+      assert.equal(await popup.locator("#article-options-on").textContent(), "(目次・表を箇条書き)");
+      await popup.locator("#article-check-tables").waitFor({ state: "visible" });
+      assert.equal(await popup.locator("#article-check-tables").textContent(), "✓ 表を箇条書きにしました(2 つ)");
+      // 表のほかに気をつけることは無い
+      assert.equal(await popup.locator("#article-check-ok").isVisible(), true);
+    }, md);
+    const body = await editor.locator("#body").innerHTML();
+    assert.doesNotMatch(body, /<table/);
+    assert.match(body, /<li><strong>ベーシック<\/strong>: 料金: 無料 \/ 容量: 5GB<\/li>/);
+    assert.match(body, /<li><strong>x<\/strong>: 値: <a href="https:\/\/example\.com\/?">リンク<\/a><\/li>/);
+    // コードのかたまりの中の表の形の行は、そのまま
+    assert.match(body, /<pre><code>\| a \| b \|/);
+    const banner = await editor.evaluate(() => document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? "");
+    assert.match(banner, /表を箇条書きにしました\(2 つ\)/);
+    assert.deepEqual(errors, []);
   });
 
   it("点検に ⚠ があっても、作成のボタンで下書きを作れる(#225)", async () => {
@@ -1410,7 +1449,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.ok(await credit.isVisible());
       assert.match((await popup.locator("label:has(#credit-link)").textContent()) ?? "", /記事の最後に「Last One Click で下書きしました」と #LastOneClick を入れる/);
       // 「記事の設定」の見出しの横には、リンクは出ない
-      assert.equal(await popup.locator("#article-options-on").textContent(), "(目次)");
+      assert.equal(await popup.locator("#article-options-on").textContent(), "(目次・表を箇条書き)");
     });
     const body = await editor.locator("#body").innerHTML();
     assert.match(body, /<hr>\s*<p>この記事は、<a href="https:\/\/chromewebstore\.google\.com\/detail\/last-one-click\/jomapffkhcdpnodaffobmpfofnnaihnd">Last One Click<\/a> で下書きしました。<\/p>\s*$/);

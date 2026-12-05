@@ -62,6 +62,7 @@ hashtags: [AI, 個人開発]
       <summary id="article-check-line"></summary>
       <ul id="article-check-list"></ul>
     </details>
+    <p id="article-check-tables" class="article-check ok" hidden></p>
     <details id="fields-edit">
       <summary>直す</summary>
       <div class="grid">
@@ -112,6 +113,7 @@ magazine: マガジン名
   <details id="article-options" class="article-options">
     <summary>記事の設定 <small id="article-options-on" class="hint-inline"></small></summary>
     <label class="check hint-check tip" title="見出し(## と ###)から目次を作ります。見出しが無い記事には入れません。"><input id="insert-toc" type="checkbox" checked>記事の先頭に目次を入れる</label>
+    <label class="check hint-check tip" title="note は表に対応していないので、表の 1 行を 1 つの箇条書きにして入れます(1 列目を太字、残りの列を「見出し: 値」でつなぎます)。切ると、表はそのまま入りません。"><input id="tables-as-list" type="checkbox" checked>表を箇条書きにして入れる</label>
     <label class="check hint-check tip" title="ハッシュタグとマガジンまで続けて入れます。"><input id="skip-review" type="checkbox">本文の確認を飛ばして、公開設定まで進む</label>
     <label id="extra-site-row" class="check hint-check tip" title="切ると、このサイトへの許可を外します。" hidden><input id="extra-site-toggle" type="checkbox" checked>追加の対応先(library.libecity.com)</label>
     <p id="status-extra-site-toggle" class="status" hidden></p>
