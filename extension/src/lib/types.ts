@@ -48,6 +48,8 @@ export type ArticlePayload = {
   /** 本文の画像。本文の中の目印(［画像1・ab12: image1.png］。ab12 は変換のたびに変わる印)の位置に、この画像を貼り付ける(#51) */
   /** caption は md で ![説明](image1.png "キャプション") と書いたときの「キャプション」。note の画像のキャプションに入れる */
   images?: { marker: string; name: string; mimeType: string; base64: string; caption?: string }[];
+  /** 表を箇条書きに書き換えた数(#227)。0 なら無い。バナーの結果に「表を箇条書きにしました(n つ)」と出す */
+  tableLists?: number;
   /** 本文の画像で、入れられなかったもの(上限・見つからない・大きすぎる)の知らせ。バナーに出す */
   imageNotes?: string[];
 };
@@ -105,7 +107,14 @@ export const STORAGE = {
   pendingArticle: "pendingArticle",
   selectorsUrl: "selectorsUrl",
   selectorsCache: "selectorsCache",
+  /** 前の版の GitHub トークン(1 本だけ)。今は githubTokens に移し、読むだけ */
   githubToken: "githubToken",
+  /** GitHub トークンの一覧({ id, label, token }[]。shared/github-tokens.ts) */
+  githubTokens: "githubTokens",
+  /** アカウント・組織ごとに選んだトークン(アカウント・組織 → トークンの id か "none") */
+  githubTokenChoices: "githubTokenChoices",
+  /** フォークの PR の記事を読むときだけ使う選択(commit の下 → トークンの id か "none"。次に「読み込む」を押したら消す。shared/github-tokens.ts) */
+  githubTokenPins: "githubTokenPins",
   /** GitHub 連携と上級者向けの設定を表示するか(「拡張機能の設定」のチェックで切り替わる) */
   advancedMode: "advancedMode",
   /** 「本文の確認を飛ばして、公開設定まで進む」のチェック(覚えておく) */
@@ -114,6 +123,8 @@ export const STORAGE = {
   creditLink: "creditLink",
   /** 「記事の先頭に目次を入れる」のチェック(覚えておく) */
   insertToc: "insertToc",
+  /** 「表を箇条書きにする」のスイッチ(#227。覚えておく。値が無いときは書き換える) */
+  tablesAsList: "tablesAsList",
   /** 「URL だけの行を埋め込みにする」のチェック(覚えておく) */
   embedUrls: "embedUrls",
   /** 「本文の画像を入れる」のチェック(覚えておく。値が無いときは入れる) */
@@ -142,4 +153,8 @@ export type WindowHandoff = {
   rewriteTabId?: number;
   /** 入れる先を並びのボタンで選び直していれば、その先(lib/popup/pick.ts)。ウィンドウでも同じ先に入れるように */
   picked?: string;
+  /** 「md を貼り付ける」の欄の文字(まだ「読み込む」を押していない分や、読み込んだあとに直した分も)。空なら無い */
+  pasteMd?: string;
+  /** 「md を貼り付ける」を開いていたか */
+  pasteOpen?: boolean;
 };

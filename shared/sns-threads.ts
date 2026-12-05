@@ -20,6 +20,15 @@ export const THREADS_SERVICE: SnsService = {
       selectors: ['div[role="dialog"] div[contenteditable="true"][role="textbox"]', 'div[role="dialog"] [contenteditable="true"]'],
     },
   ],
+  // ログイン中のアカウント。2026-12-04 に保存した「新規スレッド」の画面の HTML で、投稿の画面(dialog)の中の自分のアイコンの alt が
+  // 「<ユーザー名>のプロフィール写真」だった。タイムラインにはほかの人のアイコンもあるので、dialog の中だけを見る。
+  // 投稿の画面が無いとき(ホームなど)は、ページに埋め込まれたログイン中の本人の情報(JSON の viewer)から読む
+  account: {
+    icon: ['div[role="dialog"] img[alt$="のプロフィール写真"]', `div[role="dialog"] img[alt$="'s profile picture"]`],
+    nameFromIconAlt: ["のプロフィール写真", "'s profile picture"],
+    fromJsonObject: { selector: 'script[type="application/json"]', key: "viewer", nameKey: "username", iconKey: "profile_picture_url" },
+    namePrefix: "@",
+  },
   postLabel: "投稿",
   openHint: "Threads で「新規スレッド」(「+」か「今なにしてる？」)を押して投稿の画面を開き、動画を選んでから、もう一度押してください。",
   maxWeight: THREADS_MAX_WEIGHT,

@@ -33,6 +33,16 @@ export type ArticleCheck = {
   images: number;
   /** 気をつけること(無ければ空) */
   problems: string[];
+  /** 本文の表の数(引用・箇条書きの中も数える) */
+  tables: number;
+};
+
+export type CheckOptions = {
+  /**
+   * 表を箇条書きに書き換えて入れるか(#227。「記事の設定」のスイッチ)。オンなら、表を「入らない書き方」に数えない。
+   * 切ったとき(渡さないとき)は今までどおり数える
+   */
+  tablesAsList?: boolean;
 };
 
 /** 1 分あたりの字数(読了時間の目安に使う。日本語の文の、ゆっくりめの読む速さとして置いた値) */
@@ -57,9 +67,10 @@ function children(t: CheckToken): CheckToken[] {
 /**
  * md の本文(front matter を外したもの)を点検する。
  * - lex: 本文の変換と同じ marked の lexer(gfm)
+ * - opts.tablesAsList: 表を箇条書きに書き換えて入れるとき(#227)。表を気をつけることに数えない
  * - hasImage: 手元の画像(ファイル名・相対パスで書いたもの)が、受け取った画像の中にあるか。分からないとき(GitHub から読んだ記事など)は渡さない
  */
-export function checkArticle(body: string, lex: (src: string) => CheckToken[], hasImage?: (src: string) => boolean): ArticleCheck {
+export function checkArticle(body: string, lex: (src: string) => CheckToken[], hasImage?: (src: string) => boolean, opts: CheckOptions = {}): ArticleCheck {
   let text = "";
   let headings = 0;
   let h2Seen = false;
@@ -137,12 +148,12 @@ export function checkArticle(body: string, lex: (src: string) => CheckToken[], h
     const missing = [...new Set(localImages)].filter((src) => !hasImage(src));
     if (missing.length) problems.push(`md に書いたのに受け取っていない画像が ${missing.length} 枚あります: ${missing.join("、")}`);
   }
-  if (tables) problems.push(`表が ${tables} 個あります(note に入りません。箇条書きにしてください)`);
+  if (tables && !opts.tablesAsList) problems.push(`表が ${tables} 個あります(note に入りません。箇条書きにしてください)`);
   if (italics) problems.push(`斜体(*文字*)が ${italics} か所あります(note に斜体が無いため、文字だけ残ります)`);
   if (html) problems.push(`HTML の書き方が ${html} か所あります(文字のまま出ます)`);
   if (footnotes) problems.push(`脚注([^1])が ${footnotes} か所あります(文字のまま残ります)`);
   if (tasks) problems.push(`チェックボックス(- [ ])が ${tasks} 個あります(文字のまま残ります)`);
-  return { chars, minutes, headings, images, problems };
+  return { chars, minutes, headings, images, problems, tables };
 }
 
 /** ② の下に出す 1 行。問題が無ければ ✓、あれば ⚠ と件数 */

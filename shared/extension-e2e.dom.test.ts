@@ -307,6 +307,122 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await win.close();
   });
 
+  it("SNS の投稿画面のタブでは、ログイン中のアカウントを note と同じ形で出す(読めなければ出さない)", async () => {
+    const popup = await context.newPage();
+    await popup.addInitScript(() => {
+      type Tab = { id?: number; url?: string };
+      const c = (globalThis as unknown as {
+        chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<Tab[]> }; scripting: { executeScript: (i: unknown) => Promise<unknown[]> } };
+      }).chrome;
+      const query = c.tabs.query.bind(c.tabs);
+      c.tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987654, url: "https://studio.youtube.com/channel/UCxxxx/videos/upload" }] : query(q));
+      // 画面から読んだ結果だけを返す(本物のタブには入れない)
+      c.scripting.executeScript = async () => [{ result: { name: "テストのチャンネル", iconUrl: "https://example.com/icon.jpg" } }];
+    });
+    await popup.route("https://example.com/**", (r) => r.fulfill({ status: 204 }));
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#sns-account").waitFor({ state: "visible" });
+    assert.equal((await popup.locator("#sns-account").textContent())?.replace(/\s+/g, ""), "YouTube:テストのチャンネル");
+    // 別のサービスを選ぶと、今のタブのアカウントは出さない
+    await safeClickLike(popup, '#dest-picker button[data-dest="x"]');
+    assert.equal(await popup.locator("#sns-account").isVisible(), false);
+    await popup.close();
+  });
+
+  it("YouTube: 「字幕」で開いた「タイトルと説明」のダイアログには、その言語のタイトルと説明だけを入れる(md に無い言語・ダイアログが無いときは知らせる)", async () => {
+    const popup = await context.newPage();
+    await popup.addInitScript(() => {
+      type Tab = { id?: number; url?: string };
+      type Inject = { args?: unknown[]; files?: string[] };
+      const g = globalThis as unknown as {
+        chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<Tab[]> }; scripting: { executeScript: (i: Inject) => Promise<unknown[]> } };
+        __dialogLanguage: string | null;
+        __injected: unknown[];
+      };
+      const query = g.chrome.tabs.query.bind(g.chrome.tabs);
+      g.chrome.tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987654, url: "https://studio.youtube.com/video/abc/translations" }] : query(q));
+      g.__dialogLanguage = "アラビア語";
+      g.__injected = [];
+      // 本物のタブには入れない。渡した指示を記録し、ダイアログの言語の読み取りと、欄に入れた結果だけを返す
+      g.chrome.scripting.executeScript = async (i) => {
+        g.__injected.push(i.args ?? i.files);
+        const first = i.args?.[0];
+        if (Array.isArray(first) && typeof first[0] === "string") return [{ result: g.__dialogLanguage }];
+        if (Array.isArray(first)) return [{ result: first.map(() => "filled") }];
+        return [{ result: null }];
+      };
+    });
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#sns-fill").waitFor({ state: "visible" });
+    const md = [
+      "---",
+      "title: テスト",
+      "youtube_translations:",
+      "  英語:",
+      '    title: "English title #Shorts"',
+      "  アラビア語:",
+      '    title: "عنوان #Shorts"',
+      "    description: وصف",
+      "---",
+      "",
+    ].join("\n");
+    await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+    await popup.locator("#fields").waitFor({ state: "visible" });
+    assert.match((await popup.locator("#fields-summary").textContent()) ?? "", /ほかの言語のタイトルと説明英語・アラビア語/);
+    assert.equal(await popup.locator("#sns-fill").isDisabled(), false);
+    assert.match((await popup.locator("#sns-hint").textContent()) ?? "", /「タイトルと説明」のダイアログを開いていれば/);
+    const injected = () => popup.evaluate(() => (globalThis as unknown as { __injected: unknown[] }).__injected);
+    const status = () => popup.locator("#status-sns").textContent();
+
+    // アラビア語のダイアログ: アラビア語のタイトルと説明だけを入れる(「詳細」の欄・設定には入れない)。開いたときのアカウントの読み取りは数えない
+    await popup.evaluate(() => {
+      (globalThis as unknown as { __injected: unknown[] }).__injected.length = 0;
+    });
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /入れました|ありません|見つかりません/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    assert.match((await status()) ?? "", /YouTube の「アラビア語」の「タイトル」・「説明」に入れました。\s*中身を確かめてから、自分で「公開」を押してください/);
+    const calls = (await injected()) as Array<Array<unknown>>;
+    assert.equal(calls.length, 2);
+    const fills = calls[1][0] as Array<{ selectors: string[]; text: string; replace: boolean }>;
+    assert.deepEqual(fills.map((f) => [f.text, f.replace]), [["عنوان #Shorts", false], ["وصف", false]]);
+    assert.ok(fills.every((f) => f.selectors.every((sel) => sel.includes("ytgn-metadata-editor") && /#translated-(title|description) textarea$/.test(sel))));
+
+    // md に無い言語のダイアログ: 何も入れずに、書いてある言語を知らせる
+    await popup.evaluate(() => {
+      const g = globalThis as unknown as { __dialogLanguage: string; __injected: unknown[] };
+      g.__dialogLanguage = "韓国語";
+      g.__injected.length = 0;
+    });
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /韓国語/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    assert.match((await status()) ?? "", /youtube_translations に「韓国語」がありません\(書いてある言語: 英語・アラビア語\)/);
+    assert.equal(((await injected()) as unknown[]).length, 1);
+
+    // ダイアログが開いていない(md に「詳細」の文も無い): 開き方を知らせる
+    await popup.evaluate(() => {
+      (globalThis as unknown as { __dialogLanguage: null }).__dialogLanguage = null;
+    });
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /ダイアログが見つかりませんでした/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    await popup.close();
+  });
+
+  it("「md を貼り付ける」の欄の、まだ読み込んでいない文字も「ウィンドウで開く」で引き継ぐ", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#paste-fold > summary").click();
+    await popup.locator("#paste-md").fill("# 貼った見本\n\nまだ読み込んでいない本文");
+    const opened = context.waitForEvent("page", { predicate: (p) => p.url().includes("popup.html?window=1") });
+    await safeClickLike(popup, "#open-window");
+    const win = await opened;
+    await win.waitForFunction(() => (document.getElementById("paste-md") as HTMLTextAreaElement | null)?.value.includes("まだ読み込んでいない本文"), null, { timeout: 10_000 });
+    assert.equal(await win.locator("#paste-fold").evaluate((d) => (d as HTMLDetailsElement).open), true);
+    // 引き継いだだけで、読み込みはしない(② は出ない)
+    assert.equal(await win.locator("#fields").isVisible(), false);
+    await win.close();
+    if (!popup.isClosed()) await popup.close();
+  });
+
   it("入れる先の並び: SNS でないタブでは note を選ぶ", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
@@ -436,8 +552,10 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
       await popup.locator("#fields").waitFor({ state: "visible" });
       assert.equal(await popup.locator("#submit").isDisabled(), false);
+      // 書き換えを始めたら、ツールバーのポップアップは閉じて、記事のタブにフォーカスを渡す(「+」の並びはフォーカスがあるときだけ出るため)
+      const closed = popup.waitForEvent("close", { timeout: 10_000 });
       await safeClickLike(popup, "#submit");
-      await popup.waitForFunction(() => /書き換えを始めました/.test(document.getElementById("status")?.textContent ?? ""), null, { timeout: 10_000 });
+      await closed;
 
       await editor.waitForFunction(() => /書き換えました/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""), null, { timeout: 30_000 });
       assert.equal(await editor.locator("#title").inputValue(), "新しいタイトル");
@@ -505,6 +623,115 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.match(text, /今の本文を消す ✗/);
       assert.match(text, /本文 —\(今の本文を消せなかったので、入れていません/);
       assert.doesNotMatch(text, /本文 ✓|目次 ✓/);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  // 有料記事の書き換えで、消したはずの前の本文が新しい本文の下に残った(#296)。エディタが前の本文を描き直す動きを、模擬の画面で再現する
+  const OLD_LONG = "<p>これは書き換える前の本文の最初の段落で、十分に長い文です</p><h2>前の版の見出し</h2><p>これは書き換える前の本文の最後の段落で、やはり長い文です</p>";
+  async function rewriteWith(editor: Page, popup: Page, restore: "none" | "once" | "always" | "after-paste", old = OLD_LONG) {
+    await popup.locator("#rewrite-box").waitFor({ state: "visible", timeout: 10_000 });
+    await editor.evaluate(
+      ([old, mode]) => {
+        const body = document.getElementById("body")!;
+        body.innerHTML = old;
+        let restored = 0;
+        if (mode === "none") return;
+        if (mode === "after-paste") {
+          // 新しい本文を貼ったあとに、前の本文が下に戻る
+          body.addEventListener("paste", () => setTimeout(() => body.insertAdjacentHTML("beforeend", old), 100));
+          return;
+        }
+        new MutationObserver(() => {
+          if ((body.innerText ?? "").trim() !== "" || (mode === "once" && restored)) return;
+          restored++;
+          setTimeout(() => (body.innerHTML = old), 300);
+        }).observe(body, { childList: true, subtree: true, characterData: true });
+      },
+      [old, restore] as const,
+    );
+    const md = "---\ntitle: 新しいタイトル\n---\n\n## 新しい見出し\n\n新しい本文です\n";
+    await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+    await popup.locator("#fields").waitFor({ state: "visible" });
+    await safeClickLike(popup, "#submit");
+    await editor.waitForFunction(() => /書き換えました|書き換えられませんでした|前の本文が残っています。保存せずに/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""), null, { timeout: 40_000 });
+    return { text: await rewriteBanner(editor), body: await editor.locator("#body").innerText() };
+  }
+
+  it("消した直後に前の本文が 1 回戻っても、消し直してから新しい本文を入れる(#296)", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const { text, body } = await rewriteWith(editor, popup, "once");
+      assert.match(text, /書き換えました/);
+      assert.match(text, /今の本文を消す ✓\(消しました\(2 回目\)\)/);
+      assert.match(text, /前の本文が残っていないか ✓/);
+      assert.match(body, /新しい本文です/);
+      assert.doesNotMatch(body, /書き換える前の本文/);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  it("前の本文の画像のキャプション・埋め込みのカードの文字は、残っているかの比べ方に入れない(#296)", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      // 前の本文に、長いキャプションの画像と、埋め込みのカード(リンク先の文字)がある。新しい本文にも同じものが入った体にする
+      const old = `${OLD_LONG}<figure><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><figcaption>これは画像のキャプションで、十分に長い文になっています</figcaption></figure><figure><iframe></iframe><figcaption>埋め込みのカードに出るリンク先のページの題名です</figcaption></figure>`;
+      await editor.evaluate((html) => {
+        const body = document.getElementById("body")!;
+        body.addEventListener("paste", () =>
+          setTimeout(() => body.insertAdjacentHTML("beforeend", `<figure><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><figcaption>これは画像のキャプションで、十分に長い文になっています</figcaption></figure><figure><iframe></iframe><figcaption>埋め込みのカードに出るリンク先のページの題名です</figcaption></figure>`), 100),
+        );
+        void html;
+      }, old);
+      const { text } = await rewriteWith(editor, popup, "none", old);
+      assert.match(text, /前の本文が残っていないか ✓/);
+      assert.match(text, /書き換えました/);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  it("前の本文が区切り線だけでも、消してから入れる(#296)", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const { text } = await rewriteWith(editor, popup, "none", "<hr><p><br></p>");
+      assert.match(text, /今の本文を消す ✓/);
+      // 新しい本文の最後にも区切り線(「Last One Click で下書きしました」の上)が入るので、数ではなく、前の区切り線が先頭に残っていないかで見る
+      assert.notEqual(await editor.evaluate(() => document.getElementById("body")!.firstElementChild?.tagName), "HR", "前の区切り線は残さない");
+      assert.match(await editor.locator("#body").innerText(), /新しい本文です/);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  it("消しても前の本文が戻り続けるなら、本文は入れずに知らせる(#296)", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const { text, body } = await rewriteWith(editor, popup, "always");
+      assert.match(text, /書き換えられませんでした/);
+      assert.match(text, /今の本文を消す ✗ 今の本文を消せませんでした\(消しても前の本文が戻りました\)/);
+      assert.match(text, /本文 —\(今の本文を消せなかったので、入れていません/);
+      assert.doesNotMatch(body, /新しい本文です/);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  it("入れ終えたあとに前の本文が残っていたら、✗ で知らせる(#296)", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const { text } = await rewriteWith(editor, popup, "after-paste");
+      // たたんだままでも見える 1 行目で、保存せずに閉じるよう知らせる
+      assert.match(text, /⚠️ 前の本文が残っています。保存せずに閉じてください。/);
+      assert.doesNotMatch(text, /足りないものを直して、保存してください/);
+      assert.match(text, /前の本文が残っていないか ✗ 前の本文が残っています/);
     } finally {
       await popup.close();
       await editor.close();
@@ -595,6 +822,116 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("① の「md を貼り付ける」は普段たたまれている。貼って「読み込む」を押すと、同じ md をファイルで選んだときと同じ内容が ② に出る(#226)", async () => {
+    const md = "---\ntitle: 貼り付けのテスト\nhashtags: [AI, 個人開発]\nmagazine: テストのマガジン\nprice: 300\n---\n\n## 見出し\n\n![図1](image1.png)\n\n本文です。\n";
+    /** ② に出た内容(一覧と、直す欄の値)と、作成のボタンが押せるか */
+    const shown = async (popup: Page) => ({
+      summary: (await popup.locator("#fields-summary").textContent()) ?? "",
+      title: await popup.locator("#title").inputValue(),
+      hashtags: await popup.locator("#hashtags").inputValue(),
+      magazine: await popup.locator("#magazine").inputValue(),
+      price: await popup.locator("#price").inputValue(),
+      check: (await popup.locator("#article-check-line").textContent()) ?? "",
+      submitDisabled: await popup.locator("#submit").isDisabled(),
+    });
+    const byFile = await context.newPage();
+    await byFile.goto(`chrome-extension://${extensionId}/popup.html`);
+    await byFile.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+    await byFile.locator("#fields").waitFor({ state: "visible" });
+    const fromFile = await shown(byFile);
+    await byFile.close();
+
+    const popup = await context.newPage();
+    const errors: string[] = [];
+    popup.on("pageerror", (e) => errors.push(e.message));
+    const requests: string[] = [];
+    popup.on("request", (r) => requests.push(r.url()));
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    requests.length = 0;
+    // 普段はたたまれている
+    assert.equal(await popup.locator("#paste-fold").evaluate((d) => (d as HTMLDetailsElement).open), false);
+    assert.equal(await popup.locator("#paste-md").isVisible(), false);
+    await safeClickLike(popup, "#paste-fold > summary");
+    await popup.locator("#paste-md").fill(md);
+    await safeClickLike(popup, "#paste-load");
+    await popup.locator("#fields").waitFor({ state: "visible" });
+    assert.deepEqual(await shown(popup), fromFile);
+    assert.equal(fromFile.title, "貼り付けのテスト");
+    assert.equal(fromFile.hashtags, "AI, 個人開発");
+    assert.equal(fromFile.magazine, "テストのマガジン");
+    assert.equal(fromFile.price, "300");
+    assert.match((await popup.locator("#status-drop").textContent()) ?? "", /貼り付けた md を読み込みました/);
+    assert.match((await popup.locator("#picked").textContent()) ?? "", /md ファイル: 貼り付けた md/);
+    assert.match(fromFile.check, /気をつけること/, "画像を受け取る前は、足りない画像を知らせる");
+
+    // 「画像を選ぶ」で足した画像は、本文のファイル名(image1.png)と結ばれ、それ以外の 1 枚は見出し画像になる
+    const png = Buffer.from([137, 80, 78, 71]);
+    await popup.setInputFiles("#pick-images", [
+      { name: "image1.png", mimeType: "image/png", buffer: png },
+      { name: "cover.png", mimeType: "image/png", buffer: png },
+    ]);
+    await popup.waitForFunction(() => /本文の画像: 1 枚/.test(document.getElementById("picked")?.textContent ?? ""), null, { timeout: 5_000 });
+    const picked = (await popup.locator("#picked").textContent()) ?? "";
+    assert.match(picked, /見出し画像: cover\.png/);
+    assert.equal(await popup.locator("#article-check").isVisible(), false, "本文の画像を受け取ったので、足りない画像の知らせは消える");
+    assert.equal(await popup.locator("#article-check-ok").isVisible(), true);
+    // 貼った文字はどこにも送らない
+    assert.deepEqual(requests.filter((u) => !u.startsWith("chrome-extension://")), []);
+    assert.deepEqual(errors, []);
+    await popup.close();
+  });
+
+  it("ファイルと貼り付けの両方を入れたときは、あとから入れたほうを使う(両方の順で。#226)", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    const fileMd = "---\ntitle: ファイルの記事\nhashtags: [ファイル]\n---\n\n本文\n";
+    const pasteMd = "---\ntitle: 貼った記事\nhashtags: [貼り付け]\n---\n\n本文\n";
+    await safeClickLike(popup, "#paste-fold > summary");
+    // 貼り付け → ファイル: ファイルを使う
+    await popup.locator("#paste-md").fill(pasteMd);
+    await safeClickLike(popup, "#paste-load");
+    await popup.waitForFunction(() => (document.getElementById("title") as HTMLInputElement).value === "貼った記事");
+    await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(fileMd) });
+    await popup.waitForFunction(() => (document.getElementById("title") as HTMLInputElement).value === "ファイルの記事");
+    assert.equal(await popup.locator("#hashtags").inputValue(), "ファイル");
+    assert.equal(await popup.locator("#markdown").inputValue(), fileMd);
+    assert.match((await popup.locator("#picked").textContent()) ?? "", /md ファイル: article\.md/);
+    // ファイル → 貼り付け: 貼り付けを使う
+    await safeClickLike(popup, "#paste-load");
+    await popup.waitForFunction(() => (document.getElementById("title") as HTMLInputElement).value === "貼った記事");
+    assert.equal(await popup.locator("#hashtags").inputValue(), "貼り付け");
+    assert.equal(await popup.locator("#markdown").inputValue(), pasteMd);
+    assert.match((await popup.locator("#picked").textContent()) ?? "", /md ファイル: 貼り付けた md/);
+    await popup.close();
+  });
+
+  it("空のまま・front matter が読めない文字を貼ったときは、ファイルのときと同じ知らせが出て、作成のボタンも同じ条件になる(#226)", async () => {
+    /** 知らせ(md の名前は除く)と、作成のボタンが押せるか */
+    const result = async (popup: Page, name: string) => ({
+      status: ((await popup.locator("#status-drop").textContent()) ?? "").replace(name, "<名前>"),
+      statusError: await popup.locator("#status-drop").evaluate((el) => el.classList.contains("error")),
+      submitDisabled: await popup.locator("#submit").isDisabled(),
+      title: await popup.locator("#title").inputValue(),
+    });
+    for (const md of ["", "---\ntitle: [閉じていない\n---\n\n本文\n"]) {
+      const byFile = await context.newPage();
+      await byFile.goto(`chrome-extension://${extensionId}/popup.html`);
+      await byFile.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+      await byFile.waitForFunction(() => /読み込みました/.test(document.getElementById("status-drop")?.textContent ?? ""), null, { timeout: 5_000 });
+      const fromFile = await result(byFile, "article.md");
+      await byFile.close();
+
+      const popup = await context.newPage();
+      await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+      await safeClickLike(popup, "#paste-fold > summary");
+      await popup.locator("#paste-md").fill(md);
+      await safeClickLike(popup, "#paste-load");
+      await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-drop")?.textContent ?? ""), null, { timeout: 5_000 });
+      assert.deepEqual(await result(popup, "貼り付けた md"), fromFile, JSON.stringify(md));
+      await popup.close();
+    }
+  });
+
   it("② の一覧の下に、記事の点検を 1 行出す。問題が無ければ ✓ と数、あれば ⚠ と件数で、開くと中身が出る(#225)", async () => {
     const popup = await context.newPage();
     const requests: string[] = [];
@@ -611,16 +948,34 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(warn) });
     await popup.locator("#article-check").waitFor({ state: "visible" });
     assert.equal(await popup.locator("#article-check-ok").isVisible(), false);
-    assert.match((await popup.locator("#article-check-line").textContent()) ?? "", /^⚠ 点検: 気をつけること 3 件\(\d+ 字・約 1 分・見出し 0・画像 1\)$/);
+    // 表は既定で箇条書きにするので(#227)、気をつけることに数えず、書き換える数を 1 行で出す
+    assert.match((await popup.locator("#article-check-line").textContent()) ?? "", /^⚠ 点検: 気をつけること 2 件\(\d+ 字・約 1 分・見出し 0・画像 1\)$/);
+    assert.equal(await popup.locator("#article-check-tables").textContent(), "✓ 表を箇条書きにしました(1 つ)");
     // 中身は、たたんだ一覧を開くと出る
     assert.equal(await popup.locator("#article-check").evaluate((d) => (d as HTMLDetailsElement).open), false);
     await safeClickLike(popup, "#article-check-line");
+    assert.deepEqual(await popup.locator("#article-check-list li").allTextContents(), [
+      "見出し(## と ###)が 1 つもありません",
+      "md に書いたのに受け取っていない画像が 1 枚あります: fig9.png",
+    ]);
+    // 「表を箇条書きにして入れる」を切ると、今までどおり表を気をつけることに数える
+    await safeClickLike(popup, "#article-options > summary");
+    await safeClickLike(popup, "#tables-as-list");
+    await popup.waitForFunction(() => /気をつけること 3 件/.test(document.getElementById("article-check-line")?.textContent ?? ""), null, { timeout: 5_000 });
+    assert.equal(await popup.locator("#article-check-tables").isVisible(), false);
     const items = await popup.locator("#article-check-list li").allTextContents();
     assert.deepEqual(items, [
       "見出し(## と ###)が 1 つもありません",
       "md に書いたのに受け取っていない画像が 1 枚あります: fig9.png",
       "表が 1 個あります(note に入りません。箇条書きにしてください)",
     ]);
+    // 切ったことは覚える(次のテストに残さないよう、確かめたら戻す)
+    const again = await context.newPage();
+    await again.goto(`chrome-extension://${extensionId}/popup.html`);
+    await again.waitForFunction(() => !(document.getElementById("tables-as-list") as HTMLInputElement).checked, null, { timeout: 5_000 });
+    await again.close();
+    await safeClickLike(popup, "#tables-as-list");
+    assert.equal(await popup.locator("#tables-as-list").isChecked(), true);
     // 画像を受け取ると、足りない画像の知らせは消える
     await popup.evaluate((text) => {
       const dt = new DataTransfer();
@@ -634,6 +989,27 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     // 点検は読むだけ。ポップアップから外へ何も取りに行かない
     assert.deepEqual(requests.filter((u) => !u.startsWith("chrome-extension://")), []);
     await popup.close();
+  });
+
+  it("表のある md: 既定で表を箇条書きにして入れ、② とバナーに「表を箇条書きにしました(n つ)」を出す(#227)", async () => {
+    const md = "---\ntitle: 表のある記事\n---\n\n## 料金\n\n| プラン | 料金 | 容量 |\n|---|---|---|\n| ベーシック | 無料 | 5GB |\n\n本文です。\n\n| 名前 | 値 |\n|---|---|\n| **x** | [リンク](https://example.com) |\n\n```\n| a | b |\n|---|---|\n```\n";
+    const { editor, errors } = await draftFromPopup(async (popup) => {
+      assert.equal(await popup.locator("#tables-as-list").isChecked(), true, "既定はオン");
+      assert.equal(await popup.locator("#article-options-on").textContent(), "(目次・表を箇条書き)");
+      await popup.locator("#article-check-tables").waitFor({ state: "visible" });
+      assert.equal(await popup.locator("#article-check-tables").textContent(), "✓ 表を箇条書きにしました(2 つ)");
+      // 表のほかに気をつけることは無い
+      assert.equal(await popup.locator("#article-check-ok").isVisible(), true);
+    }, md);
+    const body = await editor.locator("#body").innerHTML();
+    assert.doesNotMatch(body, /<table/);
+    assert.match(body, /<li><strong>ベーシック<\/strong>: 料金: 無料 \/ 容量: 5GB<\/li>/);
+    assert.match(body, /<li><strong>x<\/strong>: 値: <a href="https:\/\/example\.com\/?">リンク<\/a><\/li>/);
+    // コードのかたまりの中の表の形の行は、そのまま
+    assert.match(body, /<pre><code>\| a \| b \|/);
+    const banner = await editor.evaluate(() => document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? "");
+    assert.match(banner, /表を箇条書きにしました\(2 つ\)/);
+    assert.deepEqual(errors, []);
   });
 
   it("点検に ⚠ があっても、作成のボタンで下書きを作れる(#225)", async () => {
@@ -1001,6 +1377,124 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     }
   });
 
+  it("GitHub トークンを何本か登録し、読み込むときに選んだ 1 本だけを送る。選んだものはアカウント・組織ごとに覚える", async () => {
+    // テストだけの見本(本物のトークンではない)
+    const tokA = `github_pat_${"A".repeat(30)}`;
+    const tokB = `ghp_${"b".repeat(36)}`;
+    const md = "---\ntitle: トークンのテスト\n---\n\n本文\n";
+    const asked: Array<{ url: string; auth: string | undefined }> = [];
+    const sha = "0123456789abcdef0123456789abcdef01234567";
+    const re = /^https:\/\/raw\.githubusercontent\.com\/(org-a|org-b)\/r\/(main|0123456789abcdef0123456789abcdef01234567)\/posts\/tok[0-9]?\//;
+    const cors = { "Access-Control-Allow-Origin": "*" };
+    const api = /^https:\/\/api\.github\.com\/repos\/org-a\/r\/pulls\/[23]/;
+    const apiHandler = (route: Route) => {
+      const url = route.request().url();
+      // pulls/3 は、ブランチがフォーク(org-b/r)にある PR
+      if (url === "https://api.github.com/repos/org-a/r/pulls/3") {
+        return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ head: { sha, repo: { full_name: "org-b/r" } } }) });
+      }
+      if (url.startsWith("https://api.github.com/repos/org-a/r/pulls/3/files")) {
+        return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify([{ filename: "posts/tok3/article.md", status: "added" }]) });
+      }
+      if (url === "https://api.github.com/repos/org-a/r/pulls/2") {
+        return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ head: { sha, repo: { full_name: "org-a/r" } } }) });
+      }
+      const files = [{ filename: "posts/tok1/article.md", status: "added" }, { filename: "posts/tok2/article.md", status: "added" }];
+      return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(files) });
+    };
+    const handler = async (route: Route) => {
+      const url = route.request().url();
+      asked.push({ url, auth: (await route.request().allHeaders()).authorization });
+      if (url.endsWith("/article.md")) return route.fulfill({ status: 200, contentType: "text/plain; charset=utf-8", body: md });
+      return route.fallback();
+    };
+    await context.route(re, handler);
+    await context.route(api, apiHandler);
+    const popup = await context.newPage();
+    type Local = { get: (k: string) => Promise<Record<string, unknown>>; set: (v: object) => Promise<void>; remove: (k: string[]) => Promise<void> };
+    try {
+      await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+      await safeClickLike(popup, "details:has(#advanced-toggle) > summary");
+      await safeClickLike(popup, "#advanced-toggle");
+      // 設定の欄で 2 本登録する。形の違うものは保存しない
+      await popup.locator("#github-tokens .token-label").first().fill("仕事用");
+      await popup.locator("#github-tokens .token-value").first().fill(tokA);
+      await safeClickLike(popup, "#github-token-add");
+      await popup.locator("#github-tokens .token-value").nth(1).fill("適当な文字");
+      await safeClickLike(popup, "#save-settings");
+      assert.match((await popup.locator("#status-settings").textContent()) ?? "", /「トークン 2」は GitHub のトークンの形ではありません/);
+      assert.equal((await popup.evaluate(async () => (await (globalThis as unknown as { chrome: { storage: { local: Local } } }).chrome.storage.local.get("githubTokens")).githubTokens)) ?? null, null);
+      await popup.locator("#github-tokens .token-label").nth(1).fill("別プロジェクト用");
+      await popup.locator("#github-tokens .token-value").nth(1).fill(tokB);
+      await safeClickLike(popup, "#save-settings");
+      assert.match((await popup.locator("#status-settings").textContent()) ?? "", /保存しました/);
+      assert.deepEqual(await popup.locator("#github-token-choice option").allTextContents(), ["なし(公開のリポジトリ)", "仕事用", "別プロジェクト用"]);
+
+      // 選んだことが無いアカウント・組織では、2 本あると「なし」で、トークンを送らない
+      await popup.locator("#github-url").fill("https://github.com/org-a/r/tree/main/posts/tok");
+      assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "なし(公開のリポジトリ)");
+      await safeClickLike(popup, "#github-load");
+      await popup.waitForFunction(() => (document.getElementById("title") as HTMLInputElement).value === "トークンのテスト", null, { timeout: 10_000 });
+      assert.deepEqual(asked.map((a) => a.auth), [undefined]);
+
+      // 選ぶと、その 1 本だけを送る
+      asked.length = 0;
+      await popup.locator("#github-token-choice").selectOption({ label: "別プロジェクト用" });
+      await safeClickLike(popup, "#github-load");
+      await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
+      assert.deepEqual(asked.map((a) => a.auth), [`Bearer ${tokB}`]);
+
+      // PR の記事を選ぶ一覧を出したあとに選び直しても、「この記事を読み込む」は今の選択で読む
+      asked.length = 0;
+      await popup.locator("#github-url").fill("https://github.com/org-a/r/pull/2");
+      await safeClickLike(popup, "#github-load");
+      await popup.locator("#github-pick").waitFor({ state: "visible", timeout: 10_000 });
+      await popup.locator("#github-token-choice").selectOption({ label: "仕事用" });
+      await popup.locator("#github-article").selectOption({ label: "posts/tok2" });
+      await safeClickLike(popup, "#github-pick-load");
+      await popup.waitForFunction(() => /「posts\/tok2」を読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
+      assert.deepEqual(asked.map((a) => a.auth), [`Bearer ${tokA}`]);
+
+      // 別のアカウント・組織の URL では、選び直しになる(覚えた選択を、ほかに使わない)
+      await popup.locator("#github-url").fill("https://github.com/org-b/r/tree/main/posts/tok");
+      assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "なし(公開のリポジトリ)");
+      // 同じアカウント・組織の URL に戻すと、覚えた選択が最初から選ばれている
+      await popup.locator("#github-url").fill("https://github.com/org-a/r/pull/1");
+      assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "仕事用");
+      assert.deepEqual(await popup.evaluate(async () => (await (globalThis as unknown as { chrome: { storage: { local: Local } } }).chrome.storage.local.get("githubTokenChoices")).githubTokenChoices), { "org-a": (await popup.evaluate(async () => ((await (globalThis as unknown as { chrome: { storage: { local: Local } } }).chrome.storage.local.get("githubTokens")).githubTokens as Array<{ id: string; label: string }>).find((t) => t.label === "仕事用")?.id)) });
+
+      // フォークの PR を読んでも、フォーク側のアカウント・組織で覚えた選択は書き換えない(その PR の記事にだけ使う)
+      await popup.locator("#github-url").fill("https://github.com/org-b/r/tree/main/posts/tok");
+      await popup.locator("#github-token-choice").selectOption({ label: "別プロジェクト用" });
+      await safeClickLike(popup, "#github-load");
+      await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
+      asked.length = 0;
+      await popup.locator("#github-url").fill("https://github.com/org-a/r/pull/3");
+      await popup.locator("#github-token-choice").selectOption({ label: "なし(公開のリポジトリ)" });
+      await safeClickLike(popup, "#github-load");
+      await popup.waitForFunction(() => /「posts\/tok3」を読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
+      assert.deepEqual(asked.map((a) => [a.url, a.auth]), [[`https://raw.githubusercontent.com/org-b/r/${sha}/posts/tok3/article.md`, undefined]]);
+      await popup.locator("#github-url").fill("https://github.com/org-b/r/tree/main/posts/tok");
+      assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "別プロジェクト用");
+      asked.length = 0;
+      await safeClickLike(popup, "#github-load");
+      await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
+      assert.deepEqual(asked.map((a) => a.auth), [`Bearer ${tokB}`]);
+      // PR で読んだ commit の記事の URL を直接読むときは、PR のときの選択を持ち越さず、今の選択で読む
+      asked.length = 0;
+      await popup.locator("#github-url").fill(`https://github.com/org-b/r/blob/${sha}/posts/tok3/article.md`);
+      assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "別プロジェクト用");
+      await safeClickLike(popup, "#github-load");
+      await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
+      assert.deepEqual(asked.map((a) => [a.url, a.auth]), [[`https://raw.githubusercontent.com/org-b/r/${sha}/posts/tok3/article.md`, `Bearer ${tokB}`]]);
+    } finally {
+      await context.unroute(re, handler);
+      await context.unroute(api, apiHandler);
+      await popup.evaluate(async () => (globalThis as unknown as { chrome: { storage: { local: Local } } }).chrome.storage.local.remove(["advancedMode", "githubTokens", "githubTokenChoices", "githubTokenPins", "githubToken"]));
+      await popup.close();
+    }
+  });
+
   it("URL だけの行が上限(20 件)を超えたら、超えた件数をバナーで知らせる", async () => {
     const many = Array.from({ length: 21 }, (_, i) => `https://example.com/many-${i + 1}`).join("\n\n");
     const { editor, errors } = await draftFromPopup(
@@ -1033,7 +1527,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.ok(await credit.isVisible());
       assert.match((await popup.locator("label:has(#credit-link)").textContent()) ?? "", /記事の最後に「Last One Click で下書きしました」と #LastOneClick を入れる/);
       // 「記事の設定」の見出しの横には、リンクは出ない
-      assert.equal(await popup.locator("#article-options-on").textContent(), "(目次)");
+      assert.equal(await popup.locator("#article-options-on").textContent(), "(目次・表を箇条書き)");
     });
     const body = await editor.locator("#body").innerHTML();
     assert.match(body, /<hr>\s*<p>この記事は、<a href="https:\/\/chromewebstore\.google\.com\/detail\/last-one-click\/jomapffkhcdpnodaffobmpfofnnaihnd">Last One Click<\/a> で下書きしました。<\/p>\s*$/);

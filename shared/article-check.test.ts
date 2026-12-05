@@ -96,6 +96,16 @@ describe("記事の点検(#225)", () => {
     assert.deepEqual(checkArticle(md, lex, () => true).problems, []);
   });
 
+  it("表を箇条書きにするとき(#227)は、表を気をつけることに数えない。切ったときは今までどおり数える", () => {
+    const md = "## 見出し\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n> | c |\n> |---|\n> | 3 |\n";
+    const on = checkArticle(md, lex, () => true, { tablesAsList: true });
+    assert.deepEqual(on.problems, []);
+    assert.equal(on.tables, 2);
+    const off = checkArticle(md, lex, () => true, { tablesAsList: false });
+    assert.deepEqual(off.problems, ["表が 2 個あります(note に入りません。箇条書きにしてください)"]);
+    assert.deepEqual(checkArticle(md, lex, () => true).problems, off.problems);
+  });
+
   it("問題が 2 つ以上なら、件数を出す", () => {
     const c = checkArticle("本文 *斜体*\n\n| a |\n|---|\n| 1 |\n", lex, () => true);
     assert.equal(c.problems.length, 3);

@@ -1,12 +1,14 @@
 // 記事の点検(#225)を、「② 内容を確認する」の一覧の下に出す。読むだけ。どこにも送らない。
 // 作成のボタンは止めない(知らせるだけ)。note に入れるときだけ出す(追加の対応先は、入らない書き方を別に知らせている)
+// 「表を箇条書きにする」(#227)がオンなら、表は気をつけることに数えず、書き換える数を 1 行で出す
 import { Marked } from "marked";
 import { parseFrontMatter } from "../../../../shared/article";
 import { checkArticle, checkLine, type CheckToken } from "../../../../shared/article-check";
 import { findDroppedImage } from "../../../../shared/body-images";
 import { CJK_EMPHASIS_EXTENSIONS } from "../../../../shared/cjk-emphasis";
+import { tableAsListNote } from "../../../../shared/table-list";
 import { $ } from "./dom";
-import { markdownEl } from "./elements";
+import { markdownEl, tablesAsListEl } from "./elements";
 import { destination } from "./destination";
 import { state } from "./state";
 
@@ -16,7 +18,9 @@ const lexer = new Marked({ gfm: true, breaks: true, extensions: CJK_EMPHASIS_EXT
 export function renderArticleCheck() {
   const ok = $<HTMLParagraphElement>("article-check-ok");
   const warn = $<HTMLDetailsElement>("article-check");
+  const tables = $<HTMLParagraphElement>("article-check-tables");
   const md = markdownEl.value;
+  tables.hidden = true;
   if (!md.trim() || destination() !== "note") {
     ok.hidden = warn.hidden = true;
     return;
@@ -33,7 +37,12 @@ export function renderArticleCheck() {
   const hasImage = state.baseUrl
     ? undefined
     : (src: string) => state.bodyImagesBySrc.has(src) || findDroppedImage(state.bodyImageFiles, src) !== undefined;
-  const c = checkArticle(body, (s) => lexer.lexer(s) as unknown as CheckToken[], hasImage);
+  const tablesAsList = tablesAsListEl.checked;
+  const c = checkArticle(body, (s) => lexer.lexer(s) as unknown as CheckToken[], hasImage, { tablesAsList });
+  if (tablesAsList && c.tables > 0) {
+    tables.textContent = `✓ ${tableAsListNote(c.tables)}`;
+    tables.hidden = false;
+  }
   const line = checkLine(c);
   if (c.problems.length === 0) {
     ok.textContent = line;

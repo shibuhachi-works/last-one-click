@@ -34,9 +34,22 @@
     </p>
     <p id="picked" class="dz-picked" hidden></p>
   </div>
+  <!-- md のファイルが無いとき(AI のチャットの答えなど)は、文字を貼って読み込む(#226)。普段はたたんでおく -->
+  <details id="paste-fold" class="paste-fold">
+    <summary>md を貼り付ける</summary>
+    <textarea id="paste-md" aria-label="貼り付ける md" placeholder="---
+title: 記事タイトル
+hashtags: [AI, 個人開発]
+---
+
+## 本文はここから"></textarea>
+    <button id="paste-load" type="button">読み込む</button>
+    <p class="hint">md ファイルを選んだときと同じく読みます。本文の画像は「画像を選ぶ」で足してください。<br>貼った文字はこの拡張の中にだけ置き、どこにも送りません。</p>
+  </details>
   <p id="status-drop" class="status" hidden></p>
   <input id="markdown-file" type="file" accept=".md,.markdown,.txt,.zip,text/markdown,text/plain,application/zip" hidden>
   <input id="thumbnail" type="file" accept="image/*" hidden>
+  <input id="pick-images" type="file" accept="image/*" multiple hidden>
 
   <div id="step-check">
   <h2 class="step">② 内容を確認する</h2>
@@ -49,6 +62,7 @@
       <summary id="article-check-line"></summary>
       <ul id="article-check-list"></ul>
     </details>
+    <p id="article-check-tables" class="article-check ok" hidden></p>
     <details id="fields-edit">
       <summary>直す</summary>
       <div class="grid">
@@ -90,6 +104,7 @@ magazine: マガジン名
   <p id="status" class="status" hidden></p>
   <p id="submit-hint" class="hint">note を新しいタブで開いて、下書きを入れます。</p>
   <div id="sns-box" class="sns-box" hidden>
+    <div class="accounts sns-accounts"><p id="sns-account" class="account" hidden></p></div>
     <button id="sns-fill" type="button" class="primary">下書きを作成</button>
     <p id="sns-hint" class="hint"></p>
     <p id="status-sns" class="status" hidden></p>
@@ -98,6 +113,7 @@ magazine: マガジン名
   <details id="article-options" class="article-options">
     <summary>記事の設定 <small id="article-options-on" class="hint-inline"></small></summary>
     <label class="check hint-check tip" title="見出し(## と ###)から目次を作ります。見出しが無い記事には入れません。"><input id="insert-toc" type="checkbox" checked>記事の先頭に目次を入れる</label>
+    <label class="check hint-check tip" title="note は表に対応していないので、表の 1 行を 1 つの箇条書きにして入れます(1 列目を太字、残りの列を「見出し: 値」でつなぎます)。切ると、表はそのまま入りません。"><input id="tables-as-list" type="checkbox" checked>表を箇条書きにして入れる</label>
     <label class="check hint-check tip" title="ハッシュタグとマガジンまで続けて入れます。"><input id="skip-review" type="checkbox">本文の確認を飛ばして、公開設定まで進む</label>
     <label id="extra-site-row" class="check hint-check tip" title="切ると、このサイトへの許可を外します。" hidden><input id="extra-site-toggle" type="checkbox" checked>追加の対応先(library.libecity.com)</label>
     <p id="status-extra-site-toggle" class="status" hidden></p>
@@ -115,6 +131,10 @@ magazine: マガジン名
             <input id="github-url" type="url" placeholder="https://github.com/you/repo/tree/main/posts/2026-10-28-xxx">
             <button id="github-load" type="button">読み込む</button>
           </div>
+          <div id="github-token-pick" class="row" hidden>
+            <label for="github-token-choice">使うトークン</label>
+            <select id="github-token-choice"></select>
+          </div>
           <p class="hint">記事のフォルダの URL か、PR の URL(…/pull/123)を貼ります。</p>
           <div id="github-pick" class="row" hidden>
             <select id="github-article" aria-label="読み込む記事"></select>
@@ -124,13 +144,14 @@ magazine: マガジン名
         </details>
       </div>
       <div class="indent">
-        <label for="github-token">GitHub トークン(非公開のリポジトリだけ)</label>
+        <p class="field-label">GitHub トークン(非公開のリポジトリだけ)</p>
+        <div id="github-tokens"></div>
         <div class="row">
-          <input id="github-token" type="password" autocomplete="off">
+          <button id="github-token-add" type="button">+ トークンを足す</button>
           <button id="save-settings" type="button">保存</button>
         </div>
         <p id="status-settings" class="status" hidden></p>
-        <p class="hint">要る権限は「Contents: Read」と「Pull requests: Read」です。<br>トークンはこの拡張の中にだけ保存し、GitHub にだけ送ります。</p>
+        <p class="hint">呼び名は見分けるためのものです(空なら「トークン 1」など)。読み込むときに、URL の下の「使うトークン」で選びます。<br>要る権限は「Contents: Read」と「Pull requests: Read」です。<br>トークンはこの拡張の中にだけ保存し、選んだものを GitHub にだけ送ります。</p>
       </div>
       <details id="selectors-fold">
         <summary>selectors/note.json の URL</summary>

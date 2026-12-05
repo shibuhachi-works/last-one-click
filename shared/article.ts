@@ -7,6 +7,7 @@
 // 取得(fetch / トークン)とサムネイルの持ち方(Buffer / base64)は各パッケージに残す。
 import { normalizeNoteAccount } from "./note-account.js";
 import { SNS_FRONT_MATTER_KEYS, type SnsFrontMatterKey } from "./sns.js";
+import { readYoutubeTranslations, type YoutubeTranslations } from "./sns-youtube-translations.js";
 import { PAYWALL_MARKER, findMarkerLines, makePaywallToken, markerLinesInCode, replacePaywallMarker, takePaywallAnchor } from "./paywall.js";
 
 export type FrontMatter = {
@@ -48,6 +49,11 @@ export type FrontMatter = {
    * note には入れない。開いている投稿画面の欄に入れる
    */
   sns?: Partial<Record<SnsFrontMatterKey, string>>;
+  /**
+   * YouTube の、ほかの言語のタイトルと説明(front matter の youtube_translations。言語の名前 → { title, description })。
+   * YouTube Studio の「字幕」で開いた「タイトルと説明」のダイアログに入れる(shared/sns-youtube-translations.ts)
+   */
+  youtubeTranslations?: YoutubeTranslations;
 };
 
 /** 追加の対応先の「外部公開の範囲」。public は全文公開、limited は冒頭のみ公開 */
@@ -83,6 +89,7 @@ export type YamlParse = (src: string) => unknown;
  *   https://github.com/owner/repo/tree/main/posts/2026-10-28-xxx
  *   https://github.com/owner/repo/blob/main/posts/2026-10-28-xxx/article.md
  *   https://raw.githubusercontent.com/owner/repo/main/posts/2026-10-28-xxx/article.md
+ * フォルダの URL では article.md を返す(post.md も探すときは articleMdCandidates)
  */
 export function resolveArticleUrl(input: string): { mdUrl: string; baseUrl: string } {
   const u = new URL(input);
@@ -100,10 +107,47 @@ export function resolveArticleUrl(input: string): { mdUrl: string; baseUrl: stri
   }
 
   const raw = `https://raw.githubusercontent.com${path.replace(/\/$/, "")}`;
-  if (raw.endsWith(".md")) {
+  // 拡張子の大文字・小文字は問わない(PR で選ぶ Note.MD なども、フォルダと取り違えない)
+  if (/\.md$/i.test(raw)) {
     return { mdUrl: raw, baseUrl: raw.slice(0, raw.lastIndexOf("/")) };
   }
   return { mdUrl: `${raw}/article.md`, baseUrl: raw };
+}
+
+/** フォルダの URL で探す記事のファイルの名前。先に書いたほうを先に探す(PR の URL で選ぶ名前と同じ) */
+export const FOLDER_ARTICLE_NAMES = ["article.md", "post.md"] as const;
+
+/**
+ * 読む md の候補(先頭から順に試す)。ファイルの URL ならそのファイルだけ。
+ * フォルダの URL なら article.md、無ければ post.md
+ */
+export function articleMdCandidates(input: string): { mdUrls: string[]; baseUrl: string } {
+  const { mdUrl, baseUrl } = resolveArticleUrl(input);
+  // resolveArticleUrl と同じ見分け方(末尾の / を除いて .md で終わればファイル)
+  if (/\.md$/i.test(new URL(input).pathname.replace(/\/$/, ""))) return { mdUrls: [mdUrl], baseUrl };
+  return { mdUrls: FOLDER_ARTICLE_NAMES.map((name) => `${baseUrl}/${name}`), baseUrl };
+}
+
+/**
+ * 候補を順に読み、最初に見つかった md を返す。見つからない(404)ときだけ次を試し、ほかの失敗はそのまま投げる。
+ * get は、読めなければ「取得失敗 <状態の番号>…」で始まるエラーを投げる(拡張と Playwright 版の fetch)
+ */
+export async function fetchFirstMarkdown(mdUrls: readonly string[], get: (url: string) => Promise<{ text(): Promise<string> }>): Promise<string> {
+  for (let i = 0; i < mdUrls.length; i++) {
+    try {
+      return await (await get(mdUrls[i])).text();
+    } catch (e) {
+      const notFound = /^取得失敗 404\b/.test(String((e as Error)?.message ?? ""));
+      if (!notFound || i === mdUrls.length - 1) {
+        if (notFound && mdUrls.length > 1) {
+          const names = mdUrls.map((u) => u.slice(u.lastIndexOf("/") + 1)).join("・");
+          throw new Error(`このフォルダに記事(${names})がありません(404): ${mdUrls[0].slice(0, mdUrls[0].lastIndexOf("/"))}`);
+        }
+        throw e;
+      }
+    }
+  }
+  throw new Error("読む md がありません");
 }
 
 /**
@@ -155,6 +199,8 @@ export function parseFrontMatter(md: string, parseYaml: YamlParse): { data: Fron
     const v = (Array.isArray(raw) ? raw.map((x) => scalarToString(x) ?? "").filter(Boolean).join(", ") : scalarToString(raw))?.trim();
     if (v) (data.sns ??= {})[key] = v;
   }
+  const youtubeTranslations = readYoutubeTranslations(obj.youtube_translations);
+  if (youtubeTranslations) data.youtubeTranslations = youtubeTranslations;
   const noteUrl = scalarToString(obj.note_url)?.trim();
   if (noteUrl) data.noteUrl = noteUrl;
   try {

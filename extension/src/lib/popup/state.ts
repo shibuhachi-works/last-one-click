@@ -43,6 +43,8 @@ export const state = {
   snsTarget: undefined as { tabId: number; service: import("../../../../shared/sns").SnsService } | undefined,
   /** 入れる先を並びのボタンで選び直したときの先(lib/popup/pick.ts)。選び直していなければ undefined(今のタブから決める) */
   picked: undefined as string | undefined,
+  /** 今のタブ(SNS の投稿画面)に出ている、ログイン中のアカウント。読めたときだけ。この画面に出すためだけに持つ(保存しない) */
+  snsAccount: null as import("../../../../shared/sns").SnsAccount | null,
   /** ドロップ領域に出す、受け取り済みの md のファイル名 */
   pickedMdName: "",
 };

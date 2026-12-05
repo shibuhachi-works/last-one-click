@@ -33,6 +33,17 @@ export const X_SERVICE: SnsService = {
       selectors: ['[data-testid="tweetTextarea_0"]', 'div[role="textbox"][contenteditable="true"]'],
     },
   ],
+  // ログイン中のアカウント(左下のアカウントのボタン)。アイコンは 2026-12-03 に実機で出た。名前は、ボタンの中の文字が空の span に当たって出なかったので、
+  // アイコンを包む要素の data-testid(UserAvatar-Container-<ユーザー名>)から @ユーザー名を読む(実機でまだ確かめていない)
+  account: {
+    icon: ['[data-testid="SideNav_AccountSwitcher_Button"] img'],
+    nameFromAttr: {
+      selector: '[data-testid="SideNav_AccountSwitcher_Button"] [data-testid^="UserAvatar-Container-"]',
+      attr: "data-testid",
+      stripPrefix: "UserAvatar-Container-",
+    },
+    namePrefix: "@",
+  },
   postLabel: "ポストする",
   openHint: "投稿の画面(ホームの上の欄か「ポストする」で開く画面)だけを開いてから、もう一度押してください。",
   maxWeight: X_MAX_WEIGHT,

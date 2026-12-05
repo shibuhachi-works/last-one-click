@@ -15,13 +15,15 @@ import { STORAGE, type DiagnoseResponse, type Message, type WindowHandoff } from
 import { $, setStatus } from "./lib/popup/dom";
 import { state } from "./lib/popup/state";
 import { isZip, zipItems } from "./lib/popup/zip";
-import { isWindow, HANDOFF_IMAGE_MAX_BYTES, markdownEl, titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, githubUrlEl, markdownFileEl, markdownBoxEl, submitEl, skipReviewEl, insertTocEl, creditLinkEl, extraSiteOfferEl, extraSiteToggleEl, submitNewEl, advancedToggle, githubPickEl, githubArticleEl, fieldsEl } from "./lib/popup/elements";
+import { isWindow, HANDOFF_IMAGE_MAX_BYTES, markdownEl, titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, githubUrlEl, markdownFileEl, markdownBoxEl, submitEl, skipReviewEl, insertTocEl, tablesAsListEl, creditLinkEl, extraSiteOfferEl, extraSiteToggleEl, submitNewEl, advancedToggle, githubPickEl, githubArticleEl, fieldsEl } from "./lib/popup/elements";
 import { showArticleOptions, applyAdvanced, showCopied } from "./lib/popup/settings";
 import { refreshExtraSiteFillTarget, refreshRewriteTarget, checkTargetNow } from "./lib/popup/destination";
 import { showExtraSiteSetting, findExtraSiteTab, findNoteTab, showAccount, readNoteAccount, renderAccountTarget } from "./lib/popup/account";
-import { loadGitHubArticle, loadMarkdownFile, loadLooseFiles, loadBundle } from "./lib/popup/sources";
+import { loadGitHubArticle, loadMarkdownFile, loadLooseFiles, loadBundle, loadPastedMarkdown } from "./lib/popup/sources";
 import { forgetSource, renderFieldsSummary, fieldsEdited, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./lib/popup/fields";
 import { submitArticle } from "./lib/popup/submit";
+import { renderArticleCheck } from "./lib/popup/check";
+import { rememberChosenGitHubToken, rememberChosenGitHubTokenForArticle, setupGitHubTokens } from "./lib/popup/github-tokens";
 import { refreshSnsTarget, fillSns } from "./lib/popup/sns";
 
 // 別ウィンドウ表示(isWindow の説明は lib/popup/elements.ts)。入力途中の状態は chrome.storage.session で新しいウィンドウに引き継ぐ
@@ -39,6 +41,9 @@ $("open-window").addEventListener("click", async () => {
       fieldsEdited: { ...fieldsEdited },
       ...(state.rewriteTarget ? { rewriteTabId: state.rewriteTarget.tabId } : {}),
       ...(state.picked !== undefined ? { picked: state.picked } : {}),
+      // 「md を貼り付ける」の欄は、まだ読み込んでいない文字も引き継ぐ
+      ...($<HTMLTextAreaElement>("paste-md").value ? { pasteMd: $<HTMLTextAreaElement>("paste-md").value } : {}),
+      ...($<HTMLDetailsElement>("paste-fold").open ? { pasteOpen: true } : {}),
     };
     const img = thumbnailEl.files?.[0];
     if (img && img.size <= HANDOFF_IMAGE_MAX_BYTES) handoff.thumbnail = await fileToPayload(img);
@@ -61,6 +66,9 @@ if (isWindow) {
     // 選び直した入れる先は、一覧・ボタンを出し直すより先に戻す
     if (h.picked !== undefined) state.picked = h.picked;
     markdownEl.value = h.markdown;
+    // 「md を貼り付ける」の欄の文字と、開いていたかを戻す(読み込みはしない。押すかどうかは人が決める)
+    if (h.pasteMd) $<HTMLTextAreaElement>("paste-md").value = h.pasteMd;
+    if (h.pasteOpen || h.pasteMd) $<HTMLDetailsElement>("paste-fold").open = true;
     if (h.markdown) {
       markdownBoxEl.hidden = false;
       fieldsEl.hidden = false;
@@ -81,7 +89,7 @@ if (isWindow) {
     if (h.rewriteTabId !== undefined) void refreshRewriteTarget(h.rewriteTabId);
     if (h.skippedImageName) {
       setStatus(`見出し画像「${h.skippedImageName}」は大きいので引き継げませんでした。もう一度選んでください。`, { error: true, near: "drop" });
-    } else if (h.markdown || h.thumbnail) {
+    } else if (h.markdown || h.thumbnail || h.pasteMd) {
       setStatus("入力途中の内容を引き継ぎました。", { near: "drop" });
     }
     // 引き継いだ md に合わせて、作成のボタン・③ の薄さを直す(target が合わなければ、引き継ぎの知らせより先にこちらを出す。#194)
@@ -90,18 +98,25 @@ if (isWindow) {
 }
 
 // 設定の読み書き
-chrome.storage.local.get([STORAGE.selectorsUrl, STORAGE.githubToken, STORAGE.advancedMode, STORAGE.skipBodyReview, STORAGE.insertToc, STORAGE.embedUrls, STORAGE.insertImages, STORAGE.creditLink]).then((s) => {
+chrome.storage.local.get([STORAGE.selectorsUrl, STORAGE.advancedMode, STORAGE.skipBodyReview, STORAGE.insertToc, STORAGE.tablesAsList, STORAGE.embedUrls, STORAGE.insertImages, STORAGE.creditLink]).then((s) => {
   $<HTMLInputElement>("selectors-url").value = (s[STORAGE.selectorsUrl] as string | undefined) ?? "";
-  $<HTMLInputElement>("github-token").value = (s[STORAGE.githubToken] as string | undefined) ?? "";
   applyAdvanced(Boolean(s[STORAGE.advancedMode]));
   skipReviewEl.checked = Boolean(s[STORAGE.skipBodyReview]);
   // 目次・埋め込み・本文の画像は、一度も触っていなければ(undefined)入れる。外した人は外したまま
   insertTocEl.checked = s[STORAGE.insertToc] === undefined ? true : Boolean(s[STORAGE.insertToc]);
+  // 表を箇条書きにするのも、一度も触っていなければ(undefined)書き換える。切った人は切ったまま(#227)
+  tablesAsListEl.checked = s[STORAGE.tablesAsList] === undefined ? true : Boolean(s[STORAGE.tablesAsList]);
   // 最後のリンクと #LastOneClick は、既定で入れる(何が入るかはチェックの文言に書いてある)。外した人は外したまま
   creditLinkEl.checked = s[STORAGE.creditLink] === undefined ? true : Boolean(s[STORAGE.creditLink]);
   showArticleOptions();
+  renderArticleCheck();
 });
-for (const el of [insertTocEl, skipReviewEl]) el.addEventListener("change", showArticleOptions);
+for (const el of [insertTocEl, tablesAsListEl, skipReviewEl]) el.addEventListener("change", showArticleOptions);
+// 表を箇条書きにするかで、記事の点検(表を気をつけることに数えるか)も変わる。次回も同じにする(#227)
+tablesAsListEl.addEventListener("change", () => {
+  renderArticleCheck();
+  void chrome.storage.local.set({ [STORAGE.tablesAsList]: tablesAsListEl.checked });
+});
 // 「本文の確認を飛ばして、公開設定まで進む」は次回も同じにする
 skipReviewEl.addEventListener("change", () => chrome.storage.local.set({ [STORAGE.skipBodyReview]: skipReviewEl.checked }));
 // 「記事の先頭に目次を入れる」も次回も同じにする
@@ -176,10 +191,8 @@ advancedToggle.addEventListener("change", async () => {
   applyAdvanced(next);
   setStatus(next ? "表示しました。" : "隠しました。", { near: "advanced" });
 });
-$("save-settings").addEventListener("click", async () => {
-  await chrome.storage.local.set({ [STORAGE.githubToken]: $<HTMLInputElement>("github-token").value.trim() });
-  setStatus("保存しました。", { near: "settings" });
-});
+// GitHub トークンの一覧(呼び名・トークン)と、読み込むときの「使うトークン」
+setupGitHubTokens();
 $("save-selectors").addEventListener("click", async () => {
   // 記事の URL をこの欄に入れる間違いがあったので、保存する前に確かめる(保存はしない)
   const selectorsUrlProblem = checkSelectorsUrl($<HTMLInputElement>("selectors-url").value);
@@ -234,42 +247,55 @@ $("diagnose-copy").addEventListener("click", async () => {
 
 void showAccount();
 
-$("github-load").addEventListener("click", async () => {
+/** GitHub から読み込んでいるあいだは、読み込むボタンを押せないようにする(続けて押して何度も取りに行かないように) */
+async function whileLoadingGitHub(run: () => Promise<void>) {
+  const buttons = [$<HTMLButtonElement>("github-load"), $<HTMLButtonElement>("github-pick-load")];
+  if (buttons.some((b) => b.disabled)) return;
+  for (const b of buttons) b.disabled = true;
+  try {
+    await run();
+  } catch (e) {
+    setStatus((e as Error).message, { error: true, near: "github" });
+  } finally {
+    for (const b of buttons) b.disabled = false;
+  }
+}
+
+$("github-load").addEventListener("click", () => void whileLoadingGitHub(async () => {
   githubPickEl.hidden = true;
   githubArticleEl.replaceChildren();
-  try {
-    const input = githubUrlEl.value.trim();
-    const pull = parsePullUrl(input);
-    if (!pull) {
-      setStatus("GitHub から取得中...", { near: "github" });
-      await loadGitHubArticle(input);
-      return;
-    }
-    setStatus("PR の記事を探しています...", { near: "github" });
-    const { articles } = await findPullArticlesOnGitHub(pull);
-    if (articles.length === 1) {
-      setStatus("GitHub から取得中...", { near: "github" });
-      await loadGitHubArticle(articles[0].url, articles[0].label);
-      return;
-    }
-    for (const a of articles) githubArticleEl.append(new Option(a.label, a.url));
-    setStatus(`記事が ${articles.length} 本あります。読み込む記事を選んでください。`, { near: "github" });
-    githubPickEl.hidden = false;
-  } catch (e) {
-    setStatus((e as Error).message, { error: true, near: "github" });
+  // 選んだ「使うトークン」を URL のアカウント・組織に覚える(このあとの取得は、覚えたトークンだけを送る)
+  await rememberChosenGitHubToken();
+  const input = githubUrlEl.value.trim();
+  const pull = parsePullUrl(input);
+  if (!pull) {
+    setStatus("GitHub から取得中...", { near: "github" });
+    await loadGitHubArticle(input);
+    return;
   }
-});
+  setStatus("PR の記事を探しています...", { near: "github" });
+  const { articles } = await findPullArticlesOnGitHub(pull);
+  // PR のブランチがフォークにあれば、記事もそこから読むので、同じトークンを使うよう覚える
+  if (articles[0]) await rememberChosenGitHubTokenForArticle(articles[0].url);
+  if (articles.length === 1) {
+    setStatus("GitHub から取得中...", { near: "github" });
+    await loadGitHubArticle(articles[0].url, articles[0].label);
+    return;
+  }
+  for (const a of articles) githubArticleEl.append(new Option(a.label, a.url));
+  setStatus(`記事が ${articles.length} 本あります。読み込む記事を選んでください。`, { near: "github" });
+  githubPickEl.hidden = false;
+}));
 
-$("github-pick-load").addEventListener("click", async () => {
+$("github-pick-load").addEventListener("click", () => void whileLoadingGitHub(async () => {
   const opt = githubArticleEl.selectedOptions[0];
   if (!opt) return;
-  try {
-    setStatus("GitHub から取得中...", { near: "github" });
-    await loadGitHubArticle(opt.value, opt.text);
-  } catch (e) {
-    setStatus((e as Error).message, { error: true, near: "github" });
-  }
-});
+  // 一覧を出したあとに「使うトークン」を選び直していても、今の選択で読む(フォークの記事にも同じ選択を使う)
+  await rememberChosenGitHubToken();
+  await rememberChosenGitHubTokenForArticle(opt.value);
+  setStatus("GitHub から取得中...", { near: "github" });
+  await loadGitHubArticle(opt.value, opt.text);
+}));
 markdownEl.addEventListener("paste", () => {
   if (markdownEl.selectionStart === 0 && markdownEl.selectionEnd === markdownEl.value.length) forgetSource();
 });
@@ -329,7 +355,30 @@ document.body.addEventListener("drop", async (e) => {
 // 「md ファイルを選ぶ」「画像を選ぶ」は本物の button(キーボードでも押せる)。隠した file input を開く。
 // 拡張内の file input でも、クリックは必ず safeClick() を通す(AGENTS.md)
 $("pick-md").addEventListener("click", () => safeClick(markdownFileEl, "popup.pickMarkdown"));
-$("pick-image").addEventListener("click", () => safeClick(thumbnailEl, "popup.pickImage"));
+// 「画像を選ぶ」は、ドロップと同じく振り分ける: md の本文に ![説明](ファイル名) で書いてある画像は本文の画像、それ以外の 1 枚は見出し画像(#226)。
+// 貼り付けた md でも、本文の画像をここから足せるように
+const pickImagesEl = $<HTMLInputElement>("pick-images");
+$("pick-image").addEventListener("click", () => safeClick(pickImagesEl, "popup.pickImage"));
+pickImagesEl.addEventListener("change", async () => {
+  const files = Array.from(pickImagesEl.files ?? []);
+  pickImagesEl.value = ""; // 同じ画像をもう一度選んでも change が出るように
+  if (files.length === 0) return;
+  try {
+    await loadLooseFiles(files);
+  } catch (e) {
+    setStatus((e as Error).message, { error: true, near: "drop" });
+  }
+});
+
+// ① の「md を貼り付ける」(#226)。「読み込む」を押すと、md ファイルを選んだときと同じく ② に内容が出る。
+// ファイルと貼り付けの両方を入れたときは、あとから入れたほうを使う(どちらも読み込むたびに入れ替える)
+$("paste-load").addEventListener("click", async () => {
+  try {
+    await loadPastedMarkdown($<HTMLTextAreaElement>("paste-md").value);
+  } catch (e) {
+    setStatus((e as Error).message, { error: true, near: "drop" });
+  }
+});
 
 for (const el of [titleEl, hashtagsEl, magazineEl, priceEl]) el.addEventListener("input", renderFieldsSummary);
 titleEl.addEventListener("input", () => {

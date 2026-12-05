@@ -8,8 +8,10 @@ import { parse as parseYaml } from "yaml";
 import { parseFrontMatter, renderArticle } from "./article.js";
 import { SNS_FRONT_MATTER_KEYS } from "./sns.js";
 import { SAFE_RENDERER } from "./markdown-safe.js";
+import { tableAsListRenderer } from "./table-list.js";
 
-const md = new Marked({ gfm: true, breaks: true, renderer: SAFE_RENDERER as never });
+// 拡張の既定と同じく、表は箇条書きにして変換する(#227。「表を箇条書きにして入れる」は既定でオン)
+const md = new Marked({ gfm: true, breaks: true, renderer: { ...SAFE_RENDERER, table: tableAsListRenderer } as never });
 const convert = { markdown: (s: string) => md.parse(s) as string, yaml: parseYaml };
 const src = readFileSync(new URL("../templates/note/article.md", import.meta.url), "utf8");
 
@@ -25,6 +27,7 @@ const FEATURES: [string, RegExp, RegExp][] = [
   ["リンク", /\[[^\]]+\]\(https:\/\/[^)]+\)/, /<a href="https:/],
   ["インラインコード", /`[^`\n]+`/, /<code>/],
   ["コードのかたまり", /^```/m, /<pre>/],
+  ["表(箇条書きにして入れる)", /^\|.+\|\n\|[-|: ]+\|$/m, /<li><strong>[^<]+<\/strong>: [^<]+: [^<]+ \/ [^<]+: [^<]+<\/li>/],
   ["区切り線", /^---$/m, /<hr>/],
   ["埋め込みにする URL だけの行", /^https?:\/\/\S+$/m, /<p><a href="https:[^"]+">https:[^<]+<\/a><\/p>/],
   ["本文の画像(ファイル名で書いた画像)", /!\[[^\]]*\]\((?!https?:)[^)\s]+(?:\s+"[^"]*")?\)/, /<img src="(?!https?:)[^"]+"/],
@@ -116,7 +119,9 @@ describe("templates/note/article.md(見本)", () => {
     for (const n of names) assert.ok(existsSync(new URL(`../templates/note/${n}`, import.meta.url)), `${n} がありません`);
   });
 
-  it("note に入らない表は使っていない", () => {
-    assert.doesNotMatch(src, /^\|.*\|$/m);
+  it("表は箇条書きになり、note に入らない <table> は残らない(#227)", async () => {
+    const { html } = await renderArticle(src, convert);
+    assert.doesNotMatch(html, /<table/);
+    assert.match(html, /<li><strong>ベーシック<\/strong>: 料金: 無料 \/ 容量: 5GB<\/li>/);
   });
 });

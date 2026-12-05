@@ -20,8 +20,38 @@ export async function clearBody(S: Selectors) {
   }
 }
 
-export async function clearBodyOnce(S: Selectors) {
-  const el = await waitFor(S.body, 10_000);
+/** 消したあと、本文が空のままかを見張る時間。note のエディタが前の本文を描き直すことがある(#296) */
+export const CLEAR_SETTLE_MS = 1_500;
+/** 消しても前の本文が戻ったとき、消し直す回数 */
+export const CLEAR_RETRIES = 2;
+
+/** 文字が無くても本文に残っていれば「空ではない」とみなすもの(画像・埋め込み・区切り線) */
+const NON_TEXT_BLOCKS = "img, iframe, figure, hr";
+
+/** 本文の欄(selectors の body に合うもの全部。有料記事などで欄が分かれていても見落とさない)が、すべて空か */
+function bodiesEmpty(S: Selectors): boolean {
+  const els = Array.from(document.querySelectorAll<HTMLElement>(S.body));
+  return els.length > 0 && els.every((el) => (el.innerText ?? "").trim() === "" && !el.querySelector(NON_TEXT_BLOCKS));
+}
+
+/**
+ * 本文の欄の文字(書き換えの前後で、前の本文が残っていないかを比べるため。#296)。
+ * 画像(キャプション)・埋め込みのカードは数えない。カードの文字はリンク先のページから来るので、md の本文に無く、
+ * 同じ URL を入れ直しただけでも「前の本文が残っている」と誤って出るため
+ */
+export function bodyText(S: Selectors): string {
+  const lines: string[] = [];
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>(S.body))) {
+    for (const child of Array.from(el.children)) {
+      if (!(child instanceof HTMLElement)) continue;
+      if (child.matches("figure, iframe") || child.querySelector("figure, iframe, img")) continue;
+      lines.push(child.innerText ?? "");
+    }
+  }
+  return lines.join("\n");
+}
+
+async function deleteAllIn(el: HTMLElement) {
   el.focus();
   const range = document.createRange();
   range.selectNodeContents(el);
@@ -30,9 +60,20 @@ export async function clearBodyOnce(S: Selectors) {
   sel?.addRange(range);
   await sleep(200);
   document.execCommand("delete", false);
-  const empty = await waitUntil(() => ((el.innerText ?? "").trim() === "" && !el.querySelector("img, iframe, figure") ? true : null), 3_000);
-  if (!empty) throw new StopError("今の本文を消せませんでした。本文は入れていません");
-  return "消しました";
+}
+
+export async function clearBodyOnce(S: Selectors) {
+  await waitFor(S.body, 10_000);
+  for (let attempt = 0; attempt <= CLEAR_RETRIES; attempt++) {
+    // 本文の欄が 2 つ以上あっても、全部の中身を消す(文字の無い区切り線などだけでも消す。前の版と同じく、中身を見ずに全部選んで消す)
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(S.body))) await deleteAllIn(el);
+    const empty = await waitUntil(() => (bodiesEmpty(S) ? true : null), 3_000);
+    if (!empty) continue;
+    // 空になったあとも、しばらく空のままかを確かめる。消した直後は空でも、エディタが前の本文を描き直すことがある(#296)
+    await sleep(CLEAR_SETTLE_MS);
+    if (bodiesEmpty(S)) return attempt ? `消しました(${attempt + 1} 回目)` : "消しました";
+  }
+  throw new StopError("今の本文を消せませんでした(消しても前の本文が戻りました)。本文は入れていません");
 }
 
 /** エディタのいちばん上(タイトル欄)まで画面を戻す。ページ全体と、エディタを包むスクロールする箱のどちらにも効くようにする */
@@ -67,12 +108,15 @@ export const TOC_MANUAL = "本文の先頭で「+」→「目次」を押して�
  */
 export async function insertToc(S: Selectors, ref: TocRef) {
   const el = await waitFor(S.body, 10_000);
+  // 「+」の並びは、ページにフォーカスがあるときだけ出る。書き換えではポップアップから移るのを少し待つ
+  if (!document.hasFocus()) await waitUntil(() => (document.hasFocus() ? true : null), 5_000);
   el.focus();
   placeCaret(el, el.firstElementChild ?? el, "start");
   await sleep(200);
   const before = new Set(Array.from(el.children));
 
   const open = await waitUntil(() => visibleMatch(S.toc.openMenuButton), 3_000);
+  if (!open && !document.hasFocus()) throw new Error(`このタブにフォーカスが無いので、「+」(メニューを開く)のボタンが出ませんでした。${TOC_MANUAL}`);
   if (!open) throw new Error(`「+」(メニューを開く)のボタンが見つかりません。${TOC_MANUAL}`);
   safeClick(open, "目次: メニューを開く");
 

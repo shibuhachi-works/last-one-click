@@ -21,6 +21,20 @@ youtube_paid_promotion: いいえ           # 有料プロモーションを含�
 youtube_ai: いいえ                       # AI の使用(実在の人物や出来事を作り変えたか)
 youtube_remix: 動画と音声                # ショート リミックス。動画と音声 か 音声のみ
 
+# ↓ YouTube の、ほかの言語のタイトルと説明。言語の名前は、YouTube Studio の画面に出る名前で書く。
+#   「字幕」で、言語の「タイトルと説明」の「追加」を押して開いたダイアログに、その言語のものを入れる(「公開」は自分で押す)
+youtube_translations:
+  英語:
+    title: "YouTube title in English #Shorts"
+    description: |
+      YouTube description in English.
+      #LastOneClick
+  アラビア語:
+    title: "عنوان يوتيوب باللغة العربية #Shorts"
+    description: |
+      وصف يوتيوب باللغة العربية.
+      #LastOneClick
+
 # ↓ Instagram の設定(スイッチ)。はい でオン、いいえ でオフ(今と違えば押す)
 instagram_ai_label: いいえ               # AI ラベル
 instagram_hide_likes: いいえ             # 「いいね！」数と閲覧数を隠す

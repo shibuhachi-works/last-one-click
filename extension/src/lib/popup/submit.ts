@@ -7,7 +7,7 @@ import { STORAGE, type ExtraSiteFillResponse, type Message, type NoteRewriteResp
 import { setStatus } from "./dom";
 import { state } from "./state";
 import { notesText, extraSiteMessage } from "./extra-site-message";
-import { isWindow, markdownEl, titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, submitEl, skipReviewEl, insertTocEl, creditLinkEl, submitNewEl } from "./elements";
+import { isWindow, markdownEl, titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, submitEl, skipReviewEl, insertTocEl, tablesAsListEl, creditLinkEl, submitNewEl } from "./elements";
 import { destination, checkTargetNow, waitingExtraSiteGrant } from "./destination";
 
 /** 「note の下書きを作成」(書き換えのときは「この記事を書き換える」)。forceNew なら、書き換えずに新しい下書きを作る */
@@ -42,6 +42,8 @@ export async function submitArticle(forceNew: boolean) {
       },
       // 追加の対応先の編集画面には、最後のクレジットは入れない(note にだけある設定。押せなくしてある)
       creditLink: dest === "note" && creditLinkEl.checked,
+      // 表は、note に入れるときだけ箇条書きにする(#227)。追加の対応先は今までどおり「入らない書き方」で知らせる
+      tablesAsList: dest === "note" && tablesAsListEl.checked,
       // 本文の画像は、いつも入れる(切るチェックは外した。整理のため)
       insertImages: true,
       bodyImageFiles: state.bodyImageFiles,
@@ -114,8 +116,15 @@ export async function rewriteNoteTab(target: { tabId: number; key: string }, art
     await chrome.storage.local.remove(STORAGE.pendingArticle);
     throw new Error(res?.error ?? "ページを再読み込みしてから、もう一度押してください。");
   }
-  if (isWindow) await chrome.tabs.update(target.tabId, { active: true }).catch(() => undefined);
   setStatus("書き換えを始めました。続きは右下のバナーで案内します。", { near: "submit" });
+  // note は、本文の欄にフォーカスがあるときだけ「+」(メニューを開く)の並びを出す。ポップアップにフォーカスが残っていると
+  // 目次を入れられない(2026-12-02 実機)。記事のタブにフォーカスを渡す。ツールバーのポップアップは閉じる(閉じるとタブに戻る)
+  if (isWindow) {
+    await chrome.tabs.update(target.tabId, { active: true }).catch(() => undefined);
+    if (tab?.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => undefined);
+  } else {
+    window.close();
+  }
 }
 
 /**

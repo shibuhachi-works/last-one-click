@@ -42,6 +42,14 @@ export const TIKTOK_SERVICE: SnsService = {
   // 許可する項目などは「さらに表示」の中にある。ボタンは保存した HTML の advanced_settings_container の .more-btn(開いているときの文字は「折りたたみ表示」)。
   // たたまれているときの文字は実機でまだ確かめていない
   expand: { label: "さらに表示", selectors: ['[data-e2e="advanced_settings_container"] .more-btn'], collapsedText: ["さらに表示", "Show more", "Showmore"] },
+  // ログイン中のアカウント(右上のアイコンと、動画の見本に出る名前)。保存した画面の HTML から取った
+  // ログイン中のアカウント。アイコンは右上(2026-12-03 に実機で出た)。名前は動画の見本に出るまで画面に無いので、
+  // ページに埋め込まれたログイン中のユーザーの情報(script#__Creator_Center_Context__ の nickName)から読む。保存した画面の HTML で確かめた
+  account: {
+    name: [".username-container .username"],
+    nameFromJson: { selector: "script#__Creator_Center_Context__", keys: ["nickName", "uniqueId", "uid"] },
+    icon: ['[data-tt="components_Avatar_AvatarImg"]', ".avatar-container img.avatar"],
+  },
   postLabel: "投稿",
   openHint: "TikTok Studio のアップロードの画面(「アップロード」)を開いて動画を選び、キャプションの欄が出てから(設定は「さらに表示」も開いてから)、もう一度押してください。",
   maxWeight: TIKTOK_MAX_WEIGHT,

@@ -57,6 +57,10 @@ body.dropping .dropzone { border-color: #35b3a0; background: #dff4ee; }
 button.pick { padding: 3px 9px; background: #fff; font-weight: 600; font-size: 12px; margin: 0 1px; }
 button.pick:hover { background: #ececec; }
 textarea[readonly] { background: #fafafa; color: #444; }
+/* ① の「md を貼り付ける」(#226)。普段はたたむ */
+.paste-fold { margin-top: 8px; }
+.paste-fold textarea { min-height: 120px; margin-top: 6px; }
+.paste-fold button { margin-top: 6px; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 .fields-head { margin: 12px 0 0; font-weight: 700; }
 input.missing { border-color: #d9534f; background: #fff7f6; }
@@ -113,7 +117,7 @@ button.dest { padding: 3px 10px; font-size: 12px; border-radius: 999px; backgrou
 button.dest[aria-pressed="true"] { background: #41c9b4; border-color: #35b3a0; color: #fff; font-weight: 700; }
 /* 入れる先が SNS のとき(body.dest-sns)は、記事の作成(note・追加の対応先)の欄と設定を隠す。それ以外は SNS のボタンを隠す */
 body.dest-sns #submit, body.dest-sns #submit-new, body.dest-sns #submit-hint, body.dest-sns #status, body.dest-sns #rewrite-box,
-body.dest-sns .accounts, body.dest-sns #account-target, body.dest-sns label:has(#credit-link), body.dest-sns #article-options,
+body.dest-sns .accounts:not(.sns-accounts), body.dest-sns #account-target, body.dest-sns label:has(#credit-link), body.dest-sns #article-options,
 body.dest-sns #fields-edit, body.dest-sns #article-check, body.dest-sns #article-check-ok { display: none; }
 body:not(.dest-sns) #sns-box { display: none; }
 body.no-md #sns-hint { opacity: .45; }
@@ -122,3 +126,9 @@ body.no-md #sns-hint { opacity: .45; }
 .article-check.ok { color: #1a7f37; }
 details.article-check.warn summary { color: #9a6700; cursor: pointer; }
 details.article-check.warn ul { margin: 4px 0 0; padding-left: 18px; color: #444; }
+
+/* GitHub トークンの一覧(呼び名・トークン・削除)と、読み込むときの「使うトークン」 */
+.field-label { margin: 8px 0 0; font-weight: 600; }
+.token-row .token-label { flex: 0 0 34%; }
+.token-row button { flex: 0 0 auto; }
+#github-token-pick label { flex: 0 0 auto; align-self: center; }
