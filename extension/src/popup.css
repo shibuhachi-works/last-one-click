@@ -126,3 +126,9 @@ body.no-md #sns-hint { opacity: .45; }
 .article-check.ok { color: #1a7f37; }
 details.article-check.warn summary { color: #9a6700; cursor: pointer; }
 details.article-check.warn ul { margin: 4px 0 0; padding-left: 18px; color: #444; }
+
+/* GitHub トークンの一覧(呼び名・トークン・削除)と、読み込むときの「使うトークン」 */
+.field-label { margin: 8px 0 0; font-weight: 600; }
+.token-row .token-label { flex: 0 0 34%; }
+.token-row button { flex: 0 0 auto; }
+#github-token-pick label { flex: 0 0 auto; align-self: center; }

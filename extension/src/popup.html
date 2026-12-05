@@ -129,6 +129,10 @@ magazine: マガジン名
             <input id="github-url" type="url" placeholder="https://github.com/you/repo/tree/main/posts/2026-10-28-xxx">
             <button id="github-load" type="button">読み込む</button>
           </div>
+          <div id="github-token-pick" class="row" hidden>
+            <label for="github-token-choice">使うトークン</label>
+            <select id="github-token-choice"></select>
+          </div>
           <p class="hint">記事のフォルダの URL か、PR の URL(…/pull/123)を貼ります。</p>
           <div id="github-pick" class="row" hidden>
             <select id="github-article" aria-label="読み込む記事"></select>
@@ -138,13 +142,14 @@ magazine: マガジン名
         </details>
       </div>
       <div class="indent">
-        <label for="github-token">GitHub トークン(非公開のリポジトリだけ)</label>
+        <p class="field-label">GitHub トークン(非公開のリポジトリだけ)</p>
+        <div id="github-tokens"></div>
         <div class="row">
-          <input id="github-token" type="password" autocomplete="off">
+          <button id="github-token-add" type="button">+ トークンを足す</button>
           <button id="save-settings" type="button">保存</button>
         </div>
         <p id="status-settings" class="status" hidden></p>
-        <p class="hint">要る権限は「Contents: Read」と「Pull requests: Read」です。<br>トークンはこの拡張の中にだけ保存し、GitHub にだけ送ります。</p>
+        <p class="hint">呼び名は見分けるためのものです(空なら「トークン 1」など)。読み込むときに、URL の下の「使うトークン」で選びます。<br>要る権限は「Contents: Read」と「Pull requests: Read」です。<br>トークンはこの拡張の中にだけ保存し、選んだものを GitHub にだけ送ります。</p>
       </div>
       <details id="selectors-fold">
         <summary>selectors/note.json の URL</summary>
