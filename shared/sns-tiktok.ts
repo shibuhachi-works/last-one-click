@@ -9,8 +9,12 @@ import type { SnsService } from "./sns.js";
 
 /** 「ユーザーに許可する項目」のチェックボックス */
 const PERM = '[data-e2e="user_perm_container"] input[type="checkbox"]';
-/** 「さらに表示」の中のスイッチ */
-const ADVANCED_SWITCH = '[data-e2e="advanced_settings_container"] input[role="switch"]';
+/**
+ * 「さらに表示」で出るスイッチ。同じ段の文字(rowText)で見分ける。
+ * 保存した実機の画面の HTML では、スイッチは advanced_settings_container(「さらに表示」のボタンの入れ物)の外にあり、
+ * 入れ物の中だけを探していたので見つからなかった(2026-12-05)。画面の全体から探す
+ */
+const ADVANCED_SWITCH = ['input[role="switch"]'];
 
 /** TikTok のキャプションの上限(文字数) */
 export const TIKTOK_MAX_WEIGHT = 4000;
@@ -36,8 +40,8 @@ export const TIKTOK_SERVICE: SnsService = {
     { key: "tiktok_allow_comments", label: "コメントを許可", kind: "switch", selectors: [PERM], rowText: ["コメント", "Comment"] },
     { key: "tiktok_allow_reuse", label: "コンテンツの再利用を許可", kind: "switch", selectors: [PERM], rowText: ["コンテンツの再利用", "Reuse of content"] },
     { key: "tiktok_allow_remix", label: "リミックスを許可", kind: "switch", selectors: [PERM], rowText: ["リミックス", "Remix"] },
-    { key: "tiktok_ai_label", label: "AI 生成コンテンツ", kind: "switch", selectors: [ADVANCED_SWITCH], rowText: ["AI生成コンテンツ", "AI-generated content"] },
-    { key: "tiktok_age_restriction", label: "視聴者制限(18 歳以上)", kind: "switch", selectors: [ADVANCED_SWITCH], rowText: ["視聴者制限", "Audience controls"] },
+    { key: "tiktok_ai_label", label: "AI 生成コンテンツ", kind: "switch", selectors: ADVANCED_SWITCH, rowText: ["AI生成コンテンツ", "AI-generated content"] },
+    { key: "tiktok_age_restriction", label: "視聴者制限(18 歳以上)", kind: "switch", selectors: ADVANCED_SWITCH, rowText: ["視聴者制限", "Audience controls"] },
   ],
   // 許可する項目などは「さらに表示」の中にある。ボタンは保存した HTML の advanced_settings_container の .more-btn(開いているときの文字は「折りたたみ表示」)。
   // たたまれているときの文字は実機でまだ確かめていない

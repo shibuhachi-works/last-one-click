@@ -42,7 +42,7 @@ describe("TikTok の設定(チェックボックス・スイッチ。#258)", () 
       reqs.map((r) => (r.kind === "switch" ? [r.label, r.on, r.selectors[0]] : r.kind)),
       [
         ["コンテンツの再利用を許可", false, '[data-e2e="user_perm_container"] input[type="checkbox"]'],
-        ["AI 生成コンテンツ", true, '[data-e2e="advanced_settings_container"] input[role="switch"]'],
+        ["AI 生成コンテンツ", true, 'input[role="switch"]'],
       ],
     );
   });

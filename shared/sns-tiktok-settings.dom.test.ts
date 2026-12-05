@@ -24,7 +24,11 @@ const perm = (label: string, on = true) =>
 const sw = (title: string, desc = "", on = false) =>
   `<div class="switch-row"><div><span>${title}</span><span>${desc}</span></div><input type="checkbox" role="switch" ${on ? "checked" : ""}></div>`;
 
-const studio = (opts: { aiOn?: boolean; noAdvanced?: boolean } = {}) => `<!doctype html><html><body>
+// AI 生成コンテンツと視聴者制限。実機では「さらに表示」の入れ物(advanced_settings_container)の外にあった(outside)
+const lower = (aiOn?: boolean) => `<div data-e2e="aigc_container">${sw("AI生成コンテンツ", "Add this label for aigc.", aiOn)}</div>
+  ${sw("視聴者制限", "あなたの動画を18歳以上のユーザーに限定します。")}`;
+
+const studio = (opts: { aiOn?: boolean; noAdvanced?: boolean; outside?: boolean } = {}) => `<!doctype html><html><body>
 <div data-e2e="caption_container"><div contenteditable="true">video.mp4</div></div>
 ${
   opts.noAdvanced
@@ -36,9 +40,8 @@ ${
     <div class="checkbox-container">${perm("コメント")}${perm("コンテンツの再利用")}${perm("リミックス")}</div>
   </div>
   <div data-e2e="disclose_content_container">${sw("投稿コンテンツを開示", "この投稿がブランド、商品、またはサービスを宣伝していることを他のユーザーに知らせてください。")}</div>
-  <div data-e2e="aigc_container">${sw("AI生成コンテンツ", "Add this label for aigc.", opts.aiOn)}</div>
-  ${sw("視聴者制限", "あなたの動画を18歳以上のユーザーに限定します。")}
-</div>`
+  ${opts.outside ? "" : lower(opts.aiOn)}
+</div>${opts.outside ? lower(opts.aiOn) : ""}`
 }
 <button data-e2e="post_video_button" onclick="window.pressed.push('投稿')">投稿</button>
 <button data-e2e="save_draft_button" onclick="window.pressed.push('下書きを保存')">下書きを保存</button>
@@ -100,6 +103,14 @@ describe("fillSnsSettings: TikTok Studio の設定(DOM。#258)", () => {
     const r = await run(studio({ aiOn: true }), { tiktok_ai_label: "no" });
     assert.deepEqual(r.results, ["filled"]);
     assert.equal(r.on[5], false);
+    assert.deepEqual(r.pressed, []);
+  });
+
+  it("実機のように、AI 生成コンテンツと視聴者制限のスイッチが「さらに表示」の入れ物の外にあっても押す", async () => {
+    const r = await run(studio({ outside: true }), { tiktok_ai_label: "はい", tiktok_age_restriction: "はい" });
+    assert.deepEqual(r.results, ["filled", "filled"]);
+    // 並び: 高画質・コメント・再利用・リミックス・開示・AI・視聴者制限。AI と視聴者制限だけが変わる
+    assert.deepEqual(r.on, [true, true, true, true, false, true, true]);
     assert.deepEqual(r.pressed, []);
   });
 
