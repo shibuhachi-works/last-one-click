@@ -109,19 +109,19 @@ magazine: マガジン名
     <p id="sns-hint" class="hint"></p>
     <p id="status-sns" class="status" hidden></p>
   </div>
-  <label class="check hint-check tip" title="本文の最後に「この記事は、Last One Click で下書きしました。」(ストアへのリンク)を入れ、ハッシュタグに #LastOneClick を足します。"><input id="credit-link" type="checkbox" checked>記事の最後に「Last One Click で下書きしました」と #LastOneClick を入れる</label>
+  <label class="check hint-check tip" title="本文の最後に「この記事は、Last One Click で下書きしました。」(ストアへのリンク)を入れ、ハッシュタグに #LastOneClick を足します。"><input id="credit-link" type="checkbox" role="switch" checked>記事の最後に「Last One Click で下書きしました」と #LastOneClick を入れる</label>
   <details id="article-options" class="article-options">
     <summary>記事の設定 <small id="article-options-on" class="hint-inline"></small></summary>
-    <label class="check hint-check tip" title="見出し(## と ###)から目次を作ります。見出しが無い記事には入れません。"><input id="insert-toc" type="checkbox" checked>記事の先頭に目次を入れる</label>
-    <label class="check hint-check tip" title="note は表に対応していないので、表の 1 行を 1 つの箇条書きにして入れます(1 列目を太字、残りの列を「見出し: 値」でつなぎます)。切ると、表はそのまま入りません。"><input id="tables-as-list" type="checkbox" checked>表を箇条書きにして入れる</label>
-    <label class="check hint-check tip" title="ハッシュタグとマガジンまで続けて入れます。"><input id="skip-review" type="checkbox">本文の確認を飛ばして、公開設定まで進む</label>
-    <label id="extra-site-row" class="check hint-check tip" title="切ると、このサイトへの許可を外します。" hidden><input id="extra-site-toggle" type="checkbox" checked>追加の対応先(library.libecity.com)</label>
+    <label class="check hint-check tip" title="見出し(## と ###)から目次を作ります。見出しが無い記事には入れません。"><input id="insert-toc" type="checkbox" role="switch" checked>記事の先頭に目次を入れる</label>
+    <label class="check hint-check tip" title="note は表に対応していないので、表の 1 行を 1 つの箇条書きにして入れます(1 列目を太字、残りの列を「見出し: 値」でつなぎます)。切ると、表はそのまま入りません。"><input id="tables-as-list" type="checkbox" role="switch" checked>表を箇条書きにして入れる</label>
+    <label class="check hint-check tip" title="ハッシュタグとマガジンまで続けて入れます。"><input id="skip-review" type="checkbox" role="switch">本文の確認を飛ばして、公開設定まで進む</label>
+    <label id="extra-site-row" class="check hint-check tip" title="切ると、このサイトへの許可を外します。" hidden><input id="extra-site-toggle" type="checkbox" role="switch" checked>追加の対応先(library.libecity.com)</label>
     <p id="status-extra-site-toggle" class="status" hidden></p>
   </details>
 
   <details>
     <summary>拡張機能の設定</summary>
-    <label class="check tip" title="GitHub から読み込む・selectors の URL・GitHub トークンの欄を出します。"><input id="advanced-toggle" type="checkbox">上級者向けの設定を表示する</label>
+    <label class="check tip" title="GitHub から読み込む・selectors の URL・GitHub トークンの欄を出します。"><input id="advanced-toggle" type="checkbox" role="switch">上級者向けの設定を表示する</label>
     <p id="status-advanced" class="status" hidden></p>
     <div id="advanced-settings" hidden>
       <div id="advanced-github" hidden>
