@@ -44,15 +44,17 @@ export function tableRowHtml(header: string[], cells: string[]): string | null {
  */
 export function tableAsListRenderer(this: Parser, token: TableToken): string {
   const inline = (c: TableCell) => this.parser.parseInline(c.tokens).trim();
-  const header = token.header.map(inline);
   const rows = token.rows.map((r) => r.map(inline));
-  if (header.length <= 1) {
-    const head = header[0] ?? "";
+  if (token.header.length <= 1) {
+    const head = token.header[0] ? inline(token.header[0]) : "";
     const items = rows.map((r) => r[0] ?? "").filter((v) => !isEmptyHtml(v));
     const lead = isEmptyHtml(head) ? "" : `<p><strong>${head}</strong></p>\n`;
     return items.length ? `${lead}<ul>\n${items.map((v) => `<li>${v}</li>\n`).join("")}</ul>\n` : lead;
   }
-  const items = rows.map((r) => tableRowHtml(header, r)).filter((v): v is string => v !== null);
+  // 見出しは、行ごとに、値のある列のものだけを変換する。手元の画像は、変換するたびに目印と入れる画像を 1 つずつ作るので、
+  // 1 度変換したものを行をまたいで使い回すと、同じ目印が何か所にも入り、画像は 1 か所にしか入らない
+  const rowHeader = (r: string[]) => token.header.map((c, i) => (i > 0 && !isEmptyHtml(r[i] ?? "") ? inline(c) : ""));
+  const items = rows.map((r) => tableRowHtml(rowHeader(r), r)).filter((v): v is string => v !== null);
   return items.length ? `<ul>\n${items.map((v) => `<li>${v}</li>\n`).join("")}</ul>\n` : "";
 }
 

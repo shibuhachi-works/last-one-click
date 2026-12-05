@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import { Marked } from "marked";
 import { CJK_EMPHASIS_EXTENSIONS } from "./cjk-emphasis.js";
 import { SAFE_RENDERER } from "./markdown-safe.js";
+import { makeImageRenderer, makeMarkerTag, type BodyImageRef } from "./body-images.js";
 import { countTables, tableAsListNote, tableAsListRenderer, tableRowHtml } from "./table-list.js";
 
 const withList = new Marked({ gfm: true, breaks: true, renderer: { ...SAFE_RENDERER, table: tableAsListRenderer } as never, extensions: CJK_EMPHASIS_EXTENSIONS as never });
@@ -71,5 +72,20 @@ describe("表を箇条書きにする(#227)", () => {
     const md = "## 見出し\n\n本文 *斜体* と **太字**。\n\n- 箇条書き\n\n| これは表ではない\n";
     assert.equal(html(md), plain.parse(md));
     assert.equal(count(md), 0);
+  });
+
+  it("見出しのセルの手元の画像は、使う行ごとに目印と入れる画像を作る(値の無い列・1 列目の見出しでは作らない)", () => {
+    const md = "| 名前 | ![図](fig.png) | 容量 |\n|---|---|---|\n| a | 1 | 5GB |\n| b | 2 | |\n| c | | 1GB |\n";
+    const refs: BodyImageRef[] = [];
+    const m = new Marked({
+      gfm: true,
+      breaks: true,
+      renderer: { ...SAFE_RENDERER, image: makeImageRenderer(refs, SAFE_RENDERER.image, makeMarkerTag(md)), table: tableAsListRenderer } as never,
+    });
+    const out = m.parse(md) as string;
+    assert.equal(refs.length, 2);
+    assert.notEqual(refs[0].marker, refs[1].marker);
+    for (const r of refs) assert.equal(out.split(r.marker).length - 1, 1);
+    assert.match(out, /<li><strong>c<\/strong>: 容量: 1GB<\/li>/);
   });
 });
