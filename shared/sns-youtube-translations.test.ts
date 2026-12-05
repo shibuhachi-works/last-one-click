@@ -41,6 +41,18 @@ describe("YouTube のほかの言語のタイトルと説明(md)", () => {
     assert.equal(pickYoutubeTranslation(t, "韓国語"), undefined);
     assert.equal(pickYoutubeTranslation(t, ""), undefined);
     assert.equal(normalizeLanguageName("日本語 （動画の言語）"), "日本語");
+    // 地域の括弧書きは、言語を区別するので残す
+    const regional = {
+      "Portuguese (Brazil)": { title: "BR" },
+      "Portuguese (Portugal)": { title: "PT" },
+      "ポルトガル語（ブラジル）": { title: "ブラジル" },
+    };
+    assert.equal(pickYoutubeTranslation(regional, "Portuguese (Portugal)")?.translation.title, "PT");
+    assert.equal(pickYoutubeTranslation(regional, "Portuguese (Brazil)")?.translation.title, "BR");
+    assert.equal(pickYoutubeTranslation(regional, "ポルトガル語 (ブラジル)")?.translation.title, "ブラジル");
+    assert.equal(pickYoutubeTranslation(regional, "ポルトガル語（ポルトガル）"), undefined);
+    assert.equal(pickYoutubeTranslation(regional, "Portuguese"), undefined);
+    assert.equal(pickYoutubeTranslation(regional, "Portuguese (Brazil) (Video language)")?.translation.title, "BR");
   });
 
   it("入れる欄は、文のあるものだけ。タイトルの改行は空白にし、文字のある欄は消さない(replace しない)", () => {

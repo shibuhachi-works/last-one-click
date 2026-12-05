@@ -46,15 +46,22 @@ export function readYoutubeTranslations(raw: unknown): YoutubeTranslations | und
   return Object.keys(out).length ? out : undefined;
 }
 
-/** 言語の名前を比べる形にする(空白を除く。Studio が付ける「（動画の言語）」などの括弧書きを外す) */
+/** Studio が言語の名前の後ろに付ける注記(言語を区別しない括弧書き)。地域などの括弧書き(「ポルトガル語（ブラジル）」)は外さない */
+const LANGUAGE_NOTE = /[（(]\s*(?:動画の言語|元の言語|オリジナル|video language|original(?: language)?)\s*[）)]\s*$/i;
+
+/** 言語の名前を比べる形にする(空白を除く。「（動画の言語）」などの注記だけを外し、地域などの括弧書きは残す) */
 export function normalizeLanguageName(name: string): string {
   return name
-    .replace(/[（(][^）)]*[）)]\s*$/, "")
+    .replace(/[\s　]+/g, " ")
+    .trim()
+    .replace(LANGUAGE_NOTE, "")
     .replace(/[\s　]+/g, "")
+    .replace(/（/g, "(")
+    .replace(/）/g, ")")
     .toLowerCase();
 }
 
-/** ダイアログに出ている言語に当たる訳。md に無ければ undefined */
+/** ダイアログに出ている言語に当たる訳。md に無ければ undefined(地域の違う言語は、別の言語として扱う) */
 export function pickYoutubeTranslation(
   translations: YoutubeTranslations,
   language: string,
