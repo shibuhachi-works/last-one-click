@@ -130,6 +130,22 @@ describe("fillSnsFields (DOM。#258)", () => {
     assert.deepEqual(r.values, ["", "", "タイトル"]);
   });
 
+  it("「ポストする」で開く画面のように、前に開いたダイアログの中に欄が 1 つあれば、後ろの欄があってもダイアログの欄に入れる", async () => {
+    const box = (id: string) => `<div data-testid="tweetTextarea_0" role="textbox"><div contenteditable="true" id="${id}"></div></div>`;
+    const html = `<!doctype html><html><body><main>${box("home")}</main>
+      <div role="dialog" aria-modal="true">${box("modal")}<button type="button" onclick="window.posted = true">ポストする</button></div></body></html>`;
+    const r = await run(html, [xReq("キャプション")]);
+    assert.deepEqual(r.results, ["filled"]);
+    assert.deepEqual(r.values, ["", "キャプション"]);
+    assert.deepEqual(r.clicks, []);
+    assert.equal(r.posted, false);
+    // ダイアログの中にも 2 つあれば(返信の画面など)、どれか分からないので止める
+    const two = `<!doctype html><html><body><main>${box("home")}</main><div role="dialog" aria-modal="true">${box("a")}${box("b")}</div></body></html>`;
+    const r2 = await run(two, [xReq("キャプション")]);
+    assert.deepEqual(r2.results, ["many"]);
+    assert.deepEqual(r2.values, ["", "", ""]);
+  });
+
   it("続けて 2 回動いても(ボタンを続けて押したとき)、貼り付けを受け取らない欄に文が 2 回入らない", async () => {
     await page.setContent(`<!doctype html><html><body><div role="textbox" contenteditable="true"></div></body></html>`);
     const r = await page.evaluate(

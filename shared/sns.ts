@@ -336,7 +336,8 @@ export type SnsFillRequest = { selectors: string[]; text: string; replace: boole
 /**
  * 開いている投稿画面の欄に、文字を入れる。chrome.scripting.executeScript で、関数の文字だけをページに渡して動かす
  * (外の変数・import を使わない)。クリックはしない。欄ごとに結果を返す。
- * - 欄が見つからなければ "notFound"、2 つ以上あれば(返信の欄と新しい投稿の欄など)どれか分からないので "many"
+ * - 欄が見つからなければ "notFound"、2 つ以上あれば(返信の欄と新しい投稿の欄など)どれか分からないので "many"。
+ *   ただし、前に開いているダイアログ(aria-modal)の中の欄が 1 つだけなら、それに入れる(X の「ポストする」で開く画面の後ろに、ホームの上の欄が残るため)
  * - 欄に文字がもうあれば、replace でなければ消さずに "notEmpty"
  * - 書ける欄(contenteditable)には貼り付け(paste)で入れ、入らなければ insertText。input・textarea には値を入れて input を起こす。
  *   入ったかを確かめて "filled"、入らなければ "failed"
@@ -362,6 +363,15 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
             : el.querySelector('[contenteditable="true"], textarea, input[type="text"]'),
         )
         .filter((el, i, all): el is HTMLElement => el !== null && all.indexOf(el) === i);
+      // 2 つ以上あっても、前に開いているダイアログ(X の「ポストする」で開く画面など。後ろにホームの上の欄が残る)の中の欄が
+      // 1 つだけなら、それに入れる。それでも決まらなければ、どれか分からないので止める
+      if (editors.length > 1) {
+        const inDialog = editors.filter((el) => el.closest('[aria-modal="true"], dialog[open]') !== null);
+        if (inDialog.length === 1) {
+          target = inDialog[0];
+          break;
+        }
+      }
       if (editors.length > 1) {
         many = true;
         break;
