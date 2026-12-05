@@ -23,6 +23,7 @@ import { loadGitHubArticle, loadMarkdownFile, loadLooseFiles, loadBundle, loadPa
 import { forgetSource, renderFieldsSummary, fieldsEdited, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./lib/popup/fields";
 import { submitArticle } from "./lib/popup/submit";
 import { renderArticleCheck } from "./lib/popup/check";
+import { rememberChosenGitHubToken, rememberChosenGitHubTokenForArticle, setupGitHubTokens } from "./lib/popup/github-tokens";
 import { refreshSnsTarget, fillSns } from "./lib/popup/sns";
 
 // 別ウィンドウ表示(isWindow の説明は lib/popup/elements.ts)。入力途中の状態は chrome.storage.session で新しいウィンドウに引き継ぐ
@@ -97,9 +98,8 @@ if (isWindow) {
 }
 
 // 設定の読み書き
-chrome.storage.local.get([STORAGE.selectorsUrl, STORAGE.githubToken, STORAGE.advancedMode, STORAGE.skipBodyReview, STORAGE.insertToc, STORAGE.tablesAsList, STORAGE.embedUrls, STORAGE.insertImages, STORAGE.creditLink]).then((s) => {
+chrome.storage.local.get([STORAGE.selectorsUrl, STORAGE.advancedMode, STORAGE.skipBodyReview, STORAGE.insertToc, STORAGE.tablesAsList, STORAGE.embedUrls, STORAGE.insertImages, STORAGE.creditLink]).then((s) => {
   $<HTMLInputElement>("selectors-url").value = (s[STORAGE.selectorsUrl] as string | undefined) ?? "";
-  $<HTMLInputElement>("github-token").value = (s[STORAGE.githubToken] as string | undefined) ?? "";
   applyAdvanced(Boolean(s[STORAGE.advancedMode]));
   skipReviewEl.checked = Boolean(s[STORAGE.skipBodyReview]);
   // 目次・埋め込み・本文の画像は、一度も触っていなければ(undefined)入れる。外した人は外したまま
@@ -191,10 +191,8 @@ advancedToggle.addEventListener("change", async () => {
   applyAdvanced(next);
   setStatus(next ? "表示しました。" : "隠しました。", { near: "advanced" });
 });
-$("save-settings").addEventListener("click", async () => {
-  await chrome.storage.local.set({ [STORAGE.githubToken]: $<HTMLInputElement>("github-token").value.trim() });
-  setStatus("保存しました。", { near: "settings" });
-});
+// GitHub トークンの一覧(呼び名・トークン)と、読み込むときの「使うトークン」
+setupGitHubTokens();
 $("save-selectors").addEventListener("click", async () => {
   // 記事の URL をこの欄に入れる間違いがあったので、保存する前に確かめる(保存はしない)
   const selectorsUrlProblem = checkSelectorsUrl($<HTMLInputElement>("selectors-url").value);
@@ -249,42 +247,55 @@ $("diagnose-copy").addEventListener("click", async () => {
 
 void showAccount();
 
-$("github-load").addEventListener("click", async () => {
+/** GitHub から読み込んでいるあいだは、読み込むボタンを押せないようにする(続けて押して何度も取りに行かないように) */
+async function whileLoadingGitHub(run: () => Promise<void>) {
+  const buttons = [$<HTMLButtonElement>("github-load"), $<HTMLButtonElement>("github-pick-load")];
+  if (buttons.some((b) => b.disabled)) return;
+  for (const b of buttons) b.disabled = true;
+  try {
+    await run();
+  } catch (e) {
+    setStatus((e as Error).message, { error: true, near: "github" });
+  } finally {
+    for (const b of buttons) b.disabled = false;
+  }
+}
+
+$("github-load").addEventListener("click", () => void whileLoadingGitHub(async () => {
   githubPickEl.hidden = true;
   githubArticleEl.replaceChildren();
-  try {
-    const input = githubUrlEl.value.trim();
-    const pull = parsePullUrl(input);
-    if (!pull) {
-      setStatus("GitHub から取得中...", { near: "github" });
-      await loadGitHubArticle(input);
-      return;
-    }
-    setStatus("PR の記事を探しています...", { near: "github" });
-    const { articles } = await findPullArticlesOnGitHub(pull);
-    if (articles.length === 1) {
-      setStatus("GitHub から取得中...", { near: "github" });
-      await loadGitHubArticle(articles[0].url, articles[0].label);
-      return;
-    }
-    for (const a of articles) githubArticleEl.append(new Option(a.label, a.url));
-    setStatus(`記事が ${articles.length} 本あります。読み込む記事を選んでください。`, { near: "github" });
-    githubPickEl.hidden = false;
-  } catch (e) {
-    setStatus((e as Error).message, { error: true, near: "github" });
+  // 選んだ「使うトークン」を URL のアカウント・組織に覚える(このあとの取得は、覚えたトークンだけを送る)
+  await rememberChosenGitHubToken();
+  const input = githubUrlEl.value.trim();
+  const pull = parsePullUrl(input);
+  if (!pull) {
+    setStatus("GitHub から取得中...", { near: "github" });
+    await loadGitHubArticle(input);
+    return;
   }
-});
+  setStatus("PR の記事を探しています...", { near: "github" });
+  const { articles } = await findPullArticlesOnGitHub(pull);
+  // PR のブランチがフォークにあれば、記事もそこから読むので、同じトークンを使うよう覚える
+  if (articles[0]) await rememberChosenGitHubTokenForArticle(articles[0].url);
+  if (articles.length === 1) {
+    setStatus("GitHub から取得中...", { near: "github" });
+    await loadGitHubArticle(articles[0].url, articles[0].label);
+    return;
+  }
+  for (const a of articles) githubArticleEl.append(new Option(a.label, a.url));
+  setStatus(`記事が ${articles.length} 本あります。読み込む記事を選んでください。`, { near: "github" });
+  githubPickEl.hidden = false;
+}));
 
-$("github-pick-load").addEventListener("click", async () => {
+$("github-pick-load").addEventListener("click", () => void whileLoadingGitHub(async () => {
   const opt = githubArticleEl.selectedOptions[0];
   if (!opt) return;
-  try {
-    setStatus("GitHub から取得中...", { near: "github" });
-    await loadGitHubArticle(opt.value, opt.text);
-  } catch (e) {
-    setStatus((e as Error).message, { error: true, near: "github" });
-  }
-});
+  // 一覧を出したあとに「使うトークン」を選び直していても、今の選択で読む(フォークの記事にも同じ選択を使う)
+  await rememberChosenGitHubToken();
+  await rememberChosenGitHubTokenForArticle(opt.value);
+  setStatus("GitHub から取得中...", { near: "github" });
+  await loadGitHubArticle(opt.value, opt.text);
+}));
 markdownEl.addEventListener("paste", () => {
   if (markdownEl.selectionStart === 0 && markdownEl.selectionEnd === markdownEl.value.length) forgetSource();
 });

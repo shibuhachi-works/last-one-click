@@ -107,7 +107,14 @@ export const STORAGE = {
   pendingArticle: "pendingArticle",
   selectorsUrl: "selectorsUrl",
   selectorsCache: "selectorsCache",
+  /** 前の版の GitHub トークン(1 本だけ)。今は githubTokens に移し、読むだけ */
   githubToken: "githubToken",
+  /** GitHub トークンの一覧({ id, label, token }[]。shared/github-tokens.ts) */
+  githubTokens: "githubTokens",
+  /** アカウント・組織ごとに選んだトークン(アカウント・組織 → トークンの id か "none") */
+  githubTokenChoices: "githubTokenChoices",
+  /** フォークの PR の記事を読むときだけ使う選択(commit の下 → トークンの id か "none"。次に「読み込む」を押したら消す。shared/github-tokens.ts) */
+  githubTokenPins: "githubTokenPins",
   /** GitHub 連携と上級者向けの設定を表示するか(「拡張機能の設定」のチェックで切り替わる) */
   advancedMode: "advancedMode",
   /** 「本文の確認を飛ばして、公開設定まで進む」のチェック(覚えておく) */

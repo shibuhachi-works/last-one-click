@@ -5,6 +5,7 @@
 // note の DOM が変わっても、GitHub 上の JSON を直せば拡張の再配布なしで復旧できる。
 import { validateSelectorsJson } from "../../../shared/selectors-schema";
 import { DEFAULT_SELECTORS_URL, checkSelectorsUrl } from "../../../shared/selectors-url";
+import { githubTokenFor, readGitHubTokenChoices, readGitHubTokens } from "../../../shared/github-tokens";
 import { STORAGE, type Selectors } from "./types";
 
 /** リポジトリの selectors/note.json(中身は shared/selectors-url.ts。Playwright 版とそろえるため) */
@@ -24,7 +25,7 @@ export type LoadedSelectors = {
  * newNoteUrl が note 以外なら通らないので、偽ページを開かされることはない。
  */
 export async function loadSelectors(): Promise<LoadedSelectors> {
-  const stored = await chrome.storage.local.get([STORAGE.selectorsUrl, STORAGE.selectorsCache, STORAGE.githubToken]);
+  const stored = await chrome.storage.local.get([STORAGE.selectorsUrl, STORAGE.selectorsCache, STORAGE.githubTokens, STORAGE.githubToken, STORAGE.githubTokenChoices]);
   // @types/chrome 0.3 から、読んだ値は unknown 扱いになったので型を明示する
   // 保存済みの値が selectors の URL として正しくなければ(記事の URL を入れてしまった等)、既定値を使う
   const storedUrl = (stored[STORAGE.selectorsUrl] as string | undefined) ?? "";
@@ -41,9 +42,13 @@ export async function loadSelectors(): Promise<LoadedSelectors> {
 
   let warning: string | undefined;
   try {
-    // private リポジトリの場合は、設定に入れた GitHub トークンで取りに行く(raw.githubusercontent.com にしか送らない)
+    // private リポジトリの場合は、その URL のアカウント・組織で選んだ GitHub トークンで取りに行く(raw.githubusercontent.com にしか送らない)
     const headers: Record<string, string> = {};
-    const token = stored[STORAGE.githubToken] as string | undefined;
+    const token = githubTokenFor(
+      readGitHubTokens(stored[STORAGE.githubTokens], stored[STORAGE.githubToken]),
+      readGitHubTokenChoices(stored[STORAGE.githubTokenChoices]),
+      url,
+    );
     if (token && new URL(url).hostname === "raw.githubusercontent.com") headers.Authorization = `Bearer ${token}`;
     const res = await fetch(url, { cache: "no-store", headers });
     if (!res.ok) throw new Error(String(res.status));
