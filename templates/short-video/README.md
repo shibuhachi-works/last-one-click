@@ -20,6 +20,20 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・You
 
 1 本の md で 5 つのサービスに使えます。サービスごとに、その画面で 2〜4 をくり返します。
 
+### YouTube の、ほかの言語のタイトルと説明
+
+`youtube_translations:` に、言語ごとのタイトル(`title:`)と説明(`description:`)を書くと、YouTube Studio の「字幕」で入れられます。
+
+1. YouTube Studio で動画を開き、左の「字幕」を開く(言語が無ければ「言語を追加」で足す)
+2. 入れる言語の行の「タイトルと説明」で、「追加」(入れたことがあれば「編集」)を押してダイアログを開く
+3. そのタブで、ツールバーの Last One Click のアイコンを押し、md をドロップして「YouTube の下書きを作成」を押す
+4. ダイアログの右上に出ている言語のタイトルと説明が、訳の欄に入る。中身を確かめてから、「公開」を自分で押す
+
+- 言語の名前は、ダイアログの右上に出る名前(`英語`・`アラビア語` など)で書く
+- md に書いていない言語のダイアログでは、何も入れずに知らせる
+- 訳の欄にもう文字があれば、消さずに止める
+- 言語ごとに、2〜4 をくり返す
+
 ## 書き方の決まり
 
 - 「#」を含む値は、必ず `"…"` で囲む(囲まないと、YAML のコメントになって「 #」から後ろが消える)
@@ -40,6 +54,8 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・You
 | `youtube` | 5000 字 |
 | `instagram` | 2200 字 |
 | `tiktok` | 4000 字 |
+| `youtube_translations` の `title` | 100 字 |
+| `youtube_translations` の `description` | 5000 字 |
 
 ### 欄にもう文字があるとき
 
@@ -55,6 +71,7 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・You
 https://github.com/shibuhachi-works/last-one-click/blob/main/templates/short-video/post.md の形で作ってください。
 - 書き方の決まりは、同じフォルダの README.md のとおり(「#」を含む値は "…" で囲む・文字数の上限を守る)
 - 設定は、変えたいものだけ書く
+- YouTube のほかの言語のタイトルと説明が要れば、youtube_translations に (言語) の分を書く
 動画の内容: (ここに書く)
 入れたいハッシュタグ: (ここに書く)
 ```

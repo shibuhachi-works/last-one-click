@@ -329,6 +329,84 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("YouTube: 「字幕」で開いた「タイトルと説明」のダイアログには、その言語のタイトルと説明だけを入れる(md に無い言語・ダイアログが無いときは知らせる)", async () => {
+    const popup = await context.newPage();
+    await popup.addInitScript(() => {
+      type Tab = { id?: number; url?: string };
+      type Inject = { args?: unknown[]; files?: string[] };
+      const g = globalThis as unknown as {
+        chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<Tab[]> }; scripting: { executeScript: (i: Inject) => Promise<unknown[]> } };
+        __dialogLanguage: string | null;
+        __injected: unknown[];
+      };
+      const query = g.chrome.tabs.query.bind(g.chrome.tabs);
+      g.chrome.tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987654, url: "https://studio.youtube.com/video/abc/translations" }] : query(q));
+      g.__dialogLanguage = "アラビア語";
+      g.__injected = [];
+      // 本物のタブには入れない。渡した指示を記録し、ダイアログの言語の読み取りと、欄に入れた結果だけを返す
+      g.chrome.scripting.executeScript = async (i) => {
+        g.__injected.push(i.args ?? i.files);
+        const first = i.args?.[0];
+        if (Array.isArray(first) && typeof first[0] === "string") return [{ result: g.__dialogLanguage }];
+        if (Array.isArray(first)) return [{ result: first.map(() => "filled") }];
+        return [{ result: null }];
+      };
+    });
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#sns-fill").waitFor({ state: "visible" });
+    const md = [
+      "---",
+      "title: テスト",
+      "youtube_translations:",
+      "  英語:",
+      '    title: "English title #Shorts"',
+      "  アラビア語:",
+      '    title: "عنوان #Shorts"',
+      "    description: وصف",
+      "---",
+      "",
+    ].join("\n");
+    await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+    await popup.locator("#fields").waitFor({ state: "visible" });
+    assert.match((await popup.locator("#fields-summary").textContent()) ?? "", /ほかの言語のタイトルと説明英語・アラビア語/);
+    assert.equal(await popup.locator("#sns-fill").isDisabled(), false);
+    assert.match((await popup.locator("#sns-hint").textContent()) ?? "", /「タイトルと説明」のダイアログを開いていれば/);
+    const injected = () => popup.evaluate(() => (globalThis as unknown as { __injected: unknown[] }).__injected);
+    const status = () => popup.locator("#status-sns").textContent();
+
+    // アラビア語のダイアログ: アラビア語のタイトルと説明だけを入れる(「詳細」の欄・設定には入れない)。開いたときのアカウントの読み取りは数えない
+    await popup.evaluate(() => {
+      (globalThis as unknown as { __injected: unknown[] }).__injected.length = 0;
+    });
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /入れました|ありません|見つかりません/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    assert.match((await status()) ?? "", /YouTube の「アラビア語」の「タイトル」・「説明」に入れました。\s*中身を確かめてから、自分で「公開」を押してください/);
+    const calls = (await injected()) as Array<Array<unknown>>;
+    assert.equal(calls.length, 2);
+    const fills = calls[1][0] as Array<{ selectors: string[]; text: string; replace: boolean }>;
+    assert.deepEqual(fills.map((f) => [f.text, f.replace]), [["عنوان #Shorts", false], ["وصف", false]]);
+    assert.ok(fills.every((f) => f.selectors.every((sel) => sel.includes("ytgn-metadata-editor") && /#translated-(title|description) textarea$/.test(sel))));
+
+    // md に無い言語のダイアログ: 何も入れずに、書いてある言語を知らせる
+    await popup.evaluate(() => {
+      const g = globalThis as unknown as { __dialogLanguage: string; __injected: unknown[] };
+      g.__dialogLanguage = "韓国語";
+      g.__injected.length = 0;
+    });
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /韓国語/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    assert.match((await status()) ?? "", /youtube_translations に「韓国語」がありません\(書いてある言語: 英語・アラビア語\)/);
+    assert.equal(((await injected()) as unknown[]).length, 1);
+
+    // ダイアログが開いていない(md に「詳細」の文も無い): 開き方を知らせる
+    await popup.evaluate(() => {
+      (globalThis as unknown as { __dialogLanguage: null }).__dialogLanguage = null;
+    });
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /ダイアログが見つかりませんでした/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    await popup.close();
+  });
+
   it("「md を貼り付ける」の欄の、まだ読み込んでいない文字も「ウィンドウで開く」で引き継ぐ", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);

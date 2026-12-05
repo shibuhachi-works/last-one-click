@@ -7,6 +7,7 @@
 // 取得(fetch / トークン)とサムネイルの持ち方(Buffer / base64)は各パッケージに残す。
 import { normalizeNoteAccount } from "./note-account.js";
 import { SNS_FRONT_MATTER_KEYS, type SnsFrontMatterKey } from "./sns.js";
+import { readYoutubeTranslations, type YoutubeTranslations } from "./sns-youtube-translations.js";
 import { PAYWALL_MARKER, findMarkerLines, makePaywallToken, markerLinesInCode, replacePaywallMarker, takePaywallAnchor } from "./paywall.js";
 
 export type FrontMatter = {
@@ -48,6 +49,11 @@ export type FrontMatter = {
    * note には入れない。開いている投稿画面の欄に入れる
    */
   sns?: Partial<Record<SnsFrontMatterKey, string>>;
+  /**
+   * YouTube の、ほかの言語のタイトルと説明(front matter の youtube_translations。言語の名前 → { title, description })。
+   * YouTube Studio の「字幕」で開いた「タイトルと説明」のダイアログに入れる(shared/sns-youtube-translations.ts)
+   */
+  youtubeTranslations?: YoutubeTranslations;
 };
 
 /** 追加の対応先の「外部公開の範囲」。public は全文公開、limited は冒頭のみ公開 */
@@ -193,6 +199,8 @@ export function parseFrontMatter(md: string, parseYaml: YamlParse): { data: Fron
     const v = (Array.isArray(raw) ? raw.map((x) => scalarToString(x) ?? "").filter(Boolean).join(", ") : scalarToString(raw))?.trim();
     if (v) (data.sns ??= {})[key] = v;
   }
+  const youtubeTranslations = readYoutubeTranslations(obj.youtube_translations);
+  if (youtubeTranslations) data.youtubeTranslations = youtubeTranslations;
   const noteUrl = scalarToString(obj.note_url)?.trim();
   if (noteUrl) data.noteUrl = noteUrl;
   try {

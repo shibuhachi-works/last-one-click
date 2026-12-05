@@ -31,6 +31,16 @@ describe("templates/short-video/post.md(ショート動画の投稿の見本)", 
     }
   });
 
+  it("YouTube のほかの言語のタイトルと説明(英語・アラビア語)が読め、ハッシュタグが残る", () => {
+    const t = parseFrontMatter(src, parseYaml).data.youtubeTranslations ?? {};
+    assert.deepEqual(Object.keys(t), ["英語", "アラビア語"]);
+    for (const [language, v] of Object.entries(t)) {
+      assert.match(v.title ?? "", /#Shorts$/, language);
+      assert.match(v.description ?? "", /\n#LastOneClick$/, language);
+      assert.ok([...(v.title ?? "")].length <= 100, language);
+    }
+  });
+
   it("X のキャプションは上限に収まる", () => {
     assert.ok(xWeight(sns.x ?? "") <= X_MAX_WEIGHT);
   });
