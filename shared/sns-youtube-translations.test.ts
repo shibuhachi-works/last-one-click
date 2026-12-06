@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "./article.js";
-import { normalizeLanguageName, pickYoutubeTranslation, readYoutubeTranslations, youtubeTranslationRequests } from "./sns-youtube-translations.js";
+import {
+  mergeYoutubeTranslations,
+  normalizeLanguageName,
+  pickYoutubeTranslation,
+  readYoutubeTranslations,
+  readYoutubeTranslationsFromCodes,
+  youtubeTranslationRequests,
+} from "./sns-youtube-translations.js";
 
 describe("YouTube のほかの言語のタイトルと説明(md)", () => {
   it("front matter の youtube_translations を、言語ごとに読む(# を含む文は \"…\" で囲む)", () => {
@@ -24,6 +31,30 @@ describe("YouTube のほかの言語のタイトルと説明(md)", () => {
       英語: { title: "Jump with your voice #Shorts", description: "A game you play with your voice.\n#LastOneClick" },
       アラビア語: { title: "اقفز بصوتك #Shorts" },
     });
+  });
+
+  it("md の youtube_title_en・youtube_en・youtube_title_ar・youtube_ar も、英語・アラビア語の訳として読む", () => {
+    const md = [
+      "---",
+      "title: t",
+      'youtube_title: "日本語のタイトル #shorts"',
+      "youtube_title_en: \"Can you make it? #shorts\"",
+      "youtube_en: |",
+      "  English description.",
+      "youtube_title_ar: \"عنوان #shorts\"",
+      "youtube_ar: |",
+      "  وصف.",
+      "youtube_ai: いいえ",
+      "---",
+      "",
+    ].join("\n");
+    const data = parseFrontMatter(md, parseYaml).data;
+    assert.deepEqual(data.youtubeTranslations, {
+      英語: { title: "Can you make it? #shorts", description: "English description." },
+      アラビア語: { title: "عنوان #shorts", description: "وصف." },
+    });
+    assert.equal(data.sns?.youtube_title, "日本語のタイトル #shorts");
+    assert.equal(data.sns?.youtube_ai, "いいえ");
   });
 
   it("形の崩れた言語・文の無い言語は捨て、1 つも無ければ無しにする", () => {
@@ -66,5 +97,36 @@ describe("YouTube のほかの言語のタイトルと説明(md)", () => {
     );
     assert.match(r[0].request.selectors[0], /tp-yt-paper-dialog#metadata-editor\[opened\] #translated-title textarea$/);
     assert.deepEqual(youtubeTranslationRequests({ description: "説明だけ" }).map((x) => x.label), ["説明"]);
+  });
+  it("youtube_title_<コード>・youtube_<コード> の形も、Studio の画面に出る言語の名前で読む。ほかの youtube_ の項目(youtube_ai など)は読まない", () => {
+    const t = readYoutubeTranslationsFromCodes({
+      youtube_title: "日本語のタイトル",
+      youtube: "日本語の説明",
+      youtube_ai: "いいえ",
+      youtube_kids: "いいえ",
+      youtube_title_en: "English title",
+      youtube_en: "English description\n",
+      youtube_title_ar: "عنوان",
+      youtube_ar: "وصف",
+      youtube_title_xx: "知らないコード",
+    });
+    assert.deepEqual(t, {
+      英語: { title: "English title", description: "English description" },
+      アラビア語: { title: "عنوان", description: "وصف" },
+    });
+    assert.equal(readYoutubeTranslationsFromCodes({ youtube_title: "a", youtube_ai: "いいえ" }), undefined);
+    // 英語の画面の名前(English・Arabic)でも当たる
+    assert.equal(pickYoutubeTranslation(t!, "Arabic")?.language, "アラビア語");
+    assert.equal(pickYoutubeTranslation(t!, "English (Video language)")?.language, "英語");
+    assert.equal(pickYoutubeTranslation({ English: { title: "E" } }, "英語")?.translation.title, "E");
+  });
+
+  it("youtube_translations と言語コードの形を合わせる。同じ言語は youtube_translations を使う", () => {
+    const primary = { English: { title: "from translations" } };
+    const codes = { 英語: { title: "from code" }, アラビア語: { title: "ar" } };
+    assert.deepEqual(mergeYoutubeTranslations(primary, codes), { English: { title: "from translations" }, アラビア語: { title: "ar" } });
+    assert.deepEqual(mergeYoutubeTranslations(undefined, codes), codes);
+    assert.deepEqual(mergeYoutubeTranslations(primary, undefined), primary);
+    assert.equal(mergeYoutubeTranslations(undefined, undefined), undefined);
   });
 });
