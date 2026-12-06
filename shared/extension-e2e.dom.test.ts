@@ -983,7 +983,9 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       dt.items.add(new File([new Uint8Array([137, 80, 78, 71])], "fig9.png", { type: "image/png" }));
       document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
     }, warn);
-    await popup.waitForFunction(() => /気をつけること 2 件/.test(document.getElementById("article-check-line")?.textContent ?? ""), null, { timeout: 5_000 });
+    // 「表を箇条書きにして入れる」は上で入れ直したので、表は数えない。残るのは見出しが無いことの 1 件
+    await popup.waitForFunction(() => /気をつけること 1 件/.test(document.getElementById("article-check-line")?.textContent ?? ""), null, { timeout: 5_000 });
+    assert.deepEqual(await popup.locator("#article-check-list li").allTextContents(), ["見出し(## と ###)が 1 つもありません"]);
     // ⚠ があっても、作成のボタンは押せる(知らせるだけ)
     assert.equal(await popup.locator("#submit").isDisabled(), false);
     // 点検は読むだけ。ポップアップから外へ何も取りに行かない
@@ -1411,6 +1413,14 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await context.route(re, handler);
     await context.route(api, apiHandler);
     const popup = await context.newPage();
+    // 前の段の「…を読み込みました」が残っていると、次の読み込みが終わる前に待ちが通ってしまうので、押す前に知らせの欄を空にする
+    const clickGithub = async (selector: string) => {
+      await popup.evaluate(() => {
+        const el = document.getElementById("status-github");
+        if (el) el.textContent = "";
+      });
+      await safeClickLike(popup, selector);
+    };
     type Local = { get: (k: string) => Promise<Record<string, unknown>>; set: (v: object) => Promise<void>; remove: (k: string[]) => Promise<void> };
     try {
       await popup.goto(`chrome-extension://${extensionId}/popup.html`);
@@ -1433,25 +1443,25 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       // 選んだことが無いアカウント・組織では、2 本あると「なし」で、トークンを送らない
       await popup.locator("#github-url").fill("https://github.com/org-a/r/tree/main/posts/tok");
       assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "なし(公開のリポジトリ)");
-      await safeClickLike(popup, "#github-load");
+      await clickGithub("#github-load");
       await popup.waitForFunction(() => (document.getElementById("title") as HTMLInputElement).value === "トークンのテスト", null, { timeout: 10_000 });
       assert.deepEqual(asked.map((a) => a.auth), [undefined]);
 
       // 選ぶと、その 1 本だけを送る
       asked.length = 0;
       await popup.locator("#github-token-choice").selectOption({ label: "別プロジェクト用" });
-      await safeClickLike(popup, "#github-load");
+      await clickGithub("#github-load");
       await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
       assert.deepEqual(asked.map((a) => a.auth), [`Bearer ${tokB}`]);
 
       // PR の記事を選ぶ一覧を出したあとに選び直しても、「この記事を読み込む」は今の選択で読む
       asked.length = 0;
       await popup.locator("#github-url").fill("https://github.com/org-a/r/pull/2");
-      await safeClickLike(popup, "#github-load");
+      await clickGithub("#github-load");
       await popup.locator("#github-pick").waitFor({ state: "visible", timeout: 10_000 });
       await popup.locator("#github-token-choice").selectOption({ label: "仕事用" });
       await popup.locator("#github-article").selectOption({ label: "posts/tok2" });
-      await safeClickLike(popup, "#github-pick-load");
+      await clickGithub("#github-pick-load");
       await popup.waitForFunction(() => /「posts\/tok2」を読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
       assert.deepEqual(asked.map((a) => a.auth), [`Bearer ${tokA}`]);
 
@@ -1466,25 +1476,25 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       // フォークの PR を読んでも、フォーク側のアカウント・組織で覚えた選択は書き換えない(その PR の記事にだけ使う)
       await popup.locator("#github-url").fill("https://github.com/org-b/r/tree/main/posts/tok");
       await popup.locator("#github-token-choice").selectOption({ label: "別プロジェクト用" });
-      await safeClickLike(popup, "#github-load");
+      await clickGithub("#github-load");
       await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
       asked.length = 0;
       await popup.locator("#github-url").fill("https://github.com/org-a/r/pull/3");
       await popup.locator("#github-token-choice").selectOption({ label: "なし(公開のリポジトリ)" });
-      await safeClickLike(popup, "#github-load");
+      await clickGithub("#github-load");
       await popup.waitForFunction(() => /「posts\/tok3」を読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
       assert.deepEqual(asked.map((a) => [a.url, a.auth]), [[`https://raw.githubusercontent.com/org-b/r/${sha}/posts/tok3/article.md`, undefined]]);
       await popup.locator("#github-url").fill("https://github.com/org-b/r/tree/main/posts/tok");
       assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "別プロジェクト用");
       asked.length = 0;
-      await safeClickLike(popup, "#github-load");
+      await clickGithub("#github-load");
       await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
       assert.deepEqual(asked.map((a) => a.auth), [`Bearer ${tokB}`]);
       // PR で読んだ commit の記事の URL を直接読むときは、PR のときの選択を持ち越さず、今の選択で読む
       asked.length = 0;
       await popup.locator("#github-url").fill(`https://github.com/org-b/r/blob/${sha}/posts/tok3/article.md`);
       assert.equal(await popup.locator("#github-token-choice option:checked").textContent(), "別プロジェクト用");
-      await safeClickLike(popup, "#github-load");
+      await clickGithub("#github-load");
       await popup.waitForFunction(() => /読み込みました/.test(document.getElementById("status-github")?.textContent ?? ""), null, { timeout: 10_000 });
       assert.deepEqual(asked.map((a) => [a.url, a.auth]), [[`https://raw.githubusercontent.com/org-b/r/${sha}/posts/tok3/article.md`, `Bearer ${tokB}`]]);
     } finally {
