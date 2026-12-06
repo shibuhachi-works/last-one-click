@@ -7,7 +7,7 @@ h1 { font-size: 15px; margin: 0; }
 /* ② は見出しをいつも出し、読み込んだ内容が出るまでは案内の 1 行を薄く出す(#194) */
 .step-empty { margin: 0; color: #8a9199; }
 #step-check:has(#fields:not([hidden])) #step-check-empty { display: none; }
-/* ②③ は md を入れるまで、見出し(③ はボタンの下の案内も)を薄くする(ボタンは押せなくする。アカウント・チェック・設定は薄くしない) */
+/* ②③ は md を入れるまで、見出し(③ はボタンの下の案内も)を薄くする(ボタンは押せなくする。アカウント・スイッチ・設定は薄くしない) */
 body.no-md #step-check .step, body.no-md #step-make, body.no-md #submit-hint { opacity: .45; }
 #step-check .fields-head { margin-top: 0; }
 #markdown-fold { margin-top: 8px; }
@@ -28,8 +28,26 @@ body.window #open-window { display: none; }
 label { display: block; font-weight: 600; margin-top: 8px; }
 label[hidden] { display: none; }
 label input { font-weight: 400; }
-label.check { display: flex; align-items: center; gap: 6px; }
+/* スイッチは左に置き、ラベルの文字(と「(このページでは使えません)」)は右に続けて流す。折り返しても、スイッチは 1 行目の高さ(#234) */
+label.check { position: relative; padding-left: 38px; }
 label.check input { width: auto; margin: 0; }
+label.check input[type="checkbox"][role="switch"] { position: absolute; left: 0; top: 0; }
+/* オン・オフの設定(#234)。input は checkbox のまま(id・checked の読み書きは同じ)、スイッチの形に描く。オンは差し色の緑 */
+input[type="checkbox"][role="switch"] {
+  appearance: none; -webkit-appearance: none; position: relative; flex: none;
+  width: 30px; height: 18px; border-radius: 999px; background: #c3c8cd; cursor: pointer; transition: background .15s;
+}
+input[type="checkbox"][role="switch"]::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s;
+}
+input[type="checkbox"][role="switch"]:checked { background: #41c9b4; }
+input[type="checkbox"][role="switch"]:checked::before { transform: translateX(12px); }
+input[type="checkbox"][role="switch"]:focus-visible { outline: 2px solid #1f6feb; outline-offset: 2px; }
+/* 押せないとき(このページでは使えません など)は、色を薄くして押せないと分かるようにする */
+input[type="checkbox"][role="switch"]:disabled { background: #e3e6e9; cursor: default; }
+input[type="checkbox"][role="switch"]:disabled:checked { background: #a9e3d9; }
+input[type="checkbox"][role="switch"]:disabled::before { box-shadow: none; }
 /* 入れる先が追加の対応先の編集画面のとき、note にだけある設定は押せなくする(popup.ts の applyDestination) */
 label.unavailable { opacity: 0.55; }
 .unavailable-note { font-size: 11px; font-weight: 400; color: #666; margin-left: 4px; }
