@@ -65,6 +65,36 @@ function sourceFiles(directory: string): string[] {
   });
 }
 
+// .ts 以外のスクリプト(ストアの申請ヘルパーの診断、拡張のビルド・アイコン・ストアの画像のスクリプト)。
+// 申請ヘルパーの診断は本物のダッシュボードの中で動くので、押す処理が紛れ込まないよう同じ検査に掛ける(#263)。
+// node_modules と、ビルドでできる extension/dist は見ない(extension の下は直下と icons・store だけを見る)
+function scriptFiles(directory: string, extensions: string[], recursive: boolean): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return recursive && entry.name !== "node_modules" ? scriptFiles(path, extensions, recursive) : [];
+    return entry.isFile() && extensions.some((ext) => entry.name.endsWith(ext)) ? [path] : [];
+  });
+}
+
+const STORE_HELPER_DIR = "store-helper";
+const EXTENSION_SCRIPT_DIRS = ["extension", "extension/icons", "extension/store"];
+
+function storeHelperScripts(): string[] {
+  return scriptFiles(join(root, STORE_HELPER_DIR), [".mjs", ".js"], true);
+}
+
+// フォルダごとに 1 つも見つからなければ落とす(フォルダの名前が変わって検査が空振りするのを防ぐ)
+function scriptSources(): string[] {
+  const groups: [string, string[]][] = [
+    [STORE_HELPER_DIR, storeHelperScripts()],
+    ...EXTENSION_SCRIPT_DIRS.map((dir): [string, string[]] => [dir, scriptFiles(join(root, dir), [".mjs"], false)]),
+  ];
+  for (const [dir, files] of groups) assert.ok(files.length > 0, `${dir} に検査するスクリプトがありません`);
+  return groups.flatMap(([, files]) => files);
+}
+
+const relativeName = (path: string) => relative(root, path).replaceAll("\\", "/");
+
 describe("safeClick を迂回する操作の検査", () => {
   it("拡張・共通コード・Playwright 版の全 TypeScript ファイルを再帰的に検査する", () => {
     const files = ["extension/src", "shared", "tools"].flatMap((dir) => sourceFiles(join(root, dir)));
@@ -84,6 +114,38 @@ describe("safeClick を迂回する操作の検査", () => {
       enterOperations(readFileSync(path, "utf8")).map((hit) => `${relative(root, path).replaceAll("\\", "/")}: ${hit[0]}`),
     );
     assert.deepEqual(hits, []);
+  });
+
+  it("申請ヘルパーと拡張の .mjs・.js のスクリプトも検査する(#263)", () => {
+    const violations = scriptSources().flatMap((path) =>
+      unsafeOperations(readFileSync(path, "utf8")).map((hit) => `${relativeName(path)}:${hit}`),
+    );
+    assert.deepEqual(violations, [], `safeClick を通らない操作があります:\n${violations.join("\n")}`);
+  });
+
+  it("申請ヘルパーは Enter を押さない(#263)", () => {
+    const hits = storeHelperScripts().flatMap((path) =>
+      enterOperations(readFileSync(path, "utf8")).map((hit) => `${relativeName(path)}: ${hit[0]}`),
+    );
+    assert.deepEqual(hits, []);
+  });
+
+  it("スクリプトの検査の対象に、申請ヘルパーの診断が入り、node_modules と extension/dist は入らない", () => {
+    const names = scriptSources().map(relativeName);
+    for (const name of [
+      "store-helper/diagnose.mjs", "store-helper/build.mjs", "store-helper/dist/diagnose.snippet.js",
+      "extension/build.mjs", "extension/package.mjs", "extension/icons/render.mjs", "extension/store/screenshots.mjs",
+    ]) assert.ok(names.includes(name), `${name} が検査の対象にありません`);
+    assert.deepEqual(names.filter((name) => name.includes("node_modules/") || name.startsWith("extension/dist/")), []);
+  });
+
+  it(".mjs・.js の中の押す操作も見つける(本物のファイルは書き換えない)", () => {
+    for (const name of ["store-helper/diagnose.mjs", "store-helper/dist/diagnose.snippet.js"]) {
+      const source = readFileSync(join(root, name), "utf8");
+      assert.equal(unsafeOperations(source).length, 0, name);
+      assert.equal(unsafeOperations(`${source}\nbutton.click();`).length, 1, name);
+      assert.equal(enterOperations(`${source}\ninput.press("Enter");`).length, 1, name);
+    }
   });
 
   it("safeClick の外側は除外せず、関数内の追加クリックも拒否する", () => {
