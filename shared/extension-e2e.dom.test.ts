@@ -404,6 +404,32 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     });
     await safeClickLike(popup, "#sns-fill");
     await popup.waitForFunction(() => /ダイアログが見つかりませんでした/.test(document.getElementById("status-sns")?.textContent ?? ""));
+
+    // youtube_title_ar・youtube_ar の形でも、アラビア語のダイアログに入れる(「詳細」の文があっても、ダイアログが開いていれば「詳細」には入れない)
+    const codeMd = ["---", "title: テスト", 'youtube_title: "日本語 #shorts"', 'youtube_title_ar: "عنوان2 #shorts"', "youtube_ar: |", "  وصف2", "---", ""].join("\n");
+    await popup.setInputFiles("#markdown-file", { name: "post2.md", mimeType: "text/markdown", buffer: Buffer.from(codeMd) });
+    await popup.waitForFunction(() => /ほかの言語のタイトルと説明アラビア語/.test(document.getElementById("fields-summary")?.textContent ?? ""));
+    await popup.evaluate(() => {
+      const g = globalThis as unknown as { __dialogLanguage: string; __injected: unknown[] };
+      g.__dialogLanguage = "アラビア語";
+      g.__injected.length = 0;
+    });
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /「アラビア語」の「タイトル」・「説明」に入れました/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    const codeFills = ((await injected()) as Array<Array<unknown>>)[1][0] as Array<{ text: string }>;
+    assert.deepEqual(codeFills.map((f) => f.text), ["عنوان2 #shorts", "وصف2"]);
+
+    // md に訳が無いのに、ダイアログが開いている: 「詳細」の欄には入れず、訳が無いことを知らせる
+    const noTr = ["---", "title: テスト", 'youtube_title: "日本語 #shorts"', "---", ""].join("\n");
+    await popup.setInputFiles("#markdown-file", { name: "post3.md", mimeType: "text/markdown", buffer: Buffer.from(noTr) });
+    await popup.waitForFunction(() => !/ほかの言語のタイトルと説明/.test(document.getElementById("fields-summary")?.textContent ?? ""));
+    await popup.evaluate(() => {
+      (globalThis as unknown as { __injected: unknown[] }).__injected.length = 0;
+    });
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /md にほかの言語のタイトルと説明がありません/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    assert.match((await status()) ?? "", /「アラビア語」の「タイトルと説明」のダイアログが開いていますが/);
+    assert.equal(((await injected()) as unknown[]).length, 1, "言語を読んだだけで、欄には入れない");
     await popup.close();
   });
 

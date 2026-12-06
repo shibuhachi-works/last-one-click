@@ -71,6 +71,7 @@ thumbnail: ./thumbnail.png  # 省略可(1280x670 推奨)
 | `tiktok_allow_comments`・`tiktok_allow_reuse`・`tiktok_allow_remix`・`tiktok_ai_label`・`tiktok_age_restriction` | - | (Chrome 拡張版。v0.2.1 から)TikTok Studio の「さらに表示」の中の、コメント・コンテンツの再利用・リミックスの許可、AI 生成コンテンツ、視聴者制限(18 歳以上)。`はい` でオン、`いいえ` でオフ。キャプションと同じボタンで、今と違うものだけを押す(書かなければ押さない)。note には入れない |
 | `youtube_remix` | - | (Chrome 拡張版。v0.2.1 から)YouTube のショート リミックス。`動画と音声` か `音声のみ`。note には入れない |
 | `youtube_translations` | - | (Chrome 拡張版。v0.2.1 から)YouTube の、ほかの言語のタイトルと説明。言語の名前(YouTube Studio の画面に出る名前。`英語`・`アラビア語` など)ごとに `title:`・`description:` を書く。YouTube Studio の動画の「字幕」で、言語の「タイトルと説明」の「追加」を押して開いたダイアログのタブで「YouTube の下書きを作成」を押すと、その言語のものが訳の欄に入る(「公開」は押さない)。note には入れない |
+| `youtube_title_<コード>`・`youtube_<コード>` | - | (Chrome 拡張版。v0.2.1 から)`youtube_translations` の代わりに、言語コードの形でも書ける(`youtube_title_en:`・`youtube_en:` が英語のタイトルと説明、`_ar` がアラビア語など。使えるコードは [templates/short-video/README.md](templates/short-video/README.md))。note には入れない |
 | `instagram` | - | (Chrome 拡張版。v0.2.1 から)Instagram に投稿するときのキャプション。Instagram の「作成」で動画を選び、キャプションの画面まで進めたタブで拡張のウィンドウを開くと、「Instagram の下書きを作成」でキャプションの欄に入る(動画は Instagram の画面で自分で選ぶ。「シェア」は押さない)。note には入れない |
 | `tiktok` | - | (Chrome 拡張版。v0.2.1 から)TikTok に投稿するときのキャプション。TikTok Studio のアップロードの画面で動画を選んだあと、そのタブで拡張のウィンドウを開くと、「TikTok の下書きを作成」でキャプションの欄に入る。TikTok が先に入れる動画のファイル名は入れ替える(欄にもう文字があれば、自分で書いた文も入れ替わる)。「投稿」は押さない。note には入れない |
 | `hashtags` | - | 配列 or カンマ区切り。`#` は付けても付けなくてもよい |

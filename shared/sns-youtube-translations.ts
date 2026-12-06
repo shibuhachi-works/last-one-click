@@ -46,6 +46,54 @@ export function readYoutubeTranslations(raw: unknown): YoutubeTranslations | und
   return Object.keys(out).length ? out : undefined;
 }
 
+/**
+ * youtube_title_<言語コード>・youtube_<言語コード> の形(例: youtube_title_en・youtube_en)で書いたときの、言語コードと Studio の画面に出る名前。
+ * Studio の画面が日本語なら ja、英語なら en の名前で出る。地域で分かれる言語(中国語・ポルトガル語など)は、コードだけでは決まらないので入れない
+ * (それらは youtube_translations に、画面に出る名前で書く)
+ */
+export const YOUTUBE_LANGUAGE_CODES: Readonly<Record<string, { ja: string; en: string }>> = {
+  en: { ja: "英語", en: "English" },
+  ar: { ja: "アラビア語", en: "Arabic" },
+  ja: { ja: "日本語", en: "Japanese" },
+  ko: { ja: "韓国語", en: "Korean" },
+  fr: { ja: "フランス語", en: "French" },
+  de: { ja: "ドイツ語", en: "German" },
+  it: { ja: "イタリア語", en: "Italian" },
+  ru: { ja: "ロシア語", en: "Russian" },
+  hi: { ja: "ヒンディー語", en: "Hindi" },
+  id: { ja: "インドネシア語", en: "Indonesian" },
+  th: { ja: "タイ語", en: "Thai" },
+  vi: { ja: "ベトナム語", en: "Vietnamese" },
+  tr: { ja: "トルコ語", en: "Turkish" },
+};
+
+/**
+ * front matter の youtube_title_<コード>・youtube_<コード>(例: youtube_title_ar・youtube_ar)を、言語ごとの訳として読む。
+ * 名前は Studio の日本語の画面に出る名前にする(英語の画面の名前でも当たる。pickYoutubeTranslation)。1 つも無ければ undefined
+ */
+export function readYoutubeTranslationsFromCodes(obj: Record<string, unknown>): YoutubeTranslations | undefined {
+  const raw: Record<string, { title?: unknown; description?: unknown }> = {};
+  for (const [code, names] of Object.entries(YOUTUBE_LANGUAGE_CODES)) {
+    const title = obj[`youtube_title_${code}`];
+    const description = obj[`youtube_${code}`];
+    if (title !== undefined || description !== undefined) raw[names.ja] = { title, description };
+  }
+  return readYoutubeTranslations(raw);
+}
+
+/** youtube_translations と、youtube_title_<コード> の形を合わせる。同じ言語が両方にあれば youtube_translations の方を使う */
+export function mergeYoutubeTranslations(
+  primary: YoutubeTranslations | undefined,
+  fromCodes: YoutubeTranslations | undefined,
+): YoutubeTranslations | undefined {
+  if (!fromCodes) return primary;
+  const out: YoutubeTranslations = { ...(primary ?? {}) };
+  for (const [language, t] of Object.entries(fromCodes)) {
+    if (!pickYoutubeTranslation(out, language)) out[language] = t;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** Studio が言語の名前の後ろに付ける注記(言語を区別しない括弧書き)。地域などの括弧書き(「ポルトガル語（ブラジル）」)は外さない */
 const LANGUAGE_NOTE = /[（(]\s*(?:動画の言語|元の言語|オリジナル|video language|original(?: language)?)\s*[）)]\s*$/i;
 
@@ -68,7 +116,14 @@ export function pickYoutubeTranslation(
 ): { language: string; translation: YoutubeTranslation } | undefined {
   const want = normalizeLanguageName(language);
   if (!want) return undefined;
-  const hit = Object.entries(translations).find(([k]) => normalizeLanguageName(k) === want);
+  // 同じ言語の、日本語の画面の名前と英語の画面の名前(「英語」と「English」)は同じものとして当てる
+  const names = (k: string): string[] => {
+    const n = normalizeLanguageName(k);
+    const same = Object.values(YOUTUBE_LANGUAGE_CODES).find((c) => normalizeLanguageName(c.ja) === n || normalizeLanguageName(c.en) === n);
+    return same ? [n, normalizeLanguageName(same.ja), normalizeLanguageName(same.en)] : [n];
+  };
+  const entries = Object.entries(translations);
+  const hit = entries.find(([k]) => normalizeLanguageName(k) === want) ?? entries.find(([k]) => names(k).includes(want));
   return hit ? { language: hit[0], translation: hit[1] } : undefined;
 }
 

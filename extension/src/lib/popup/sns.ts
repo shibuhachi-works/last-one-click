@@ -163,18 +163,26 @@ export async function fillSns() {
   button.disabled = true;
   try {
     // YouTube の「字幕」で「タイトルと説明」のダイアログが開いていれば、その言語のタイトルと説明だけを入れる
-    if (translations) {
+    // (md に訳が無くても、ダイアログが開いていれば「詳細」の欄には入れず、訳が無いことを知らせる)
+    if (translations || service.id === "youtube") {
       const [r] = await chrome.scripting.executeScript({
         target: { tabId: target.tabId },
         func: readYoutubeTranslationLanguage,
         args: [YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS],
       });
       const language = typeof r?.result === "string" ? r.result : null;
-      if (language) {
+      if (language && !translations) {
+        setStatus(
+          `YouTube の「${language}」の「タイトルと説明」のダイアログが開いていますが、md にほかの言語のタイトルと説明がありません。md の youtube_translations:(か youtube_title_en:・youtube_en: のような言語コードの形)に書いてから、もう一度押してください。`,
+          { error: true, near: "sns" },
+        );
+        return;
+      }
+      if (language && translations) {
         await fillTranslation(target.tabId, translations, language);
         return;
       }
-      if (reqs.length + settings.length === 0) {
+      if (translations && reqs.length + settings.length === 0) {
         setStatus(
           `YouTube の「タイトルと説明」のダイアログが見つかりませんでした。YouTube Studio の動画の「字幕」で、言語の「タイトルと説明」の「追加」(か「編集」)を押してダイアログを開いてから、もう一度押してください。`,
           { error: true, near: "sns" },
