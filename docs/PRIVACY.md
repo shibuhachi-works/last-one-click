@@ -1,6 +1,6 @@
 # プライバシーポリシー / Privacy Policy — Last One Click
 
-最終更新: 2026-11-28
+最終更新: 2026-12-07
 
 ## 日本語
 
@@ -40,10 +40,10 @@
 - `api.github.com`: ユーザーが GitHub の PR の URL を指定したときだけ、その PR の最新のコミットと変わったファイルの一覧を読み、読む記事を決めるため
 - 追加の対応先(ユーザーが許可したときだけ): ユーザーのタブ内で下書きを入力するため(content script)と、ログイン中のアカウントの名前を出すため
 - `x.com`(ユーザーが X のタブで「X の下書きを作成」を押したときだけ): そのタブの投稿の欄にキャプションを入れるため。本拡張から X に通信はしません(入れた文は、ユーザーが「ポストする」を押したときに X が送ります)
-- `studio.youtube.com`(ユーザーが YouTube Studio のタブで「YouTube の下書きを作成」を押したときだけ): そのタブのアップロードの画面のタイトルと説明の欄に、md の `youtube_title:`・`youtube:` の文を入れ、md にあればタグを入れて、md で選んだ値の設定(子ども向けか・年齢制限・有料プロモーション・AI の使用・ショート リミックス)のラジオボタンを押すため(`activeTab` による 1 回だけの操作。「公開」は押しません)。本拡張から YouTube に通信はしません(入れた文は、ユーザーが「公開」を押したときに YouTube が送ります)
+- `studio.youtube.com`(ユーザーが YouTube Studio のタブで「YouTube の下書きを作成」を押したときだけ): そのタブのアップロードの画面のタイトルと説明の欄に、md の `youtube_title:`・`youtube:` の文を入れ、md にあればタグを入れて、md で選んだ値の設定(子ども向けか・年齢制限・有料プロモーション・AI の使用・ショート リミックス)のラジオボタンを押すため(たたまれていれば「すべて表示」を開いてから)。また、ユーザーが「字幕」の「タイトルと説明」のダイアログを開いているときは、md に書いたその言語のタイトルと説明を、ダイアログの欄に入れるため(`activeTab` による 1 回だけの操作。「公開」は押しません)。本拡張から YouTube に通信はしません(入れた文は、ユーザーが「公開」を押したときに YouTube が送ります)
 - `threads.com` / `threads.net`(ユーザーが Threads のタブで「Threads の下書きを作成」を押したときだけ): そのタブの「新規スレッド」の画面の投稿の欄に、md の `threads:` の文を入れるため(「投稿」は押しません)。本拡張から Threads に通信はしません(入れた文は、ユーザーが「投稿」を押したときに Threads が送ります)
 - `instagram.com`(ユーザーが Instagram のタブで「Instagram の下書きを作成」を押したときだけ): そのタブの「作成」の画面のキャプションの欄に、md の `instagram:` の文を入れ、md にあれば、AI ラベル・「いいね！」数と閲覧数を隠す・コメントをオフにするのスイッチを md の値に合わせて押すため(「シェア」は押しません)。本拡張から Instagram に通信はしません(入れた文は、ユーザーが「シェア」を押したときに Instagram が送ります)
-- `tiktok.com`(ユーザーが TikTok のタブで「TikTok の下書きを作成」を押したときだけ): そのタブのキャプションの欄に md の `tiktok:` の文を入れ、md にあれば、コメント・コンテンツの再利用・リミックスの許可、AI 生成コンテンツ、視聴者制限のチェックボックス・スイッチを md の値に合わせて押すため(「投稿」「下書きを保存」は押しません)。本拡張から TikTok に通信はしません(入れた文は、ユーザーが「投稿」を押したときに TikTok が送ります)
+- `tiktok.com`(ユーザーが TikTok のタブで「TikTok の下書きを作成」を押したときだけ): そのタブのキャプションの欄に md の `tiktok:` の文を入れ、md にあれば、コメント・コンテンツの再利用・リミックスの許可、AI 生成コンテンツ、視聴者制限のチェックボックス・スイッチを md の値に合わせて押すため(たたまれていれば「さらに表示」を開いてから。「投稿」「下書きを保存」は押しません)。本拡張から TikTok に通信はしません(入れた文は、ユーザーが「投稿」を押したときに TikTok が送ります)
 
 ### 公開ボタン
 
@@ -67,6 +67,7 @@ https://shibuhachi.works/about/ のお問い合わせ先、または Chrome ウ�
 - **Logged-in account.** To help you avoid posting from the wrong account, the extension shows the name and icon of the note account you are logged into, in its popup and in the banner on the note editor. To get them, it makes one read-only (GET) request from your note.com tab to note.com's "current user" endpoint (when you open the popup and no note.com tab is open, or the tab does not answer, the extension's background makes that same single request to note.com instead); your browser attaches its own login state (cookies) to that request, and the extension does not read them. The name, ID and icon URL are only shown on screen: they are not stored (not even in the extension's storage) and are sent nowhere except note.com. The icon is displayed directly from the image URL in note's response. The request is made only when you open the popup, when a draft has been filled in, after the publish settings have been filled in, and when you run the diagnostics. It never polls.
 - **Network.** `note.com` / `editor.note.com` (filling the draft in your tab, and reading the logged-in account once, from your tab or, when no note.com tab is open, from the extension), `raw.githubusercontent.com` (reading the Markdown/images you point to, and a selector definition JSON), and `api.github.com` (only when you give a pull request URL: reading that pull request's latest commit and changed files to find the article).
 - **Additional site.** The extension asks for access to the additional site only when you press "使えるようにする" (enable) in the popup on that site; it is not requested at install time, and you can turn it off at any time in the popup's settings. On that site it fills the draft in your tab, and reads the logged-in account's name and icon from the page (fetching the same site's account page once with GET only when the open page does not show the name). It never reads that site's cookies, stores nothing, and never clicks its save or confirm buttons.
+- **Social media upload screens.** When you open the popup on an X, Threads, YouTube Studio, Instagram or TikTok tab, the extension reads the logged-in account's name and icon from that page once to show them in the popup (through Chrome's `activeTab`; not stored, sent nowhere). Only when you press the button to fill the draft does it put the caption from your Markdown into that tab's post fields (on YouTube Studio, also the title and description of an open translation dialog), and set the tags, radio buttons, checkboxes and switches you wrote in the Markdown. It has no standing access to these sites, makes no requests to them itself, and never clicks Post, Publish, Share or Save.
 - **It never clicks Publish.** Publishing is always your own click.
 
 Contact: https://shibuhachi.works/about/ or the developer contact shown on the Chrome Web Store listing.
