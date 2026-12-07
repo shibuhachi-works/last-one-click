@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "./article.js";
-import { matchesService, snsFillMessage, snsRequests, snsSettingRequests, splitTags } from "./sns.js";
+import { matchesService, snsFillMessage, snsRequests, snsSettingRequests, splitNames, splitTags } from "./sns.js";
 import { snsServiceForUrl } from "./sns-services.js";
 import { YOUTUBE_SERVICE } from "./sns-youtube.js";
 
@@ -82,5 +82,13 @@ describe("ショート動画の投稿: YouTube の設定(タグ・ラジオボ�
     assert.deepEqual(splitTags(sns.youtube_tags!), ["見本のタグ", "個人開発"]);
     assert.equal(sns.youtube_kids, "いいえ");
     assert.equal(sns.youtube_ai, "no");
+  });
+
+  it("再生リストの名前: 配列なら要素の中の「,」「、」で分けず、先頭の # も残す。文字のときは「,」「、」で分ける", () => {
+    const md = '---\nyoutube_playlists: ["見本、その一", "#見本", "見本, その二"]\n---\n本文';
+    const sns = parseFrontMatter(md, parseYaml).data.sns!;
+    assert.deepEqual(splitNames(sns.youtube_playlists!), ["見本、その一", "#見本", "見本, その二"]);
+    assert.deepEqual(splitNames("見本 A、見本 B, #見本"), ["見本 A", "見本 B", "#見本"]);
+    assert.deepEqual(splitNames("[見本 A, 見本 B]"), ["見本 A", "見本 B"]);
   });
 });

@@ -17,6 +17,7 @@ export const SNS_FRONT_MATTER_KEYS = [
   "youtube_paid_promotion",
   "youtube_ai",
   "youtube_remix",
+  "youtube_playlists",
   "instagram",
   "instagram_ai_label",
   "instagram_hide_likes",
@@ -252,17 +253,21 @@ export type SnsService = {
  * - tags: タグの欄に、md の値(「,」区切りか [a, b])を 1 つずつ入れて確定する
  * - switch: オン・オフのスイッチ(チェックボックスも)。md の値が はい ならオン、いいえ ならオフにする(今と同じなら押さない)。
  *   スイッチに決まった名前が無いサービス(Instagram)向けに、selectors で当たったスイッチのうち、同じ段に rowText の文字があるものを選ぶ
+ * - checklist: ボタン(trigger)で開くダイアログ(dialog)の、チェックボックスの一覧から、md に書いた名前(「,」区切りか [a, b])と
+ *   同じ名前の項目にチェックを入れ、「完了」(done。ボタンの文字)を押して閉じる。もうチェックが入っていれば押さない。外すことはしない(YouTube の再生リスト)
  */
 export type SnsSetting =
   | { key: SnsFrontMatterKey; label: string; kind: "choice"; choices: Record<string, string[]> }
   | { key: SnsFrontMatterKey; label: string; kind: "tags"; selectors: string[] }
-  | { key: SnsFrontMatterKey; label: string; kind: "switch"; selectors: string[]; rowText: string[] };
+  | { key: SnsFrontMatterKey; label: string; kind: "switch"; selectors: string[]; rowText: string[] }
+  | { key: SnsFrontMatterKey; label: string; kind: "checklist"; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] } };
 
 /** ページに渡す、設定 1 つ分の指示。invalid は md の値が choices に無いとき(ページでは何もしない) */
 export type SnsSettingRequest =
   | { kind: "choice"; label: string; selectors: string[] }
   | { kind: "tags"; label: string; selectors: string[]; tags: string[] }
   | { kind: "switch"; label: string; selectors: string[]; rowText: string[]; on: boolean }
+  | { kind: "checklist"; label: string; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] }; names: string[] }
   | { kind: "invalid"; label: string };
 
 /** はい・いいえの値の書き方のゆれを、choices の名前にそろえる(YAML の true/false・yes/no も受ける) */
@@ -275,11 +280,30 @@ export function normalizeChoice(value: string): string {
 
 /** タグの値を 1 つずつに分ける(「,」「、」区切り・[a, b]・先頭の # を外す。空白は区切らない。タグに空白が入ることがあるため) */
 export function splitTags(value: string): string[] {
+  return splitNames(value)
+    .map((t) => t.replace(/^#/, ""))
+    .filter(Boolean);
+}
+
+/**
+ * 名前の一覧(再生リストなど)。splitTags と同じに分けるが、先頭の # は名前の一部として残す。
+ * md の front matter の配列(shared/article.ts が JSON の形で渡す)は、要素の中の「,」「、」で分けない
+ */
+export function splitNames(value: string): string[] {
+  const t = value.trim();
+  if (t.startsWith("[") && t.endsWith("]")) {
+    try {
+      const a: unknown = JSON.parse(t);
+      if (Array.isArray(a) && a.every((x) => typeof x === "string")) return a.map((x) => x.trim()).filter(Boolean);
+    } catch {
+      // JSON でなければ、ふつうに分ける
+    }
+  }
   return value
     .trim()
     .replace(/^\[|\]$/g, "")
     .split(/[,、\n]+/)
-    .map((t) => t.trim().replace(/^"(.*)"$/, "$1").replace(/^'(.*)'$/, "$1").trim().replace(/^#/, ""))
+    .map((t) => t.trim().replace(/^"(.*)"$/, "$1").replace(/^'(.*)'$/, "$1").trim())
     .filter(Boolean);
 }
 
@@ -294,6 +318,12 @@ export function snsSettingRequests(
       const value = texts[setting.key]!;
       if (setting.kind === "tags") {
         return { setting, request: { kind: "tags", label: setting.label, selectors: setting.selectors, tags: splitTags(value) } };
+      }
+      if (setting.kind === "checklist") {
+        return {
+          setting,
+          request: { kind: "checklist", label: setting.label, trigger: setting.trigger, dialog: setting.dialog, done: setting.done, names: splitNames(value) },
+        };
       }
       if (setting.kind === "switch") {
         const v = normalizeChoice(value);
@@ -328,7 +358,11 @@ export function matchesService(service: Pick<SnsService, "hosts">, url: string |
   }
 }
 
-export type SnsFieldResult = "filled" | "notFound" | "many" | "notEmpty" | "failed" | "invalid";
+/**
+ * 欄・設定 1 つの結果。missingItem は一覧(checklist)に md の名前の項目が無かった(ほかの名前には入れた)、
+ * pressDone は一覧にチェックを入れたが「完了」で閉じられなかった(ダイアログは開いたまま)
+ */
+export type SnsFieldResult = "filled" | "notFound" | "many" | "notEmpty" | "failed" | "invalid" | "missingItem" | "pressDone";
 
 /** ページに渡す、欄 1 つ分の指示 */
 export type SnsFillRequest = { selectors: string[]; text: string; replace: boolean };
@@ -525,6 +559,10 @@ export function snsFillMessage(
           return `「${f.label}」の値が分かりませんでした(${Object.keys(f.choices ?? {}).join("・")} のどれかで書いてください)`;
         case "notEmpty":
           return `「${f.label}」の欄にもう文字があるので、消さずに止めました`;
+        case "missingItem":
+          return `「${f.label}」に、md に書いた名前の項目が見つかりませんでした(YouTube の画面に出る名前と同じか確かめてください。見つかったものにはチェックを入れました)`;
+        case "pressDone":
+          return `「${f.label}」にチェックを入れました。開いているダイアログの「完了」を自分で押してください`;
         default:
           return `「${f.label}」の欄に入れられませんでした`;
       }
