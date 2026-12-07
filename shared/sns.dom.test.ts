@@ -7,12 +7,13 @@ import { chromium, type Browser, type Page } from "playwright";
 import type { SnsFillRequest } from "./sns.js";
 import { SNS_SERVICES } from "./sns-services.js";
 import { X_SERVICE } from "./sns-x.js";
+import { YOUTUBE_TRANSLATION_FIELDS, YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS } from "./sns-youtube-translations.js";
 
 /** 拡張のビルドと同じく esbuild でまとめ、fillSnsFields の関数の文字を取り出す */
-function fillSource(): string {
+function fillSource(fn = "fillSnsFields", from = "./shared/sns"): string {
   const out = buildSync({
     stdin: {
-      contents: `import { fillSnsFields } from "./shared/sns"; globalThis.__src = fillSnsFields.toString();`,
+      contents: `import { ${fn} } from "${from}"; globalThis.__src = ${fn}.toString();`,
       resolveDir: new URL("..", import.meta.url).pathname,
       loader: "ts",
     },
@@ -46,9 +47,11 @@ describe("fillSnsFields (DOM。#258)", () => {
   let browser: Browser;
   let page: Page;
   let src = "";
+  let langSrc = "";
 
   before(async () => {
     src = fillSource();
+    langSrc = fillSource("readYoutubeTranslationLanguage", "./shared/sns-youtube-translations");
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
     page = await browser.newPage();
   });
@@ -121,6 +124,33 @@ describe("fillSnsFields (DOM。#258)", () => {
     const r2 = await run(`<!doctype html><html><body><div role="textbox" contenteditable="true">${long}(旧)</div></body></html>`, [xReq(`${long}(新)`, true)]);
     assert.deepEqual(r2.results, ["filled"]);
     assert.deepEqual(r2.values, [`${long}(新)`]);
+  });
+
+  it("YouTube の言語のダイアログが 2 つ残っていても、画面に出ている言語を読み、出ている欄にだけ入れる(アラビア語。2026-12-07)", async () => {
+    const dialog = (lang: string, hidden: boolean) => `<ytgn-metadata-editor${hidden ? ' style="display:none"' : ""}><tp-yt-paper-dialog id="metadata-editor" opened>
+      <div id="language-name-row"><div class="metadata-editor-translated"><span class="language-header">${lang}</span></div></div>
+      <div id="translated-title"><textarea></textarea></div><div id="translated-description"><textarea></textarea></div>
+    </tp-yt-paper-dialog></ytgn-metadata-editor>`;
+    const html = `<!doctype html><html><body>${dialog("英語", true)}${dialog("アラビア語", false)}</body></html>`;
+    const fields = YOUTUBE_TRANSLATION_FIELDS;
+    const r = await run(html, [
+      { selectors: [...fields[0].selectors], text: "عنوان", replace: true },
+      { selectors: [...fields[1].selectors], text: "وصف", replace: true },
+    ]);
+    assert.deepEqual(r.results, ["filled", "filled"]);
+    assert.deepEqual(r.values, ["", "", "عنوان", "وصف"]);
+    const lang = await page.evaluate(
+      ({ src, sel }) => (new Function(`return (${src})`)() as (s: string[]) => string | null)(sel),
+      { src: langSrc, sel: YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS },
+    );
+    assert.equal(lang, "アラビア語");
+    // 出ている言語が 2 つあれば、どちらか決めずに読めなかったことにする
+    await page.setContent(`<!doctype html><html><body>${dialog("英語", false)}${dialog("アラビア語", false)}</body></html>`);
+    const lang2 = await page.evaluate(
+      ({ src, sel }) => (new Function(`return (${src})`)() as (s: string[]) => string | null)(sel),
+      { src: langSrc, sel: YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS },
+    );
+    assert.equal(lang2, null);
   });
 
   it("欄が無ければ notFound、2 つあれば(返信の欄と新しい投稿の欄など)many で、何も入れない。欄ごとに結果を返す", async () => {

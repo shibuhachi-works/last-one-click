@@ -371,6 +371,19 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
           target = inDialog[0];
           break;
         }
+        // 画面に出ている欄が 1 つだけなら、それに入れる。YouTube の言語の「タイトルと説明」のダイアログで、
+        // 2 つ目の言語(アラビア語)を開くと、見えない欄も同じセレクタに当たって「2 つ以上」と止まっていた(2026-12-07)
+        const visible = (el: HTMLElement) => {
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return false;
+          const cv = (el as HTMLElement & { checkVisibility?: (o: object) => boolean }).checkVisibility;
+          return cv ? cv.call(el, { opacityProperty: true, visibilityProperty: true }) : true;
+        };
+        const shownEditors = editors.filter(visible);
+        if (shownEditors.length === 1) {
+          target = shownEditors[0];
+          break;
+        }
       }
       if (editors.length > 1) {
         many = true;
