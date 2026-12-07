@@ -13,11 +13,38 @@ export function showArticleOptions() {
   });
 }
 
+// 上級者向けで、たたんだファイル・貼り付けを出しているか(ポップアップを開き直すとたたむ)
+let fileSourceOpen = false;
+
+/**
+ * 上級者向けを表示しているときは、GitHub から読み込む前提にする(① の先頭に「GitHub から読み込む」を出し、
+ * ファイルのドロップ・貼り付けは「ファイル・貼り付けで入れる」を押すまでたたむ)。
+ * たたんでいても、ポップアップへのドロップはそのまま受け付ける
+ */
+function applySource(on: boolean) {
+  const filesShown = !on || fileSourceOpen;
+  $("dropzone").hidden = !filesShown;
+  $("paste-fold").hidden = !filesShown;
+  const toggle = $<HTMLButtonElement>("file-source-toggle");
+  toggle.textContent = fileSourceOpen ? "ファイル・貼り付けをたたむ" : "ファイル・貼り付けで入れる";
+  toggle.setAttribute("aria-expanded", String(fileSourceOpen));
+  $("step-source").textContent = on ? "① 記事を読み込む" : "① ファイルを入れる";
+  $("step-check-empty").textContent = on ? "GitHub の URL を読み込むと、ここに内容が出ます。" : "md ファイルを入れると、ここに内容が出ます。";
+}
+
+export function setupFileSourceToggle() {
+  $("file-source-toggle").addEventListener("click", () => {
+    fileSourceOpen = !fileSourceOpen;
+    applySource(advancedToggle.checked);
+  });
+}
+
 export function applyAdvanced(on: boolean) {
   advancedToggle.checked = on;
   $("advanced-github").hidden = !on;
   // 閉じたままだと見落とすので、上級者向けを表示しているときは「GitHub から読み込む」を開いておく
   $<HTMLDetailsElement>("github-fold").open = on;
+  applySource(on);
   $("advanced-settings").hidden = !on;
   // 上級者向けでは textarea を編集(貼り付け)できる。普段はファイルの中身の確認用
   markdownEl.readOnly = !on;
