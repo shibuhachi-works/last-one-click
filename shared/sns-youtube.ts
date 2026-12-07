@@ -62,6 +62,17 @@ export const YOUTUBE_SERVICE: SnsService = {
         音声のみ: radio("REMIX_SOURCE_OPTION_VISUAL_OPT_OUT_AND_PERFORM_ACTIONS"),
       },
     },
+    // 再生リスト。「詳細」の「再生リスト」の「選択」で開くダイアログ(ytcp-playlist-dialog)のチェックボックスから、名前の同じものを選び、「完了」を押す。
+    // セレクタは 2026-12-07 にメンテナーが保存した「詳細」の画面の HTML から取った。押す動きは実機でまだ確かめていない。
+    // 新しい再生リストは作らない(名前が無ければ知らせる)。もう入っている再生リストは外さない
+    {
+      key: "youtube_playlists",
+      label: "再生リスト",
+      kind: "checklist",
+      trigger: ["ytcp-video-metadata-playlists ytcp-dropdown-trigger"],
+      dialog: ["ytcp-playlist-dialog tp-yt-paper-dialog#dialog"],
+      done: { selectors: ["ytcp-playlist-dialog .done-button button", "ytcp-playlist-dialog .done-button"], text: ["完了", "Done"] },
+    },
   ],
   // 有料プロモーション・AI の使用・タグなどは「すべて表示」の中にある。たたまれていると、押しても YouTube の値に入らなかった(2026-12-02 に実機で)。
   // ボタンは保存した HTML の ytcp-video-metadata-editor の #toggle-button(開いているときの文字は「折りたたむ」)

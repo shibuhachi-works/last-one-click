@@ -63,7 +63,7 @@ x: |
 3. 押すと、投稿の欄に文が入る。欄にもう文字があれば、消さずに止める
 4. 動画は X の画面で自分で選び、中身を確かめてから「ポストする」を押す(拡張は押さない)
 
-サービスごとの欄(セレクタ)は `shared/sns-<サービス>.ts` に書き、`shared/sns-services.ts` に並べます。front matter の名前は `x`・`youtube_title`・`youtube`・`instagram`・`tiktok` と、YouTube の設定の `youtube_tags`・`youtube_kids`・`youtube_age_restriction`・`youtube_paid_promotion`・`youtube_ai`・`youtube_remix`、Instagram の設定の `instagram_ai_label`・`instagram_hide_likes`・`instagram_comments_off`、TikTok の設定の `tiktok_allow_comments`・`tiktok_allow_reuse`・`tiktok_allow_remix`・`tiktok_ai_label`・`tiktok_age_restriction` を使います(`shared/sns.ts` の `SNS_FRONT_MATTER_KEYS`)。
+サービスごとの欄(セレクタ)は `shared/sns-<サービス>.ts` に書き、`shared/sns-services.ts` に並べます。front matter の名前は `x`・`youtube_title`・`youtube`・`instagram`・`tiktok` と、YouTube の設定の `youtube_tags`・`youtube_kids`・`youtube_age_restriction`・`youtube_paid_promotion`・`youtube_ai`・`youtube_remix`・`youtube_playlists`、Instagram の設定の `instagram_ai_label`・`instagram_hide_likes`・`instagram_comments_off`、TikTok の設定の `tiktok_allow_comments`・`tiktok_allow_reuse`・`tiktok_allow_remix`・`tiktok_ai_label`・`tiktok_age_restriction` を使います(`shared/sns.ts` の `SNS_FRONT_MATTER_KEYS`)。
 
 X への権限は増やしていません。ツールバーのアイコンを押したタブにだけ、`activeTab` で 1 回だけ入れます(ウィンドウで開いたポップアップでは出ません)。文字数は、全角 2・半角 1・URL 23 で数えたおおよその値をボタンの下に出します(上限 280 を超えても止めません)。
 

@@ -20,6 +20,7 @@ youtube_age_restriction: いいえ          # 18 歳以上に制限するか
 youtube_paid_promotion: いいえ           # 有料プロモーションを含むか
 youtube_ai: いいえ                       # AI の使用(実在の人物や出来事を作り変えたか)
 youtube_remix: 動画と音声                # ショート リミックス。動画と音声 か 音声のみ
+youtube_playlists: [見本の再生リスト]     # 再生リスト。YouTube Studio に出る名前と同じに書く(無い名前は作らない)
 
 # ↓ YouTube の、ほかの言語のタイトルと説明。言語の名前は、YouTube Studio の画面に出る名前で書く。
 #   「字幕」で、言語の「タイトルと説明」の「追加」を押して開いたダイアログに、その言語のものを入れる(「公開」は自分で押す)
