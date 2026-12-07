@@ -203,4 +203,78 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
     assert.deepEqual(r.clicks, ["VIDEO_AGE_RESTRICTION_NONE"]);
     assert.deepEqual(r.pressed, []);
   });
+
+  // 「再生リスト」の「選択」で開くダイアログ(2026-12-07 に保存した HTML の作り)。開くと aria-hidden が外れ、チェックボックスは押すと aria-checked が変わる。
+  // 「完了」で閉じる。withDone が false なら「完了」が無い
+  const playlists = (names: string[], opts: { checked?: string[]; withDone?: boolean } = {}) => {
+    const rows = names
+      .map(
+        (n, i) => `<div class="row" role="listitem"><label id="checkbox-item-${i}"><ytcp-checkbox-lit aria-labelledby="checkbox-label-${i}">
+          <div id="checkbox" role="checkbox" aria-checked="${(opts.checked ?? []).includes(n)}" aria-labelledby="checkbox-label-${i}"></div></ytcp-checkbox-lit>
+          <span class="checkbox-label" id="checkbox-label-${i}"><span class="label label-text">${n}</span></span></label></div>`,
+      )
+      .join("");
+    return studio({ noAdvanced: true }).replace(
+      "</ytcp-uploads-dialog>",
+      `<ytcp-video-metadata-playlists><ytcp-text-dropdown-trigger><ytcp-dropdown-trigger role="button" aria-label="再生リストを選択"><span>選択</span></ytcp-dropdown-trigger></ytcp-text-dropdown-trigger></ytcp-video-metadata-playlists>
+      </ytcp-uploads-dialog>
+      <ytcp-playlist-dialog><tp-yt-paper-dialog id="dialog" role="dialog" aria-hidden="true" style="display:none">
+        <ytcp-checkbox-group id="playlists-list"><div id="items" role="list">${rows}</div></ytcp-checkbox-group>
+        <div class="action-buttons">
+          <ytcp-button class="new-playlist-button"><button aria-label="新しい再生リスト" onclick="window.pressed.push('新しい再生リスト')">新しい再生リスト</button></ytcp-button>
+          ${opts.withDone === false ? "" : `<ytcp-button class="done-button"><button aria-label="完了" onclick="window.closeLists()">完了</button></ytcp-button>`}
+        </div>
+      </tp-yt-paper-dialog></ytcp-playlist-dialog>
+      <script>{
+        const d = document.querySelector("ytcp-playlist-dialog #dialog");
+        window.listOpens = 0;
+        window.closeLists = () => { window.pressed.push("完了"); d.setAttribute("aria-hidden", "true"); d.style.display = "none"; };
+        document.querySelector("ytcp-dropdown-trigger").addEventListener("click", () => {
+          window.listOpens++;
+          setTimeout(() => { d.removeAttribute("aria-hidden"); d.style.display = "block"; }, 150);
+        });
+        for (const b of document.querySelectorAll('[role="checkbox"]')) b.addEventListener("click", () => b.setAttribute("aria-checked", String(b.getAttribute("aria-checked") !== "true")));
+      }</script>`,
+    );
+  };
+  const listState = () =>
+    page.evaluate(() => ({
+      checked: Array.from(document.querySelectorAll('[role="checkbox"][aria-checked="true"]')).map((b) => document.getElementById(b.getAttribute("aria-labelledby")!)?.textContent),
+      opens: (window as unknown as { listOpens: number }).listOpens,
+      open: document.querySelector("ytcp-playlist-dialog #dialog")?.getAttribute("aria-hidden") !== "true",
+    }));
+
+  it("再生リスト: ダイアログを開き、md の名前と同じ再生リストにだけチェックを入れて「完了」を押す。もう入っているものは押さない・外さない", async () => {
+    const r = await run(playlists(["見本の再生リスト A", "見本の再生リスト B", "見本の再生リスト C"], { checked: ["見本の再生リスト C"] }), {
+      youtube_playlists: "[見本の再生リスト A, 見本の再生リスト C]",
+    });
+    assert.deepEqual(r.results, ["filled"]);
+    assert.deepEqual(r.pressed, ["完了"]);
+    const s = await listState();
+    assert.deepEqual(s.checked, ["見本の再生リスト A", "見本の再生リスト C"]);
+    assert.equal(s.opens, 1);
+    assert.equal(s.open, false);
+  });
+
+  it("再生リスト: md の名前が一覧に無ければ、ほかは入れて知らせる(missingItem)。新しい再生リストは作らない", async () => {
+    const r = await run(playlists(["見本の再生リスト A"]), { youtube_playlists: "見本の再生リスト A, 無い再生リスト" });
+    assert.deepEqual(r.results, ["missingItem"]);
+    assert.deepEqual(r.pressed, ["完了"]);
+    assert.deepEqual((await listState()).checked, ["見本の再生リスト A"]);
+  });
+
+  it("再生リスト: 「完了」が見つからなければ、チェックだけ入れてダイアログは開いたまま(pressDone)", async () => {
+    const r = await run(playlists(["見本の再生リスト A"], { withDone: false }), { youtube_playlists: "見本の再生リスト A" });
+    assert.deepEqual(r.results, ["pressDone"]);
+    assert.deepEqual(r.pressed, []);
+    const s = await listState();
+    assert.deepEqual(s.checked, ["見本の再生リスト A"]);
+    assert.equal(s.open, true);
+  });
+
+  it("再生リスト: 「選択」のボタンが無ければ notFound", async () => {
+    const r = await run(studio({ noAdvanced: true }), { youtube_playlists: "見本の再生リスト A" });
+    assert.deepEqual(r.results, ["notFound"]);
+    assert.deepEqual(r.pressed, []);
+  });
 });

@@ -3,6 +3,7 @@
 // - クリックは safeClick だけを通す(AGENTS.md)。押すのは、md で選んだ値のラジオボタンと、md の値と違うスイッチだけ。「公開」「シェア」「次へ」「保存」は押さない
 // - タグは欄に 1 つずつ入れ、safeKey の Enter で確定する(クリックはしない)
 // - もう選ばれているラジオボタン・もう入っているタグは、そのままにする(押さない・重ねない)
+// - 再生リスト(checklist)は、ダイアログを開くボタン・md の名前のチェックボックス・「完了」だけを押す。チェックを外すことはしない
 import type { SnsExpand, SnsFieldResult, SnsSettingRequest } from "../../../shared/sns";
 import { safeClick, safeKey, withForbid } from "./safe-click";
 
@@ -135,6 +136,75 @@ async function fillTags(req: Extract<SnsSettingRequest, { kind: "tags" }>): Prom
   return ok ? "filled" : "failed";
 }
 
+/** チェックボックスの名前(aria-labelledby の要素か、囲んでいる label の文字) */
+function checkboxName(box: HTMLElement): string {
+  const ids = (box.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean);
+  const byId = ids.map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+  return byId.trim() ? byId : (box.closest("label")?.textContent ?? "");
+}
+
+/**
+ * 一覧のダイアログ(YouTube の再生リスト)で、md の名前と同じ項目にチェックを入れ、「完了」を押す。
+ * ダイアログが閉じていれば trigger を押して開く。チェックの入っている項目・md に無い項目は押さない(外さない)
+ */
+async function fillChecklist(req: Extract<SnsSettingRequest, { kind: "checklist" }>): Promise<SnsFieldResult> {
+  const openDialogs = () => findAll(req.dialog).filter((d) => d.getAttribute("aria-hidden") !== "true");
+  if (openDialogs().length === 0) {
+    const triggers = findAll(req.trigger);
+    if (triggers.length === 0) return "notFound";
+    if (triggers.length > 1) return "many";
+    try {
+      triggers[0]!.scrollIntoView?.({ block: "center" });
+      safeClick(triggers[0]!, `投稿画面の「${req.label}」`);
+    } catch {
+      return "failed";
+    }
+    for (let i = 0; i < 30 && openDialogs().length === 0; i++) await wait(100);
+  }
+  const dialogs = openDialogs();
+  if (dialogs.length === 0) return "notFound";
+  if (dialogs.length > 1) return "many";
+  const dialog = dialogs[0]!;
+  // 一覧は開いてから描かれることがあるので、チェックボックスが出るまで少し待つ
+  const boxes = () => Array.from(dialog.querySelectorAll<HTMLElement>('[role="checkbox"]'));
+  for (let i = 0; i < 20 && boxes().length === 0; i++) await wait(100);
+  let missing = false;
+  let ok = true;
+  for (const name of req.names) {
+    const hits = boxes().filter((b) => norm(checkboxName(b)) === norm(name));
+    if (hits.length !== 1) {
+      missing = true; // 無い・同じ名前が 2 つ(どちらか分からない)
+      continue;
+    }
+    const box = hits[0]!;
+    const checked = () => box.getAttribute("aria-checked") === "true";
+    if (checked()) continue;
+    try {
+      box.scrollIntoView?.({ block: "center" });
+      safeClick(box, `投稿画面の「${req.label}」`);
+    } catch {
+      ok = false;
+      continue;
+    }
+    for (let i = 0; i < 10 && !checked(); i++) await wait(100);
+    if (!checked()) ok = false;
+  }
+  if (!ok) return "failed";
+  // 「完了」を押して閉じる(閉じないと YouTube の値に入らない)。ボタンの文字が完了のものだけを押す
+  const done = findAll(req.done.selectors).filter((b) => dialog.contains(b) || b.contains(dialog) || b.closest("ytcp-playlist-dialog") === dialog.closest("ytcp-playlist-dialog"));
+  const want = req.done.text.map(norm);
+  const doneButtons = done.filter((b) => want.includes(norm(b.textContent ?? "")) || want.includes(norm(b.getAttribute("aria-label") ?? "")));
+  const button = doneButtons[0];
+  if (!button) return missing ? "missingItem" : "pressDone";
+  try {
+    safeClick(button, `投稿画面の「${req.label}」の「完了」`);
+  } catch {
+    return missing ? "missingItem" : "pressDone";
+  }
+  for (let i = 0; i < 20 && openDialogs().length > 0; i++) await wait(100);
+  return missing ? "missingItem" : "filled";
+}
+
 /** 設定を順に入れる。設定ごとに結果を返す(SnsFieldResult)。この中でだけ、投稿画面の SNS_FORBID も押さない */
 export function fillSnsSettings(requests: SnsSettingRequest[], expand?: SnsExpand): Promise<SnsFieldResult[]> {
   return withForbid(SNS_FORBID, async () => {
@@ -144,6 +214,7 @@ export function fillSnsSettings(requests: SnsSettingRequest[], expand?: SnsExpan
       if (req.kind === "invalid") results.push("invalid");
       else if (req.kind === "tags") results.push(await fillTags(req));
       else if (req.kind === "switch") results.push(await fillSwitch(req));
+      else if (req.kind === "checklist") results.push(await fillChecklist(req));
       else results.push(await fillChoice(req));
     }
     return results;
