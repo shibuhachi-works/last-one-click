@@ -24,7 +24,28 @@
     <p class="dest-head">入れる先 <small id="dest-auto" class="hint-inline"></small></p>
     <div id="dest-picker" class="dest-picker" role="group" aria-label="入れる先"></div>
   </div>
-  <h2 class="step first">① ファイルを入れる</h2>
+  <h2 id="step-source" class="step first">① ファイルを入れる</h2>
+  <!-- 上級者向けの設定を表示しているときは、GitHub から読み込む前提で ① の先頭に出す。ファイル・貼り付けはたたむ(押すと出る) -->
+  <div id="advanced-github" class="github-source" hidden>
+    <details id="github-fold">
+      <summary>GitHub から読み込む</summary>
+      <div class="row">
+        <input id="github-url" type="url" placeholder="https://github.com/you/repo/tree/main/posts/2026-10-28-xxx">
+        <button id="github-load" type="button">読み込む</button>
+      </div>
+      <div id="github-token-pick" class="row" hidden>
+        <label for="github-token-choice">使うトークン</label>
+        <select id="github-token-choice"></select>
+      </div>
+      <p class="hint">記事のフォルダの URL か、PR の URL(…/pull/123)を貼ります。</p>
+      <div id="github-pick" class="row" hidden>
+        <select id="github-article" aria-label="読み込む記事"></select>
+        <button id="github-pick-load" type="button">この記事を読み込む</button>
+      </div>
+      <p id="status-github" class="status" hidden></p>
+    </details>
+    <button id="file-source-toggle" type="button" class="link-button" aria-expanded="false">ファイル・貼り付けで入れる</button>
+  </div>
   <div id="dropzone" class="dropzone">
     <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
     <p class="dz-title">md ファイルと画像(フォルダ・ZIP も可)をドロップ</p>
@@ -121,28 +142,9 @@ magazine: マガジン名
 
   <details>
     <summary>拡張機能の設定</summary>
-    <label class="check tip" title="GitHub から読み込む・selectors の URL・GitHub トークンの欄を出します。"><input id="advanced-toggle" type="checkbox" role="switch">上級者向けの設定を表示する</label>
+    <label class="check tip" title="① を「GitHub から読み込む」前提にし(ファイル・貼り付けはたたみます)、selectors の URL・GitHub トークンの欄を出します。"><input id="advanced-toggle" type="checkbox" role="switch">上級者向けの設定を表示する</label>
     <p id="status-advanced" class="status" hidden></p>
     <div id="advanced-settings" hidden>
-      <div id="advanced-github" hidden>
-        <details id="github-fold">
-          <summary>GitHub から読み込む</summary>
-          <div class="row">
-            <input id="github-url" type="url" placeholder="https://github.com/you/repo/tree/main/posts/2026-10-28-xxx">
-            <button id="github-load" type="button">読み込む</button>
-          </div>
-          <div id="github-token-pick" class="row" hidden>
-            <label for="github-token-choice">使うトークン</label>
-            <select id="github-token-choice"></select>
-          </div>
-          <p class="hint">記事のフォルダの URL か、PR の URL(…/pull/123)を貼ります。</p>
-          <div id="github-pick" class="row" hidden>
-            <select id="github-article" aria-label="読み込む記事"></select>
-            <button id="github-pick-load" type="button">この記事を読み込む</button>
-          </div>
-          <p id="status-github" class="status" hidden></p>
-        </details>
-      </div>
       <div class="indent">
         <p class="field-label">GitHub トークン(非公開のリポジトリだけ)</p>
         <div id="github-tokens"></div>

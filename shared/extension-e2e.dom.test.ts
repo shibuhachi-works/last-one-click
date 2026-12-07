@@ -449,6 +449,52 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     if (!popup.isClosed()) await popup.close();
   });
 
+  it("上級者向けを表示しているときは、① を GitHub から読み込む前提にし、ファイル・貼り付けはボタンで出す", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    try {
+      // 普段は、ファイルのドロップと貼り付けを出し、GitHub から読み込むは出さない
+      assert.equal(await popup.locator("#dropzone").isVisible(), true);
+      assert.equal(await popup.locator("#paste-fold").isVisible(), true);
+      assert.equal(await popup.locator("#github-url").isVisible(), false);
+      assert.equal((await popup.locator("#step-source").textContent())?.trim(), "① ファイルを入れる");
+
+      await safeClickLike(popup, "details:has(#advanced-toggle) > summary");
+      await safeClickLike(popup, "#advanced-toggle");
+      // ① の先頭に URL の欄が出て、ファイル・貼り付けはたたむ
+      assert.equal(await popup.locator("#github-url").isVisible(), true);
+      assert.equal(await popup.locator("#dropzone").isVisible(), false);
+      assert.equal(await popup.locator("#paste-fold").isVisible(), false);
+      assert.equal((await popup.locator("#step-source").textContent())?.trim(), "① 記事を読み込む");
+      assert.match((await popup.locator("#step-check-empty").textContent()) ?? "", /GitHub の URL を読み込むと/);
+      const firstInStep = await popup.evaluate(() => {
+        const h = document.getElementById("step-source");
+        return h?.nextElementSibling?.id;
+      });
+      assert.equal(firstInStep, "advanced-github");
+
+      // ボタンで出し入れできる
+      await safeClickLike(popup, "#file-source-toggle");
+      assert.equal(await popup.locator("#dropzone").isVisible(), true);
+      assert.equal(await popup.locator("#paste-fold").isVisible(), true);
+      assert.equal(await popup.locator("#file-source-toggle").getAttribute("aria-expanded"), "true");
+      await safeClickLike(popup, "#file-source-toggle");
+      assert.equal(await popup.locator("#dropzone").isVisible(), false);
+
+      // 開き直しても、上級者向けなら URL の欄から打てる
+      await popup.reload();
+      await popup.waitForFunction(() => (document.getElementById("advanced-toggle") as HTMLInputElement | null)?.checked === true);
+      await popup.waitForFunction(() => document.activeElement?.id === "github-url", null, { timeout: 5_000 });
+      assert.equal(await popup.locator("#dropzone").isVisible(), false);
+    } finally {
+      // ほかのテストのために、上級者向けを切って戻す
+      await popup.evaluate(async () => {
+        await (globalThis as unknown as { chrome: { storage: { local: { set: (v: object) => Promise<void> } } } }).chrome.storage.local.set({ advancedMode: false });
+      });
+      await popup.close();
+    }
+  });
+
   it("入れる先の並び: SNS でないタブでは note を選ぶ", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
