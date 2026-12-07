@@ -285,8 +285,20 @@ export function splitTags(value: string): string[] {
     .filter(Boolean);
 }
 
-/** 名前の一覧(再生リストなど)。splitTags と同じに分けるが、先頭の # は名前の一部として残す */
+/**
+ * 名前の一覧(再生リストなど)。splitTags と同じに分けるが、先頭の # は名前の一部として残す。
+ * md の front matter の配列(shared/article.ts が JSON の形で渡す)は、要素の中の「,」「、」で分けない
+ */
 export function splitNames(value: string): string[] {
+  const t = value.trim();
+  if (t.startsWith("[") && t.endsWith("]")) {
+    try {
+      const a: unknown = JSON.parse(t);
+      if (Array.isArray(a) && a.every((x) => typeof x === "string")) return a.map((x) => x.trim()).filter(Boolean);
+    } catch {
+      // JSON でなければ、ふつうに分ける
+    }
+  }
   return value
     .trim()
     .replace(/^\[|\]$/g, "")
