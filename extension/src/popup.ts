@@ -16,7 +16,7 @@ import { $, setStatus } from "./lib/popup/dom";
 import { state } from "./lib/popup/state";
 import { isZip, zipItems } from "./lib/popup/zip";
 import { isWindow, HANDOFF_IMAGE_MAX_BYTES, markdownEl, titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, githubUrlEl, markdownFileEl, markdownBoxEl, submitEl, skipReviewEl, insertTocEl, tablesAsListEl, creditLinkEl, extraSiteOfferEl, extraSiteToggleEl, submitNewEl, advancedToggle, githubPickEl, githubArticleEl, fieldsEl } from "./lib/popup/elements";
-import { showArticleOptions, applyAdvanced, showCopied } from "./lib/popup/settings";
+import { showArticleOptions, applyAdvanced, showCopied, setupFileSourceToggle } from "./lib/popup/settings";
 import { refreshExtraSiteFillTarget, refreshRewriteTarget, checkTargetNow } from "./lib/popup/destination";
 import { showExtraSiteSetting, findExtraSiteTab, findNoteTab, showAccount, readNoteAccount, renderAccountTarget } from "./lib/popup/account";
 import { loadGitHubArticle, loadMarkdownFile, loadLooseFiles, loadBundle, loadPastedMarkdown } from "./lib/popup/sources";
@@ -101,6 +101,8 @@ if (isWindow) {
 chrome.storage.local.get([STORAGE.selectorsUrl, STORAGE.advancedMode, STORAGE.skipBodyReview, STORAGE.insertToc, STORAGE.tablesAsList, STORAGE.embedUrls, STORAGE.insertImages, STORAGE.creditLink]).then((s) => {
   $<HTMLInputElement>("selectors-url").value = (s[STORAGE.selectorsUrl] as string | undefined) ?? "";
   applyAdvanced(Boolean(s[STORAGE.advancedMode]));
+  // GitHub から読み込む前提なので、まだ md が無ければ URL の欄から打てるようにしておく
+  if (s[STORAGE.advancedMode] && !markdownEl.value) githubUrlEl.focus();
   skipReviewEl.checked = Boolean(s[STORAGE.skipBodyReview]);
   // 目次・埋め込み・本文の画像は、一度も触っていなければ(undefined)入れる。外した人は外したまま
   insertTocEl.checked = s[STORAGE.insertToc] === undefined ? true : Boolean(s[STORAGE.insertToc]);
@@ -183,7 +185,7 @@ if (EXTRA_SITE_ENABLED) {
   chrome.permissions.onAdded.addListener(onExtraSitePermissionChanged);
 }
 
-// 上級者向け(GitHub から読み込む・貼り付け・selectors の URL・GitHub トークン)は普段は隠す。
+// 上級者向け(GitHub から読み込む・貼り付け・selectors の URL・GitHub トークン)は普段は隠す。表示しているときは ① を GitHub から読み込む前提にする。
 // 「拡張機能の設定」のチェックで表示/非表示を切り替え、chrome.storage に覚える
 advancedToggle.addEventListener("change", async () => {
   const next = advancedToggle.checked;
@@ -191,6 +193,8 @@ advancedToggle.addEventListener("change", async () => {
   applyAdvanced(next);
   setStatus(next ? "表示しました。" : "隠しました。", { near: "advanced" });
 });
+// 上級者向けで、たたんだファイル・貼り付けを出す・たたむ
+setupFileSourceToggle();
 // GitHub トークンの一覧(呼び名・トークン)と、読み込むときの「使うトークン」
 setupGitHubTokens();
 $("save-selectors").addEventListener("click", async () => {

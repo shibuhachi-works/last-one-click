@@ -1,10 +1,11 @@
 // 拡張のポップアップのスクリーンショットを撮る(画面を変える PR の、変える前と後を見比べるため)。
 //
-//   npm run popup-shot -- --dist extension/dist --out /tmp/after.png [--md templates/note/article.md] [--window]
+//   npm run popup-shot -- --dist extension/dist --out /tmp/after.png [--md templates/note/article.md] [--window] [--advanced]
 //
 // ビルドした拡張(--dist)を、まっさらなプロファイルの Chromium(画面を出さない)に読み込み、
 // chrome-extension://<ID>/popup.html を開いて、ページ全体を PNG にする。
 // --md を付けると、その md を読み込んだあとの状態(② が出た状態)を撮る。--window はウィンドウで開いたときの見た目。
+// --advanced は、上級者向けの設定を表示している状態(拡張のストレージに入れてから開く)。
 // ログインの状態(.profile/)は使わない。外への通信はすべて止める(note・GitHub には出ていかない)。
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,10 +14,10 @@ import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 
 const { values } = parseArgs({
-  options: { dist: { type: "string" }, out: { type: "string" }, md: { type: "string" }, window: { type: "boolean", default: false } },
+  options: { dist: { type: "string" }, out: { type: "string" }, md: { type: "string" }, window: { type: "boolean", default: false }, advanced: { type: "boolean", default: false } },
 });
 if (!values.dist || !values.out) {
-  console.error("使い方: npm run popup-shot -- --dist <拡張の dist> --out <PNG> [--md <md ファイル>] [--window]");
+  console.error("使い方: npm run popup-shot -- --dist <拡張の dist> --out <PNG> [--md <md ファイル>] [--window] [--advanced]");
   process.exit(1);
 }
 const dist = path.resolve(values.dist);
@@ -44,6 +45,11 @@ try {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html${values.window ? "?window=1" : ""}`);
+  if (values.advanced) {
+    // 上級者向けの表示は拡張のストレージに覚えているので、入れてから開き直す
+    await page.evaluate(() => (globalThis as unknown as { chrome: { storage: { local: { set: (v: object) => Promise<void> } } } }).chrome.storage.local.set({ advancedMode: true }));
+    await page.reload();
+  }
   await page.waitForTimeout(1_000);
   if (values.md) {
     await page.setInputFiles("#markdown-file", { name: path.basename(values.md), mimeType: "text/markdown", buffer: readFileSync(values.md) });
