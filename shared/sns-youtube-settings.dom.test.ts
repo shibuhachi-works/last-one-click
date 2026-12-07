@@ -205,8 +205,8 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
   });
 
   // 「再生リスト」の「選択」で開くダイアログ(2026-12-07 に保存した HTML の作り)。開くと aria-hidden が外れ、チェックボックスは押すと aria-checked が変わる。
-  // 「完了」で閉じる。withDone が false なら「完了」が無い
-  const playlists = (names: string[], opts: { checked?: string[]; withDone?: boolean } = {}) => {
+  // 「完了」で閉じる。withDone が false なら「完了」が無い。doneIgnored なら「完了」を押しても閉じない
+  const playlists = (names: string[], opts: { checked?: string[]; withDone?: boolean; doneIgnored?: boolean } = {}) => {
     const rows = names
       .map(
         (n, i) => `<div class="row" role="listitem"><label id="checkbox-item-${i}"><ytcp-checkbox-lit aria-labelledby="checkbox-label-${i}">
@@ -228,7 +228,7 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
       <script>{
         const d = document.querySelector("ytcp-playlist-dialog #dialog");
         window.listOpens = 0;
-        window.closeLists = () => { window.pressed.push("完了"); d.setAttribute("aria-hidden", "true"); d.style.display = "none"; };
+        window.closeLists = () => { window.pressed.push("完了"); if (${opts.doneIgnored === true}) return; d.setAttribute("aria-hidden", "true"); d.style.display = "none"; };
         document.querySelector("ytcp-dropdown-trigger").addEventListener("click", () => {
           window.listOpens++;
           setTimeout(() => { d.removeAttribute("aria-hidden"); d.style.display = "block"; }, 150);
@@ -270,6 +270,21 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
     const s = await listState();
     assert.deepEqual(s.checked, ["見本の再生リスト A"]);
     assert.equal(s.open, true);
+  });
+
+  it("再生リスト: 「完了」を押しても閉じなければ、まだ値に入っていないので知らせる(pressDone)", async () => {
+    const r = await run(playlists(["見本の再生リスト A"], { doneIgnored: true }), { youtube_playlists: "見本の再生リスト A" });
+    assert.deepEqual(r.results, ["pressDone"]);
+    assert.deepEqual(r.pressed, ["完了"]);
+    assert.equal((await listState()).open, true);
+  });
+
+  it("再生リスト: 名前の先頭の # と中の空白も名前の一部として、同じ名前だけを選ぶ", async () => {
+    const r = await run(playlists(["#見本", "見本", "見本 の再生リスト", "見本の再生リスト"]), {
+      youtube_playlists: '["#見本", "見本の再生リスト"]',
+    });
+    assert.deepEqual(r.results, ["filled"]);
+    assert.deepEqual((await listState()).checked, ["#見本", "見本の再生リスト"]);
   });
 
   it("再生リスト: 「選択」のボタンが無ければ notFound", async () => {

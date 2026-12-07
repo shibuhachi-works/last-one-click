@@ -11,6 +11,8 @@ import { safeClick, safeKey, withForbid } from "./safe-click";
 const SNS_FORBID = ["次へ", "保存", "公開", "シェア", "Next", "Save", "Publish", "Share"];
 
 const norm = (s: string) => s.normalize("NFKC").replace(/\s+/g, "");
+/** 項目の名前(再生リストなど)。前後の空白と、続いた空白の数だけを揃える。中の空白は名前の一部として区別する */
+const normName = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim();
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** 画面に出ているか(たたまれた所の中など、表示されていない要素は押しても、サービスの値に入らないことがある) */
@@ -171,7 +173,7 @@ async function fillChecklist(req: Extract<SnsSettingRequest, { kind: "checklist"
   let missing = false;
   let ok = true;
   for (const name of req.names) {
-    const hits = boxes().filter((b) => norm(checkboxName(b)) === norm(name));
+    const hits = boxes().filter((b) => normName(checkboxName(b)) === normName(name));
     if (hits.length !== 1) {
       missing = true; // 無い・同じ名前が 2 つ(どちらか分からない)
       continue;
@@ -195,13 +197,15 @@ async function fillChecklist(req: Extract<SnsSettingRequest, { kind: "checklist"
   const want = req.done.text.map(norm);
   const doneButtons = done.filter((b) => want.includes(norm(b.textContent ?? "")) || want.includes(norm(b.getAttribute("aria-label") ?? "")));
   const button = doneButtons[0];
-  if (!button) return missing ? "missingItem" : "pressDone";
+  // 閉じられなかったら、選んだものはまだ YouTube の値に入っていないので、「完了」を押してもらう
+  if (!button) return "pressDone";
   try {
     safeClick(button, `投稿画面の「${req.label}」の「完了」`);
   } catch {
-    return missing ? "missingItem" : "pressDone";
+    return "pressDone";
   }
   for (let i = 0; i < 20 && openDialogs().length > 0; i++) await wait(100);
+  if (openDialogs().length > 0) return "pressDone";
   return missing ? "missingItem" : "filled";
 }
 

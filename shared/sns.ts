@@ -280,11 +280,18 @@ export function normalizeChoice(value: string): string {
 
 /** タグの値を 1 つずつに分ける(「,」「、」区切り・[a, b]・先頭の # を外す。空白は区切らない。タグに空白が入ることがあるため) */
 export function splitTags(value: string): string[] {
+  return splitNames(value)
+    .map((t) => t.replace(/^#/, ""))
+    .filter(Boolean);
+}
+
+/** 名前の一覧(再生リストなど)。splitTags と同じに分けるが、先頭の # は名前の一部として残す */
+export function splitNames(value: string): string[] {
   return value
     .trim()
     .replace(/^\[|\]$/g, "")
     .split(/[,、\n]+/)
-    .map((t) => t.trim().replace(/^"(.*)"$/, "$1").replace(/^'(.*)'$/, "$1").trim().replace(/^#/, ""))
+    .map((t) => t.trim().replace(/^"(.*)"$/, "$1").replace(/^'(.*)'$/, "$1").trim())
     .filter(Boolean);
 }
 
@@ -303,7 +310,7 @@ export function snsSettingRequests(
       if (setting.kind === "checklist") {
         return {
           setting,
-          request: { kind: "checklist", label: setting.label, trigger: setting.trigger, dialog: setting.dialog, done: setting.done, names: splitTags(value) },
+          request: { kind: "checklist", label: setting.label, trigger: setting.trigger, dialog: setting.dialog, done: setting.done, names: splitNames(value) },
         };
       }
       if (setting.kind === "switch") {
@@ -341,7 +348,7 @@ export function matchesService(service: Pick<SnsService, "hosts">, url: string |
 
 /**
  * 欄・設定 1 つの結果。missingItem は一覧(checklist)に md の名前の項目が無かった(ほかの名前には入れた)、
- * pressDone は一覧にチェックを入れたが「完了」が見つからず押せなかった(ダイアログは開いたまま)
+ * pressDone は一覧にチェックを入れたが「完了」で閉じられなかった(ダイアログは開いたまま)
  */
 export type SnsFieldResult = "filled" | "notFound" | "many" | "notEmpty" | "failed" | "invalid" | "missingItem" | "pressDone";
 
