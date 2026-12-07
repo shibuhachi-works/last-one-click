@@ -195,9 +195,11 @@ export function parseFrontMatter(md: string, parseYaml: YamlParse): { data: Fron
   const noteAccount = normalizeNoteAccount(scalarToString(obj.note_account));
   if (noteAccount) data.noteAccount = noteAccount;
   for (const key of SNS_FRONT_MATTER_KEYS) {
-    // タグは [a, b] の配列でも書ける(「,」でつないで渡し、shared/sns.ts の splitTags で分ける)
+    // タグは [a, b] の配列でも書ける(「,」でつないで渡し、shared/sns.ts の splitTags で分ける)。
+    // 再生リストの名前は「,」「、」を含むことがあるので、配列は JSON の形で渡し、splitNames で要素のまま分ける
     const raw = obj[key];
-    const v = (Array.isArray(raw) ? raw.map((x) => scalarToString(x) ?? "").filter(Boolean).join(", ") : scalarToString(raw))?.trim();
+    const items = Array.isArray(raw) ? raw.map((x) => scalarToString(x)?.trim() ?? "").filter(Boolean) : undefined;
+    const v = (items ? (key === "youtube_playlists" ? JSON.stringify(items) : items.join(", ")) : scalarToString(raw))?.trim();
     if (v) (data.sns ??= {})[key] = v;
   }
   // youtube_translations のほか、youtube_title_en・youtube_en のような言語コードの形でも書ける(同じ言語は youtube_translations が先)
