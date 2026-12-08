@@ -195,12 +195,14 @@ export function showPageBanner(text: string, kind: BannerKind, opts: PageBannerO
   if (details.length) {
     const det = el("div", { id: "det" });
     det.hidden = true;
-    for (const line of details) {
+    details.forEach((line, i) => {
+      // 行のあいだに改行の文字を残す(#det の textContent を行ごとに読めるように。Playwright 版の readBanner・failedSteps が改行で分ける)
+      if (i > 0) det.append(document.createTextNode("\n"));
       const d = el("div", {}, line);
       const c = LINE_COLORS.find(([re]) => re.test(line.trim()));
       if (c) d.style.color = c[1];
       det.append(d);
-    }
+    });
     const tog = el("button", { type: "button", id: "tog", class: "link", "aria-expanded": "false", "aria-controls": "det" }, "詳細");
     tog.onclick = () => {
       det.hidden = !det.hidden;

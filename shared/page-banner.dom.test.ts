@@ -52,6 +52,8 @@ describe("ページの知らせの共通の部品 (DOM)", () => {
     // 行の中の ✗(note の「本文の画像 ✗ …」の形)も色を分ける
     const colors = await host.locator("#det div").evaluateAll((ds) => ds.map((d) => (d as HTMLElement).style.color));
     assert.deepEqual(colors, ["rgb(31, 165, 107)", "rgb(214, 54, 59)"]);
+    // 詳細の文は行ごとに読める(Playwright 版の readBanner・failedSteps が #det の textContent を改行で分ける)
+    assert.equal(await host.locator("#det").textContent(), "✓ タイトル\n本文の画像 ✗ 見つかりません");
   });
 
   it("ボタンを押すと、ボタンを無効にして onClick を呼ぶ。失敗はエラーの知らせにする", async () => {
