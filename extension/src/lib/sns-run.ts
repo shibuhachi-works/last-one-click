@@ -27,6 +27,7 @@ import {
   type YoutubeTranslations,
 } from "../../../shared/sns-youtube-translations";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, pickYoutubeSubtitle, type YoutubeSubtitleRequest, type YoutubeSubtitles } from "../../../shared/sns-youtube-subtitles";
+import { YOUTUBE_STEP_SPEC, readYoutubeUploadStep, type YoutubeStepPlan } from "../../../shared/sns-youtube-steps";
 
 /** ポップアップから受け取る、入れるもの一式(関数を含まない。メッセージで渡せる形) */
 export type SnsPlan = {
@@ -40,8 +41,11 @@ export type SnsPlan = {
   files: Record<string, SnsImageFile>;
 };
 
-/** 結果の知らせ。ok は入れ終えた、error は入らなかったものがある・入れられなかった */
-export type SnsOutcome = { text: string; kind: "ok" | "error" };
+/**
+ * 結果の知らせ。ok は入れ終えた、error は入らなかったものがある・入れられなかった。
+ * youtubeSteps があれば(YouTube の「詳細」に入れたとき)、ページで知らせに「次へ」を付け、「動画の要素」でそれを入れる(lib/youtube-steps.ts)
+ */
+export type SnsOutcome = { text: string; kind: "ok" | "error"; youtubeSteps?: YoutubeStepPlan };
 
 /** タブに 1 回入れて、最初のフレームの答えを返す。func か files のどちらか。world を書かなければ ISOLATED */
 export type SnsInject = { func?: (...args: never[]) => unknown; args?: unknown[]; files?: string[]; world?: "MAIN" | "ISOLATED" };
@@ -97,6 +101,17 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
       );
     }
     if (language && translations) return fillTranslation(translations, language, exec);
+    const related = (plan.texts.youtube_related ?? "").trim();
+    if ((subtitles || related) && !translations && reqs.length + settings.length === 0) {
+      // 「詳細」に入れるものは無いが、アップロードのダイアログなら「次へ」で「動画の要素」に進んで関連動画・字幕を入れる
+      const step = await exec({ func: readYoutubeUploadStep, args: [YOUTUBE_STEP_SPEC] });
+      if (step === "details" || step === "elements" || step === "checks" || step === "unknown") {
+        return { text: "YouTube の「詳細」には、md に入れるものがありません。", kind: "ok", youtubeSteps: youtubeStepPlan(plan) };
+      }
+      if (!subtitles) {
+        return fail("関連動画(youtube_related)は、YouTube Studio のアップロードのダイアログの「動画の要素」で入れます。動画を選んでアップロードのダイアログを開いてから、もう一度押してください。");
+      }
+    }
     if (subtitles && !translations && reqs.length + settings.length === 0) {
       return fail(
         `YouTube の字幕の画面が見つかりませんでした。YouTube Studio で、動画の「字幕」の言語の「追加」(か、アップロードの「動画の要素」の「字幕」の「追加」)を押して字幕の画面を開いてから、もう一度押してください。`,
@@ -147,7 +162,20 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
   }
   const items = [...reqs.map((x) => x.field), ...settings.map((x) => ({ label: x.setting.label, choices: settingChoices(x.setting) }))];
   const m = snsFillMessage(service, items, results);
-  return { text: m.text, kind: m.error ? "error" : "ok" };
+  const out: SnsOutcome = { text: m.text, kind: m.error ? "error" : "ok" };
+  // YouTube の「詳細」に入れたら、アップロードのダイアログなら知らせに「次へ」を出す(ページで、ダイアログかを見て決める)
+  if (service.id === "youtube") out.youtubeSteps = youtubeStepPlan(plan);
+  return out;
+}
+
+/** 「動画の要素」で入れるもの(md の関連動画と、言語ごとの字幕ファイル。ファイルはポップアップが見つけたものを付ける) */
+export function youtubeStepPlan(plan: SnsPlan): YoutubeStepPlan {
+  const related = (plan.texts.youtube_related ?? "").trim();
+  const subtitles: YoutubeSubtitleRequest[] = Object.entries(plan.subtitles ?? {}).map(([language, path]) => {
+    const file = fileFor(plan.files, path);
+    return file ? { language, path, file } : { language, path };
+  });
+  return { ...(related ? { related } : {}), subtitles };
 }
 
 /** md に書いた場所のファイル(前後の空白は見ない) */

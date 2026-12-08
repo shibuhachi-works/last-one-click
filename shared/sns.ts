@@ -19,6 +19,8 @@ export const SNS_FRONT_MATTER_KEYS = [
   "youtube_remix",
   "youtube_playlists",
   "youtube_thumbnail",
+  // 関連動画(動画のタイトルか URL)。「詳細」ではなく、アップロードの「動画の要素」で入れる(shared/sns-youtube-steps.ts)
+  "youtube_related",
   "instagram",
   "instagram_ai_label",
   "instagram_hide_likes",

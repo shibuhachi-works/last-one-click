@@ -27,6 +27,7 @@ youtube_remix: 動画と音声                # ショート リミックス。�
 youtube_playlists: [見本の再生リスト]     # 再生リスト。YouTube Studio に出る名前と同じに書く(無い名前は作らない)
 youtube_thumbnail: ./youtube-thumbnail.png  # YouTube のサムネイル(v0.2.1 から)。md と同じフォルダの画像(JPG か PNG。ショートは 9:16)
 youtube_subtitles_ar: ./youtube-subtitles.ar.srt  # YouTube の字幕ファイル(v0.2.1 から)。Studio で開いた言語の字幕の画面に、その言語のファイルを入れる
+youtube_related: 見本の関連動画           # YouTube の関連動画(v0.2.1 から)。動画のタイトルか URL。知らせの「次へ」で進んだ「動画の要素」で選ぶ
 instagram: "Instagram のキャプション #LastOneClick"
 instagram_ai_label: いいえ               # ↓ Instagram の投稿画面のスイッチ。はい でオン、いいえ でオフ(書いた分だけ、今と違えば押す)。AI ラベル
 instagram_hide_likes: いいえ             # 「いいね！」数と閲覧数を隠す

@@ -51,6 +51,12 @@ function subtitlesFor(service: SnsService): YoutubeSubtitles | undefined {
   return mergeYoutubeSubtitles(md, autoYoutubeSubtitles([...state.snsFiles.keys()], state.pickedMdName));
 }
 
+/** md の YouTube の関連動画(youtube_related。YouTube のときだけ。アップロードの「動画の要素」で入れる) */
+function relatedFor(service: SnsService, texts: Partial<Record<string, string>>): string | undefined {
+  if (service.id !== "youtube") return undefined;
+  return (texts.youtube_related ?? "").trim() || undefined;
+}
+
 /** 今のタブが対応するサービスの画面かを見る(ツールバーのポップアップのときだけ。ウィンドウで開いたときは、今のタブに activeTab が無い) */
 export function refreshSnsTarget() {
   if (isWindow) return;
@@ -96,6 +102,8 @@ export function snsSummaryNodes(service: SnsService): Node[] {
   if (translations) rows.push(["ほかの言語のタイトルと説明", Object.keys(translations).join("・")]);
   const subtitles = subtitlesFor(service);
   if (subtitles) rows.push(["字幕ファイル", Object.entries(subtitles).map(([l, p]) => `${l}: ${p}`).join("・")]);
+  const related = relatedFor(service, texts);
+  if (related) rows.push(["関連動画", related]);
   const nodes: Node[] = [];
   if (rows.length === 0) {
     const keys = [...service.fields, ...(service.settings ?? [])].map((f) => `${f.key}:`).join("・");
@@ -128,6 +136,7 @@ export function renderSns() {
   const settings = snsSettingRequests(service, texts);
   const translations = translationsFor(service);
   const subtitles = subtitlesFor(service);
+  const related = relatedFor(service, texts);
   const onTab = state.snsTarget?.service.id === service.id;
   let ready = false;
   let hint: string;
@@ -137,7 +146,7 @@ export function renderSns() {
     hint = `${service.name} の投稿画面のタブを開いて、ツールバーのアイコンからポップアップを開き直してください(今のタブには入れられません)。`;
   } else if (!markdownEl.value.trim()) {
     hint = "md ファイルを入れると、押せるようになります。";
-  } else if (reqs.length + settings.length === 0 && !translations && !subtitles) {
+  } else if (reqs.length + settings.length === 0 && !translations && !subtitles && !related) {
     hint = `md に ${service.name} の文が無いので、入れるものがありません。`;
   } else {
     ready = true;
@@ -146,6 +155,7 @@ export function renderSns() {
     if (settings.some((r) => r.setting.kind === "image")) hint += " 画像(サムネイルなど)は、md と一緒に受け取った画像をアップロードの欄に入れます。";
     if (translations) hint += " 「字幕」で言語の「タイトルと説明」のダイアログを開いていれば、その言語のタイトルと説明を入れます(「公開」は押しません)。";
     if (subtitles) hint += " 言語の字幕の画面を開いていれば、その言語の字幕ファイルをアップロードさせます(「ファイルをアップロード」と「タイムコードあり」だけを押し、「公開」「ドラフトを保存」は押しません)。";
+    if (related || subtitles) hint += " アップロードの画面では、入れ終えたら知らせに「次へ」を出し、押すと「動画の要素」に進んで関連動画・字幕を入れます。";
     if (service.maxWeight && reqs.length) {
       const w = Math.max(...reqs.map((r) => (service.weight ?? ((t: string) => [...t].length))(r.request.text)));
       hint += ` 文字数は約 ${w}/${service.maxWeight} です。`;
@@ -176,7 +186,7 @@ export async function fillSns() {
   const translations = translationsFor(service);
   const subtitles = subtitlesFor(service);
   const settings = snsSettingRequests(service, texts);
-  if (snsRequests(service, texts).length + settings.length === 0 && !translations && !subtitles) return;
+  if (snsRequests(service, texts).length + settings.length === 0 && !translations && !subtitles && !relatedFor(service, texts)) return;
   // 渡すファイルは、このサービスの画像の設定(サムネイルなど)と字幕ファイルだけ
   const paths = [...settings.flatMap((r) => (r.request.kind === "image" ? [r.request.path] : [])), ...Object.values(subtitles ?? {})];
   // 頼んでいるあいだは押せなくする(続けて押すと、欄に文が 2 回入ることがあるため)
