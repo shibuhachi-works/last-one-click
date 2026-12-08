@@ -18,6 +18,7 @@ import { checkTargetNow, destination } from "./destination";
 import { pickedSnsService } from "./pick";
 import { isWindow, markdownEl } from "./elements";
 import { state } from "./state";
+import { attachSnsImages } from "./sns-images";
 
 /** md のサービスごとの文(無い・読めなければ空) */
 function snsTexts() {
@@ -126,7 +127,8 @@ export function renderSns() {
   } else {
     ready = true;
     hint = `今開いている ${service.name} の投稿画面に入れます。動画は ${service.name} の画面で選んでください。「${service.postLabel}」は押しません。`;
-    if (settings.some((r) => r.setting.kind !== "tags")) hint += " 設定は、md で選んだ値のボタン・スイッチだけを押します(今と同じなら押しません)。";
+    if (settings.some((r) => r.setting.kind !== "tags" && r.setting.kind !== "image")) hint += " 設定は、md で選んだ値のボタン・スイッチだけを押します(今と同じなら押しません)。";
+    if (settings.some((r) => r.setting.kind === "image")) hint += " 画像(サムネイルなど)は、md と一緒に受け取った画像をアップロードの欄に入れます。";
     if (translations) hint += " 「字幕」で言語の「タイトルと説明」のダイアログを開いていれば、その言語のタイトルと説明を入れます(「公開」は押しません)。";
     if (service.maxWeight && reqs.length) {
       const w = Math.max(...reqs.map((r) => (service.weight ?? ((t: string) => [...t].length))(r.request.text)));
@@ -218,7 +220,8 @@ export async function fillSns() {
           (
             globalThis as unknown as { __lastOneClickSnsSettings?: (r: SnsSettingRequest[], e?: SnsExpand) => Promise<SnsFieldResult[]> }
           ).__lastOneClickSnsSettings?.(requests, expand ?? undefined),
-        args: [settings.map((x) => x.request), service.expand ?? null],
+        // 画像の設定(サムネイルなど)は、md と一緒に受け取った画像を付けて渡す
+        args: [await attachSnsImages(settings.map((x) => x.request)), service.expand ?? null],
       });
       const got = r?.result as SnsFieldResult[] | undefined;
       results = got && got.length === settings.length ? [...results, ...got] : undefined;

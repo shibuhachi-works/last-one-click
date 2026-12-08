@@ -8,6 +8,8 @@ export const state = {
   bodyImageFiles: [] as File[],
   /** 記事のフォルダ・ZIP のとき、本文に書いた参照先(相対パス)ごとの画像 */
   bodyImagesBySrc: new Map<string, File>(),
+  /** md と一緒に受け取った、SNS の画像の設定(youtube_thumbnail など)の画像。md に書いた場所 → 画像(lib/popup/sns-images.ts) */
+  snsImages: new Map<string, File>(),
   /** GitHub から読んだ場合の、相対 thumbnail の基準 */
   baseUrl: undefined as string | undefined,
   /** ポップアップを開いたときに読めた、ログイン中のアカウント(#106)。この画面に出すためだけに持つ(保存しない) */

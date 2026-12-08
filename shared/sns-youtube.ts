@@ -64,6 +64,15 @@ export const YOUTUBE_SERVICE: SnsService = {
       // 英語でも書ける(video_and_audio・audio_only。大文字・小文字、「_」「-」・空白のちがいは問わない)
       aliases: { "video and audio": "動画と音声", "audio only": "音声のみ" },
     },
+    // サムネイル。「詳細」の「サムネイル」の「ファイルをアップロード」が開くファイルの欄(ytcp-thumbnail-uploader の input#file-loader。隠れている)に、
+    // md の youtube_thumbnail に書いた画像を入れる(ファイルを選ぶ画面は開かない)。ショートでも出る(推奨は 9:16・JPG か PNG)。
+    // セレクタは 2026-12-07 にメンテナーが保存した、ショートの「詳細」の画面の HTML から取った。入れる動きは実機でまだ確かめていない
+    {
+      key: "youtube_thumbnail",
+      label: "サムネイル",
+      kind: "image",
+      selectors: ['ytcp-thumbnail-uploader input#file-loader[type="file"]', 'ytcp-video-thumbnail-editor input[type="file"]'],
+    },
     // 再生リスト。「詳細」の「再生リスト」の「選択」で開くダイアログ(ytcp-playlist-dialog)のチェックボックスから、名前の同じものを選び、「完了」を押す。
     // セレクタは 2026-12-07 にメンテナーが保存した「詳細」の画面の HTML から取った。押す動きは実機でまだ確かめていない。
     // 新しい再生リストは作らない(名前が無ければ知らせる)。もう入っている再生リストは外さない

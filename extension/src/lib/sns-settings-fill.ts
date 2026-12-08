@@ -105,6 +105,41 @@ async function fillSwitch(req: Extract<SnsSettingRequest, { kind: "switch" }>): 
   return isOn() === req.on ? "filled" : "failed";
 }
 
+/**
+ * ファイルを選ぶ欄(隠れていてもよい)に、ポップアップから受け取った画像を入れて change を起こす。クリックはしない(ファイルを選ぶ画面は開かない)。
+ * 欄の accept に合わない種類の画像は入れない(サービスが受け付けないため)
+ */
+async function fillImage(req: Extract<SnsSettingRequest, { kind: "image" }>): Promise<SnsFieldResult> {
+  if (!req.file) return "missingFile";
+  let found: HTMLInputElement[] = [];
+  for (const selector of req.selectors) {
+    try {
+      found = Array.from(document.querySelectorAll<HTMLInputElement>(selector)).filter((el) => el instanceof HTMLInputElement && el.type === "file");
+    } catch {
+      continue;
+    }
+    if (found.length) break;
+  }
+  if (found.length === 0) return "notFound";
+  if (found.length > 1) return "many";
+  const input = found[0]!;
+  const accept = (input.accept || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (accept.length && !accept.includes(req.file.mimeType.toLowerCase())) return "wrongType";
+  try {
+    const bin = atob(req.file.base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], req.file.name, { type: req.file.mimeType }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  } catch {
+    return "failed";
+  }
+  return "filled";
+}
+
 async function fillTags(req: Extract<SnsSettingRequest, { kind: "tags" }>): Promise<SnsFieldResult> {
   const found = findAll(req.selectors);
   if (found.length === 0) return "notFound";
@@ -225,6 +260,7 @@ export function fillSnsSettings(requests: SnsSettingRequest[], expand?: SnsExpan
       else if (req.kind === "tags") results.push(await fillTags(req));
       else if (req.kind === "switch") results.push(await fillSwitch(req));
       else if (req.kind === "checklist") results.push(await fillChecklist(req));
+      else if (req.kind === "image") results.push(await fillImage(req));
       else results.push(await fillChoice(req));
     }
     return results;
