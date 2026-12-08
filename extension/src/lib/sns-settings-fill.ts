@@ -152,6 +152,52 @@ async function fillImage(req: Extract<SnsSettingRequest, { kind: "image" }>): Pr
   return putFile(input, req.file) ? "filled" : "failed";
 }
 
+/** 選ぶ項目(scope の中の、文字が texts のどれかと同じボタン。重なったものは内側の 1 つ) */
+function findMenuOptions(req: Extract<SnsSettingRequest, { kind: "menu" }>): HTMLElement[] {
+  const want = req.texts.map(norm);
+  const hits = [
+    ...new Set(
+      findAll(req.scope).flatMap((sc) =>
+        Array.from(sc.querySelectorAll<HTMLElement>('[role="button"], button, [role="menuitem"], [role="option"]')).filter(
+          (b) => shown(b) && (want.includes(norm(b.textContent ?? "")) || want.includes(norm(b.getAttribute("aria-label") ?? ""))),
+        ),
+      ),
+    ),
+  ];
+  return hits.filter((b) => !hits.some((o) => o !== b && b.contains(o)));
+}
+
+/**
+ * ボタン(trigger)で開く項目から、md の値の項目を 1 つ押す(Instagram の「切り取る」の比率)。項目が出ていなければ、先に trigger を 1 回押す。
+ * trigger が svg(アイコン)なら、囲んでいるボタンを押す
+ */
+async function fillMenu(req: Extract<SnsSettingRequest, { kind: "menu" }>): Promise<SnsFieldResult> {
+  if (findMenuOptions(req).length === 0) {
+    const triggers = [
+      ...new Set(
+        findAll(req.trigger).map((t: Element) => (t.closest('[role="button"], button') as HTMLElement | null) ?? (t instanceof HTMLElement ? t : t.parentElement)),
+      ),
+    ].filter((t): t is HTMLElement => t !== null);
+    if (triggers.length === 0) return "notFound";
+    if (triggers.length > 1) return "many";
+    try {
+      safeClick(triggers[0]!, `投稿画面の「${req.label}」`);
+    } catch {
+      return "failed";
+    }
+    for (let i = 0; i < 20 && findMenuOptions(req).length === 0; i++) await wait(100);
+  }
+  const options = findMenuOptions(req);
+  if (options.length === 0) return "notFound";
+  if (options.length > 1) return "many";
+  try {
+    safeClick(options[0]!, `投稿画面の「${req.label}」`);
+  } catch {
+    return "failed";
+  }
+  return "filled";
+}
+
 async function fillTags(req: Extract<SnsSettingRequest, { kind: "tags" }>): Promise<SnsFieldResult> {
   const found = findAll(req.selectors);
   if (found.length === 0) return "notFound";
@@ -273,6 +319,7 @@ export function fillSnsSettings(requests: SnsSettingRequest[], expand?: SnsExpan
       else if (req.kind === "switch") results.push(await fillSwitch(req));
       else if (req.kind === "checklist") results.push(await fillChecklist(req));
       else if (req.kind === "image") results.push(await fillImage(req));
+      else if (req.kind === "menu") results.push(await fillMenu(req));
       else results.push(await fillChoice(req));
     }
     return results;

@@ -1,0 +1,191 @@
+// ショート動画の投稿(#258)の、段に分かれた投稿の画面(SnsService.steps。Instagram の「切り取る」→「編集」→ キャプション)を、
+// 知らせ(バナー)の「次へ」で 1 段ずつ進める(v0.2.1 から)。sns-settings.ts から呼ぶ(content script と同じ ISOLATED の世界で動く)。
+// - 入れ始めると、今の画面がどの段かを見分け、その段の項目(md にあるものだけ)を入れる。md に無ければその段は何も入れない
+// - 入れ終えたら、知らせに「次へ」を出す。人が知らせの「次へ」を押すと、画面の「次へ」を safeClick で押し、次の段の項目を入れる
+// - 最後の段(キャプション)では「次へ」を出さず、投稿のボタン(「シェア」)は押さない。自分で押すよう知らせる
+// - 見つからないものは ✗ で知らせの「詳細」に出し、止まらない(「次へ」が見つからなければ、自分で押してから「続ける」を押してもらう)
+import {
+  fillSnsFields,
+  settingChoices,
+  snsRequests,
+  snsResultLine,
+  snsSettingRequests,
+  type SnsFieldResult,
+  type SnsFrontMatterKey,
+  type SnsImageFile,
+  type SnsScreen,
+  type SnsService,
+  type SnsSteps,
+} from "../../../shared/sns";
+import { SNS_SERVICES } from "../../../shared/sns-services";
+import type { BannerAction, BannerKind } from "./page-banner";
+import { safeClick, withForbid } from "./safe-click";
+import { attachFiles } from "./sns-run";
+import { fillSnsSettings } from "./sns-settings-fill";
+
+/** service worker から受け取る、入れるもの一式(メッセージで渡せる形) */
+export type SnsStepsInput = {
+  serviceId: string;
+  texts: Partial<Record<SnsFrontMatterKey, string>>;
+  files: Record<string, SnsImageFile>;
+};
+
+/** 知らせを出す。actions があればボタンを出す。kind が info でボタンが無ければ「入れている途中」 */
+export type StepBanner = (text: string, kind: BannerKind, actions?: BannerAction[]) => void;
+
+/** 待ち時間(テストで短くする) */
+export type StepTimings = { appearMs: number; advanceMs: number };
+const TIMINGS: StepTimings = { appearMs: 1500, advanceMs: 10000 };
+
+const norm = (s: string | null | undefined) => (s ?? "").normalize("NFKC").replace(/\s+/g, "");
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const shown = (el: Element) => el.getClientRects().length > 0;
+
+function all(selector: string, root: ParentNode = document): Element[] {
+  try {
+    return Array.from(root.querySelectorAll(selector));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 今の画面がどの段かを見分ける。見出しの文字で決まればそれ、決まらなければ後ろの段から、目印(selectors)が出ているものを選ぶ。
+ * 目印はファイルの欄のように隠れていてもよい。どれでもなければ null
+ */
+export function detectSnsScreen(steps: SnsSteps): SnsScreen | null {
+  const scopes = steps.scope.flatMap((s) => all(s)).filter(shown);
+  const headings = new Set(scopes.flatMap((sc) => steps.headingSelectors.flatMap((h) => all(h, sc))).filter(shown).map((e) => norm(e.textContent)));
+  const byHeading = steps.screens.find((s) => s.headings.some((h) => headings.has(norm(h))));
+  if (byHeading) return byHeading;
+  return [...steps.screens].reverse().find((s) => s.selectors.some((sel) => all(sel).length > 0)) ?? null;
+}
+
+/** 画面の「次へ」のボタン(文字か aria-label が steps.next.text のどれかと同じで、画面に出ているもの。重なったものは内側の 1 つ) */
+export function findNextButtons(steps: SnsSteps): HTMLElement[] {
+  const want = steps.next.text.map(norm);
+  const hits = [
+    ...new Set(
+      steps.next.selectors
+        .flatMap((s) => all(s))
+        .filter((e): e is HTMLElement => e instanceof HTMLElement && shown(e))
+        .filter((e) => want.includes(norm(e.textContent)) || want.includes(norm(e.getAttribute("aria-label")))),
+    ),
+  ];
+  return hits.filter((e) => !hits.some((o) => o !== e && e.contains(o)));
+}
+
+/** その段の項目の名前(知らせに出す) */
+function labelOf(service: SnsService, key: SnsFrontMatterKey): string {
+  return [...service.fields, ...(service.settings ?? [])].find((f) => f.key === key)?.label ?? key;
+}
+
+/** 入れている途中か(続けて押したとき、同じ段に 2 回入れないように) */
+let busy = false;
+
+/**
+ * 今の段の項目を入れ、知らせを出す。after を渡すと、その段から次の段に進むのを待ってから入れる(画面の「次へ」を押したあと)。
+ * 結果は知らせに出す。"busy" は、ほかの段を入れている途中
+ */
+export async function runSnsStep(input: SnsStepsInput, banner: StepBanner, after?: SnsScreen, timings: StepTimings = TIMINGS): Promise<"done" | "busy"> {
+  if (busy) return "busy";
+  busy = true;
+  try {
+    await step(input, banner, after, timings);
+  } catch (e) {
+    banner(`エラー: ${(e as Error).message}`, "error");
+  } finally {
+    busy = false;
+  }
+  return "done";
+}
+
+async function step(input: SnsStepsInput, banner: StepBanner, after: SnsScreen | undefined, timings: StepTimings): Promise<void> {
+  const service = SNS_SERVICES.find((s) => s.id === input.serviceId);
+  const steps = service?.steps;
+  if (!service || !steps) {
+    banner("入れる先のサービスが分かりませんでした。ポップアップを開き直してください。", "error");
+    return;
+  }
+  const again: BannerAction = { label: "続ける", onClick: () => void runSnsStep(input, banner, undefined, timings) };
+  // 画面が出るまで(「次へ」のあとは、次の段に変わるまで)少し待つ
+  const limit = after ? timings.advanceMs : timings.appearMs;
+  let screen = detectSnsScreen(steps);
+  for (let t = 0; t < limit && (!screen || screen.id === after?.id); t += 100) {
+    await wait(100);
+    screen = detectSnsScreen(steps);
+  }
+  if (!screen) {
+    const where = steps.screens.map((s) => `「${s.label}」`).join("・");
+    banner(
+      `${service.name} の「作成」の画面が見つかりませんでした。${service.openHint}\n\n✗ ${where}の画面のどれも見つかりませんでした(見出し: ${steps.screens.flatMap((s) => s.headings).join("・")})`,
+      "error",
+      after ? [again] : [],
+    );
+    return;
+  }
+  if (after && screen.id === after.id) {
+    banner(
+      `画面の「次へ」を押しましたが、「${after.label}」の画面のままでした。${service.name} の画面を確かめて、次の画面に進んだら、この知らせの「続ける」を押してください(次の画面の項目を入れます)。\n\n✗ 「${after.label}」の次の画面に進みませんでした`,
+      "warn",
+      [again],
+    );
+    return;
+  }
+  banner(`「${screen.label}」の画面に入れています。`, "info");
+  const keys = new Set(screen.keys);
+  const fields = snsRequests(service, input.texts).filter((x) => keys.has(x.field.key));
+  const settings = snsSettingRequests(service, input.texts).filter((x) => keys.has(x.setting.key));
+  const results: SnsFieldResult[] = [
+    ...(fields.length ? await fillSnsFields(fields.map((x) => x.request)) : []),
+    ...(settings.length ? await fillSnsSettings(attachFiles(settings.map((x) => x.request), input.files)) : []),
+  ];
+  const items = [...fields.map((x) => ({ label: x.field.label })), ...settings.map((x) => ({ label: x.setting.label, choices: settingChoices(x.setting) }))];
+  const done = new Set([...fields.map((x) => x.field.key), ...settings.map((x) => x.setting.key)]);
+  const skipped = screen.keys.filter((k) => !done.has(k));
+  const ok = results.every((r) => r === "filled");
+  const filled = items.filter((_, i) => results[i] === "filled").map((f) => `「${f.label}」`);
+  // 最後の段で md に書いていない設定(スイッチなど)は、知らせない(何も入れないときだけ知らせる)
+  const lines = [
+    ...items.map((f, i) => snsResultLine(f, results[i]!)),
+    ...(screen.last && items.length ? [] : skipped.map((k) => `– 「${labelOf(service, k)}」は md(${k}:)に無いので、そのままにしました`)),
+  ];
+  const details = lines.length ? `\n\n${lines.join("\n")}` : "";
+  const head =
+    items.length === 0
+      ? `「${screen.label}」の画面です。md に入れるものが無いので、そのままにしました。`
+      : ok
+        ? `「${screen.label}」の画面の${filled.join("・")}に入れました。`
+        : `「${screen.label}」の画面で、入れられなかったものがあります(「詳細」で確かめてください)。`;
+  if (screen.last) {
+    banner(`${head}確かめてから「${service.postLabel}」を押してください(拡張は押しません)。${details}`, ok ? "ok" : "error");
+    return;
+  }
+  const from = screen;
+  banner(`${head}確かめてから、この知らせの「次へ」を押してください(${service.name} の画面の「次へ」を押して、次の画面の項目を入れます)。${details}`, ok ? "ok" : "warn", [
+    { label: "次へ", onClick: () => goNext(input, banner, service, steps, from, timings) },
+  ]);
+}
+
+/** 画面の「次へ」を safeClick で押して、次の段の項目を入れる。「次へ」が 1 つに決まらなければ押さず、自分で押してもらう */
+async function goNext(input: SnsStepsInput, banner: StepBanner, service: SnsService, steps: SnsSteps, from: SnsScreen, timings: StepTimings): Promise<void> {
+  const again: BannerAction = { label: "続ける", onClick: () => void runSnsStep(input, banner, undefined, timings) };
+  const buttons = findNextButtons(steps);
+  if (buttons.length !== 1) {
+    const why = buttons.length ? "2 つ以上あり、どれか分かりませんでした" : "見つかりませんでした";
+    banner(
+      `「${from.label}」の画面の「次へ」が${why}。${service.name} の画面で自分で「次へ」を押してから、この知らせの「続ける」を押してください(次の画面の項目を入れます)。\n\n✗ 画面の「次へ」(${steps.next.text.join("・")})が${why}`,
+      "warn",
+      [again],
+    );
+    return;
+  }
+  try {
+    // 「次へ」のほかは押さない。投稿のボタン(「シェア」など)は、文字が当たれば押さずに止まる
+    await withForbid(steps.forbid, () => safeClick(buttons[0]!, `${service.name} の「${from.label}」の画面の「次へ」`));
+  } catch (e) {
+    banner(`「${from.label}」の画面の「次へ」を押せませんでした(${(e as Error).message})。自分で「次へ」を押してから、この知らせの「続ける」を押してください。`, "error", [again]);
+    return;
+  }
+  await runSnsStep(input, banner, from, timings);
+}

@@ -54,6 +54,12 @@ for (const { file, languages } of SAMPLES) {
       assert.ok(existsSync(new URL(`../templates/short-video/${path}`, import.meta.url)), path);
     });
 
+    it("instagram_cover の画像が、見本と同じフォルダにある(v0.2.1 から)", () => {
+      const path = sns.instagram_cover ?? "";
+      assert.match(path, /\.png$/);
+      assert.ok(existsSync(new URL(`../templates/short-video/${path}`, import.meta.url)), path);
+    });
+
     it("字幕ファイル(youtube_subtitles_<言語コード>)が読め、見本と同じフォルダにある", () => {
       const subs = parseFrontMatter(src, parseYaml).data.youtubeSubtitles ?? {};
       assert.ok(Object.keys(subs).length >= 2);
