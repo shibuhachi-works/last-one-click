@@ -23,7 +23,7 @@ youtube_kids: いいえ                     # ↓ YouTube の「詳細」のラ�
 youtube_age_restriction: いいえ          # 18 歳以上に制限するか
 youtube_paid_promotion: いいえ           # 有料プロモーションを含むか
 youtube_ai: いいえ                       # AI の使用(実在の人物や出来事を作り変えたか)
-youtube_remix: 動画と音声                # ショート リミックス。動画と音声 か 音声のみ
+youtube_remix: 動画と音声                # ショート リミックス。動画と音声 か 音声のみ(英語の video_and_audio・audio_only も可)
 youtube_playlists: [見本の再生リスト]     # 再生リスト。YouTube Studio に出る名前と同じに書く(無い名前は作らない)
 instagram: "Instagram のキャプション #LastOneClick"
 instagram_ai_label: いいえ               # ↓ Instagram の投稿画面のスイッチ。はい でオン、いいえ でオフ(書いた分だけ、今と違えば押す)。AI ラベル

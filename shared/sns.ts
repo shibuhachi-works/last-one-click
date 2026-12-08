@@ -251,7 +251,8 @@ export type SnsService = {
 
 /**
  * 文字の欄のほかの設定 1 つ。
- * - choice: md の値(「はい」など)に合うラジオボタンを 1 つ押す。choices は 値 → そのボタンのセレクタ
+ * - choice: md の値(「はい」など)に合うラジオボタンを 1 つ押す。choices は 値 → そのボタンのセレクタ。
+ *   aliases は、choices の値の別の書き方(英語など。choiceAliasKey の形)→ choices の値
  * - tags: タグの欄に、md の値(「,」区切りか [a, b])を 1 つずつ入れて確定する
  * - switch: オン・オフのスイッチ(チェックボックスも)。md の値が はい ならオン、いいえ ならオフにする(今と同じなら押さない)。
  *   スイッチに決まった名前が無いサービス(Instagram)向けに、selectors で当たったスイッチのうち、同じ段に rowText の文字があるものを選ぶ。
@@ -260,7 +261,7 @@ export type SnsService = {
  *   同じ名前の項目にチェックを入れ、「完了」(done。ボタンの文字)を押して閉じる。もうチェックが入っていれば押さない。外すことはしない(YouTube の再生リスト)
  */
 export type SnsSetting =
-  | { key: SnsFrontMatterKey; label: string; kind: "choice"; choices: Record<string, string[]> }
+  | { key: SnsFrontMatterKey; label: string; kind: "choice"; choices: Record<string, string[]>; aliases?: Record<string, string> }
   | { key: SnsFrontMatterKey; label: string; kind: "tags"; selectors: string[] }
   | { key: SnsFrontMatterKey; label: string; kind: "switch"; selectors: string[]; rowText: string[]; absentIsOff?: boolean }
   | { key: SnsFrontMatterKey; label: string; kind: "checklist"; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] } };
@@ -279,6 +280,14 @@ export function normalizeChoice(value: string): string {
   if (["はい", "yes", "true", "y"].includes(v)) return "はい";
   if (["いいえ", "no", "false", "n"].includes(v)) return "いいえ";
   return value.trim();
+}
+
+/**
+ * choices の別の書き方(aliases)を引くときの形。英語の値の大文字・小文字と、区切りの「_」「-」・空白のちがいをそろえる
+ * (「Audio only」「audio_only」「audio-only」は同じ)
+ */
+export function choiceAliasKey(value: string): string {
+  return value.normalize("NFKC").trim().toLowerCase().replace(/[\s_-]+/g, " ");
 }
 
 /** タグの値を 1 つずつに分ける(「,」「、」区切り・[a, b]・先頭の # を外す。空白は区切らない。タグに空白が入ることがあるため) */
@@ -338,7 +347,8 @@ export function snsSettingRequests(
               : { kind: "invalid", label: setting.label },
         };
       }
-      const selectors = setting.choices[normalizeChoice(value)];
+      const v = normalizeChoice(value);
+      const selectors = setting.choices[v] ?? setting.choices[setting.aliases?.[choiceAliasKey(v)] ?? ""];
       return { setting, request: selectors ? { kind: "choice", label: setting.label, selectors } : { kind: "invalid", label: setting.label } };
     });
 }

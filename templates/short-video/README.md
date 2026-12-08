@@ -1,6 +1,6 @@
 # ショート動画の投稿の見本
 
-Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するときの、md ファイルの見本です。[post.md](post.md) をダウンロードして、中身を書き換えて使えます。
+Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するときの、md ファイルの見本です。[post.md](post.md) をダウンロードして、中身を書き換えて使えます。設定の値とコメントを英語で書いた [post.en.md](post.en.md)(English version)もあります(v0.2.1 から)。
 
 **v0.2.1 から使えます。** それより前の版では、キャプション・設定の項目は読まれません。
 
@@ -40,7 +40,7 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・You
 - 「#」を含む値は、必ず `"…"` で囲む(囲まないと、YAML のコメントになって「 #」から後ろが消える)
 - 複数行の値は `youtube: |` の次の行から、字下げして書く
 - 書かなかった項目は入れない・押さない。使わないサービスの行は消してよい
-- 設定の値は `はい` か `いいえ`(`yes`・`no`・`true`・`false` も読める)。`youtube_remix` だけは `動画と音声` か `音声のみ`
+- 設定の値は `はい` か `いいえ`(`yes`・`no`・`true`・`false` も読める)。`youtube_remix` だけは `動画と音声` か `音声のみ`(v0.2.1 から、英語の `video_and_audio`・`audio_only` も読める)
 - `youtube_playlists` は再生リストの名前を `[a, b]` か「,」区切りで書く(名前に「,」「、」があるときは `["a、b"]` のように引用符で囲む。YouTube Studio に出る名前と同じに。無い名前は作らずに知らせる。もう入っている再生リストは外さない)(v0.2.1 から)
 - 設定は、今と違うものだけを押す(もう同じなら押さない)
 
