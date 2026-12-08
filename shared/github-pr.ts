@@ -72,7 +72,7 @@ function isArticleFile(filename: string): boolean {
 const NOT_ARTICLE = /^(readme|changelog|license|contributing|code_of_conduct|security|agents|claude)(\.[a-z]+)?\.md$/i;
 
 /** 記事の名前でなくても、記事として読める .md か */
-function isOtherMarkdown(filename: string): boolean {
+export function isOtherMarkdown(filename: string): boolean {
   const name = baseName(filename);
   return /\.md$/i.test(name) && !NOT_ARTICLE.test(name);
 }

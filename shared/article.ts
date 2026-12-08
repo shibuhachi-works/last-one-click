@@ -8,6 +8,7 @@
 import { normalizeNoteAccount } from "./note-account.js";
 import { SNS_FRONT_MATTER_KEYS, type SnsFrontMatterKey } from "./sns.js";
 import { mergeYoutubeTranslations, readYoutubeTranslations, readYoutubeTranslationsFromCodes, type YoutubeTranslations } from "./sns-youtube-translations.js";
+import { findFolderMarkdown, type GetContents } from "./github-folder.js";
 import { PAYWALL_MARKER, findMarkerLines, makePaywallToken, markerLinesInCode, replacePaywallMarker, takePaywallAnchor } from "./paywall.js";
 
 export type FrontMatter = {
@@ -142,13 +143,36 @@ export async function fetchFirstMarkdown(mdUrls: readonly string[], get: (url: s
       if (!notFound || i === mdUrls.length - 1) {
         if (notFound && mdUrls.length > 1) {
           const names = mdUrls.map((u) => u.slice(u.lastIndexOf("/") + 1)).join("・");
-          throw new Error(`このフォルダに記事(${names})がありません(404): ${mdUrls[0].slice(0, mdUrls[0].lastIndexOf("/"))}`);
+          throw new NoFolderArticleError(`このフォルダに記事(${names})がありません(404): ${mdUrls[0].slice(0, mdUrls[0].lastIndexOf("/"))}`);
         }
         throw e;
       }
     }
   }
   throw new Error("読む md がありません");
+}
+
+/** フォルダの URL で、article.md・post.md のどちらも無かった */
+export class NoFolderArticleError extends Error {}
+
+/**
+ * GitHub の URL から記事の md を読む。フォルダの URL で article.md・post.md が無ければ、
+ * フォルダの中の .md(1 つだけ、または「フォルダの名前.md」)を読む。それも無ければ、もとの「ありません」のエラー
+ */
+export async function fetchArticleMarkdown(
+  input: string,
+  get: (url: string) => Promise<{ text(): Promise<string> }>,
+  getContents: GetContents,
+): Promise<{ markdown: string; baseUrl: string }> {
+  const { mdUrls, baseUrl } = articleMdCandidates(input);
+  try {
+    return { markdown: await fetchFirstMarkdown(mdUrls, get), baseUrl };
+  } catch (e) {
+    if (!(e instanceof NoFolderArticleError)) throw e;
+    const mdUrl = await findFolderMarkdown(baseUrl, getContents);
+    if (!mdUrl) throw e;
+    return { markdown: await (await get(mdUrl)).text(), baseUrl };
+  }
 }
 
 /**
