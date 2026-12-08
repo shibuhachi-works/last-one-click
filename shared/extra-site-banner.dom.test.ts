@@ -61,7 +61,7 @@ describe("追加の対応先のページの知らせ (DOM)", () => {
     assert.equal(await b.locator("#sum").textContent(), "タグを入れています…");
   });
 
-  it("入れ終えたら、色分けした詳細・閉じるを出す。たたんでいたら、たたんだまま結果に変わる", async () => {
+  it("入れ終えたら、色分けした詳細・閉じるを出す。たたんでいても、結果は大きい知らせを開いて出す", async () => {
     await page.evaluate(() => (globalThis as any).__show("下書きを入れています…"));
     const b = page.locator(host);
     await b.getByRole("button", { name: "知らせをたたむ" }).click();
@@ -69,9 +69,10 @@ describe("追加の対応先のページの知らせ (DOM)", () => {
       const m = (globalThis as any).__result({ ok: true, lines: ["✓ タイトル", "⚠ 本文の画像: キャプションは入れていません", "✗ タグ: 見つかりません"] });
       (globalThis as any).__show(m.text, m.kind);
     });
-    assert.equal(await b.locator("#pill").isVisible(), true);
-    assert.match((await b.locator("#pill").textContent()) ?? "", /確認してください/);
-    await b.locator("#pill").click();
+    // 結果は見落とさないよう、たたんでいても開く(note の知らせと同じ)
+    assert.equal(await b.locator("#pill").isVisible(), false, "結果がたたんだままです");
+    assert.equal(await b.locator("#box").isVisible(), true);
+    assert.match((await b.locator("#chip").textContent()) ?? "", /確認してください/);
     // いちばん長い「確認してください」と「たたむ」「閉じる」でも、見出しの行は 1 行
     assert.ok(((await b.locator(".head").boundingBox())?.height ?? 99) < 32, "見出しの行が折り返しています");
     assert.equal(await b.locator(".spin").count(), 0, "終わったあとも回る印が出ています");

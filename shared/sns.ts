@@ -711,6 +711,30 @@ export function snsRequests(service: SnsService, texts: Partial<Record<SnsFrontM
     .map((f) => ({ field: f, request: { selectors: f.selectors, text: texts[f.key]!, replace: f.replace === true } }));
 }
 
+/** 入れられなかった項目の、知らせる文(「」で項目の名前を囲む) */
+function problemOf(f: { label: string; choices?: Record<string, string[]> }, result: SnsFieldResult): string {
+  switch (result) {
+    case "notFound":
+      return `「${f.label}」の欄が見つかりませんでした`;
+    case "many":
+      return `「${f.label}」の欄が 2 つ以上あり、どれに入れるか分かりませんでした`;
+    case "invalid":
+      return `「${f.label}」の値が分かりませんでした(${Object.keys(f.choices ?? {}).join("・")} のどれかで書いてください)`;
+    case "notEmpty":
+      return `「${f.label}」の欄にもう文字があるので、消さずに止めました`;
+    case "missingItem":
+      return `「${f.label}」に、md に書いた名前の項目が見つかりませんでした(YouTube の画面に出る名前と同じか確かめてください。見つかったものにはチェックを入れました)`;
+    case "missingFile":
+      return `「${f.label}」の画像が見つかりませんでした(md に書いた画像を、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)`;
+    case "wrongType":
+      return `「${f.label}」に、この種類の画像は入れられません(JPG か PNG にしてください)`;
+    case "pressDone":
+      return `「${f.label}」にチェックを入れました。開いているダイアログの「完了」を自分で押してください`;
+    default:
+      return `「${f.label}」の欄に入れられませんでした`;
+  }
+}
+
 /** fillSnsFields の結果を、ポップアップに出す文にする */
 export function snsFillMessage(
   service: SnsService,
@@ -721,39 +745,24 @@ export function snsFillMessage(
     return { text: `${service.name} の投稿画面に入れられませんでした。${service.openHint}`, error: true };
   }
   const filled = fields.filter((_, i) => results[i] === "filled").map((f) => f.label);
-  const problems = fields
-    .map((f, i) => {
-      switch (results[i]) {
-        case "filled":
-          return null;
-        case "notFound":
-          return `「${f.label}」の欄が見つかりませんでした`;
-        case "many":
-          return `「${f.label}」の欄が 2 つ以上あり、どれに入れるか分かりませんでした`;
-        case "invalid":
-          return `「${f.label}」の値が分かりませんでした(${Object.keys(f.choices ?? {}).join("・")} のどれかで書いてください)`;
-        case "notEmpty":
-          return `「${f.label}」の欄にもう文字があるので、消さずに止めました`;
-        case "missingItem":
-          return `「${f.label}」に、md に書いた名前の項目が見つかりませんでした(YouTube の画面に出る名前と同じか確かめてください。見つかったものにはチェックを入れました)`;
-        case "missingFile":
-          return `「${f.label}」の画像が見つかりませんでした(md に書いた画像を、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)`;
-        case "wrongType":
-          return `「${f.label}」に、この種類の画像は入れられません(JPG か PNG にしてください)`;
-        case "pressDone":
-          return `「${f.label}」にチェックを入れました。開いているダイアログの「完了」を自分で押してください`;
-        default:
-          return `「${f.label}」の欄に入れられませんでした`;
-      }
-    })
-    .filter((p): p is string => p !== null);
+  const problems = fields.flatMap((f, i) => (results[i] === "filled" ? [] : [problemOf(f, results[i]!)]));
+  // 「詳細」で開く、項目ごとの結果(note の知らせと同じく、✓ は入れた・⚠ は自分の操作が要る・✗ は入れられなかった)
+  const lines = fields.map((f, i) => {
+    if (results[i] === "filled") return `✓ 「${f.label}」に入れました`;
+    const problem = problemOf(f, results[i]!);
+    return `${results[i] === "pressDone" ? "⚠" : "✗"} ${problem}`;
+  });
+  const details = `\n\n${lines.join("\n")}`;
   if (problems.length === 0) {
+    // 項目が多いと 1 行に収まらないので、数だけを出す(どれに入れたかは「詳細」で見る)
+    const what = filled.length > 3 ? `${filled.length} 項目` : filled.map((l) => `「${l}」`).join("・");
     return {
-      text: `${service.name} の${filled.map((l) => `「${l}」`).join("・")}に入れました。動画を選んで、中身を確かめてから、自分で「${service.postLabel}」を押してください。`,
+      text: `${service.name} の${what}に入れました。動画を選んで、中身を確かめてから、自分で「${service.postLabel}」を押してください。${details}`,
       error: false,
     };
   }
-  const head = filled.length ? `${filled.map((l) => `「${l}」`).join("・")}には入れました。` : "";
+  const head = filled.length ? (filled.length > 3 ? `${filled.length} 項目には入れました。` : `${filled.map((l) => `「${l}」`).join("・")}には入れました。`) : "";
   const hint = results.some((r) => r === "notFound") ? service.openHint : results.some((r) => r === "notEmpty") ? "欄を空にしてから、もう一度押してください。" : "";
-  return { text: `${head}${problems.join("。")}。${hint}`, error: true };
+  const body = problems.length > 3 ? `${problems.length} 項目に入れられませんでした(「詳細」で確かめてください)` : problems.join("。");
+  return { text: `${head}${body}。${hint}${details}`, error: true };
 }
