@@ -21,7 +21,18 @@ function settingsScript(): string {
   return out.outputFiles[0]!.text;
 }
 
-type StudioOptions = { relatedId?: boolean; noRelated?: boolean; noSubtitles?: boolean; nextBlocked?: boolean };
+type StudioOptions = {
+  relatedId?: boolean;
+  noRelated?: boolean;
+  noSubtitles?: boolean;
+  nextBlocked?: boolean;
+  /** 最初から「動画の要素」の画面 */
+  startElements?: boolean;
+  /** 関連動画のダイアログに、前から候補(最初の候補)が出ていて、検索の結果は遅れて入れ替わる */
+  staleResults?: boolean;
+  /** 言語を選んだあと、ytcp-button の中の「確認」を押すと字幕の画面が開く */
+  langConfirm?: boolean;
+};
 
 const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
 <ytcp-uploads-dialog>
@@ -48,7 +59,7 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
 <ytcp-video-pick-dialog>
   <tp-yt-paper-dialog id="pick" role="dialog" style="display:none">
     <input id="search-input" type="text" aria-label="動画を検索">
-    <div id="results"></div>
+    <div id="results">${o.staleResults ? '<ytcp-entity-card><div id="title">前から出ている動画</div></ytcp-entity-card>' : ""}</div>
   </tp-yt-paper-dialog>
 </ytcp-video-pick-dialog>
 <ytcp-language-picker>
@@ -56,6 +67,7 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
     <tp-yt-paper-item>英語</tp-yt-paper-item>
     <tp-yt-paper-item>アラビア語</tp-yt-paper-item>
     <tp-yt-paper-item>日本語</tp-yt-paper-item>
+    ${o.langConfirm ? '<ytcp-button id="lang-confirm"><button>確認</button></ytcp-button>' : ""}
   </tp-yt-paper-dialog>
 </ytcp-language-picker>
 <ytve-captions-editor-modal style="display:none">
@@ -76,7 +88,9 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
 {
   window.pressed = [];
   window.got = [];
-  let step = 0;
+  let step = ${o.startElements ? 1 : 0};
+  const langConfirm = ${o.langConfirm ? "true" : "false"};
+  const staleDelay = ${o.staleResults ? 400 : 50};
   const pages = document.querySelectorAll(".page");
   const $ = (s) => document.querySelector(s);
   const show = (el, on) => { el.style.display = on ? "block" : "none"; };
@@ -97,22 +111,35 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
     if (e.key !== "Enter") return;
     const q = $("#search-input").value;
     window.searched = q;
-    $("#results").innerHTML = "";
+    // 実際の画面のように、検索の結果が届くまでは前の候補が残る(staleResults)
+    if (staleDelay < 100) $("#results").innerHTML = "";
     for (const t of ["別の動画", "声で跳ぶゲーム"]) {
       const card = document.createElement("ytcp-entity-card");
       card.innerHTML = '<img src="https://i.ytimg.com/vi/' + (t === "別の動画" ? "aaaaaaaaaaa" : "dQw4w9WgXcQ") + '/default.jpg"><div id="title">' + t + "</div>";
       card.addEventListener("click", () => { window.pressed.push("候補: " + t); window.chosen = t; show($("#pick"), false); });
-      setTimeout(() => $("#results").append(card), 50);
+      setTimeout(() => { if (t === "別の動画") $("#results").innerHTML = ""; $("#results").append(card); }, staleDelay);
     }
   });
   $("#subtitles-button button")?.addEventListener("click", () => { window.pressed.push("字幕の追加"); show($("#lang"), true); });
   for (const it of document.querySelectorAll("#lang tp-yt-paper-item")) {
     it.addEventListener("click", () => {
       window.pressed.push("言語: " + it.textContent.trim());
+      $("#video-editor-captions-modal-title").textContent = it.textContent.trim();
+      if (langConfirm) return;
       show($("#lang"), false);
       $("#video-editor-captions-modal-title").textContent = it.textContent.trim();
       setTimeout(() => show($("ytve-captions-editor-modal"), true), 50);
     });
+  }
+  $("#lang-confirm button")?.addEventListener("click", () => {
+    window.pressed.push("確認");
+    show($("#lang"), false);
+    setTimeout(() => show($("ytve-captions-editor-modal"), true), 50);
+  });
+  if (step === 1) {
+    pages.forEach((p, i) => show(p, i === 1));
+    document.getElementById("step-badge-0").removeAttribute("state");
+    document.getElementById("step-badge-1").setAttribute("state", "active");
   }
   $("#choose-upload-file").addEventListener("click", () => { window.pressed.push("ファイルをアップロード"); show($("#upload"), true); });
   const input = $("#captions-file-loader");
@@ -255,6 +282,34 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
       "次へ",
       "次へ",
     ]);
+  });
+
+  it("最初から「動画の要素」の画面なら、その画面で関連動画と字幕を入れる(「次へ」で飛ばさない)", async () => {
+    const plan: YoutubeStepPlan = { related: "声で跳ぶゲーム", subtitles: [{ language: "アラビア語", path: "./intro.ar.srt", file: file("intro.ar.srt") }] };
+    await open(studio({ startElements: true }), plan);
+    await page.waitForFunction(() => {
+      const b = (window as unknown as { __banner: () => Banner | null }).__banner();
+      return !!b && b.state !== "working" && b.lines.length > 0;
+    });
+    const r = await banner();
+    assert.equal(await page.evaluate(() => (window as unknown as { chosen: string }).chosen), "声で跳ぶゲーム");
+    assert.match(r!.lines[0]!, /^✓ 「関連動画」/);
+    assert.match(r!.lines[1]!, /^✓ 「字幕」\(アラビア語\)/);
+    assert.ok(!(await pressed()).includes("次へ"), "画面の「次へ」は押さない");
+  });
+
+  it("関連動画のダイアログに前から候補が出ていても、検索の結果に入れ替わってから選ぶ", async () => {
+    await open(studio({ staleResults: true }), { related: "声で跳ぶゲーム", subtitles: [] });
+    const r = await press("次へ");
+    assert.equal(await page.evaluate(() => (window as unknown as { chosen: string }).chosen), "声で跳ぶゲーム");
+    assert.deepEqual(r.lines, ["✓ 「関連動画」(声で跳ぶゲーム): 「声で跳ぶゲーム」を選びました"]);
+  });
+
+  it("言語を選んだあとの「確認」が ytcp-button の中の button でも、1 つとして押す", async () => {
+    await open(studio({ langConfirm: true }), { subtitles: [{ language: "アラビア語", path: "./intro.ar.srt", file: file("intro.ar.srt") }] });
+    const r = await press("次へ");
+    assert.ok((await pressed()).includes("確認"));
+    assert.match(r.lines[0]!, /^✓ 「字幕」\(アラビア語\)/);
   });
 
   it("関連動画が URL なら動画 ID で検索し、その ID の候補を選ぶ(#related-video-button でも当たる)", async () => {

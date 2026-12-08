@@ -152,6 +152,9 @@ export async function fillYoutubeRelated(related: YoutubeRelated): Promise<strin
     if (!dialog) return `✗ ${label}: 関連動画を選ぶダイアログ(検索の欄のあるもの)が開きませんでした`;
     const [search] = findAll(YOUTUBE_ELEMENTS.relatedSearch, dialog) as HTMLInputElement[];
     if (!(search instanceof HTMLInputElement)) return `✗ ${label}: ダイアログに検索の欄が見つかりませんでした`;
+    // 検索の前から出ている候補(最初の候補・前の検索の結果)。検索の結果に入れ替わるまで待つ(古い候補を選ばないように)
+    const signature = (list: HTMLElement[]) => list.map((c) => c.textContent ?? "").join("\u0000");
+    const stale = signature(findAll(YOUTUBE_ELEMENTS.relatedCandidates, dialog));
     setValue(search, related.query);
     try {
       safeKey(search, "YouTube の「関連動画」の検索", "Enter", { ignoreOwnValue: true });
@@ -160,9 +163,11 @@ export async function fillYoutubeRelated(related: YoutubeRelated): Promise<strin
     }
     // 候補が出るのを待つ(検索の結果は少し遅れて出る)
     let cards: HTMLElement[] = [];
-    for (let i = 0; i < 50 && cards.length === 0; i++) {
+    let updated = false;
+    for (let i = 0; i < 50 && !updated; i++) {
       await wait(100);
       cards = findAll(YOUTUBE_ELEMENTS.relatedCandidates, dialog);
+      updated = cards.length > 0 && signature(cards) !== stale;
     }
     if (cards.length === 0) return `✗ ${label}: 「${related.query}」で検索しましたが、候補が出ませんでした`;
     const candidates = cards.map((c) => ({
@@ -170,6 +175,9 @@ export async function fillYoutubeRelated(related: YoutubeRelated): Promise<strin
       text: `${c.innerHTML}`,
     }));
     const i = pickRelatedCandidate(candidates, related);
+    const sameAsQuery = related.videoId ? candidates[i]!.text?.includes(related.videoId) : norm(candidates[i]!.title) === norm(related.query);
+    // 候補が検索の前と同じまま(結果に入れ替わったか分からない)なら、md と同じものがあるときだけ選ぶ
+    if (!updated && !sameAsQuery) return `✗ ${label}: 「${related.query}」で検索しましたが、候補が検索の結果に変わりませんでした。自分で選んでください`;
     const card = cards[i]!;
     const title = candidates[i]!.title.slice(0, 60);
     try {
@@ -180,7 +188,7 @@ export async function fillYoutubeRelated(related: YoutubeRelated): Promise<strin
     }
     for (let t = 0; t < 30 && shown(dialog) && dialog.getAttribute("aria-hidden") !== "true"; t++) await wait(100);
     const closed = !shown(dialog) || dialog.getAttribute("aria-hidden") === "true";
-    const exact = related.videoId ? candidates[i]!.text?.includes(related.videoId) : norm(candidates[i]!.title) === norm(related.query);
+    const exact = sameAsQuery;
     const note = exact ? "" : "(同じものが見つからなかったので、最初の候補です。違えば選び直してください)";
     if (!closed) return `⚠ ${label}: 候補「${title}」を選びました${note}。ダイアログが開いたままなので、選べているか確かめて閉じてください`;
     return `${exact ? "✓" : "⚠"} ${label}: 「${title}」を選びました${note}`;
@@ -260,9 +268,11 @@ async function chooseLanguage(picker: HTMLElement, language: string): Promise<st
   await wait(200);
   // 確かめのボタン(「確認」など)があれば押す。文字が当たるものだけ
   if (shown(picker)) {
-    const confirm = Array.from(picker.querySelectorAll<HTMLElement>("button, ytcp-button"))
+    const hits = Array.from(picker.querySelectorAll<HTMLElement>("button, ytcp-button"))
       .filter(shown)
       .filter((b) => YOUTUBE_ELEMENTS.languageConfirm.some((t) => norm(b.textContent ?? "") === norm(t)));
+    // ytcp-button の中の button のように、重なったものは外側の 1 つにまとめる(buttonNear と同じ)
+    const confirm = hits.filter((b) => !hits.some((o) => o !== b && o.contains(b)));
     if (confirm.length === 1) {
       try {
         safeClick(pressTarget(confirm[0]!), `YouTube の字幕の言語の「${(confirm[0]!.textContent ?? "").trim()}」`);
@@ -393,6 +403,12 @@ export function showYoutubeSteps(text: string, kind: BannerKind, opts: StepBanne
   const step = readYoutubeUploadStep(YOUTUBE_STEP_SPEC);
   if (step === null || step === "visibility" || findAll(YOUTUBE_STEP_SPEC.next).length === 0) {
     show(flow, text, kind);
+    return;
+  }
+  // もう「動画の要素」の画面なら、そこで関連動画・字幕を入れる(「次へ」で飛ばさないように)
+  if (step === "elements") {
+    flow.onElements = true;
+    void fillElements(flow);
     return;
   }
   const what = [flow.related ? "関連動画" : "", plan.subtitles.length ? "字幕" : ""].filter(Boolean).join("・");
