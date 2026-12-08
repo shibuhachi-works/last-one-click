@@ -46,7 +46,7 @@ export const TIKTOK_SERVICE: SnsService = {
     // 「投稿コンテンツを開示」のスイッチと、オンにすると下に出る「あなたのブランド」のチェックボックス(2026-12-08 に保存した、オンの状態の画面の HTML から取った)。
     // 開示を先に入れる(チェックボックスは開示がオンのときだけ出る)。「ブランドコンテンツ」は保存した画面に無かったので入れない
     { key: "tiktok_disclose", label: "投稿コンテンツを開示", kind: "switch", selectors: ADVANCED_SWITCH, rowText: ["投稿コンテンツを開示", "Disclose post content"] },
-    { key: "tiktok_your_brand", label: "あなたのブランド", kind: "switch", selectors: ['input[type="checkbox"]:not([role="switch"])'], rowText: ["あなたのブランド", "Your brand"] },
+    { key: "tiktok_your_brand", label: "あなたのブランド", kind: "switch", selectors: ['input[type="checkbox"]:not([role="switch"])'], rowText: ["あなたのブランド", "Your brand"], absentIsOff: true },
   ],
   // 許可する項目などは「さらに表示」の中にある。ボタンは保存した HTML の advanced_settings_container の .more-btn(開いているときの文字は「折りたたみ表示」)。
   // たたまれているときの文字は実機でまだ確かめていない

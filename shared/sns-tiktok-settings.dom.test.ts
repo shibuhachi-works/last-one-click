@@ -140,6 +140,12 @@ describe("fillSnsSettings: TikTok Studio の設定(DOM。#258)", () => {
     assert.deepEqual(r.clicks, []);
   });
 
+  it("見本どおり開示もブランドも いいえ なら、ブランドの欄が無くても入ったことにする(見つからないと知らせない)", async () => {
+    const r = await run(studio(), { tiktok_disclose: "いいえ", tiktok_your_brand: "いいえ" });
+    assert.deepEqual(r.results, ["filled", "filled"]);
+    assert.deepEqual(r.clicks, []);
+  });
+
   it("「さらに表示」を開いていなくて欄が無ければ notFound。値が分からなければ invalid", async () => {
     const r = await run(studio({ noAdvanced: true }), { tiktok_allow_comments: "いいえ", tiktok_ai_label: "たぶん" });
     assert.deepEqual(r.results, ["notFound", "invalid"]);

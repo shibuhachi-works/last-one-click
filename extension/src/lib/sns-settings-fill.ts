@@ -88,7 +88,8 @@ async function fillSwitch(req: Extract<SnsSettingRequest, { kind: "switch" }>): 
     await wait(100);
     found = findSwitches(req);
   }
-  if (found.length === 0) return "notFound";
+  // 開示がオフのときの「あなたのブランド」のように、欄が無いこと自体がオフのしるしなら、いいえ は入ったことにする
+  if (found.length === 0) return !req.on && req.absentIsOff ? "filled" : "notFound";
   if (found.length > 1) return "many";
   const el = found[0]!;
   // input(チェックボックス・スイッチ)は checked で見る(aria-checked は、ページが書き換えるまで古いことがある)
