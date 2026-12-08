@@ -6,6 +6,7 @@ import { attachFiles, runSnsFill as runSnsFillOrNull, type SnsExec, type SnsInje
 import { fillSnsFields, syncDraftText, type SnsImageFile } from "./sns.js";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS } from "./sns-youtube-subtitles.js";
 import { readYoutubeTranslationLanguage } from "./sns-youtube-translations.js";
+import { readYoutubeUploadStep } from "./sns-youtube-steps.js";
 
 /** 段に分かれていないサービスは、いつも知らせる文を返す(null にならない) */
 async function runSnsFill(plan: SnsPlan, exec: SnsExec) {
@@ -17,7 +18,7 @@ async function runSnsFill(plan: SnsPlan, exec: SnsExec) {
 type Call = { what: string; world: string; args: unknown[] };
 
 /** 模擬のタブ。subtitleLanguage・dialogLanguage は開いている字幕の画面・「タイトルと説明」のダイアログの言語 */
-function fakeTab(opts: { subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string } = {}) {
+function fakeTab(opts: { subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null } = {}) {
   const calls: Call[] = [];
   const exec = async (i: SnsInject): Promise<unknown> => {
     const args = i.args ?? [];
@@ -26,6 +27,10 @@ function fakeTab(opts: { subtitleLanguage?: unknown; dialogLanguage?: unknown; s
       const subtitle = args[0] === YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS;
       calls.push({ what: subtitle ? "readSubtitle" : "readDialog", world, args });
       return (subtitle ? opts.subtitleLanguage : opts.dialogLanguage) ?? null;
+    }
+    if (i.func === readYoutubeUploadStep) {
+      calls.push({ what: "readStep", world, args });
+      return opts.uploadStep ?? null;
     }
     if (i.func === syncDraftText) {
       calls.push({ what: "sync", world, args });
@@ -113,6 +118,48 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     const m = await runSnsFill(plan("youtube", { subtitles }), missing.exec);
     assert.match(m.text, /字幕ファイル\(\.\/intro\.ar\.srt\)が見つかりませんでした/);
     assert.deepEqual(missing.calls.map((c) => c.what), ["readSubtitle"]);
+  });
+
+  it("YouTube: 「詳細」に入れたら、関連動画と字幕ファイル(見つけたファイルを付けて)を「次へ」のために渡す。ほかのサービスには付けない", async () => {
+    const subtitles = { アラビア語: "./intro.ar.srt", 英語: "./intro.en.srt" };
+    const out = await runSnsFill(
+      plan("youtube", { texts: { youtube_title: "日本語", youtube_related: " 声で跳ぶゲーム " }, subtitles, files: { "./intro.ar.srt": srt } }),
+      fakeTab().exec,
+    );
+    assert.deepEqual(out.youtubeSteps, {
+      related: "声で跳ぶゲーム",
+      subtitles: [
+        { language: "アラビア語", path: "./intro.ar.srt", file: srt },
+        { language: "英語", path: "./intro.en.srt" },
+      ],
+    });
+    const none = await runSnsFill(plan("youtube", { texts: { youtube_title: "日本語" } }), fakeTab().exec);
+    assert.deepEqual(none.youtubeSteps, { subtitles: [] });
+    const x = await runSnsFill(plan("x", { texts: { x: "X の文" } }), fakeTab().exec);
+    assert.equal(x.youtubeSteps, undefined);
+  });
+
+  it("YouTube: 「詳細」に入れるものが無く、関連動画・字幕だけなら、アップロードのダイアログのときだけ「次へ」を渡す", async () => {
+    const onUpload = fakeTab({ uploadStep: "details" });
+    const out = await runSnsFill(plan("youtube", { texts: { youtube_related: "声で跳ぶゲーム" } }), onUpload.exec);
+    assert.equal(out.kind, "ok");
+    assert.match(out.text, /「詳細」には、md に入れるものがありません/);
+    assert.deepEqual(out.youtubeSteps, { related: "声で跳ぶゲーム", subtitles: [] });
+    assert.deepEqual(onUpload.calls.map((c) => c.what), ["readSubtitle", "readDialog", "readStep"]);
+    const elsewhere = await runSnsFill(plan("youtube", { texts: { youtube_related: "声で跳ぶゲーム" } }), fakeTab().exec);
+    assert.equal(elsewhere.kind, "error");
+    assert.match(elsewhere.text, /関連動画\(youtube_related\)は、YouTube Studio のアップロードのダイアログの「動画の要素」で入れます/);
+    const subsOnly = await runSnsFill(plan("youtube", { subtitles: { アラビア語: "./intro.ar.srt" } }), fakeTab().exec);
+    assert.match(subsOnly.text, /字幕の画面が見つかりませんでした/);
+
+    // md に訳が併記されていても、訳のダイアログが開いていなければ、アップロードの段を確かめて「次へ」を渡す
+    const translations = { 英語: { title: "English title" } };
+    const withTr = fakeTab({ uploadStep: "elements" });
+    const tr = await runSnsFill(plan("youtube", { texts: { youtube_related: "声で跳ぶゲーム" }, translations }), withTr.exec);
+    assert.equal(tr.kind, "ok");
+    assert.deepEqual(tr.youtubeSteps, { related: "声で跳ぶゲーム", subtitles: [] });
+    const trElsewhere = await runSnsFill(plan("youtube", { texts: { youtube_related: "声で跳ぶゲーム" }, translations }), fakeTab().exec);
+    assert.match(trElsewhere.text, /「タイトルと説明」のダイアログが見つかりませんでした/);
   });
 
   it("画像の設定には、ポップアップが見つけた画像を付けて渡す(見つからなければ付けない)", () => {

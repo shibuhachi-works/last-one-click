@@ -148,9 +148,16 @@ async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
     return { ok: false, error: `${service.name} のタブに入れられませんでした(${(e as Error).message})。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。` };
   }
   snsFilling.add(tabId);
+  // YouTube の「詳細」に入れたあとは、アップロードのダイアログなら知らせに「次へ」を付ける(押されたら、ページの中で画面を 1 段ずつ進める)
+  const youtubeSteps = (text: string, kind: "ok" | "error", steps: unknown) =>
+    exec({
+      func: (t: string, k: string, ti: string, c: string, p: unknown) =>
+        (globalThis as unknown as { __lastOneClickYoutubeSteps?: (t: string, k: string, ti: string, c: string, p: unknown) => void }).__lastOneClickYoutubeSteps?.(t, k, ti, c, p),
+      args: [text, kind, title, service.color, steps],
+    });
   void runSnsFill(plan, exec)
     // null は、ページの側が知らせをもう出した(Instagram の段ごとの知らせ。「次へ」のボタン付き)
-    .then((out) => (out ? banner(out.text, out.kind) : undefined))
+    .then((out) => (out ? (out.youtubeSteps ? youtubeSteps(out.text, out.kind, out.youtubeSteps) : banner(out.text, out.kind)) : undefined))
     .catch((e) => console.warn("SNS の知らせを出せませんでした", e))
     .finally(() => snsFilling.delete(tabId));
   return { ok: true };
