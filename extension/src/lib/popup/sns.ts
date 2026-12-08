@@ -185,7 +185,8 @@ export async function fillSns() {
       const [r] = await chrome.scripting.executeScript({
         target: { tabId: target.tabId },
         func: readYoutubeTranslationLanguage,
-        args: [YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS],
+        // 閉じた字幕の画面が見えないまま残っていても、開いていることにしない(「詳細」や「タイトルと説明」に入れられなくなるため)
+        args: [YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true],
       });
       const read = r?.result as ReturnType<typeof readYoutubeTranslationLanguage> | undefined;
       if (read && typeof read === "object" && Array.isArray(read.ambiguous)) {

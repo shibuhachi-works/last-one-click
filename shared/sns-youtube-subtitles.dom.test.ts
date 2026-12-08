@@ -8,7 +8,26 @@ import { after, before, describe, it } from "node:test";
 import { buildSync } from "esbuild";
 import { chromium, type Browser, type Page } from "playwright";
 import type { SnsImageFile } from "./sns.js";
-import type { YoutubeSubtitleRequest } from "./sns-youtube-subtitles.js";
+import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, type YoutubeSubtitleRequest } from "./sns-youtube-subtitles.js";
+
+/** 拡張のビルドと同じく esbuild でまとめ、言語を読む関数の文字を取り出す */
+function readSource(): string {
+  const out = buildSync({
+    stdin: {
+      contents: `import { readYoutubeTranslationLanguage } from "./shared/sns-youtube-translations"; globalThis.__src = readYoutubeTranslationLanguage.toString();`,
+      resolveDir: new URL("..", import.meta.url).pathname,
+      loader: "ts",
+    },
+    bundle: true,
+    format: "iife",
+    target: "chrome120",
+    write: false,
+  });
+  const scope: { __src?: string } = {};
+  new Function("globalThis", out.outputFiles[0]!.text)(scope);
+  assert.ok(scope.__src);
+  return scope.__src;
+}
 
 function settingsScript(): string {
   const out = buildSync({
@@ -110,6 +129,16 @@ describe("fillYoutubeSubtitle: YouTube の字幕ファイル(DOM。#258)", () =>
     assert.equal(r.result, "filled");
     assert.deepEqual(r.pressed, ["ファイルをアップロード", "タイムコードあり"]);
     assert.equal((r.got[0] as { timing: string }).timing, "true");
+  });
+
+  it("字幕の画面の言語を読む。閉じて見えないまま残った画面の言語は読まない", async () => {
+    const read = readSource();
+    const lang = (html: string) =>
+      page.setContent(html).then(() =>
+        page.evaluate(({ read, selectors }) => (new Function(`return (${read})`)() as (s: string[], o: boolean) => unknown)(selectors, true), { read, selectors: YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS }),
+      );
+    assert.equal(await lang(studio()), "アラビア語");
+    assert.equal(await lang(studio().replace('<ytve-captions-editor-modal>', '<ytve-captions-editor-modal style="display:none">')), null);
   });
 
   it("ファイルが見つからなければ missingFile で、何も押さない", async () => {
