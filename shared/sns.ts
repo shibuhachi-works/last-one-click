@@ -593,7 +593,8 @@ export type DraftSyncResult = "synced" | "same" | "none" | "failed";
  * 中身を欄の onChange で入れ替えると、画面も中身から描き直される
  */
 export async function syncDraftText(requests: Array<{ selectors: string[]; text: string }>): Promise<DraftSyncResult[]> {
-  const norm = (s: string) => s.replace(/\s+/g, "");
+  // 中身の文は getPlainText で直接読めるので、文の中の空白・改行も比べる(改行の形と、最後の空白・改行だけをそろえる)
+  const norm = (s: string) => s.replace(/\r\n?/g, "\n").replace(/\s+$/, "");
   type Fiber = { memoizedProps?: Record<string, unknown> | null; return?: Fiber | null; alternate?: Fiber | null; stateNode?: { current?: Fiber } | null };
   // DOM の印は、今の木(current)ではなく、前の描き直しの木(alternate)を指していることがある。
   // 根までたどり、根の current に着くほうを使う(React の findCurrentFiberUsingSlowPath と同じ考え)。分からなければそのまま
@@ -651,10 +652,6 @@ export async function syncDraftText(requests: Array<{ selectors: string[]; text:
       const e = editor();
       return e ? norm(e.state.getCurrentContent().getPlainText()) : null;
     };
-    if (model() === want) {
-      results.push("same");
-      continue;
-    }
     const put = (): boolean => {
       const e = editor();
       if (!e) return false;
@@ -674,12 +671,18 @@ export async function syncDraftText(requests: Array<{ selectors: string[]; text:
       }
       return false;
     };
-    let ok = put() && (await settled());
+    // もとから同じでも、ページがあとから書き換える(ファイル名を足すなど)ことがあるので、同じく少し見ている
+    const same = model() === want;
+    let ok = same || (put() && (await settled()));
+    let changed = !same;
     if (ok) {
       await new Promise((r) => setTimeout(r, 700));
-      if (model() !== want) ok = put() && (await settled());
+      if (model() !== want) {
+        ok = put() && (await settled());
+        changed = true;
+      }
     }
-    results.push(ok ? "synced" : "failed");
+    results.push(!ok ? "failed" : changed ? "synced" : "same");
   }
   return results;
 }

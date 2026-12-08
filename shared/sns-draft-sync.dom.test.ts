@@ -30,7 +30,7 @@ function syncSource(): string {
  * 中身(model)と画面を別に持つ欄。React の印(__reactFiber$)から、editorState と onChange を持つ部品にたどれる。
  * onChange で受けた中身を、少し遅れて画面に描き直す。readd が true なら、1 回目の入れ替えのあとに、ページがもう一度ファイル名を前に足す
  */
-const page = (model: string, dom: string, opts: { readd?: boolean; noCreate?: boolean; draft?: boolean; alternate?: boolean } = {}) => `<!doctype html><html><body>
+const page = (model: string, dom: string, opts: { readd?: boolean; readdLater?: boolean; noCreate?: boolean; draft?: boolean; alternate?: boolean } = {}) => `<!doctype html><html><body>
   <div data-e2e="caption_container"><div class="${opts.draft === false ? "" : "DraftEditor-root"}">
     <div contenteditable="true" id="ed">${dom}</div>
   </div></div>
@@ -77,6 +77,7 @@ const page = (model: string, dom: string, opts: { readd?: boolean; noCreate?: bo
       window.model = () => (root.current === A.r ? A : B).p.memoizedProps.editorState.getCurrentContent().getPlainText();
       ed.__reactFiber$test = A.h;
     } else {
+      if (${opts.readdLater ? "true" : "false"}) setTimeout(() => props.onChange(new EditorState(new ContentState("video-01" + props.editorState.getCurrentContent().getPlainText()))), 200);
       window.model = () => props.editorState.getCurrentContent().getPlainText();
       ed.__reactFiber$test = { memoizedProps: { children: [] }, return: { memoizedProps: props, return: null } };
     }
@@ -135,6 +136,20 @@ describe("syncDraftText: Draft.js の欄の中身を md の文にそろえる(Ti
 
   it("入れ替えたあとに、ページがもう一度ファイル名を足しても、もう 1 回入れ替える", async () => {
     await tab.setContent(page("video-01", "video-01", { readd: true }));
+    const r = await run();
+    assert.deepEqual(r.results, ["synced"]);
+    assert.equal(r.model, "md のキャプション #タグ");
+  });
+
+  it("中身がもとから md の文でも、あとからページがファイル名を足したら、入れ替える", async () => {
+    await tab.setContent(page("md のキャプション #タグ", "md のキャプション #タグ", { readdLater: true }));
+    const r = await run();
+    assert.deepEqual(r.results, ["synced"]);
+    assert.equal(r.model, "md のキャプション #タグ");
+  });
+
+  it("中身の文の中の空白が抜けていれば、同じと見なさずに入れ替える", async () => {
+    await tab.setContent(page("md のキャプション#タグ", "md のキャプション #タグ"));
     const r = await run();
     assert.deepEqual(r.results, ["synced"]);
     assert.equal(r.model, "md のキャプション #タグ");
