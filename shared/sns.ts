@@ -594,6 +594,111 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
   return results;
 }
 
+/** syncDraftText の結果。"synced": 中身を入れ替えた、"same": もとから同じ、"none": Draft.js の欄ではない(何もしない)、"failed": 入れ替えられない */
+export type DraftSyncResult = "synced" | "same" | "none" | "failed";
+
+/**
+ * Draft.js の欄(TikTok のキャプション)の、欄が自分の中に持つ中身(editorState)を、入れたい文そのものにする。
+ * ページの世界(world: "MAIN")で動かす(React の印は、拡張の世界からは見えない)。関数の文字だけを渡すので、外の変数・import を使わない。クリックはしない。
+ * fillSnsFields は画面(DOM)に入れて確かめるが、実機の TikTok では、画面は md の文だけなのに、中身には先のファイル名が残り、
+ * 下書き・投稿のキャプションが「ファイル名 + md の文」になった(2026-12-08。Console で中身と画面を見比べて分かった)。
+ * 中身を欄の onChange で入れ替えると、画面も中身から描き直される
+ */
+export async function syncDraftText(requests: Array<{ selectors: string[]; text: string }>): Promise<DraftSyncResult[]> {
+  // 中身の文は getPlainText で直接読めるので、文の中の空白・改行も比べる(改行の形と、最後の空白・改行だけをそろえる)
+  const norm = (s: string) => s.replace(/\r\n?/g, "\n").replace(/\s+$/, "");
+  type Fiber = { memoizedProps?: Record<string, unknown> | null; return?: Fiber | null; alternate?: Fiber | null; stateNode?: { current?: Fiber } | null };
+  // DOM の印は、今の木(current)ではなく、前の描き直しの木(alternate)を指していることがある。
+  // 根までたどり、根の current に着くほうを使う(React の findCurrentFiberUsingSlowPath と同じ考え)。分からなければそのまま
+  const currentFiber = (f: Fiber): Fiber => {
+    for (const c of [f, f.alternate]) {
+      if (!c) continue;
+      let r: Fiber = c;
+      for (let i = 0; r.return && i < 10000; i++) r = r.return;
+      if (r.stateNode?.current === r) return c;
+    }
+    return f;
+  };
+  type State = { getCurrentContent(): { getPlainText(): string; constructor: unknown }; constructor: unknown };
+  const results: DraftSyncResult[] = [];
+  for (const req of requests) {
+    // 欄を探す(セレクタごとに、Draft.js の欄がちょうど 1 つ当たったものを使う。2 つ以上ならどれか分からないので触らない)
+    let el: HTMLElement | null = null;
+    for (const selector of req.selectors) {
+      let found: Element[] = [];
+      try {
+        found = Array.from(document.querySelectorAll(selector));
+      } catch {
+        continue;
+      }
+      const editors = found
+        .map((e) => ((e as HTMLElement).isContentEditable ? e : e.querySelector('[contenteditable="true"]')))
+        .filter((e, i, all): e is HTMLElement => e !== null && all.indexOf(e) === i)
+        .filter((e) => e.closest(".DraftEditor-root") !== null || e.querySelector('[data-contents="true"]') !== null);
+      if (editors.length === 1) {
+        el = editors[0];
+        break;
+      }
+      if (editors.length > 1) break;
+    }
+    // React の印から、editorState と onChange を持つ部品(Draft.js の欄)を探す
+    const editor = (): { state: State; onChange: (s: unknown) => void } | null => {
+      if (!el) return null;
+      const key = Object.keys(el).find((k) => k.startsWith("__reactFiber$") || k.startsWith("__reactInternalInstance$"));
+      if (!key) return null;
+      const start = (el as unknown as Record<string, Fiber | undefined>)[key];
+      for (let f = start ? currentFiber(start) : undefined; f; f = f.return ?? undefined) {
+        const p = f.memoizedProps;
+        const s = p?.editorState as State | undefined;
+        if (s && typeof s.getCurrentContent === "function" && typeof p?.onChange === "function") return { state: s, onChange: p.onChange as (s: unknown) => void };
+      }
+      return null;
+    };
+    const first = editor();
+    if (!first) {
+      results.push("none");
+      continue;
+    }
+    const want = norm(req.text);
+    const model = () => {
+      const e = editor();
+      return e ? norm(e.state.getCurrentContent().getPlainText()) : null;
+    };
+    const put = (): boolean => {
+      const e = editor();
+      if (!e) return false;
+      const ES = e.state.constructor as { push?: (s: unknown, c: unknown, t: string) => unknown; moveSelectionToEnd?: (s: unknown) => unknown };
+      const CS = e.state.getCurrentContent().constructor as { createFromText?: (t: string) => unknown };
+      if (typeof ES.push !== "function" || typeof CS.createFromText !== "function") return false;
+      let next = ES.push(e.state, CS.createFromText(req.text), "insert-characters");
+      if (typeof ES.moveSelectionToEnd === "function") next = ES.moveSelectionToEnd(next);
+      e.onChange(next);
+      return true;
+    };
+    // 入れ替えて、中身が md の文になるのを待つ。そのあと少し見ていて、ページがまた書き換えたら(ファイル名を足すなど)もう 1 回だけ入れ替える
+    const settled = async () => {
+      for (let i = 0; i < 10; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        if (model() === want) return true;
+      }
+      return false;
+    };
+    // もとから同じでも、ページがあとから書き換える(ファイル名を足すなど)ことがあるので、同じく少し見ている
+    const same = model() === want;
+    let ok = same || (put() && (await settled()));
+    let changed = !same;
+    if (ok) {
+      await new Promise((r) => setTimeout(r, 700));
+      if (model() !== want) {
+        ok = put() && (await settled());
+        changed = true;
+      }
+    }
+    results.push(!ok ? "failed" : changed ? "synced" : "same");
+  }
+  return results;
+}
+
 /** 入れる欄(md に文があるものだけ)。無ければ空 */
 export function snsRequests(service: SnsService, texts: Partial<Record<SnsFrontMatterKey, string>>): Array<{ field: SnsField; request: SnsFillRequest }> {
   return service.fields

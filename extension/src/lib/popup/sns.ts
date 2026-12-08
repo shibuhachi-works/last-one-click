@@ -4,7 +4,7 @@
 // タグ・ラジオボタンなどの設定(SnsService.settings)が md にあれば、続けて extension/src/sns-settings.ts を今のタブに入れて呼ぶ(safeClick を通す)
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
-import { fillSnsFields, readSnsAccount, settingChoices, snsFillMessage, snsRequests, snsSettingRequests, type SnsFieldResult, type SnsAccount, type SnsExpand, type SnsService, type SnsSettingRequest } from "../../../../shared/sns";
+import { fillSnsFields, syncDraftText, readSnsAccount, settingChoices, snsFillMessage, snsRequests, snsSettingRequests, type SnsFieldResult, type SnsAccount, type SnsExpand, type SnsService, type SnsSettingRequest, type DraftSyncResult } from "../../../../shared/sns";
 import { snsServiceForUrl } from "../../../../shared/sns-services";
 import {
   YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS,
@@ -210,6 +210,23 @@ export async function fillSns() {
       });
       const got = r?.result as SnsFieldResult[] | undefined;
       results = got && got.length === reqs.length ? got : undefined;
+      // 入れ替える欄が Draft.js(TikTok のキャプション)なら、欄の中身(editorState)も md の文にそろえる。
+      // 画面だけ入れ替わり、中身に先のファイル名が残ることがあったため(syncDraftText)
+      const sync = results ? reqs.map((x, i) => ({ x, i })).filter(({ x, i }) => x.request.replace && (results![i] === "filled" || results![i] === "failed")) : [];
+      if (results && sync.length) {
+        const [s] = await chrome.scripting.executeScript({
+          target: { tabId: target.tabId },
+          world: "MAIN",
+          func: syncDraftText,
+          args: [sync.map(({ x }) => ({ selectors: x.request.selectors, text: x.request.text }))],
+        });
+        const synced = s?.result as DraftSyncResult[] | undefined;
+        sync.forEach(({ i }, j) => {
+          const v = synced?.[j];
+          if (v === "synced" || v === "same") results![i] = "filled";
+          else if (v === "failed" || v === undefined) results![i] = "failed";
+        });
+      }
     }
     if (results && settings.length) {
       // 設定は、押す操作(safeClick)が要るので、関数の文字ではなくビルドしたファイルを入れてから呼ぶ(同じ ISOLATED の世界に置かれる)
