@@ -89,6 +89,19 @@ describe("追加の対応先のページの知らせ (DOM)", () => {
     assert.equal(await page.locator(host).count(), 0);
   });
 
+  it("SNS の投稿画面の知らせ(#258)は、別の id・見出し・お願いで出し、追加の対応先の知らせとは重ならない", async () => {
+    const opts = { id: "last-one-click-sns-banner", title: "Last One Click for TikTok", wait: "入れています。投稿画面は操作せずにお待ちください。" };
+    await page.evaluate((o) => (globalThis as any).__status("TikTok の投稿画面に入れています。", o), opts);
+    const b = page.locator("#last-one-click-sns-banner");
+    assert.equal(await b.locator(".title").textContent(), "Last One Click for TikTok");
+    assert.equal(await b.locator("#wait").textContent(), opts.wait);
+    assert.equal(await page.locator(host).count(), 0, "追加の対応先の知らせが出ています");
+    await page.evaluate((o) => (globalThis as any).__show("TikTok の「キャプション」に入れました。", "ok", o), opts);
+    assert.equal(await b.locator("#chip").textContent(), "入れました");
+    assert.equal(await b.locator("#sum").textContent(), "TikTok の「キャプション」に入れました。");
+    assert.equal(await b.locator("#wait").count(), 0);
+  });
+
   it("エラーは role=alert で出す。中身は HTML として読まない", async () => {
     await page.evaluate(() => (globalThis as any).__show(`エラー: <img src=x onerror="window.__x=1">`, "error"));
     const b = page.locator(host);

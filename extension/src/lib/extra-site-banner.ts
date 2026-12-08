@@ -1,4 +1,4 @@
-// 追加の対応先のページの中に出す知らせ(バナー)。note の編集画面のバナー(content.ts の banner())と同じ作りにする:
+// 追加の対応先と、ショート動画の投稿(#258。SNS の投稿画面)のページの中に出す知らせ(バナー)。note の編集画面のバナー(content.ts の banner())と同じ作りにする:
 // - 右下に出す。ページの DOM を汚さないよう shadow DOM に閉じる(ページのセレクタにも当たらない)
 // - 入れているあいだは、回る印と「操作せずにお待ちください」を出す。文だけを書き換えられる(showBannerStatus)
 // - 空行(\n\n)より前を常に出し、後ろは「詳細」で開く。詳細の行は先頭の ✓・⚠・✗ で色を分ける
@@ -8,6 +8,16 @@
 import { EXTRA_SITE_HOST } from "../../../shared/extra-site";
 
 export type BannerKind = "info" | "ok" | "warn" | "error";
+
+/** どのページ向けの知らせか。書かなければ追加の対応先のもの */
+export type BannerOptions = {
+  /** ページに置く要素の id(ほかの知らせと重ならないように) */
+  id?: string;
+  /** 見出し */
+  title?: string;
+  /** 入れている途中に出す、操作を控えるお願い */
+  wait?: string;
+};
 
 export const BANNER_ID = "last-one-click-extra-site-banner";
 
@@ -31,6 +41,8 @@ const LINE_COLORS: [RegExp, string][] = [
 
 /** 上の帯の多色(赤・黄・緑・青・紫) */
 const RAINBOW = "linear-gradient(90deg,#ff5f6d,#ffb340,#3ec97a,#3ea2ff,#9b6bff)";
+
+const WAIT = "処理中です。編集画面は操作せずにお待ちください。";
 
 const CSS = `
 :host{all:initial}
@@ -85,11 +97,13 @@ function badge(kind: BannerKind): HTMLElement {
  * 知らせを出す(出ていれば中身を入れ替える)。たたんでいたら、たたんだまま中身だけ変える。
  * kind が info のときは「入れている途中」として、回る印と操作を控えるお願いを出す
  */
-export function showBanner(text: string, kind: BannerKind = "info") {
-  let host = document.getElementById(BANNER_ID);
+export function showBanner(text: string, kind: BannerKind = "info", opts: BannerOptions = {}) {
+  const id = opts.id ?? BANNER_ID;
+  const title = opts.title ?? BANNER_TITLE;
+  let host = document.getElementById(id);
   if (!host) {
     host = document.createElement("div");
-    host.id = BANNER_ID;
+    host.id = id;
     document.body.append(host);
     host.attachShadow({ mode: "open" });
   }
@@ -112,7 +126,7 @@ export function showBanner(text: string, kind: BannerKind = "info") {
   chip.style.background = k.soft;
   chip.style.color = k.color;
   const min = el("button", { type: "button", id: "min", class: "link", "aria-label": "知らせをたたむ" }, "たたむ");
-  head.append(badge(kind), el("span", { class: "title" }, BANNER_TITLE), chip, el("span", { class: "grow" }), min);
+  head.append(badge(kind), el("span", { class: "title" }, title), chip, el("span", { class: "grow" }), min);
   let close: HTMLButtonElement | null = null;
   if (!working) {
     close = el("button", { type: "button", id: "close", class: "link", "aria-label": "知らせを閉じる" }, "閉じる");
@@ -121,7 +135,7 @@ export function showBanner(text: string, kind: BannerKind = "info") {
   inner.append(head);
 
   if (working) {
-    const wait = el("div", { id: "wait" }, "処理中です。編集画面は操作せずにお待ちください。");
+    const wait = el("div", { id: "wait" }, opts.wait ?? WAIT);
     wait.style.background = k.soft;
     inner.append(wait);
   }
@@ -147,8 +161,8 @@ export function showBanner(text: string, kind: BannerKind = "info") {
     inner.append(det, foot);
   }
 
-  const pill = el("button", { type: "button", id: "pill", "aria-label": `${BANNER_TITLE} の知らせを開く` });
-  pill.append(badge(kind), document.createTextNode(`${BANNER_TITLE} · ${k.label} ▴`));
+  const pill = el("button", { type: "button", id: "pill", "aria-label": `${title} の知らせを開く` });
+  pill.append(badge(kind), document.createTextNode(`${title} · ${k.label} ▴`));
 
   box.hidden = wasCollapsed;
   pill.hidden = !wasCollapsed;
@@ -168,10 +182,10 @@ export function showBanner(text: string, kind: BannerKind = "info") {
 }
 
 /** 入れている途中の知らせの文だけを書き換える。途中の知らせが出ていなければ、新しく出す */
-export function showBannerStatus(text: string) {
-  const root = document.getElementById(BANNER_ID)?.shadowRoot;
+export function showBannerStatus(text: string, opts: BannerOptions = {}) {
+  const root = document.getElementById(opts.id ?? BANNER_ID)?.shadowRoot;
   const box = root?.getElementById("box");
   const sum = root?.getElementById("sum");
   if (box?.dataset.kind === "info" && sum) sum.textContent = text;
-  else showBanner(text, "info");
+  else showBanner(text, "info", opts);
 }

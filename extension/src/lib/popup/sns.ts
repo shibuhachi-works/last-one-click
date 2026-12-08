@@ -1,25 +1,21 @@
 // ショート動画の投稿(#258)。入れる先(lib/popup/pick.ts)が SNS のサービス(shared/sns-services.ts)のとき、
-// ③ に「<サービス> の下書きを作成」を出す。押すと、activeTab で今のタブに 1 回だけ関数を動かし、欄に文を入れる。
-// 動画は人が選ぶ。投稿のボタンは押さない。
-// タグ・ラジオボタンなどの設定(SnsService.settings)が md にあれば、続けて extension/src/sns-settings.ts を今のタブに入れて呼ぶ(safeClick を通す)
+// ③ に「<サービス> の下書きを作成」を出す。押すと、入れるものを service worker に渡して閉じる。
+// 入れるのは service worker(lib/sns-run.ts)で、activeTab で今のタブに関数を動かし、途中と結果はページの右下の知らせに出す。
+// 動画は人が選ぶ。投稿のボタンは押さない。設定(タグ・ラジオボタンなど)は sns-settings.js の中で safeClick を通して押す
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
-import { fillSnsFields, syncDraftText, readSnsAccount, settingChoices, snsFillMessage, snsRequests, snsSettingRequests, type SnsFieldResult, type SnsAccount, type SnsExpand, type SnsService, type SnsSettingRequest, type DraftSyncResult } from "../../../../shared/sns";
+import { readSnsAccount, snsRequests, snsSettingRequests, type SnsAccount, type SnsService } from "../../../../shared/sns";
 import { snsServiceForUrl } from "../../../../shared/sns-services";
-import {
-  YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS,
-  pickYoutubeTranslation,
-  readYoutubeTranslationLanguage,
-  youtubeTranslationRequests,
-  type YoutubeTranslations,
-} from "../../../../shared/sns-youtube-translations";
+import type { YoutubeTranslations } from "../../../../shared/sns-youtube-translations";
 import { $, accountRow, setStatus } from "./dom";
 import { checkTargetNow, destination } from "./destination";
 import { pickedSnsService } from "./pick";
 import { isWindow, markdownEl } from "./elements";
 import { state } from "./state";
-import { attachSnsImages, snsSubtitleFile } from "./sns-images";
-import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, pickYoutubeSubtitle, type YoutubeSubtitleRequest, type YoutubeSubtitles } from "../../../../shared/sns-youtube-subtitles";
+import { collectSnsFiles } from "./sns-images";
+import type { YoutubeSubtitles } from "../../../../shared/sns-youtube-subtitles";
+import type { SnsPlan } from "../sns-run";
+import type { Message, SnsFillResponse } from "../types";
 
 /** md のサービスごとの文(無い・読めなければ空) */
 function snsTexts() {
@@ -163,206 +159,40 @@ export function renderSns() {
   $("sns-hint").textContent = hint;
 }
 
-/** 「<サービス> の下書きを作成」 */
+/**
+ * 「<サービス> の下書きを作成」。md から入れるもの(文・設定・画像・字幕ファイル)をまとめて service worker に渡し、
+ * 入れ始めたらポップアップを閉じる(note・追加の対応先と同じ)。途中と結果は、そのタブの右下の知らせに出る(lib/sns-run.ts)
+ */
 export async function fillSns() {
   const target = state.snsTarget;
   if (!target || pickedSnsService(destination)?.id !== target.service.id) return;
-  const texts = snsTexts();
-  const reqs = snsRequests(target.service, texts);
-  const settings = snsSettingRequests(target.service, texts);
-  const translations = translationsFor(target.service);
-  const subtitles = subtitlesFor(target.service);
-  if (reqs.length + settings.length === 0 && !translations && !subtitles) return;
   const service: SnsService = target.service;
-  // 入れているあいだは押せなくする(続けて押すと、欄に文が 2 回入ることがあるため)
+  const texts = snsTexts();
+  const translations = translationsFor(service);
+  const subtitles = subtitlesFor(service);
+  const settings = snsSettingRequests(service, texts);
+  if (snsRequests(service, texts).length + settings.length === 0 && !translations && !subtitles) return;
+  // 渡すファイルは、このサービスの画像の設定(サムネイルなど)と字幕ファイルだけ
+  const paths = [...settings.flatMap((r) => (r.request.kind === "image" ? [r.request.path] : [])), ...Object.values(subtitles ?? {})];
+  // 頼んでいるあいだは押せなくする(続けて押すと、欄に文が 2 回入ることがあるため)
   const button = $<HTMLButtonElement>("sns-fill");
   if (filling) return;
   filling = true;
   button.disabled = true;
   try {
-    // YouTube の言語の字幕の画面が開いていれば、その言語の字幕ファイルだけを入れる(md に無ければ知らせる。「詳細」の欄には入れない)
-    if (service.id === "youtube") {
-      const [r] = await chrome.scripting.executeScript({
-        target: { tabId: target.tabId },
-        func: readYoutubeTranslationLanguage,
-        // 閉じた字幕の画面が見えないまま残っていても、開いていることにしない(「詳細」や「タイトルと説明」に入れられなくなるため)
-        args: [YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true],
-      });
-      const read = r?.result as ReturnType<typeof readYoutubeTranslationLanguage> | undefined;
-      if (read && typeof read === "object" && Array.isArray(read.ambiguous)) {
-        setStatus(`YouTube の字幕の画面が 2 つ以上出ていて(${read.ambiguous.join("・")})、どの言語に入れるか分かりませんでした。入れたい言語の字幕の画面だけを開いてから、もう一度押してください。`, {
-          error: true,
-          near: "sns",
-        });
-        return;
-      }
-      if (typeof read === "string" && read) {
-        await fillSubtitle(target.tabId, subtitles, read);
-        return;
-      }
+    const plan: SnsPlan = { tabId: target.tabId, serviceId: service.id, texts, translations, subtitles, files: await collectSnsFiles(paths) };
+    const res = (await chrome.runtime.sendMessage({ type: "snsFill", plan } satisfies Message).catch((e: unknown) => ({ ok: false, error: (e as Error).message }))) as SnsFillResponse | undefined;
+    if (!res?.ok) {
+      setStatus(res?.error ?? `${service.name} のタブに入れられませんでした。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`, { error: true, near: "sns" });
+      return;
     }
-    // YouTube の「字幕」で「タイトルと説明」のダイアログが開いていれば、その言語のタイトルと説明だけを入れる
-    // (md に訳が無くても、ダイアログが開いていれば「詳細」の欄には入れず、訳が無いことを知らせる)
-    if (translations || service.id === "youtube") {
-      const [r] = await chrome.scripting.executeScript({
-        target: { tabId: target.tabId },
-        func: readYoutubeTranslationLanguage,
-        args: [YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS],
-      });
-      const read = r?.result as ReturnType<typeof readYoutubeTranslationLanguage> | undefined;
-      if (read && typeof read === "object" && Array.isArray(read.ambiguous)) {
-        // 言語のダイアログが 2 つ以上出ていて、どの言語か決まらない。開いていないのとは違うので、「詳細」の欄や設定にも入れずに止める
-        setStatus(
-          `YouTube の「タイトルと説明」のダイアログが 2 つ以上出ていて(${read.ambiguous.join("・")})、どの言語に入れるか分かりませんでした。ほかのダイアログを閉じて、入れたい言語のダイアログだけを開いてから、もう一度押してください。`,
-          { error: true, near: "sns" },
-        );
-        return;
-      }
-      const language = typeof read === "string" ? read : null;
-      if (language && !translations) {
-        setStatus(
-          `YouTube の「${language}」の「タイトルと説明」のダイアログが開いていますが、md にほかの言語のタイトルと説明がありません。md の youtube_translations:(か youtube_title_en:・youtube_en: のような言語コードの形)に書いてから、もう一度押してください。`,
-          { error: true, near: "sns" },
-        );
-        return;
-      }
-      if (language && translations) {
-        await fillTranslation(target.tabId, translations, language);
-        return;
-      }
-      if (subtitles && !translations && reqs.length + settings.length === 0) {
-        setStatus(
-          `YouTube の字幕の画面が見つかりませんでした。YouTube Studio で、動画の「字幕」の言語の「追加」(か、アップロードの「動画の要素」の「字幕」の「追加」)を押して字幕の画面を開いてから、もう一度押してください。`,
-          { error: true, near: "sns" },
-        );
-        return;
-      }
-      if (translations && reqs.length + settings.length === 0) {
-        setStatus(
-          `YouTube の「タイトルと説明」のダイアログが見つかりませんでした。YouTube Studio の動画の「字幕」で、言語の「タイトルと説明」の「追加」(か「編集」)を押してダイアログを開いてから、もう一度押してください。`,
-          { error: true, near: "sns" },
-        );
-        return;
-      }
-    }
-    let results: SnsFieldResult[] | undefined = [];
-    if (reqs.length) {
-      // 入れ替える欄が Draft.js(TikTok のキャプション)なら、画面(DOM)には触らず、欄の中身(editorState)だけを md の文にする。
-      // 画面は中身から React が描き直す。先に画面を書き換えると、中身に先のファイル名が残り(#319)、
-      // そのあと中身を入れ替えると React が消えた部品を外そうとしてページが落ちた(removeChild の NotFoundError。2026-12-08)
-      const pre: Array<SnsFieldResult | null> = reqs.map(() => null);
-      const draft = reqs.map((x, i) => ({ x, i })).filter(({ x }) => x.request.replace);
-      if (draft.length) {
-        const [s] = await chrome.scripting.executeScript({
-          target: { tabId: target.tabId },
-          world: "MAIN",
-          func: syncDraftText,
-          args: [draft.map(({ x }) => ({ selectors: x.request.selectors, text: x.request.text }))],
-        });
-        const synced = s?.result as DraftSyncResult[] | undefined;
-        draft.forEach(({ i }, j) => {
-          const v = synced?.[j];
-          if (v === "synced" || v === "same") pre[i] = "filled";
-          else if (v === "failed") pre[i] = "failed";
-          // "none"(Draft.js の欄ではない)・分からないときは、今までどおり画面に入れる
-        });
-      }
-      const rest = reqs.map((x, i) => ({ x, i })).filter(({ i }) => pre[i] === null);
-      let got: SnsFieldResult[] | undefined = [];
-      if (rest.length) {
-        const [r] = await chrome.scripting.executeScript({
-          target: { tabId: target.tabId },
-          func: fillSnsFields,
-          args: [rest.map(({ x }) => x.request)],
-        });
-        const g = r?.result as SnsFieldResult[] | undefined;
-        got = g && g.length === rest.length ? g : undefined;
-      }
-      if (got) {
-        rest.forEach(({ i }, j) => (pre[i] = got![j]));
-        results = pre as SnsFieldResult[];
-      } else results = undefined;
-    }
-    if (results && settings.length) {
-      // 設定は、押す操作(safeClick)が要るので、関数の文字ではなくビルドしたファイルを入れてから呼ぶ(同じ ISOLATED の世界に置かれる)
-      await chrome.scripting.executeScript({ target: { tabId: target.tabId }, files: ["sns-settings.js"] });
-      const [r] = await chrome.scripting.executeScript({
-        target: { tabId: target.tabId },
-        func: (requests: SnsSettingRequest[], expand: SnsExpand | null) =>
-          (
-            globalThis as unknown as { __lastOneClickSnsSettings?: (r: SnsSettingRequest[], e?: SnsExpand) => Promise<SnsFieldResult[]> }
-          ).__lastOneClickSnsSettings?.(requests, expand ?? undefined),
-        // 画像の設定(サムネイルなど)は、md と一緒に受け取った画像を付けて渡す
-        args: [await attachSnsImages(settings.map((x) => x.request)), service.expand ?? null],
-      });
-      const got = r?.result as SnsFieldResult[] | undefined;
-      results = got && got.length === settings.length ? [...results, ...got] : undefined;
-    }
-    const items = [...reqs.map((x) => x.field), ...settings.map((x) => ({ label: x.setting.label, choices: settingChoices(x.setting) }))];
-    const m = snsFillMessage(service, items, results);
-    setStatus(m.text, { error: m.error, near: "sns" });
+    setStatus(`${service.name} に入れ始めました。続きは ${service.name} の画面の右下の知らせで案内します。`, { near: "sns" });
+    // ツールバーのポップアップは閉じる(閉じるとタブに戻る)。SNS はツールバーのポップアップからだけ入れる(isWindow では押せない)
+    window.close();
   } catch (e) {
     setStatus(`${service.name} のタブに入れられませんでした(${(e as Error).message})。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`, { error: true, near: "sns" });
   } finally {
     filling = false;
     renderSns();
   }
-}
-
-/** 開いている字幕の画面(language の言語)に、md のその言語の字幕ファイルをアップロードさせる。「公開」「ドラフトを保存」は押さない */
-async function fillSubtitle(tabId: number, subtitles: YoutubeSubtitles | undefined, language: string) {
-  const hit = subtitles ? pickYoutubeSubtitle(subtitles, language) : undefined;
-  if (!hit) {
-    const has = subtitles ? `(書いてある言語: ${Object.keys(subtitles).join("・")})` : "";
-    setStatus(
-      `YouTube の「${language}」の字幕の画面が開いていますが、md にその言語の字幕ファイルがありません${has}。md の youtube_subtitles_<言語コード>:(例: youtube_subtitles_ar: ./intro.ar.srt)か youtube_subtitles: に書いてから、もう一度押してください。`,
-      { error: true, near: "sns" },
-    );
-    return;
-  }
-  const req: YoutubeSubtitleRequest = { language: hit.language, path: hit.path, file: await snsSubtitleFile(hit.path) };
-  if (!req.file) {
-    setStatus(`字幕ファイル(${hit.path})が見つかりませんでした。md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください。`, { error: true, near: "sns" });
-    return;
-  }
-  await chrome.scripting.executeScript({ target: { tabId }, files: ["sns-settings.js"] });
-  const [r] = await chrome.scripting.executeScript({
-    target: { tabId },
-    func: (request: YoutubeSubtitleRequest) =>
-      (globalThis as unknown as { __lastOneClickYoutubeSubtitle?: (r: YoutubeSubtitleRequest) => Promise<SnsFieldResult> }).__lastOneClickYoutubeSubtitle?.(request),
-    args: [req],
-  });
-  const result = r?.result as SnsFieldResult | undefined;
-  const name = req.file.name;
-  if (result === "filled") {
-    setStatus(`YouTube の「${language}」の字幕に、${name} をアップロードさせました。字幕の中身とタイミングを確かめてから、自分で「公開」(か「ドラフトを保存」)を押してください。`, { near: "sns" });
-  } else if (result === "notFound") {
-    setStatus(`YouTube の「${language}」の字幕の画面に「ファイルをアップロード」が見つかりませんでした。字幕がまだ無い言語の字幕の画面を開いて、「字幕を追加」の方法を選ぶ画面が出ているときに、もう一度押してください。`, { error: true, near: "sns" });
-  } else if (result === "many") {
-    setStatus(`YouTube の字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした。ほかの画面を閉じてから、もう一度押してください。`, { error: true, near: "sns" });
-  } else {
-    setStatus(`YouTube の「${language}」の字幕に、${name} を入れられませんでした。字幕の画面を開き直してから、もう一度押してください。`, { error: true, near: "sns" });
-  }
-}
-
-/** 開いている「タイトルと説明」のダイアログに、その言語(language)のタイトルと説明を入れる。「公開」は押さない */
-async function fillTranslation(tabId: number, translations: YoutubeTranslations, language: string) {
-  const hit = pickYoutubeTranslation(translations, language);
-  if (!hit) {
-    setStatus(`md の youtube_translations に「${language}」がありません(書いてある言語: ${Object.keys(translations).join("・")})。言語の名前は、ダイアログの右上に出る名前で書いてください。`, {
-      error: true,
-      near: "sns",
-    });
-    return;
-  }
-  const reqs = youtubeTranslationRequests(hit.translation);
-  const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: fillSnsFields, args: [reqs.map((x) => x.request)] });
-  const got = r?.result as SnsFieldResult[] | undefined;
-  const service = { name: `YouTube の「${language}」`, postLabel: "公開", openHint: "「タイトルと説明」のダイアログを開き直してから、もう一度押してください。" } as SnsService;
-  const m = snsFillMessage(service, reqs, got && got.length === reqs.length ? got : undefined);
-  // 文字の欄だけなので、「動画を選んで」は出さない
-  setStatus(m.error ? m.text : `YouTube の「${language}」の${reqs.map((x) => `「${x.label}」`).join("・")}に入れました。中身を確かめてから、自分で「${service.postLabel}」を押してください。`, {
-    error: m.error,
-    near: "sns",
-  });
 }
