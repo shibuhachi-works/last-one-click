@@ -26,7 +26,8 @@ youtube_thumbnail: ./youtube-thumbnail.png  # Thumbnail image next to this md (J
 
 # Subtitle files by language code (youtube_subtitles_<code>): .srt / .vtt / .sbv files next to this md.
 # Open the subtitles editor for the language in YouTube Studio and press the button: the extension uploads that language's file
-# with "Upload file" (with timing). You press "Publish" yourself
+# with "Upload file" (with timing). You press "Publish" yourself.
+# Without these lines, subtitle files next to this md whose names end with a language code (youtube-subtitles.ja.srt) are used for that language
 youtube_subtitles_ja: ./youtube-subtitles.ja.srt
 youtube_subtitles_ar: ./youtube-subtitles.ar.srt
 

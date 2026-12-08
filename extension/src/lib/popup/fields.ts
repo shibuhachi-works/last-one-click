@@ -114,6 +114,6 @@ export function renderPicked() {
   for (const f of state.snsFiles.values()) parts.push(`${snsFileLabel(f)}: ${f.name}`);
   el.hidden = parts.length === 0;
   el.textContent = parts.length ? `受け取り済み: ${parts.join(" / ")}` : "";
-  // 画像を受け取ったら、足りない画像の点検も変わる
-  renderArticleCheck();
+  // 画像を受け取ったら、足りない画像の点検も変わる。字幕ファイルを受け取ったら、② の字幕ファイルの行と ③ のボタンも変わる
+  renderFieldsSummary();
 }
