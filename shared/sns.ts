@@ -505,15 +505,22 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
         // keyCode は作るときに渡す(拡張は別の世界で動くので、あとから足した値はページの側から見えない)
         target!.dispatchEvent(new KeyboardEvent("keydown", { key, code: key, keyCode, which: keyCode, bubbles: true, cancelable: true }));
       };
+      // 画面の描き直しは、キーのすぐあとではなく少し遅れることがある(実機の TikTok では、1 文字消えたところで止まっていた。2026-12-08)。
+      // 画面が変わるまで少し待ってから、次のキーを押す
+      const changed = async (before: string) => {
+        for (let t = 0; t < 25; t++) {
+          await new Promise((r) => setTimeout(r, t === 0 ? 0 : 20));
+          if (read() !== before) return true;
+        }
+        return false;
+      };
       const limit = (target.textContent ?? "").length + 20;
       for (let i = 0; i < limit && norm(read()) !== ""; i++) {
         const before = read();
         press("Backspace", 8);
-        await new Promise((r) => setTimeout(r, 0));
-        if (read() !== before) continue;
+        if (await changed(before)) continue;
         press("Delete", 46); // 中の位置が文の頭にあるとき
-        await new Promise((r) => setTimeout(r, 0));
-        if (read() === before) break; // キーで消えない欄。下の、選んで入れ替える入れ方に任せる
+        if (!(await changed(before))) break; // キーで消えない欄。下の、選んで入れ替える入れ方に任せる
       }
     }
     selectContents(!req.replace);
