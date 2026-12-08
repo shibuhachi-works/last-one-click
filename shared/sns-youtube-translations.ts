@@ -141,16 +141,32 @@ export function youtubeTranslationRequests(t: YoutubeTranslation): Array<{ label
 
 /**
  * 開いている「タイトルと説明」のダイアログの、訳の側の言語の名前を読む(ダイアログが開いていなければ null)。
+ * 画面に出ている言語が 2 つ以上で 1 つに決まらなければ { ambiguous: [言語の名前] } を返す(開いていないのとは分けて、呼ぶ側で止める)。
  * chrome.scripting.executeScript で関数の文字だけをページに渡して動かすので、外の変数・import を使わない。読むだけで、押さない・書き換えない
  */
-export function readYoutubeTranslationLanguage(selectors: string[]): string | null {
+export function readYoutubeTranslationLanguage(selectors: string[]): string | null | { ambiguous: string[] } {
+  // 当たったものが 2 つ以上あるときは(前に開いた言語のダイアログが残っているなど)、画面に出ているものだけを見る。
+  // 出ている言語が 1 つに決まらなければ、読めなかったことにする(違う言語の欄に入れないため)
+  const visible = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return false;
+    const cv = (el as Element & { checkVisibility?: (o: object) => boolean }).checkVisibility;
+    return cv ? cv.call(el, { opacityProperty: true, visibilityProperty: true }) : true;
+  };
   for (const s of selectors) {
+    let found: Element[] = [];
     try {
-      const t = document.querySelector(s)?.textContent?.replace(/\s+/g, " ").trim();
-      if (t) return t.slice(0, 60);
+      found = Array.from(document.querySelectorAll(s));
     } catch {
-      // 読めないセレクタは飛ばす
+      continue; // 読めないセレクタは飛ばす
     }
+    const text = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim();
+    const all = found.filter((el) => text(el) !== "");
+    if (all.length === 0) continue;
+    const pick = all.length === 1 ? all : all.filter(visible);
+    const names = Array.from(new Set(pick.map(text)));
+    if (names.length === 1) return names[0].slice(0, 60);
+    return { ambiguous: names.map((n) => n.slice(0, 60)).slice(0, 5) };
   }
   return null;
 }

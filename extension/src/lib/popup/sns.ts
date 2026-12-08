@@ -170,7 +170,16 @@ export async function fillSns() {
         func: readYoutubeTranslationLanguage,
         args: [YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS],
       });
-      const language = typeof r?.result === "string" ? r.result : null;
+      const read = r?.result as ReturnType<typeof readYoutubeTranslationLanguage> | undefined;
+      if (read && typeof read === "object" && Array.isArray(read.ambiguous)) {
+        // 言語のダイアログが 2 つ以上出ていて、どの言語か決まらない。開いていないのとは違うので、「詳細」の欄や設定にも入れずに止める
+        setStatus(
+          `YouTube の「タイトルと説明」のダイアログが 2 つ以上出ていて(${read.ambiguous.join("・")})、どの言語に入れるか分かりませんでした。ほかのダイアログを閉じて、入れたい言語のダイアログだけを開いてから、もう一度押してください。`,
+          { error: true, near: "sns" },
+        );
+        return;
+      }
+      const language = typeof read === "string" ? read : null;
       if (language && !translations) {
         setStatus(
           `YouTube の「${language}」の「タイトルと説明」のダイアログが開いていますが、md にほかの言語のタイトルと説明がありません。md の youtube_translations:(か youtube_title_en:・youtube_en: のような言語コードの形)に書いてから、もう一度押してください。`,
