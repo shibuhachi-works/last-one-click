@@ -470,6 +470,26 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
       s?.addRange(range);
       return s;
     };
+    // Draft.js の欄(TikTok)を入れ替えるときは、先に Backspace・Delete のキーで中身を消して空にする。
+    // Draft.js は、拡張が選んだ範囲を自分の中に写さないことがあり(実機の TikTok で、選んでも中の位置が文の最後のまま)、
+    // そのまま貼り付けると、画面だけ入れ替わって中身は「ファイル名 + md の文」になり、投稿にファイル名が残った(2026-12-08)。
+    // キーは Draft.js が自分で受けて、自分の中の位置から消す(消えたら画面も描き直す)ので、画面の文字が減るかで確かめられる
+    if (req.replace && norm(read()) !== "" && (target.closest(".DraftEditor-root") || target.querySelector('[data-contents="true"]'))) {
+      const press = (key: string, keyCode: number) => {
+        // keyCode は作るときに渡す(拡張は別の世界で動くので、あとから足した値はページの側から見えない)
+        target!.dispatchEvent(new KeyboardEvent("keydown", { key, code: key, keyCode, which: keyCode, bubbles: true, cancelable: true }));
+      };
+      const limit = (target.textContent ?? "").length + 20;
+      for (let i = 0; i < limit && norm(read()) !== ""; i++) {
+        const before = read();
+        press("Backspace", 8);
+        await new Promise((r) => setTimeout(r, 0));
+        if (read() !== before) continue;
+        press("Delete", 46); // 中の位置が文の頭にあるとき
+        await new Promise((r) => setTimeout(r, 0));
+        if (read() === before) break; // キーで消えない欄。下の、選んで入れ替える入れ方に任せる
+      }
+    }
     selectContents(!req.replace);
     await settle();
     // 待つあいだに人が書いた・ほかの呼び出しが入れたら、文字のある欄には入れない(入れ替える欄はそのまま入れ替える)
