@@ -154,12 +154,41 @@ describe("fillSnsFields (DOM。#258)", () => {
     assert.equal(lang2, null);
   });
 
+  it("Draft.js が選んだ範囲を写さなくても(中の位置は文の最後のまま)、キーで先に消してから入れ、中身からもファイル名を消す(TikTok。2026-12-08)", async () => {
+    // 実機の TikTok: 画面は md の文だけになったのに、中身(model)は「ファイル名 + md の文」だった。
+    // 模擬の欄: 選びは中に写さない。Backspace・Delete のキーは中の位置で消して描き直す。貼り付けは中の位置に入れて描き直す。
+    // 文字の入力(insertText)は、中の位置に足すが、画面は描き直さない(Draft.js が画面の変化を任せる動き)
+    const html = `<!doctype html><html><body><div data-e2e="caption_container"><div class="DraftEditor-root"><div contenteditable="true" id="ed"><div data-contents="true"><div><span><span data-text="true" id="leaf">sample-video-08</span></span></div></div></div></div></div>
+      <script>
+        window.model = "sample-video-08";
+        let c = model.length;
+        const ed = document.getElementById("ed");
+        const draw = () => { document.getElementById("leaf").textContent = model; };
+        ed.addEventListener("keydown", (e) => {
+          if (e.keyCode === 8 && c > 0) { model = model.slice(0, c - 1) + model.slice(c); c--; e.preventDefault(); draw(); }
+          else if (e.keyCode === 46 && c < model.length) { model = model.slice(0, c) + model.slice(c + 1); e.preventDefault(); draw(); }
+        });
+        ed.addEventListener("paste", (e) => {
+          e.preventDefault();
+          const t = e.clipboardData.getData("text/plain");
+          model = model.slice(0, c) + t + model.slice(c); c += t.length; draw();
+        });
+        ed.addEventListener("beforeinput", (e) => {
+          if (e.inputType === "insertText" && e.data) { model = model.slice(0, c) + e.data + model.slice(c); c += e.data.length; }
+        });
+      </script></body></html>`;
+    const r = await run(html, [{ selectors: TIKTOK_SERVICE.fields[0].selectors, text: "見本の キャプション、です。", replace: true }]);
+    assert.deepEqual(r.results, ["filled"]);
+    assert.deepEqual(r.values, ["見本の キャプション、です。"]);
+    assert.equal(await page.evaluate("window.model"), "見本の キャプション、です。");
+  });
+
   it("Draft.js のように、選んだ範囲を文字の位置でしか写せない欄でも、先のファイル名ごと入れ替える(TikTok。2026-12-07)", async () => {
     // 欄の中の文(model)と選んだ範囲を、画面とは別に持つ。選びの端が文字のノードでなければ写せず、前の位置(文の最後)のまま。
     // 貼り付けは、その範囲を model の中で置き換えてから画面に描く(Draft.js と同じ)
-    const html = `<!doctype html><html><body><div data-e2e="caption_container"><div contenteditable="true" id="ed"><div data-contents="true"><div><span><span data-text="true" id="leaf">aun-intro-08_codex</span></span></div></div></div></div>
+    const html = `<!doctype html><html><body><div data-e2e="caption_container"><div contenteditable="true" id="ed"><div data-contents="true"><div><span><span data-text="true" id="leaf">sample-video-08</span></span></div></div></div></div>
       <script>
-        window.model = "aun-intro-08_codex";
+        window.model = "sample-video-08";
         let s = { start: model.length, end: model.length };
         const ed = document.getElementById("ed");
         const offsetOf = (node, off) => (node.nodeType === Node.TEXT_NODE && ed.contains(node) ? off : null);
@@ -178,10 +207,10 @@ describe("fillSnsFields (DOM。#258)", () => {
           document.getElementById("leaf").textContent = model;
         });
       </script></body></html>`;
-    const r = await run(html, [{ selectors: TIKTOK_SERVICE.fields[0].selectors, text: "この すきま、くぐれる？", replace: true }]);
+    const r = await run(html, [{ selectors: TIKTOK_SERVICE.fields[0].selectors, text: "見本の キャプション、です。", replace: true }]);
     assert.deepEqual(r.results, ["filled"]);
-    assert.deepEqual(r.values, ["この すきま、くぐれる？"]);
-    assert.equal(await page.evaluate("window.model"), "この すきま、くぐれる？");
+    assert.deepEqual(r.values, ["見本の キャプション、です。"]);
+    assert.equal(await page.evaluate("window.model"), "見本の キャプション、です。");
   });
 
   it("欄が無ければ notFound、2 つあれば(返信の欄と新しい投稿の欄など)many で、何も入れない。欄ごとに結果を返す", async () => {
