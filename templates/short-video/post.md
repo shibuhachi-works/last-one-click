@@ -49,6 +49,10 @@ instagram_ai_label: いいえ               # AI ラベル
 instagram_hide_likes: いいえ             # 「いいね！」数と閲覧数を隠す
 instagram_comments_off: いいえ           # コメントをオフにする
 
+# ↓ Instagram の「切り取る」→「編集」の段(v0.2.1 から)。入れ始めると今の画面の段の項目を入れ、知らせ(右下)の「次へ」で次の段に進める(「シェア」は押さない)
+instagram_ratio: "9:16"                  # 「切り取る」の比率。元の比率・1:1・9:16・16:9 のどれか
+instagram_cover: ./instagram-cover.png   # 「編集」のカバー(サムネイル)。md と同じフォルダの画像
+
 # ↓ TikTok の設定(「さらに表示」の中)。はい でオン、いいえ でオフ(今と違えば押す)
 tiktok_allow_comments: はい              # コメントを許可
 tiktok_allow_reuse: はい                 # コンテンツの再利用を許可
