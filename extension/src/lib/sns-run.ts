@@ -60,15 +60,34 @@ export function snsServiceById(id: string): SnsService | undefined {
 
 const fail = (text: string): SnsOutcome => ({ text, kind: "error" });
 
-/** md の文・設定を、開いているそのサービスの画面に入れる。投げずに、知らせる文を返す */
-export async function runSnsFill(plan: SnsPlan, exec: SnsExec): Promise<SnsOutcome> {
+/**
+ * md の文・設定を、開いているそのサービスの画面に入れる。投げずに、知らせる文を返す。
+ * null は、ページの側が知らせをもう出した(段に分かれた投稿の画面。知らせの「次へ」で続ける)
+ */
+export async function runSnsFill(plan: SnsPlan, exec: SnsExec): Promise<SnsOutcome | null> {
   const service = snsServiceById(plan.serviceId);
   if (!service) return fail("入れる先のサービスが分かりませんでした。ポップアップを開き直してください。");
   try {
+    if (service.steps) return await runSteps(service, plan, exec);
     return await run(service, plan, exec);
   } catch (e) {
     return fail(`${service.name} のタブに入れられませんでした(${(e as Error).message})。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`);
   }
+}
+
+/**
+ * 段に分かれた投稿の画面(Instagram)。ページに置いた sns-settings.js の関数に、入れるもの一式を渡す。
+ * ページが今の段を見分けて入れ、知らせ(「次へ」のボタン付き)も出す(extension/src/lib/sns-steps-run.ts)
+ */
+async function runSteps(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<SnsOutcome | null> {
+  const input = { serviceId: service.id, texts: plan.texts, files: plan.files, title: `Last One Click for ${service.name}`, accent: service.color };
+  const r = await exec({
+    func: (i: typeof input) => (globalThis as unknown as { __lastOneClickSnsSteps?: (i: unknown) => Promise<string> }).__lastOneClickSnsSteps?.(i),
+    args: [input],
+  });
+  if (r === "done") return null;
+  if (r === "busy") return fail(`${service.name} の画面に入れている途中です。右下の知らせを確かめてください。`);
+  return fail(`${service.name} の画面に入れられませんでした。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`);
 }
 
 async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<SnsOutcome> {

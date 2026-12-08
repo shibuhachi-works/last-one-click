@@ -32,6 +32,8 @@ instagram: "Instagram のキャプション #LastOneClick"
 instagram_ai_label: いいえ               # ↓ Instagram の投稿画面のスイッチ。はい でオン、いいえ でオフ(書いた分だけ、今と違えば押す)。AI ラベル
 instagram_hide_likes: いいえ             # 「いいね！」数と閲覧数を隠す
 instagram_comments_off: いいえ           # コメントをオフにする
+instagram_ratio: "9:16"                  # Instagram の「切り取る」の比率(v0.2.1 から)。元の比率・1:1・9:16・16:9 のどれか。知らせの「次へ」で段ごとに進める
+instagram_cover: ./instagram-cover.png   # Instagram の「編集」のカバー(v0.2.1 から)。md と同じフォルダの画像
 tiktok: "TikTok のキャプション #LastOneClick"
 tiktok_allow_comments: はい              # ↓ TikTok の設定(「さらに表示」の中)。はい でオン、いいえ でオフ(書いた分だけ、今と違えば押す)。コメントを許可
 tiktok_allow_reuse: はい                 # コンテンツの再利用を許可

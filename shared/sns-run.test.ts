@@ -2,11 +2,18 @@
 // service worker で動くものを、タブに入れる操作(exec)を差し替えて確かめる。何をどの順でタブに入れるかと、知らせる文を見る
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { attachFiles, runSnsFill, type SnsInject, type SnsPlan } from "../extension/src/lib/sns-run.js";
+import { attachFiles, runSnsFill as runSnsFillOrNull, type SnsExec, type SnsInject, type SnsPlan } from "../extension/src/lib/sns-run.js";
 import { fillSnsFields, syncDraftText, type SnsImageFile } from "./sns.js";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS } from "./sns-youtube-subtitles.js";
 import { readYoutubeTranslationLanguage } from "./sns-youtube-translations.js";
 import { readYoutubeUploadStep } from "./sns-youtube-steps.js";
+
+/** 段に分かれていないサービスは、いつも知らせる文を返す(null にならない) */
+async function runSnsFill(plan: SnsPlan, exec: SnsExec) {
+  const out = await runSnsFillOrNull(plan, exec);
+  assert.ok(out, "知らせる文が返らなかった");
+  return out;
+}
 
 type Call = { what: string; world: string; args: unknown[] };
 
@@ -166,5 +173,32 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     });
     assert.equal(out.kind, "error");
     assert.match(out.text, /X のタブに入れられませんでした\(Cannot access contents of the page\)/);
+  });
+});
+
+describe("runSnsFill: 段に分かれた投稿の画面(Instagram。v0.2.1 から)", () => {
+  it("ページの __lastOneClickSnsSteps に入れるもの一式を渡すだけで、知らせはページが出す(null を返す)", async () => {
+    const calls: unknown[][] = [];
+    const exec: SnsExec = async (i) => {
+      calls.push(i.args ?? []);
+      return "done";
+    };
+    const files = { "./cover.png": { name: "cover.png", mimeType: "image/png", base64: "AA==" } };
+    const out = await runSnsFillOrNull(plan("instagram", { texts: { instagram: "文", instagram_ratio: "9:16", instagram_cover: "./cover.png" }, files }), exec);
+    assert.equal(out, null);
+    assert.equal(calls.length, 1);
+    const input = calls[0]![0] as { serviceId: string; texts: unknown; files: unknown; title: string };
+    assert.equal(input.serviceId, "instagram");
+    assert.deepEqual(input.texts, { instagram: "文", instagram_ratio: "9:16", instagram_cover: "./cover.png" });
+    assert.deepEqual(input.files, files);
+    assert.equal(input.title, "Last One Click for Instagram");
+  });
+
+  it("ほかの段を入れている途中・ページの関数が無いときは、エラーの知らせを返す", async () => {
+    const busy = await runSnsFillOrNull(plan("instagram", { texts: { instagram: "文" } }), async () => "busy");
+    assert.equal(busy?.kind, "error");
+    assert.match(busy!.text, /入れている途中です/);
+    const none = await runSnsFillOrNull(plan("instagram", { texts: { instagram: "文" } }), async () => undefined);
+    assert.equal(none?.kind, "error");
   });
 });

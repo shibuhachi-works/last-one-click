@@ -25,6 +25,8 @@ export const SNS_FRONT_MATTER_KEYS = [
   "instagram_ai_label",
   "instagram_hide_likes",
   "instagram_comments_off",
+  "instagram_ratio",
+  "instagram_cover",
   "tiktok",
   "tiktok_allow_comments",
   "tiktok_allow_reuse",
@@ -255,6 +257,40 @@ export type SnsService = {
   maxWeight?: number;
   /** 文字数の数え方(maxWeight があるとき)。書かなければ 1 文字 1 */
   weight?: (text: string) => number;
+  /**
+   * 投稿の画面が何段かに分かれていて、知らせ(バナー)の「次へ」で 1 段ずつ進めるサービス(Instagram の「切り取る」→「編集」→ キャプション)。
+   * あれば、入れ始めたときに今の画面がどの段かを見分け、その段の項目だけを入れる(extension/src/lib/sns-steps-run.ts)
+   */
+  steps?: SnsSteps;
+};
+
+/** 段に分かれた投稿の画面の、段 1 つ(SnsService.steps) */
+export type SnsScreen = {
+  id: string;
+  /** 知らせに出す段の名前(「切り取る」など) */
+  label: string;
+  /** その段の画面の見出し(scope の中の見出しの文字。日本語と英語)。どれかと同じなら、その段 */
+  headings: string[];
+  /** 見出しで決まらないとき、どれかが scope の中に出ていれば、その段 */
+  selectors: string[];
+  /** その段で入れる項目(fields・settings の key)。md に無いものは飛ばす */
+  keys: SnsFrontMatterKey[];
+  /** 最後の段(ここでは「次へ」を出さず、投稿のボタン(postLabel)を自分で押すよう知らせる) */
+  last?: boolean;
+};
+
+/** 段に分かれた投稿の画面(SnsService.steps) */
+export type SnsSteps = {
+  /** 画面の入れ物(「作成」の dialog)。見出し・「次へ」はこの中だけで探す */
+  scope: string[];
+  /** 見出しの要素 */
+  headingSelectors: string[];
+  /** 段。後ろの段から順に見分ける */
+  screens: SnsScreen[];
+  /** 画面の「次へ」のボタン。selectors で当たったもののうち、文字(か aria-label)が text のどれかと同じもの */
+  next: { selectors: string[]; text: string[] };
+  /** 「次へ」を押すあいだ、さらに押さない文字(部分一致。投稿のボタンなど) */
+  forbid: string[];
 };
 
 /**
@@ -267,6 +303,8 @@ export type SnsService = {
  *   absentIsOff: 前の設定がオフのときは出てこない欄(TikTok の「あなたのブランド」)。いいえ で欄が無ければ、オフになっているとみなす
  * - checklist: ボタン(trigger)で開くダイアログ(dialog)の、チェックボックスの一覧から、md に書いた名前(「,」区切りか [a, b])と
  *   同じ名前の項目にチェックを入れ、「完了」(done。ボタンの文字)を押して閉じる。もうチェックが入っていれば押さない。外すことはしない(YouTube の再生リスト)
+ * - menu: ボタン(trigger)で開く選ぶ項目(scope の中の、文字が options の値のボタン)から、md の値の項目を 1 つ押す(Instagram の「切り取る」の比率)。
+ *   項目がもう出ていれば trigger は押さない
  * - image: ファイルを選ぶ欄(input type=file。隠れていてもよい)に、md に書いた場所の画像を入れる(YouTube のサムネイル)。
  *   クリックはしない(ファイルを選ぶ画面は開かない)。画像は、ポップアップが md と一緒に受け取った画像から探して渡す
  */
@@ -275,7 +313,19 @@ export type SnsSetting =
   | { key: SnsFrontMatterKey; label: string; kind: "tags"; selectors: string[] }
   | { key: SnsFrontMatterKey; label: string; kind: "switch"; selectors: string[]; rowText: string[]; absentIsOff?: boolean }
   | { key: SnsFrontMatterKey; label: string; kind: "checklist"; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] } }
-  | { key: SnsFrontMatterKey; label: string; kind: "image"; selectors: string[] };
+  | { key: SnsFrontMatterKey; label: string; kind: "image"; selectors: string[] }
+  | {
+      key: SnsFrontMatterKey;
+      label: string;
+      kind: "menu";
+      /** 選ぶ項目を出すボタン(項目が出ていなければ 1 回押す) */
+      trigger: string[];
+      /** 項目を探す入れ物(この中の、文字が同じボタン) */
+      scope: string[];
+      /** 値 → その項目のボタンの文字(日本語と英語) */
+      options: Record<string, string[]>;
+      aliases?: Record<string, string>;
+    };
 
 /** 画像の欄に入れる画像(ポップアップが md の場所から読み、base64 にしてページに渡す) */
 export type SnsImageFile = { name: string; mimeType: string; base64: string };
@@ -288,6 +338,8 @@ export type SnsSettingRequest =
   | { kind: "checklist"; label: string; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] }; names: string[] }
   /** path は md に書いた画像の場所。file はポップアップが見つけた画像(見つからなければ無い) */
   | { kind: "image"; label: string; selectors: string[]; path: string; file?: SnsImageFile }
+  /** texts は md で選んだ値の項目のボタンの文字(どれかと同じボタンを押す) */
+  | { kind: "menu"; label: string; trigger: string[]; scope: string[]; texts: string[] }
   | { kind: "invalid"; label: string };
 
 /** はい・いいえの値の書き方のゆれを、choices の名前にそろえる(YAML の true/false・yes/no も受ける) */
@@ -356,6 +408,11 @@ export function snsSettingRequests(
       if (setting.kind === "image") {
         return { setting, request: { kind: "image", label: setting.label, selectors: setting.selectors, path: value.trim() } };
       }
+      if (setting.kind === "menu") {
+        const v = value.trim().normalize("NFKC");
+        const texts = setting.options[v] ?? setting.options[setting.aliases?.[choiceAliasKey(v)] ?? ""];
+        return { setting, request: texts ? { kind: "menu", label: setting.label, trigger: setting.trigger, scope: setting.scope, texts } : { kind: "invalid", label: setting.label } };
+      }
       if (setting.kind === "switch") {
         const v = normalizeChoice(value);
         return {
@@ -376,6 +433,7 @@ export function snsSettingRequests(
 export function settingChoices(setting: SnsSetting): Record<string, string[]> | undefined {
   if (setting.kind === "choice") return setting.choices;
   if (setting.kind === "switch") return { はい: [], いいえ: [] };
+  if (setting.kind === "menu") return setting.options;
   return undefined;
 }
 
@@ -714,7 +772,7 @@ export function snsRequests(service: SnsService, texts: Partial<Record<SnsFrontM
 }
 
 /** 入れられなかった項目の、知らせる文(「」で項目の名前を囲む) */
-function problemOf(f: { label: string; choices?: Record<string, string[]> }, result: SnsFieldResult): string {
+export function problemOf(f: { label: string; choices?: Record<string, string[]> }, result: SnsFieldResult): string {
   switch (result) {
     case "notFound":
       return `「${f.label}」の欄が見つかりませんでした`;
@@ -737,6 +795,12 @@ function problemOf(f: { label: string; choices?: Record<string, string[]> }, res
   }
 }
 
+/** 「詳細」に出す、項目 1 つの結果の行(✓ は入れた・⚠ は自分の操作が要る・✗ は入れられなかった) */
+export function snsResultLine(f: { label: string; choices?: Record<string, string[]> }, result: SnsFieldResult): string {
+  if (result === "filled") return `✓ 「${f.label}」に入れました`;
+  return `${result === "pressDone" ? "⚠" : "✗"} ${problemOf(f, result)}`;
+}
+
 /** fillSnsFields の結果を、ポップアップに出す文にする */
 export function snsFillMessage(
   service: SnsService,
@@ -749,11 +813,7 @@ export function snsFillMessage(
   const filled = fields.filter((_, i) => results[i] === "filled").map((f) => f.label);
   const problems = fields.flatMap((f, i) => (results[i] === "filled" ? [] : [problemOf(f, results[i]!)]));
   // 「詳細」で開く、項目ごとの結果(note の知らせと同じく、✓ は入れた・⚠ は自分の操作が要る・✗ は入れられなかった)
-  const lines = fields.map((f, i) => {
-    if (results[i] === "filled") return `✓ 「${f.label}」に入れました`;
-    const problem = problemOf(f, results[i]!);
-    return `${results[i] === "pressDone" ? "⚠" : "✗"} ${problem}`;
-  });
+  const lines = fields.map((f, i) => snsResultLine(f, results[i]!));
   const details = `\n\n${lines.join("\n")}`;
   if (problems.length === 0) {
     // 項目が多いと 1 行に収まらないので、数だけを出す(どれに入れたかは「詳細」で見る)

@@ -156,7 +156,8 @@ async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
       args: [text, kind, title, service.color, steps],
     });
   void runSnsFill(plan, exec)
-    .then((out) => (out.youtubeSteps ? youtubeSteps(out.text, out.kind, out.youtubeSteps) : banner(out.text, out.kind)))
+    // null は、ページの側が知らせをもう出した(Instagram の段ごとの知らせ。「次へ」のボタン付き)
+    .then((out) => (out ? (out.youtubeSteps ? youtubeSteps(out.text, out.kind, out.youtubeSteps) : banner(out.text, out.kind)) : undefined))
     .catch((e) => console.warn("SNS の知らせを出せませんでした", e))
     .finally(() => snsFilling.delete(tabId));
   return { ok: true };
