@@ -15,7 +15,7 @@ import {
 import { safeClick, safeKey, withForbid } from "./safe-click";
 
 /** 投稿画面でだけ、さらに押さない文字(部分一致)。ラジオボタンの文字はこれに当たらない */
-const SNS_FORBID = ["次へ", "保存", "公開", "シェア", "Next", "Save", "Publish", "Share"];
+export const SNS_FORBID = ["次へ", "保存", "公開", "シェア", "Next", "Save", "Publish", "Share"];
 
 const norm = (s: string) => s.normalize("NFKC").replace(/\s+/g, "");
 /** 項目の名前(再生リストなど)。前後の空白と、続いた空白の数だけを揃える。中の空白は名前の一部として区別する */

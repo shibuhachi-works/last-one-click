@@ -30,6 +30,10 @@ youtube_thumbnail: ./youtube-thumbnail.png  # サムネイル(v0.2.1 から)。m
 youtube_subtitles_en: ./youtube-subtitles.en.srt
 youtube_subtitles_ar: ./youtube-subtitles.ar.srt
 
+# ↓ YouTube の関連動画(v0.2.1 から)。動画のタイトルか URL を書く。アップロードの「詳細」に入れ終えたあと、知らせの「次へ」を押すと
+#   「動画の要素」に進み、「関連動画」でこれを検索して選ぶ(タイトルが同じ候補を先に。無ければ最初の候補)。字幕ファイルも言語ごとにここで入れる
+youtube_related: 見本の関連動画
+
 # ↓ YouTube の、ほかの言語のタイトルと説明。言語の名前は、YouTube Studio の画面に出る名前で書く。
 #   「字幕」で、言語の「タイトルと説明」の「追加」を押して開いたダイアログに、その言語のものを入れる(「公開」は自分で押す)
 youtube_translations:

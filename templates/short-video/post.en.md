@@ -31,6 +31,10 @@ youtube_thumbnail: ./youtube-thumbnail.png  # Thumbnail image next to this md (J
 youtube_subtitles_ja: ./youtube-subtitles.ja.srt
 youtube_subtitles_ar: ./youtube-subtitles.ar.srt
 
+# Related video: a video title or URL. After the "Details" step is filled, press "次へ" (Next) on the notice: the extension moves to
+# "Video elements", searches "Related video" for this and picks the result with the same title (or the first one). Subtitle files are added there too
+youtube_related: Sample related video
+
 # YouTube titles and descriptions in other languages, by language code (youtube_title_<code> / youtube_<code>).
 # Open "Subtitles", press "Add" under "Title & description" for the language, and the extension fills in that language
 # (you press "Publish" yourself)
