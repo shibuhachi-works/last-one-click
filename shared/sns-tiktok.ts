@@ -2,7 +2,8 @@
 // - TikTok は自動の操作に厳しい。拡張は、人がボタンを押したときに 1 回だけ入れる。投稿・繰り返しはしない(「投稿」は人が押す)
 // - 設定(ユーザーに許可する項目のチェックボックス・AI 生成コンテンツ・視聴者制限のスイッチ)は、md に書いたときだけ、md の値と違うものを safeClick で押す。
 //   セレクタは 2026-12-02 に保存したアップロードの画面の HTML から取った(data-e2e の入れ物の中を、同じ段の文字で見分ける)。押す動きは実機でまだ確かめていない。
-//   公開範囲(一覧から選ぶ)・投稿コンテンツを開示(オンにすると続けて選ぶものが出る)・投稿のタイミング(予約投稿はやらない)は入れない
+//   投稿コンテンツを開示はスイッチと、オンにすると出る「あなたのブランド」のチェックだけ入れる(2026-12-08 に保存した画面から取った)。
+//   公開範囲(一覧から選ぶ)・投稿のタイミング(予約投稿はやらない)は入れない
 // - 動画を選ぶと、TikTok がキャプションの欄に動画のファイル名を先に入れるので、replace: true で入れ替える。
 //   そのため、欄にもう文字があれば(人が書いた文も)md の文に入れ替わる
 import type { SnsService } from "./sns.js";
@@ -42,6 +43,10 @@ export const TIKTOK_SERVICE: SnsService = {
     { key: "tiktok_allow_remix", label: "リミックスを許可", kind: "switch", selectors: [PERM], rowText: ["リミックス", "Remix"] },
     { key: "tiktok_ai_label", label: "AI 生成コンテンツ", kind: "switch", selectors: ADVANCED_SWITCH, rowText: ["AI生成コンテンツ", "AI-generated content"] },
     { key: "tiktok_age_restriction", label: "視聴者制限(18 歳以上)", kind: "switch", selectors: ADVANCED_SWITCH, rowText: ["視聴者制限", "Audience controls"] },
+    // 「投稿コンテンツを開示」のスイッチと、オンにすると下に出る「あなたのブランド」のチェックボックス(2026-12-08 に保存した、オンの状態の画面の HTML から取った)。
+    // 開示を先に入れる(チェックボックスは開示がオンのときだけ出る)。「ブランドコンテンツ」は保存した画面に無かったので入れない
+    { key: "tiktok_disclose", label: "投稿コンテンツを開示", kind: "switch", selectors: ADVANCED_SWITCH, rowText: ["投稿コンテンツを開示", "Disclose post content"] },
+    { key: "tiktok_your_brand", label: "あなたのブランド", kind: "switch", selectors: ['input[type="checkbox"]:not([role="switch"])'], rowText: ["あなたのブランド", "Your brand"] },
   ],
   // 許可する項目などは「さらに表示」の中にある。ボタンは保存した HTML の advanced_settings_container の .more-btn(開いているときの文字は「折りたたみ表示」)。
   // たたまれているときの文字は実機でまだ確かめていない

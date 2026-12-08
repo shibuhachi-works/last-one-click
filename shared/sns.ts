@@ -28,6 +28,8 @@ export const SNS_FRONT_MATTER_KEYS = [
   "tiktok_allow_remix",
   "tiktok_ai_label",
   "tiktok_age_restriction",
+  "tiktok_disclose",
+  "tiktok_your_brand",
 ] as const;
 export type SnsFrontMatterKey = (typeof SNS_FRONT_MATTER_KEYS)[number];
 

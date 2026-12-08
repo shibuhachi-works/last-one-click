@@ -82,7 +82,12 @@ function findSwitches(req: Extract<SnsSettingRequest, { kind: "switch" }>): HTML
 }
 
 async function fillSwitch(req: Extract<SnsSettingRequest, { kind: "switch" }>): Promise<SnsFieldResult> {
-  const found = findSwitches(req);
+  // 前の設定を入れたあとに出るもの(TikTok の「投稿コンテンツを開示」をオンにすると出る「あなたのブランド」など)は、少し待つ
+  let found = findSwitches(req);
+  for (let i = 0; i < 10 && found.length === 0; i++) {
+    await wait(100);
+    found = findSwitches(req);
+  }
   if (found.length === 0) return "notFound";
   if (found.length > 1) return "many";
   const el = found[0]!;
