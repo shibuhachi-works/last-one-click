@@ -18,10 +18,20 @@ const VERSION = JSON.parse(readFileSync(path.resolve(dir, "../manifest.json"), "
 const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {});
 mkdirSync(dir, { recursive: true });
 
+// 「入れる先」の並び(popup.js が作る。ここでは同じ並びを直接入れる。note を選んだ状態。並びは shared/sns-services.ts と同じ)
+const DESTS = ["note", "X", "Threads", "YouTube", "Instagram", "TikTok"];
+const PICKER = '<div id="dest-picker" class="dest-picker" role="group" aria-label="入れる先"></div>';
+function popupHtml() {
+  const html = readFileSync(path.join(dist, "popup.html"), "utf8").replace('<script src="popup.js"></script>', "").replace(">v</button>", `>v${VERSION}</button>`);
+  if (!html.includes(PICKER)) throw new Error("popup.html に「入れる先」の並び(#dest-picker)が見つかりません");
+  const buttons = DESTS.map((d, i) => `<button type="button" class="dest" aria-pressed="${i === 0}">${d}</button>`).join("");
+  return html.replace(PICKER, PICKER.replace("></div>", `>${buttons}</div>`));
+}
+
 // 1) ポップアップ。popup.js は chrome.* が無いと動かないので読み込まず、静的な HTML に例を入れて撮る
 {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
-  const html = readFileSync(path.join(dist, "popup.html"), "utf8").replace('<script src="popup.js"></script>', "").replace(">v</button>", `>v${VERSION}</button>`);
+  const html = popupHtml();
   // popup.css の body 向けの指定を .popup(模した枠)に当てる
   const popupCss = readFileSync(path.join(dist, "popup.css"), "utf8").replace(/\bbody\b/g, ".popup");
   await page.setContent(`<!doctype html><html lang="ja"><head><meta charset="utf-8"><style>${popupCss}</style><style>
@@ -40,6 +50,8 @@ mkdirSync(dir, { recursive: true });
   await page.evaluate(() => {
     document.querySelectorAll("details").forEach((d) => (d.open = false));
     // 1280x800 に収めるため、確認用の欄を低くし、ポップアップ専用の注意書きと読み込みの案内は出さない
+    // md はファイルで入れた場面なので、「md を貼り付ける」(普段はたたんである)も出さない
+    document.querySelector("#paste-fold").hidden = true;
     const ta = document.querySelector("#markdown");
     ta.style.minHeight = "72px";
     ta.style.height = "72px";
@@ -144,7 +156,7 @@ const bannerHtml = (kind, text) =>
 
 // screenshot-3: md ファイルと見出し画像を、ドラッグ＆ドロップするだけ(ウィンドウ表示のポップアップ。ドロップ中の見た目 + 飛んでくるファイル)
 {
-  const html = readFileSync(path.join(dist, "popup.html"), "utf8").replace('<script src="popup.js"></script>', "").replace(">v</button>", `>v${VERSION}</button>`);
+  const html = popupHtml();
   const popupCss = readFileSync(path.join(dist, "popup.css"), "utf8").replace(/\bbody\b/g, ".popup");
   const chip = (x, y, rot, label, color) =>
     `<div style="position:absolute;left:${x}px;top:${y}px;transform:rotate(${rot}deg);background:#fff;border-radius:12px;padding:14px 18px 14px 56px;box-shadow:0 14px 36px rgba(0,0,0,.18);font:700 17px/1 ${FONT};color:#1f2d2a">

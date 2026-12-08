@@ -1,5 +1,5 @@
 {
-  "hash": "37e688df438cf8663a5edd6ccf899b0f42f2e2f020a9ecaf71492e65986d7ce4",
+  "hash": "e867f2751c5e4ef4af8d176465359d945126ddb34bbaf518d60d8d6fdbaaa94d",
   "inputs": [
     "manifest.json",
     "src/popup.html",
