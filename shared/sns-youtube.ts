@@ -11,6 +11,7 @@ const radio = (name: string) => [`tp-yt-paper-radio-button[name="${name}"]`];
 export const YOUTUBE_SERVICE: SnsService = {
   id: "youtube",
   name: "YouTube",
+  color: "#ff0000",
   hosts: ["studio.youtube.com"],
   fields: [
     {

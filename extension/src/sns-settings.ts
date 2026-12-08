@@ -8,8 +8,8 @@ import { fillSnsSettings, fillYoutubeSubtitle } from "./lib/sns-settings-fill";
 /** SNS の画面に出す知らせの要素の id(追加の対応先の知らせとは分ける) */
 export const SNS_BANNER_ID = "last-one-click-sns-banner";
 
-function snsBanner(text: string, kind: BannerKind, title: string) {
-  const opts = { id: SNS_BANNER_ID, title, wait: "入れています。投稿画面は操作せずにお待ちください。" };
+function snsBanner(text: string, kind: BannerKind, title: string, accent?: string) {
+  const opts = { id: SNS_BANNER_ID, title, accent, wait: "入れています。投稿画面は操作せずにお待ちください。" };
   if (kind === "info") showBannerStatus(text, opts);
   else showBanner(text, kind, opts);
 }

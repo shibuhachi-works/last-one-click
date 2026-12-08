@@ -3,7 +3,7 @@
 // - 入れているあいだは、回る印と「操作せずにお待ちください」を出す。文だけを書き換えられる(showBannerStatus)
 // - 空行(\n\n)より前を常に出し、後ろは「詳細」で開く。詳細の行は先頭の ✓・⚠・✗ で色を分ける
 // - 「たたむ」で小さなピルにし、押すと戻る。入れ終えたら「閉じる」で消せる
-// 色は、そのサイトのアイコンのような明るい多色にした(サイトのロゴや画像は使わない)。
+// 色は、そのサイトのアイコンのような明るい多色にした(サイトのロゴや画像は使わない)。SNS の投稿画面では、サービスのイメージカラー(accent)にする。
 // 中身はすべて textContent で入れる(innerHTML は使わない)
 import { EXTRA_SITE_HOST } from "../../../shared/extra-site";
 
@@ -17,6 +17,11 @@ export type BannerOptions = {
   title?: string;
   /** 入れている途中に出す、操作を控えるお願い */
   wait?: string;
+  /**
+   * イメージカラー(CSS の色か linear-gradient)。上の帯・たたんだときの枠・入れている途中の印に使う。
+   * 書かなければ多色(追加の対応先)。結果の色(緑・赤など)は変えない
+   */
+  accent?: string;
 };
 
 export const BANNER_ID = "last-one-click-extra-site-banner";
@@ -41,6 +46,14 @@ const LINE_COLORS: [RegExp, string][] = [
 
 /** 上の帯の多色(赤・黄・緑・青・紫) */
 const RAINBOW = "linear-gradient(90deg,#ff5f6d,#ffb340,#3ec97a,#3ea2ff,#9b6bff)";
+
+/** 色を、背景の画像(枠のグラデーションに重ねる形)にする */
+function asImage(accent: string): string {
+  return accent.includes("gradient(") ? accent : `linear-gradient(${accent},${accent})`;
+}
+
+/** イメージカラーがあるときの、入れている途中の印・お願いの地の色 */
+const NEUTRAL_SOFT = "#f0f2f5";
 
 const WAIT = "処理中です。編集画面は操作せずにお待ちください。";
 
@@ -84,10 +97,10 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
   return e;
 }
 
-function badge(kind: BannerKind): HTMLElement {
+function badge(kind: BannerKind, accent?: string): HTMLElement {
   const k = KINDS[kind];
   const b = el("span", { class: "badge", "aria-hidden": "true" });
-  b.style.background = k.color;
+  b.style.background = kind === "info" && accent ? accent : k.color;
   if (kind === "info") b.append(el("span", { class: "spin" }));
   else b.textContent = k.mark;
   return b;
@@ -119,14 +132,18 @@ export function showBanner(text: string, kind: BannerKind = "info", opts: Banner
   const box = el("div", { id: "box", role: working ? "status" : kind === "error" ? "alert" : "status" });
   box.dataset.kind = kind;
   const inner = el("div", { class: "inner" });
-  box.append(el("div", { class: "stripe" }), inner);
+  const stripe = el("div", { class: "stripe" });
+  if (opts.accent) stripe.style.background = opts.accent;
+  box.append(stripe, inner);
 
   const head = el("div", { class: "head" });
   const chip = el("span", { class: "chip", id: "chip" }, k.label);
-  chip.style.background = k.soft;
-  chip.style.color = k.color;
+  // 入れている途中の青は、イメージカラーと並ぶとぶつかるので、イメージカラーがあれば灰色にする(結果の色は変えない)
+  const neutral = working && !!opts.accent;
+  chip.style.background = neutral ? NEUTRAL_SOFT : k.soft;
+  chip.style.color = neutral ? "#1f2328" : k.color;
   const min = el("button", { type: "button", id: "min", class: "link", "aria-label": "知らせをたたむ" }, "たたむ");
-  head.append(badge(kind), el("span", { class: "title" }, title), chip, el("span", { class: "grow" }), min);
+  head.append(badge(kind, opts.accent), el("span", { class: "title" }, title), chip, el("span", { class: "grow" }), min);
   let close: HTMLButtonElement | null = null;
   if (!working) {
     close = el("button", { type: "button", id: "close", class: "link", "aria-label": "知らせを閉じる" }, "閉じる");
@@ -136,7 +153,7 @@ export function showBanner(text: string, kind: BannerKind = "info", opts: Banner
 
   if (working) {
     const wait = el("div", { id: "wait" }, opts.wait ?? WAIT);
-    wait.style.background = k.soft;
+    wait.style.background = neutral ? NEUTRAL_SOFT : k.soft;
     inner.append(wait);
   }
   inner.append(el("div", { id: "sum" }, summary));
@@ -162,7 +179,8 @@ export function showBanner(text: string, kind: BannerKind = "info", opts: Banner
   }
 
   const pill = el("button", { type: "button", id: "pill", "aria-label": `${title} の知らせを開く` });
-  pill.append(badge(kind), document.createTextNode(`${title} · ${k.label} ▴`));
+  if (opts.accent) pill.style.backgroundImage = `linear-gradient(#fff,#fff),${asImage(opts.accent)}`;
+  pill.append(badge(kind, opts.accent), document.createTextNode(`${title} · ${k.label} ▴`));
 
   box.hidden = wasCollapsed;
   pill.hidden = !wasCollapsed;

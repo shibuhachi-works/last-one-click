@@ -137,9 +137,9 @@ async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
   const title = `Last One Click for ${service.name}`;
   const banner = (text: string, kind: "info" | "ok" | "error") =>
     exec({
-      func: (t: string, k: string, ti: string) =>
-        (globalThis as unknown as { __lastOneClickSnsBanner?: (t: string, k: string, ti: string) => void }).__lastOneClickSnsBanner?.(t, k, ti),
-      args: [text, kind, title],
+      func: (t: string, k: string, ti: string, c: string) =>
+        (globalThis as unknown as { __lastOneClickSnsBanner?: (t: string, k: string, ti: string, c: string) => void }).__lastOneClickSnsBanner?.(t, k, ti, c),
+      args: [text, kind, title, service.color],
     });
   try {
     await exec({ files: [SNS_PAGE_SCRIPT] });

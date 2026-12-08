@@ -11,6 +11,7 @@ export const THREADS_MAX_WEIGHT = 500;
 export const THREADS_SERVICE: SnsService = {
   id: "threads",
   name: "Threads",
+  color: "#101010",
   // threads.net から threads.com に移った。どちらの画面でも使えるようにする
   hosts: ["threads.com", "threads.net"],
   fields: [

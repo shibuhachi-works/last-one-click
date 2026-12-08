@@ -23,6 +23,7 @@ export const TIKTOK_MAX_WEIGHT = 4000;
 export const TIKTOK_SERVICE: SnsService = {
   id: "tiktok",
   name: "TikTok",
+  color: "linear-gradient(90deg,#25f4ee,#fe2c55)",
   hosts: ["tiktok.com"],
   fields: [
     {
