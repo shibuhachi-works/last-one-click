@@ -119,11 +119,15 @@ export async function pressYoutubeNext(): Promise<{ step: YoutubeUploadStep | "u
   } catch (e) {
     return { error: `画面の「次へ」を押せませんでした(${(e as Error).message})` };
   }
+  // 段の表示が入れ替わる途中は、どの段か分からない(unknown)ことがあるので、分かる段に変わるまで待つ
+  let sawUnknown = false;
   for (let i = 0; i < 50; i++) {
     await wait(100);
     const now = readYoutubeUploadStep(YOUTUBE_STEP_SPEC);
-    if (now !== before && now !== null) return { step: now };
+    if (now === "unknown") sawUnknown = true;
+    else if (now !== before && now !== null) return { step: now };
   }
+  if (sawUnknown) return { step: "unknown" };
   return { error: "画面の「次へ」を押しましたが、次の画面に進みませんでした。画面に出ている必須の欄・エラーを確かめてください" };
 }
 
@@ -228,8 +232,16 @@ export async function addYoutubeSubtitle(req: YoutubeSubtitleRequest): Promise<{
     }
     if (!captionsOpen()) return { line: `✗ ${label}: 「追加」を押しましたが、字幕の画面が開きませんでした(探したもの: ytve-captions-editor-modal)`, opened: false };
     // 開いた字幕の画面の言語が違えば入れない(違う言語に入れないように)
-    const shownLanguage = readYoutubeTranslationLanguage(YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true);
-    if (typeof shownLanguage === "string" && !pickYoutubeTranslation({ [req.language]: true }, shownLanguage)) {
+    // 見出しの言語は少し遅れて出ることがあるので、読めるまで待つ。読めなければ(空・2 つ以上)入れない
+    let shownLanguage = readYoutubeTranslationLanguage(YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true);
+    for (let i = 0; i < 30 && typeof shownLanguage !== "string"; i++) {
+      await wait(100);
+      shownLanguage = readYoutubeTranslationLanguage(YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true);
+    }
+    if (typeof shownLanguage !== "string") {
+      return { line: `⚠ ${label}: 開いた字幕の画面の言語が読めなかったので、入れていません。字幕の画面の言語を確かめて、違えば閉じてください`, opened: true };
+    }
+    if (!pickYoutubeTranslation({ [req.language]: true }, shownLanguage)) {
       return { line: `⚠ ${label}: 開いた字幕の画面の言語が「${shownLanguage}」だったので、入れていません。字幕の画面を閉じて、言語を確かめてください`, opened: true };
     }
     return null;

@@ -32,6 +32,10 @@ type StudioOptions = {
   staleResults?: boolean;
   /** 言語を選んだあと、ytcp-button の中の「確認」を押すと字幕の画面が開く */
   langConfirm?: boolean;
+  /** 字幕の画面の見出しの言語が、画面が開いてから少し遅れて出る(late)か、出ない(none) */
+  title?: "late" | "none";
+  /** 「次へ」のあと、段の表示が消えてから次の段が出るまで少しかかる(そのあいだはどの段か分からない) */
+  slowStep?: boolean;
 };
 
 const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
@@ -91,6 +95,8 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
   let step = ${o.startElements ? 1 : 0};
   const langConfirm = ${o.langConfirm ? "true" : "false"};
   const staleDelay = ${o.staleResults ? 400 : 50};
+  const titleMode = "${o.title ?? ""}";
+  const slowStep = ${o.slowStep ? "true" : "false"};
   const pages = document.querySelectorAll(".page");
   const $ = (s) => document.querySelector(s);
   const show = (el, on) => { el.style.display = on ? "block" : "none"; };
@@ -98,12 +104,19 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
     window.pressed.push("次へ");
     if (document.getElementById("next-button").getAttribute("aria-disabled") === "true") return;
     step++;
-    pages.forEach((p, i) => show(p, i === step));
-    for (let i = 0; i < 4; i++) {
-      const b = document.getElementById("step-badge-" + i);
-      if (i === step) b.setAttribute("state", "active"); else b.removeAttribute("state");
-    }
-    if (step === 3) { show($("#next-button"), false); show($("#done-button"), true); }
+    const draw = () => {
+      pages.forEach((p, i) => show(p, i === step));
+      for (let i = 0; i < 4; i++) {
+        const b = document.getElementById("step-badge-" + i);
+        if (i === step) b.setAttribute("state", "active"); else b.removeAttribute("state");
+      }
+      if (step === 3) { show($("#next-button"), false); show($("#done-button"), true); }
+    };
+    if (!slowStep) return draw();
+    // 段の表示を消し、どの段も active でない時間を作る
+    pages.forEach((p) => show(p, false));
+    for (let i = 0; i < 4; i++) document.getElementById("step-badge-" + i).removeAttribute("state");
+    setTimeout(draw, 400);
   });
   const related = document.querySelector("ytcp-button.related button");
   related?.addEventListener("click", () => { window.pressed.push("関連動画の追加"); show($("#pick"), true); });
@@ -127,7 +140,9 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
       $("#video-editor-captions-modal-title").textContent = it.textContent.trim();
       if (langConfirm) return;
       show($("#lang"), false);
-      $("#video-editor-captions-modal-title").textContent = it.textContent.trim();
+      const name = it.textContent.trim();
+      $("#video-editor-captions-modal-title").textContent = titleMode ? "" : name;
+      if (titleMode === "late") setTimeout(() => { $("#video-editor-captions-modal-title").textContent = name; }, 400);
       setTimeout(() => show($("ytve-captions-editor-modal"), true), 50);
     });
   }
@@ -310,6 +325,26 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     const r = await press("次へ");
     assert.ok((await pressed()).includes("確認"));
     assert.match(r.lines[0]!, /^✓ 「字幕」\(アラビア語\)/);
+  });
+
+  it("字幕の画面の見出しの言語が遅れて出れば待って入れ、出なければ入れない", async () => {
+    const plan: YoutubeStepPlan = { subtitles: [{ language: "アラビア語", path: "./intro.ar.srt", file: file("intro.ar.srt") }] };
+    await open(studio({ title: "late" }), plan);
+    const late = await press("次へ");
+    assert.match(late.lines[0]!, /^✓ 「字幕」\(アラビア語\)/);
+    assert.equal((await page.evaluate(() => (window as unknown as { got: unknown[] }).got)).length, 1);
+
+    await open(studio({ title: "none" }), plan);
+    const none = await press("次へ");
+    assert.match(none.lines[0]!, /^⚠ 「字幕」\(アラビア語\): 開いた字幕の画面の言語が読めなかったので、入れていません/);
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { got: unknown[] }).got), []);
+    assert.ok(!(await pressed()).includes("ファイルをアップロード"));
+  });
+
+  it("「次へ」のあと、段の表示が入れ替わる途中(どの段か分からない)でも、「動画の要素」が出るまで待って入れる", async () => {
+    await open(studio({ slowStep: true }), { related: "声で跳ぶゲーム", subtitles: [] });
+    const r = await press("次へ");
+    assert.deepEqual(r.lines, ["✓ 「関連動画」(声で跳ぶゲーム): 「声で跳ぶゲーム」を選びました"]);
   });
 
   it("関連動画が URL なら動画 ID で検索し、その ID の候補を選ぶ(#related-video-button でも当たる)", async () => {
