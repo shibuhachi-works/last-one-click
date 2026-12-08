@@ -594,7 +594,18 @@ export type DraftSyncResult = "synced" | "same" | "none" | "failed";
  */
 export async function syncDraftText(requests: Array<{ selectors: string[]; text: string }>): Promise<DraftSyncResult[]> {
   const norm = (s: string) => s.replace(/\s+/g, "");
-  type Fiber = { memoizedProps?: Record<string, unknown> | null; return?: Fiber | null };
+  type Fiber = { memoizedProps?: Record<string, unknown> | null; return?: Fiber | null; alternate?: Fiber | null; stateNode?: { current?: Fiber } | null };
+  // DOM の印は、今の木(current)ではなく、前の描き直しの木(alternate)を指していることがある。
+  // 根までたどり、根の current に着くほうを使う(React の findCurrentFiberUsingSlowPath と同じ考え)。分からなければそのまま
+  const currentFiber = (f: Fiber): Fiber => {
+    for (const c of [f, f.alternate]) {
+      if (!c) continue;
+      let r: Fiber = c;
+      for (let i = 0; r.return && i < 10000; i++) r = r.return;
+      if (r.stateNode?.current === r) return c;
+    }
+    return f;
+  };
   type State = { getCurrentContent(): { getPlainText(): string; constructor: unknown }; constructor: unknown };
   const results: DraftSyncResult[] = [];
   for (const req of requests) {
@@ -622,7 +633,8 @@ export async function syncDraftText(requests: Array<{ selectors: string[]; text:
       if (!el) return null;
       const key = Object.keys(el).find((k) => k.startsWith("__reactFiber$") || k.startsWith("__reactInternalInstance$"));
       if (!key) return null;
-      for (let f = (el as unknown as Record<string, Fiber | undefined>)[key]; f; f = f.return ?? undefined) {
+      const start = (el as unknown as Record<string, Fiber | undefined>)[key];
+      for (let f = start ? currentFiber(start) : undefined; f; f = f.return ?? undefined) {
         const p = f.memoizedProps;
         const s = p?.editorState as State | undefined;
         if (s && typeof s.getCurrentContent === "function" && typeof p?.onChange === "function") return { state: s, onChange: p.onChange as (s: unknown) => void };
