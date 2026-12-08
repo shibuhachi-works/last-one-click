@@ -2,23 +2,39 @@
 // 入れると、同じ ISOLATED の世界から呼べるように関数を置くだけで、自分からは何もしない(呼ぶのは service worker)。
 //   - 設定(タグ・ラジオボタン・画像)を入れる・字幕ファイルを入れる(押す操作は safeClick を通す)
 //   - 右下に知らせ(バナー)を出す。ポップアップは入れ始めたら閉じるので、途中と結果はここに出す(note・追加の対応先と同じ)
+//   - 段に分かれた投稿の画面(Instagram)は、今の段の項目を入れ、知らせの「次へ」で次の段に進める(lib/sns-steps-run.ts)
 import { showBanner, showBannerStatus, type BannerKind } from "./lib/extra-site-banner";
+import { showPageBanner, type BannerAction } from "./lib/page-banner";
 import { fillSnsSettings, fillYoutubeSubtitle } from "./lib/sns-settings-fill";
+import { runSnsStep, type SnsStepsInput } from "./lib/sns-steps-run";
 
 /** SNS の画面に出す知らせの要素の id(追加の対応先の知らせとは分ける) */
 export const SNS_BANNER_ID = "last-one-click-sns-banner";
 
+const SNS_WAIT = "入れています。投稿画面は操作せずにお待ちください。";
+
 function snsBanner(text: string, kind: BannerKind, title: string, accent?: string) {
-  const opts = { id: SNS_BANNER_ID, title, accent, wait: "入れています。投稿画面は操作せずにお待ちください。" };
+  const opts = { id: SNS_BANNER_ID, title, accent, wait: SNS_WAIT };
   if (kind === "info") showBannerStatus(text, opts);
   else showBanner(text, kind, opts);
+}
+
+/** 段に分かれた投稿の画面(Instagram)の今の段を入れる。知らせはここで出す(「次へ」のボタン付き) */
+function snsSteps(input: SnsStepsInput & { title: string; accent?: string }) {
+  const banner = (text: string, kind: BannerKind, actions: BannerAction[] = []) => {
+    if (kind === "info" && actions.length === 0) snsBanner(text, kind, input.title, input.accent);
+    else showPageBanner(text, kind, { id: SNS_BANNER_ID, title: input.title, accent: input.accent, wait: SNS_WAIT, actions });
+  };
+  return runSnsStep(input, banner);
 }
 
 const g = globalThis as unknown as {
   __lastOneClickSnsSettings?: typeof fillSnsSettings;
   __lastOneClickYoutubeSubtitle?: typeof fillYoutubeSubtitle;
   __lastOneClickSnsBanner?: typeof snsBanner;
+  __lastOneClickSnsSteps?: typeof snsSteps;
 };
 g.__lastOneClickSnsSettings = fillSnsSettings;
 g.__lastOneClickYoutubeSubtitle = fillYoutubeSubtitle;
 g.__lastOneClickSnsBanner = snsBanner;
+g.__lastOneClickSnsSteps = snsSteps;
