@@ -76,7 +76,8 @@ export async function loadLooseFiles(files: File[]) {
   const snsPaths = snsImagePaths(markdownEl.value);
   const sns = imgs.filter((f) => snsPaths.some((p) => imageBaseName(p) === f.name.toLowerCase()));
   for (const f of sns) for (const p of snsPaths) if (imageBaseName(p) === f.name.toLowerCase()) state.snsImages.set(p, f);
-  const body = imgs.filter((f) => names.has(f.name.toLowerCase()) && !sns.includes(f));
+  // 本文に ![説明](ファイル名) で書いた画像は、SNS の画像と兼ねていても本文の画像にする(見出し画像にしないのは SNS の画像だけ)
+  const body = imgs.filter((f) => names.has(f.name.toLowerCase()));
   const thumb = imgs.find((f) => !names.has(f.name.toLowerCase()) && !sns.includes(f));
   if (thumb) {
     setThumbnailFile(thumb);
