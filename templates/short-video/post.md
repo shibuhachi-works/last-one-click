@@ -23,6 +23,12 @@ youtube_remix: 動画と音声                # ショート リミックス。�
 youtube_playlists: [見本の再生リスト]     # 再生リスト。YouTube Studio に出る名前と同じに書く(無い名前は作らない)
 youtube_thumbnail: ./youtube-thumbnail.png  # サムネイル(v0.2.1 から)。md と同じフォルダの画像(JPG か PNG。ショートは 9:16)。フォルダ・ZIP ごとか、md と一緒にドロップする
 
+# ↓ YouTube の字幕ファイル(v0.2.1 から)。youtube_subtitles_<言語コード> に、md と同じフォルダの字幕ファイル(.srt・.vtt・.sbv)を書く。
+#   Studio で言語の字幕の画面を開いて押すと、その言語のファイルを「ファイルをアップロード」(タイムコードあり)で入れる(「公開」は自分で押す)。
+#   コードで書けない言語は youtube_subtitles: に、画面に出る名前で書く
+youtube_subtitles_en: ./youtube-subtitles.en.srt
+youtube_subtitles_ar: ./youtube-subtitles.ar.srt
+
 # ↓ YouTube の、ほかの言語のタイトルと説明。言語の名前は、YouTube Studio の画面に出る名前で書く。
 #   「字幕」で、言語の「タイトルと説明」の「追加」を押して開いたダイアログに、その言語のものを入れる(「公開」は自分で押す)
 youtube_translations:

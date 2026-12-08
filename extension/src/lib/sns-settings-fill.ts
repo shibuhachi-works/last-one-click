@@ -4,7 +4,14 @@
 // - タグは欄に 1 つずつ入れ、safeKey の Enter で確定する(クリックはしない)
 // - もう選ばれているラジオボタン・もう入っているタグは、そのままにする(押さない・重ねない)
 // - 再生リスト(checklist)は、ダイアログを開くボタン・md の名前のチェックボックス・「完了」だけを押す。チェックを外すことはしない
-import type { SnsExpand, SnsFieldResult, SnsSettingRequest } from "../../../shared/sns";
+import type { SnsExpand, SnsFieldResult, SnsImageFile, SnsSettingRequest } from "../../../shared/sns";
+import {
+  YOUTUBE_SUBTITLE_FILE_INPUT,
+  YOUTUBE_SUBTITLE_UPLOAD_BUTTON,
+  YOUTUBE_SUBTITLE_UPLOAD_DIALOG,
+  YOUTUBE_SUBTITLE_WITH_TIMING,
+  type YoutubeSubtitleRequest,
+} from "../../../shared/sns-youtube-subtitles";
 import { safeClick, safeKey, withForbid } from "./safe-click";
 
 /** 投稿画面でだけ、さらに押さない文字(部分一致)。ラジオボタンの文字はこれに当たらない */
@@ -109,6 +116,23 @@ async function fillSwitch(req: Extract<SnsSettingRequest, { kind: "switch" }>): 
  * ファイルを選ぶ欄(隠れていてもよい)に、ポップアップから受け取った画像を入れて change を起こす。クリックはしない(ファイルを選ぶ画面は開かない)。
  * 欄の accept に合わない種類の画像は入れない(サービスが受け付けないため)
  */
+/** 見えないファイルの欄に、ファイルを入れて input・change を起こす(クリックしないので、ファイルを選ぶ画面は開かない) */
+function putFile(input: HTMLInputElement, file: SnsImageFile): boolean {
+  try {
+    const bin = atob(file.base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], file.name, { type: file.mimeType }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function fillImage(req: Extract<SnsSettingRequest, { kind: "image" }>): Promise<SnsFieldResult> {
   if (!req.file) return "missingFile";
   let found: HTMLInputElement[] = [];
@@ -125,19 +149,7 @@ async function fillImage(req: Extract<SnsSettingRequest, { kind: "image" }>): Pr
   const input = found[0]!;
   const accept = (input.accept || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   if (accept.length && !accept.includes(req.file.mimeType.toLowerCase())) return "wrongType";
-  try {
-    const bin = atob(req.file.base64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const dt = new DataTransfer();
-    dt.items.add(new File([bytes], req.file.name, { type: req.file.mimeType }));
-    input.files = dt.files;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  } catch {
-    return "failed";
-  }
-  return "filled";
+  return putFile(input, req.file) ? "filled" : "failed";
 }
 
 async function fillTags(req: Extract<SnsSettingRequest, { kind: "tags" }>): Promise<SnsFieldResult> {
@@ -264,5 +276,35 @@ export function fillSnsSettings(requests: SnsSettingRequest[], expand?: SnsExpan
       else results.push(await fillChoice(req));
     }
     return results;
+  });
+}
+
+/**
+ * 開いている字幕の画面(YouTube Studio)に、字幕ファイルをアップロードさせる(shared/sns-youtube-subtitles.ts)。
+ * 「ファイルをアップロード」を押してダイアログを開き、「タイムコードあり」を選び、ダイアログのファイルの欄にファイルを入れる。
+ * 「続行」(ファイルを選ぶ画面が開く)・「ドラフトを保存」「完了」「公開」は押さない
+ */
+export function fillYoutubeSubtitle(req: YoutubeSubtitleRequest): Promise<SnsFieldResult> {
+  return withForbid(SNS_FORBID, async () => {
+    if (!req.file) return "missingFile";
+    const dialogShown = () => findAll([YOUTUBE_SUBTITLE_UPLOAD_DIALOG]).length > 0;
+    if (!dialogShown()) {
+      const buttons = findAll([YOUTUBE_SUBTITLE_UPLOAD_BUTTON]);
+      if (buttons.length === 0) return "notFound";
+      if (buttons.length > 1) return "many";
+      safeClick(buttons[0]!, "字幕の「ファイルをアップロード」");
+      for (let i = 0; i < 30 && !dialogShown(); i++) await wait(100);
+      if (!dialogShown()) return "notFound";
+    }
+    const radios = findAll([YOUTUBE_SUBTITLE_WITH_TIMING]);
+    if (radios.length > 1) return "many";
+    if (radios.length === 1 && radios[0]!.getAttribute("aria-checked") !== "true") {
+      safeClick(radios[0]!, "字幕のアップロードの「タイムコードあり」");
+      for (let i = 0; i < 10 && radios[0]!.getAttribute("aria-checked") !== "true"; i++) await wait(50);
+    }
+    const inputs = Array.from(document.querySelectorAll<HTMLInputElement>(YOUTUBE_SUBTITLE_FILE_INPUT));
+    if (inputs.length === 0) return "notFound";
+    if (inputs.length > 1) return "many";
+    return putFile(inputs[0]!, req.file) ? "filled" : "failed";
   });
 }

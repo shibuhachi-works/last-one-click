@@ -9,6 +9,7 @@ import { renderAccountTarget } from "./account";
 import { renderSns, snsSummaryNodes } from "./sns";
 import { pickedSnsService } from "./pick";
 import { renderArticleCheck } from "./check";
+import { snsFileLabel } from "./sns-images";
 
 // GitHub から読んだ記事を少し直しても、見出し画像・本文の画像は同じフォルダから取る(state.baseUrl を残す)。
 // 欄を空にしたときと、全体を貼り替えたとき(別の記事にしたとき)だけ、前の記事の取得元と本文の画像を外す
@@ -16,7 +17,7 @@ export function forgetSource() {
   state.baseUrl = undefined;
   state.bodyImageFiles = [];
   state.bodyImagesBySrc = new Map();
-  state.snsImages = new Map();
+  state.snsFiles = new Map();
   state.pickedMdName = "";
   renderPicked();
 }
@@ -110,7 +111,7 @@ export function renderPicked() {
   const img = thumbnailEl.files?.[0];
   if (img) parts.push(`見出し画像: ${img.name}`);
   if (state.bodyImageFiles.length) parts.push(`本文の画像: ${state.bodyImageFiles.length} 枚`);
-  for (const f of state.snsImages.values()) parts.push(`SNS の画像: ${f.name}`);
+  for (const f of state.snsFiles.values()) parts.push(`${snsFileLabel(f)}: ${f.name}`);
   el.hidden = parts.length === 0;
   el.textContent = parts.length ? `受け取り済み: ${parts.join(" / ")}` : "";
   // 画像を受け取ったら、足りない画像の点検も変わる

@@ -110,10 +110,10 @@ export function normalizeLanguageName(name: string): string {
 }
 
 /** ダイアログに出ている言語に当たる訳。md に無ければ undefined(地域の違う言語は、別の言語として扱う) */
-export function pickYoutubeTranslation(
-  translations: YoutubeTranslations,
+export function pickYoutubeTranslation<T = YoutubeTranslation>(
+  translations: Record<string, T>,
   language: string,
-): { language: string; translation: YoutubeTranslation } | undefined {
+): { language: string; translation: T } | undefined {
   const want = normalizeLanguageName(language);
   if (!want) return undefined;
   // 同じ言語の、日本語の画面の名前と英語の画面の名前(「英語」と「English」)は同じものとして当てる

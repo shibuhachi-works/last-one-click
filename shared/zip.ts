@@ -12,11 +12,11 @@ export const MAX_ZIP_ENTRIES = 1000;
 
 export type ZipEntry = { path: string; data: Uint8Array };
 
-/** 取り出すファイルか(md と画像だけ)。隠しファイル・__MACOSX は除く */
+/** 取り出すファイルか(md と画像と、YouTube の字幕ファイルだけ)。隠しファイル・__MACOSX は除く */
 export function isBundleFile(path: string): boolean {
   const parts = path.split("/");
   if (parts.some((p) => p.startsWith(".") || p === "__MACOSX")) return false;
-  return /\.(md|markdown|png|jpe?g|gif|webp)$/i.test(path);
+  return /\.(md|markdown|png|jpe?g|gif|webp|srt|vtt|sbv)$/i.test(path);
 }
 
 /**

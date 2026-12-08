@@ -1,0 +1,62 @@
+// ショート動画の投稿(#258): YouTube の字幕ファイル。YouTube Studio で開いた言語の字幕の画面(ytve-captions-editor-modal)に、
+// md に書いた字幕ファイル(.srt など)をアップロードさせる。
+// - md の書き方: youtube_subtitles_<言語コード>: ./intro.ar.srt(例: youtube_subtitles_ar)か、
+//   youtube_subtitles: { 言語の名前: ./intro.ar.srt }(地域で分かれる言語など、コードで書けない言語)
+// - 字幕の画面は、人が Studio で言語の「字幕」の「追加」(か「編集」)を押して開く。拡張は、開いている画面の言語に当たるファイルだけを入れる
+// - 押すのは「ファイルをアップロード」と「タイムコードあり」だけ。「続行」(ファイルを選ぶ画面が開く)・「ドラフトを保存」・「公開」「完了」は押さない。
+//   ファイルは、アップロードのダイアログのファイルの欄に直接入れる(サムネイルと同じ)
+// - 画面の作りは、2026-12-08 に保存した Studio の画面(アップロードの「動画の要素」から開いた「日本語」の字幕の画面)から取った。実機ではまだ確かめていない
+import type { SnsImageFile } from "./sns.js";
+import { pickYoutubeTranslation, YOUTUBE_LANGUAGE_CODES } from "./sns-youtube-translations.js";
+
+/** 言語の名前 → 字幕ファイルの場所(md に書いたまま) */
+export type YoutubeSubtitles = Record<string, string>;
+
+/** 開いている字幕の画面の、言語の名前(「日本語」など) */
+export const YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS = ["ytve-captions-editor-modal #video-editor-captions-modal-title"];
+
+/** 字幕の画面の「ファイルをアップロード」 */
+export const YOUTUBE_SUBTITLE_UPLOAD_BUTTON = "ytve-captions-editor-modal #choose-upload-file";
+/** アップロードのダイアログ */
+export const YOUTUBE_SUBTITLE_UPLOAD_DIALOG = "ytve-captions-editor-upload-dialog tp-yt-paper-dialog";
+/** アップロードのダイアログの「タイムコードあり」 */
+export const YOUTUBE_SUBTITLE_WITH_TIMING = 'ytve-captions-editor-upload-dialog tp-yt-paper-radio-button[name="with-timing"]';
+/** アップロードのダイアログのファイルの欄(見えない欄。「続行」でこの欄のファイルを選ぶ画面が開く) */
+export const YOUTUBE_SUBTITLE_FILE_INPUT = 'ytve-captions-editor-upload-dialog input#captions-file-loader[type="file"]';
+
+/** 字幕ファイルとして受け取る拡張子(YouTube が受け付ける主なもの) */
+export const SUBTITLE_FILE = /\.(srt|vtt|sbv)$/i;
+
+const path = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+
+/** front matter の youtube_subtitles と youtube_subtitles_<コード> を読む。同じ言語は youtube_subtitles が先。1 つも無ければ undefined */
+export function readYoutubeSubtitles(obj: Record<string, unknown>): YoutubeSubtitles | undefined {
+  const out: YoutubeSubtitles = {};
+  const raw = obj.youtube_subtitles;
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    for (const [language, v] of Object.entries(raw as Record<string, unknown>)) {
+      const p = path(v);
+      if (language.trim() && p) out[language.trim()] = p;
+    }
+  }
+  for (const [code, names] of Object.entries(YOUTUBE_LANGUAGE_CODES)) {
+    const p = path(obj[`youtube_subtitles_${code}`]);
+    if (p && !pickYoutubeTranslation(out, names.ja)) out[names.ja] = p;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** 字幕の画面に出ている言語に当たる字幕ファイル。md に無ければ undefined */
+export function pickYoutubeSubtitle(subtitles: YoutubeSubtitles, language: string): { language: string; path: string } | undefined {
+  const hit = pickYoutubeTranslation(subtitles, language);
+  return hit ? { language: hit.language, path: hit.translation } : undefined;
+}
+
+/** 字幕ファイルの種類(拡張子から) */
+export function subtitleMimeType(name: string): string {
+  const ext = name.toLowerCase().split(/[?#]/)[0]!.split(".").pop() ?? "";
+  return ({ srt: "application/x-subrip", vtt: "text/vtt", sbv: "text/plain" } as Record<string, string>)[ext] ?? "";
+}
+
+/** ページに渡す、字幕ファイル 1 つ分の指示(file は md と一緒に受け取ったファイル。見つからなければ無し) */
+export type YoutubeSubtitleRequest = { language: string; path: string; file?: SnsImageFile };
