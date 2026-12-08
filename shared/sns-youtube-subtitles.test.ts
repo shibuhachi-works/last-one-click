@@ -49,7 +49,13 @@ youtube_subtitles:
   it("subtitleLanguageCode: 拡張子の前の言語コードを読む。知らないコード・コードの無い名前は undefined", () => {
     assert.equal(subtitleLanguageCode("intro-09.ar.srt"), "ar");
     assert.equal(subtitleLanguageCode("intro-09.JA.vtt"), "ja");
-    assert.equal(subtitleLanguageCode("intro.en-US.sbv"), "en");
+    assert.equal(subtitleLanguageCode("intro.en-US.sbv"), "en-US");
+    assert.equal(subtitleLanguageCode("intro.pt-br.srt"), "pt-BR");
+    assert.equal(subtitleLanguageCode("intro.zh_hans.vtt"), "zh-Hans");
+    assert.equal(subtitleLanguageCode("intro.es-419.srt"), "es-419");
+    // 一覧に無い地域は、地域を外したコード
+    assert.equal(subtitleLanguageCode("intro.de-DE.srt"), "de");
+    assert.equal(subtitleLanguageCode("intro.fil.srt"), "fil");
     assert.equal(subtitleLanguageCode("intro.zz.srt"), undefined);
     assert.equal(subtitleLanguageCode("intro.srt"), undefined);
     assert.equal(subtitleLanguageCode("intro.ar.txt"), undefined);
@@ -78,5 +84,44 @@ youtube_subtitles:
     assert.deepEqual(mergeYoutubeSubtitles(md, auto), { 日本語: "./subs/main.srt", Arabic: "./ar-final.srt", 英語: "./intro.en.srt" });
     assert.deepEqual(mergeYoutubeSubtitles(undefined, auto), auto);
     assert.equal(mergeYoutubeSubtitles(undefined, undefined), undefined);
+  });
+
+  it("全言語: 日本語・地域付きのコード・大文字小文字の違うキーも読む", () => {
+    assert.deepEqual(
+      readYoutubeSubtitles({
+        youtube_subtitles_ja: "./intro.ja.srt",
+        youtube_subtitles_pt_BR: "./intro.pt-BR.srt",
+        "youtube_subtitles_zh-hant": "./intro.zh-Hant.vtt",
+        YouTube_Subtitles_ES: "./intro.es.srt",
+        youtube_subtitles_sw: "./intro.sw.srt",
+        youtube_subtitles_xx: "./intro.xx.srt",
+      }),
+      {
+        日本語: "./intro.ja.srt",
+        "ポルトガル語（ブラジル）": "./intro.pt-BR.srt",
+        "中国語（繁体）": "./intro.zh-Hant.vtt",
+        スペイン語: "./intro.es.srt",
+        スワヒリ語: "./intro.sw.srt",
+      },
+    );
+  });
+
+  it("全言語: 英語と英語（アメリカ）は別の言語として両方持ち、画面の言語に合うものを使う", () => {
+    const subs = mergeYoutubeSubtitles({ 英語: "./intro.en.srt" }, autoYoutubeSubtitles(["./intro.en-US.srt", "./intro.ja.srt"]));
+    assert.deepEqual(subs, { 英語: "./intro.en.srt", "英語（アメリカ）": "./intro.en-US.srt", 日本語: "./intro.ja.srt" });
+    assert.equal(pickYoutubeSubtitle(subs!, "English (United States)")?.path, "./intro.en-US.srt");
+    assert.equal(pickYoutubeSubtitle(subs!, "英語")?.path, "./intro.en.srt");
+    // 画面が地域付き・md が地域なし(か、その逆)でも、1 つに決まれば当てる
+    assert.equal(pickYoutubeSubtitle({ 英語: "./a.srt" }, "英語（イギリス）")?.path, "./a.srt");
+    assert.equal(pickYoutubeSubtitle({ "スペイン語（ラテンアメリカ）": "./b.srt" }, "Spanish")?.path, "./b.srt");
+    // 地域が両方にあって違えば当てない
+    assert.equal(pickYoutubeSubtitle({ "英語（アメリカ）": "./a.srt" }, "英語（イギリス）"), undefined);
+  });
+
+  it("全言語: 日本語の字幕の画面(注記つき・英語の画面)に、日本語のファイルを当てる", () => {
+    const subs = autoYoutubeSubtitles(["./intro-09.ja.srt", "./intro-09.ar.srt", "./intro-09.en.srt"], "intro-09.md")!;
+    for (const title of ["日本語", "日本語（動画の言語）", "日本語 (自動)", "Japanese", "Japanese (Automatic)"]) {
+      assert.equal(pickYoutubeSubtitle(subs, title)?.path, "./intro-09.ja.srt", title);
+    }
   });
 });

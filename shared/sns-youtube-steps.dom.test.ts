@@ -36,6 +36,8 @@ type StudioOptions = {
   title?: "late" | "none";
   /** 「次へ」のあと、段の表示が消えてから次の段が出るまで少しかかる(そのあいだはどの段か分からない) */
   slowStep?: boolean;
+  /** 言語の一覧の「英語」のあとに「英語（アメリカ）」もある */
+  regional?: boolean;
 };
 
 const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
@@ -69,6 +71,7 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
 <ytcp-language-picker>
   <tp-yt-paper-dialog id="lang" role="dialog" style="display:none">
     <tp-yt-paper-item>英語</tp-yt-paper-item>
+    ${o.regional ? "<tp-yt-paper-item>英語（アメリカ）</tp-yt-paper-item>" : ""}
     <tp-yt-paper-item>アラビア語</tp-yt-paper-item>
     <tp-yt-paper-item>日本語</tp-yt-paper-item>
     ${o.langConfirm ? '<ytcp-button id="lang-confirm"><button>確認</button></ytcp-button>' : ""}
@@ -375,6 +378,21 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     const english = await press("次の字幕へ(英語)");
     assert.match(english.lines[0]!, /^✓ 「字幕」\(英語\): intro\.en\.srt をアップロードさせました/);
     assert.deepEqual(await page.evaluate(() => (window as unknown as { got: unknown[] }).got), [{ name: "intro.en.srt", language: "英語" }]);
+  });
+
+  it("言語の一覧では、地域まで同じ項目を先に選ぶ。無いときだけ地域を外した項目を選ぶ", async () => {
+    const plan: YoutubeStepPlan = { subtitles: [{ language: "英語（アメリカ）", path: "./intro.en-US.srt", file: file("intro.en-US.srt") }] };
+    await open(studio({ regional: true }), plan);
+    const exact = await press("次へ");
+    assert.match(exact.lines[0]!, /^✓ 「字幕」\(英語（アメリカ）\)/);
+    assert.ok((await pressed()).includes("言語: 英語（アメリカ）"));
+    assert.ok(!(await pressed()).includes("言語: 英語"));
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { got: unknown[] }).got), [{ name: "intro.en-US.srt", language: "英語（アメリカ）" }]);
+
+    await open(studio(), plan);
+    const base = await press("次へ");
+    assert.match(base.lines[0]!, /^✓ 「字幕」\(英語（アメリカ）\)/);
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { got: unknown[] }).got), [{ name: "intro.en-US.srt", language: "英語" }]);
   });
 
   it("関連動画が URL なら動画 ID で検索し、その ID の候補を選ぶ(#related-video-button でも当たる)", async () => {
