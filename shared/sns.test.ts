@@ -38,6 +38,8 @@ describe("ショート動画の投稿(#258)", () => {
       }
       // 投稿のボタンは、知らせに名前を出すだけ(押さない)
       assert.ok(s.postLabel.length > 0, s.id);
+      // 知らせの色(イメージカラー)は、色の値かグラデーションだけ(CSS に入れるので、ほかの書き方をさせない)
+      assert.match(s.color, /^(#[0-9a-f]{6}|linear-gradient\(\d+deg(,#[0-9a-f]{6})+\))$/, s.id);
     }
   });
 

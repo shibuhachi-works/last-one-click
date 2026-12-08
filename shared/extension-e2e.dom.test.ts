@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { chromium, type BrowserContext, type Page, type Route } from "playwright";
+import { chromium, type BrowserContext, type Page, type Route, type Worker } from "playwright";
 import { collectClickLabels } from "./click-labels.js";
 import { makeZip } from "./zip-fixture.test.js";
 import { assertClickAllowed } from "./forbidden-click.js";
@@ -154,6 +154,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
   let context: BrowserContext;
   let userDataDir: string;
   let extensionId: string;
+  let worker: Worker;
   let selectorsFetches = 0;
 
   before(async () => {
@@ -182,7 +183,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       selectorsFetches++;
       return route.abort();
     });
-    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker", { timeout: 15_000 }));
+    worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker", { timeout: 15_000 }));
     extensionId = new URL(worker.url()).host;
   });
   after(async () => {
@@ -329,193 +330,93 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
-  it("YouTube: 「字幕」で開いた「タイトルと説明」のダイアログには、その言語のタイトルと説明だけを入れる(md に無い言語・ダイアログが無いときは知らせる)", async () => {
-    const popup = await context.newPage();
-    await popup.addInitScript(() => {
-      type Tab = { id?: number; url?: string };
-      type Inject = { args?: unknown[]; files?: string[] };
+  it("SNS の「下書きを作成」は、入れるものを service worker に渡してポップアップを閉じ、途中と結果をそのタブの右下の知らせに出す(note と同じ)", async () => {
+    // service worker が今のタブに入れる操作(chrome.scripting.executeScript)を差し替える。本物のタブには入れず、渡した指示を記録する。
+    // 何をどの順で入れるかは shared/sns-run.test.ts で見る。ここでは、ポップアップから知らせまでのつながりを見る
+    await worker.evaluate(() => {
+      type Inject = { target: { tabId: number }; files?: string[]; func?: { name?: string }; args?: unknown[]; world?: string };
       const g = globalThis as unknown as {
-        chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<Tab[]> }; scripting: { executeScript: (i: Inject) => Promise<unknown[]> } };
-        __dialogLanguage: string | null;
-        __captionsLanguage?: string | null;
-        __injected: unknown[];
+        chrome: { scripting: { executeScript: (i: Inject) => Promise<unknown[]> } };
+        __origExec?: (i: Inject) => Promise<unknown[]>;
+        __snsCalls: Array<{ tabId: number; files?: string[]; world: string; args: unknown[] }>;
+        __snsRefuse: boolean;
       };
-      const query = g.chrome.tabs.query.bind(g.chrome.tabs);
-      g.chrome.tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987654, url: "https://studio.youtube.com/video/abc/translations" }] : query(q));
-      g.__dialogLanguage = "アラビア語";
-      g.__injected = [];
-      // 本物のタブには入れない。渡した指示を記録し、ダイアログの言語の読み取りと、欄に入れた結果だけを返す
+      g.__origExec ??= g.chrome.scripting.executeScript.bind(g.chrome.scripting);
+      g.__snsCalls = [];
+      g.__snsRefuse = false;
       g.chrome.scripting.executeScript = async (i) => {
+        if (g.__snsRefuse) throw new Error("Cannot access contents of the page");
+        g.__snsCalls.push({ tabId: i.target.tabId, files: i.files, world: i.world ?? "ISOLATED", args: i.args ?? [] });
         const first = i.args?.[0];
-        // 字幕の画面の言語の読み取り(字幕の画面は開いていない。__captionsLanguage で開いたことにする)。数えない
-        if (Array.isArray(first) && String(first[0]).includes("ytve-captions-editor")) return [{ result: g.__captionsLanguage ?? null }];
-        g.__injected.push(i.args ?? i.files);
-        if (Array.isArray(first) && typeof first[0] === "string") return [{ result: g.__dialogLanguage }];
-        if (Array.isArray(first)) return [{ result: first.map(() => "filled") }];
+        // 欄に入れる・中身をそろえる(Draft.js の欄ではない)と答える。ほか(知らせ・ファイル)は答えなし
+        if (Array.isArray(first) && first.length && typeof first[0] === "object") return [{ result: first.map(() => (i.world === "MAIN" ? "none" : "filled")) }];
         return [{ result: null }];
       };
     });
-    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-    await popup.locator("#sns-fill").waitFor({ state: "visible" });
-    const md = [
-      "---",
-      "title: テスト",
-      "youtube_translations:",
-      "  英語:",
-      '    title: "English title #Shorts"',
-      "  アラビア語:",
-      '    title: "عنوان #Shorts"',
-      "    description: وصف",
-      "---",
-      "",
-    ].join("\n");
-    await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
-    await popup.locator("#fields").waitFor({ state: "visible" });
-    assert.match((await popup.locator("#fields-summary").textContent()) ?? "", /ほかの言語のタイトルと説明英語・アラビア語/);
-    assert.equal(await popup.locator("#sns-fill").isDisabled(), false);
-    assert.match((await popup.locator("#sns-hint").textContent()) ?? "", /「タイトルと説明」のダイアログを開いていれば/);
-    const injected = () => popup.evaluate(() => (globalThis as unknown as { __injected: unknown[] }).__injected);
-    const status = () => popup.locator("#status-sns").textContent();
+    const calls = () => worker.evaluate(() => (globalThis as unknown as { __snsCalls: Array<{ tabId: number; files?: string[]; world: string; args: unknown[] }> }).__snsCalls);
+    /** 知らせ(sns-settings.js の __lastOneClickSnsBanner)に渡した [文, 種類, 見出し, イメージカラー] */
+    const banners = async () => (await calls()).filter((c) => c.args.length === 4 && typeof c.args[0] === "string").map((c) => c.args as [string, string, string, string]);
+    const openPopup = async () => {
+      const popup = await context.newPage();
+      await popup.addInitScript(() => {
+        type Tab = { id?: number; url?: string };
+        const g = globalThis as unknown as { chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<Tab[]> } }; __closed: boolean };
+        const query = g.chrome.tabs.query.bind(g.chrome.tabs);
+        g.chrome.tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987655, url: "https://x.com/compose/post" }] : query(q));
+        // 閉じたことだけを記録する(テストでは開いたままにして、中を見る)
+        g.__closed = false;
+        window.close = () => {
+          g.__closed = true;
+        };
+      });
+      await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+      await popup.locator("#sns-fill").waitFor({ state: "visible" });
+      const md = ["---", "title: テスト", 'x: "X の文 #tag"', "---", ""].join("\n");
+      await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+      await popup.locator("#fields").waitFor({ state: "visible" });
+      return popup;
+    };
+    const closed = (popup: Page) => popup.evaluate(() => (globalThis as unknown as { __closed: boolean }).__closed);
+    try {
+      // 入れ始めたら閉じる。ページには sns-settings.js を置き、「入れています」→ 結果の順に知らせを出す
+      const popup = await openPopup();
+      assert.equal((await popup.locator("#sns-fill").textContent())?.trim(), "X の下書きを作成");
+      await safeClickLike(popup, "#sns-fill");
+      await popup.waitForFunction(() => (globalThis as unknown as { __closed: boolean }).__closed);
+      await worker.evaluate(async () => {
+        const g = globalThis as unknown as { __snsCalls: Array<{ args: unknown[] }> };
+        for (let i = 0; i < 50 && !g.__snsCalls.some((c) => c.args[1] === "ok" || c.args[1] === "error"); i++) await new Promise((r) => setTimeout(r, 100));
+      });
+      const all = await calls();
+      assert.ok(all.every((c) => c.tabId === 987655), "今のタブにだけ入れる");
+      assert.deepEqual(all[0]?.files, ["sns-settings.js"]);
+      const shown = await banners();
+      assert.deepEqual(shown.map(([, kind, title, color]) => [kind, title, color]), [["info", "Last One Click for X", "#0f1419"], ["ok", "Last One Click for X", "#0f1419"]]);
+      assert.match(shown[0]![0], /X の投稿画面に入れています/);
+      assert.match(shown[1]![0], /X の「キャプション」に入れました/);
+      const fills = all.filter((c) => c.world === "ISOLATED" && Array.isArray(c.args[0]) && typeof (c.args[0] as unknown[])[0] === "object");
+      assert.deepEqual(fills.map((c) => (c.args[0] as Array<{ text: string }>).map((r) => r.text)), [["X の文 #tag"]]);
+      await popup.close();
 
-    // アラビア語のダイアログ: アラビア語のタイトルと説明だけを入れる(「詳細」の欄・設定には入れない)。開いたときのアカウントの読み取りは数えない
-    await popup.evaluate(() => {
-      (globalThis as unknown as { __injected: unknown[] }).__injected.length = 0;
-    });
-    await safeClickLike(popup, "#sns-fill");
-    await popup.waitForFunction(() => /入れました|ありません|見つかりません/.test(document.getElementById("status-sns")?.textContent ?? ""));
-    assert.match((await status()) ?? "", /YouTube の「アラビア語」の「タイトル」・「説明」に入れました。\s*中身を確かめてから、自分で「公開」を押してください/);
-    const calls = (await injected()) as Array<Array<unknown>>;
-    assert.equal(calls.length, 2);
-    const fills = calls[1][0] as Array<{ selectors: string[]; text: string; replace: boolean }>;
-    assert.deepEqual(fills.map((f) => [f.text, f.replace]), [["عنوان #Shorts", false], ["وصف", false]]);
-    assert.ok(fills.every((f) => f.selectors.every((sel) => sel.includes("ytgn-metadata-editor") && /#translated-(title|description) textarea$/.test(sel))));
-
-    // md に無い言語のダイアログ: 何も入れずに、書いてある言語を知らせる
-    await popup.evaluate(() => {
-      const g = globalThis as unknown as { __dialogLanguage: string; __injected: unknown[] };
-      g.__dialogLanguage = "韓国語";
-      g.__injected.length = 0;
-    });
-    await safeClickLike(popup, "#sns-fill");
-    await popup.waitForFunction(() => /韓国語/.test(document.getElementById("status-sns")?.textContent ?? ""));
-    assert.match((await status()) ?? "", /youtube_translations に「韓国語」がありません\(書いてある言語: 英語・アラビア語\)/);
-    assert.equal(((await injected()) as unknown[]).length, 1);
-
-    // 言語のダイアログが 2 つ出ていて決まらない: 開いていないのとは分けて、どこにも入れずに止める
-    await popup.evaluate(() => {
-      const g = globalThis as unknown as { __dialogLanguage: unknown; __injected: unknown[] };
-      g.__dialogLanguage = { ambiguous: ["英語", "アラビア語"] };
-      g.__injected.length = 0;
-    });
-    await safeClickLike(popup, "#sns-fill");
-    await popup.waitForFunction(() => /2 つ以上出ていて/.test(document.getElementById("status-sns")?.textContent ?? ""));
-    assert.match((await status()) ?? "", /ダイアログが 2 つ以上出ていて\(英語・アラビア語\)、どの言語に入れるか分かりませんでした/);
-    assert.equal(((await injected()) as unknown[]).length, 1);
-
-    // 字幕の画面(アラビア語)が開いている: md に字幕ファイルが無いことを知らせ、「タイトルと説明」にも入れない
-    await popup.evaluate(() => {
-      const g = globalThis as unknown as { __dialogLanguage: string; __captionsLanguage: string | null; __injected: unknown[] };
-      g.__dialogLanguage = "アラビア語";
-      g.__captionsLanguage = "アラビア語";
-      g.__injected.length = 0;
-    });
-    await safeClickLike(popup, "#sns-fill");
-    await popup.waitForFunction(() => /字幕の画面が開いていますが/.test(document.getElementById("status-sns")?.textContent ?? ""));
-    assert.match((await status()) ?? "", /「アラビア語」の字幕の画面が開いていますが、md にその言語の字幕ファイルがありません/);
-    assert.equal(((await injected()) as unknown[]).length, 0);
-    await popup.evaluate(() => {
-      (globalThis as unknown as { __captionsLanguage: null }).__captionsLanguage = null;
-    });
-
-    // ダイアログが開いていない(md に「詳細」の文も無い): 開き方を知らせる
-    await popup.evaluate(() => {
-      (globalThis as unknown as { __dialogLanguage: null }).__dialogLanguage = null;
-    });
-    await safeClickLike(popup, "#sns-fill");
-    await popup.waitForFunction(() => /ダイアログが見つかりませんでした/.test(document.getElementById("status-sns")?.textContent ?? ""));
-
-    // youtube_title_ar・youtube_ar の形でも、アラビア語のダイアログに入れる(「詳細」の文があっても、ダイアログが開いていれば「詳細」には入れない)
-    const codeMd = ["---", "title: テスト", 'youtube_title: "日本語 #shorts"', 'youtube_title_ar: "عنوان2 #shorts"', "youtube_ar: |", "  وصف2", "---", ""].join("\n");
-    await popup.setInputFiles("#markdown-file", { name: "post2.md", mimeType: "text/markdown", buffer: Buffer.from(codeMd) });
-    await popup.waitForFunction(() => /ほかの言語のタイトルと説明アラビア語/.test(document.getElementById("fields-summary")?.textContent ?? ""));
-    await popup.evaluate(() => {
-      const g = globalThis as unknown as { __dialogLanguage: string; __injected: unknown[] };
-      g.__dialogLanguage = "アラビア語";
-      g.__injected.length = 0;
-    });
-    await safeClickLike(popup, "#sns-fill");
-    await popup.waitForFunction(() => /「アラビア語」の「タイトル」・「説明」に入れました/.test(document.getElementById("status-sns")?.textContent ?? ""));
-    const codeFills = ((await injected()) as Array<Array<unknown>>)[1][0] as Array<{ text: string }>;
-    assert.deepEqual(codeFills.map((f) => f.text), ["عنوان2 #shorts", "وصف2"]);
-
-    // md に訳が無いのに、ダイアログが開いている: 「詳細」の欄には入れず、訳が無いことを知らせる
-    const noTr = ["---", "title: テスト", 'youtube_title: "日本語 #shorts"', "---", ""].join("\n");
-    await popup.setInputFiles("#markdown-file", { name: "post3.md", mimeType: "text/markdown", buffer: Buffer.from(noTr) });
-    await popup.waitForFunction(() => !/ほかの言語のタイトルと説明/.test(document.getElementById("fields-summary")?.textContent ?? ""));
-    await popup.evaluate(() => {
-      (globalThis as unknown as { __injected: unknown[] }).__injected.length = 0;
-    });
-    await safeClickLike(popup, "#sns-fill");
-    await popup.waitForFunction(() => /md にほかの言語のタイトルと説明がありません/.test(document.getElementById("status-sns")?.textContent ?? ""));
-    assert.match((await status()) ?? "", /「アラビア語」の「タイトルと説明」のダイアログが開いていますが/);
-    assert.equal(((await injected()) as unknown[]).length, 1, "言語を読んだだけで、欄には入れない");
-    await popup.close();
-  });
-
-  it("TikTok: キャプション(Draft.js)は、先に欄の中身だけを md の文にし、そろえば画面(DOM)には触らない(画面を先に書き換えると、ページが落ちた)", async () => {
-    const popup = await context.newPage();
-    await popup.addInitScript(() => {
-      type Tab = { id?: number; url?: string };
-      type Inject = { args?: unknown[]; files?: string[]; world?: string };
-      const g = globalThis as unknown as {
-        chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<Tab[]> }; scripting: { executeScript: (i: Inject) => Promise<unknown[]> } };
-        __sync: string;
-        __injected: Array<{ world: string; args: unknown }>;
-      };
-      const query = g.chrome.tabs.query.bind(g.chrome.tabs);
-      g.chrome.tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987655, url: "https://www.tiktok.com/tiktokstudio/upload" }] : query(q));
-      g.__sync = "synced";
-      g.__injected = [];
-      // 本物のタブには入れない。渡した指示と世界を記録する。MAIN の世界は中身をそろえる処理(syncDraftText)
-      g.chrome.scripting.executeScript = async (i) => {
-        const first = i.args?.[0];
-        if (!Array.isArray(first)) return [{ result: null }];
-        g.__injected.push({ world: i.world ?? "ISOLATED", args: first });
-        return [{ result: first.map(() => (i.world === "MAIN" ? g.__sync : "filled")) }];
-      };
-    });
-    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-    await popup.locator("#sns-fill").waitFor({ state: "visible" });
-    const md = ["---", "title: テスト", 'tiktok: "md のキャプション #tag"', "---", ""].join("\n");
-    await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
-    await popup.locator("#fields").waitFor({ state: "visible" });
-    const injected = () => popup.evaluate(() => (globalThis as unknown as { __injected: Array<{ world: string; args: Array<{ text: string }> }> }).__injected);
-    const reset = (sync: string) =>
-      popup.evaluate((v) => {
-        const g = globalThis as unknown as { __sync: string; __injected: unknown[] };
-        g.__sync = v;
-        g.__injected.length = 0;
-      }, sync);
-
-    // 中身をそろえられた: 画面に入れる処理は呼ばない
-    await reset("synced");
-    await safeClickLike(popup, "#sns-fill");
-    await popup.waitForFunction(() => /入れました|入れられません/.test(document.getElementById("status-sns")?.textContent ?? ""));
-    assert.match((await popup.locator("#status-sns").textContent()) ?? "", /TikTok の「キャプション」に入れました/);
-    assert.deepEqual((await injected()).map((c) => [c.world, c.args.map((a) => a.text)]), [["MAIN", ["md のキャプション #tag"]]]);
-
-    // そろえられなかった: 画面にも入れず、入れられなかったと知らせる(画面だけ入れ替えると、中身と食い違う)
-    await reset("failed");
-    await safeClickLike(popup, "#sns-fill");
-    await popup.waitForFunction(() => /入れられません/.test(document.getElementById("status-sns")?.textContent ?? ""));
-    assert.deepEqual((await injected()).map((c) => c.world), ["MAIN"]);
-
-    // Draft.js の欄ではない: 今までどおり、あとから画面に入れる
-    await reset("none");
-    await safeClickLike(popup, "#sns-fill");
-    await popup.waitForFunction(() => /入れました/.test(document.getElementById("status-sns")?.textContent ?? ""));
-    assert.deepEqual((await injected()).map((c) => c.world), ["MAIN", "ISOLATED"]);
-    await popup.close();
+      // タブに入れられない(知らせも出せない): ポップアップは閉じずに、そのことを知らせる
+      await worker.evaluate(() => {
+        const g = globalThis as unknown as { __snsCalls: unknown[]; __snsRefuse: boolean };
+        g.__snsCalls.length = 0;
+        g.__snsRefuse = true;
+      });
+      const refused = await openPopup();
+      await safeClickLike(refused, "#sns-fill");
+      await refused.waitForFunction(() => /入れられませんでした/.test(document.getElementById("status-sns")?.textContent ?? ""));
+      assert.match((await refused.locator("#status-sns").textContent()) ?? "", /X のタブに入れられませんでした\(Cannot access contents of the page\)/);
+      assert.equal(await closed(refused), false);
+      assert.equal(await refused.locator("#sns-fill").isDisabled(), false, "もう一度押せる");
+      await refused.close();
+    } finally {
+      await worker.evaluate(() => {
+        const g = globalThis as unknown as { chrome: { scripting: { executeScript: unknown } }; __origExec?: unknown };
+        if (g.__origExec) g.chrome.scripting.executeScript = g.__origExec;
+      });
+    }
   });
 
   it("「md を貼り付ける」の欄の、まだ読み込んでいない文字も「ウィンドウで開く」で引き継ぐ", async () => {

@@ -11,6 +11,7 @@ export const INSTAGRAM_MAX_WEIGHT = 2200;
 export const INSTAGRAM_SERVICE: SnsService = {
   id: "instagram",
   name: "Instagram",
+  color: "linear-gradient(90deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)",
   hosts: ["instagram.com"],
   fields: [
     {

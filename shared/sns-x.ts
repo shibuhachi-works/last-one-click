@@ -24,6 +24,7 @@ export function xWeight(text: string): number {
 export const X_SERVICE: SnsService = {
   id: "x",
   name: "X",
+  color: "#0f1419",
   hosts: ["x.com", "twitter.com"],
   fields: [
     {

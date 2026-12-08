@@ -1,0 +1,132 @@
+// ショート動画の投稿(#258)の「<サービス> の下書きを作成」の中身(extension/src/lib/sns-run.ts)。
+// service worker で動くものを、タブに入れる操作(exec)を差し替えて確かめる。何をどの順でタブに入れるかと、知らせる文を見る
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { attachFiles, runSnsFill, type SnsInject, type SnsPlan } from "../extension/src/lib/sns-run.js";
+import { fillSnsFields, syncDraftText, type SnsImageFile } from "./sns.js";
+import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS } from "./sns-youtube-subtitles.js";
+import { readYoutubeTranslationLanguage } from "./sns-youtube-translations.js";
+
+type Call = { what: string; world: string; args: unknown[] };
+
+/** 模擬のタブ。subtitleLanguage・dialogLanguage は開いている字幕の画面・「タイトルと説明」のダイアログの言語 */
+function fakeTab(opts: { subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string } = {}) {
+  const calls: Call[] = [];
+  const exec = async (i: SnsInject): Promise<unknown> => {
+    const args = i.args ?? [];
+    const world = i.world ?? "ISOLATED";
+    if (i.func === readYoutubeTranslationLanguage) {
+      const subtitle = args[0] === YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS;
+      calls.push({ what: subtitle ? "readSubtitle" : "readDialog", world, args });
+      return (subtitle ? opts.subtitleLanguage : opts.dialogLanguage) ?? null;
+    }
+    if (i.func === syncDraftText) {
+      calls.push({ what: "sync", world, args });
+      return (args[0] as unknown[]).map(() => opts.sync ?? "none");
+    }
+    if (i.func === fillSnsFields) {
+      calls.push({ what: "fill", world, args });
+      return (args[0] as unknown[]).map(() => "filled");
+    }
+    // 設定(配列と開くボタン)か、字幕ファイル(1 つの指示)
+    if (Array.isArray(args[0])) {
+      calls.push({ what: "settings", world, args });
+      return (args[0] as unknown[]).map(() => opts.settings ?? "filled");
+    }
+    calls.push({ what: "subtitle", world, args });
+    return opts.subtitle ?? "filled";
+  };
+  return { calls, exec };
+}
+
+const plan = (serviceId: string, rest: Partial<SnsPlan> = {}): SnsPlan => ({ tabId: 1, serviceId, texts: {}, files: {}, ...rest });
+const srt: SnsImageFile = { name: "intro.ar.srt", mimeType: "application/x-subrip", base64: "MQ==" };
+
+describe("runSnsFill(SNS の投稿画面に入れる)", () => {
+  it("TikTok: キャプション(Draft.js)は先に欄の中身だけをそろえ、そろえば画面(DOM)には入れない", async () => {
+    const tab = fakeTab({ sync: "synced" });
+    const out = await runSnsFill(plan("tiktok", { texts: { tiktok: "md のキャプション #tag" } }), tab.exec);
+    assert.deepEqual(tab.calls.map((c) => [c.what, c.world]), [["sync", "MAIN"]]);
+    assert.equal(out.kind, "ok");
+    assert.match(out.text, /TikTok の「キャプション」に入れました/);
+  });
+
+  it("TikTok: そろえられなければ、画面にも入れずに知らせる。Draft.js の欄でなければ、あとから画面に入れる", async () => {
+    const failed = fakeTab({ sync: "failed" });
+    const out = await runSnsFill(plan("tiktok", { texts: { tiktok: "文" } }), failed.exec);
+    assert.deepEqual(failed.calls.map((c) => c.what), ["sync"]);
+    assert.equal(out.kind, "error");
+    const none = fakeTab({ sync: "none" });
+    assert.equal((await runSnsFill(plan("tiktok", { texts: { tiktok: "文" } }), none.exec)).kind, "ok");
+    assert.deepEqual(none.calls.map((c) => c.what), ["sync", "fill"]);
+  });
+
+  it("YouTube: 「タイトルと説明」のダイアログが開いていれば、その言語のタイトルと説明だけを入れる(「詳細」の欄・設定には入れない)", async () => {
+    const tab = fakeTab({ dialogLanguage: "アラビア語" });
+    const translations = { 英語: { title: "English title" }, アラビア語: { title: "عنوان #Shorts", description: "وصف" } };
+    const out = await runSnsFill(plan("youtube", { texts: { youtube_title: "日本語", youtube_ai: "いいえ" }, translations }), tab.exec);
+    assert.deepEqual(tab.calls.map((c) => c.what), ["readSubtitle", "readDialog", "fill"]);
+    const fills = tab.calls[2]!.args[0] as Array<{ text: string; selectors: string[] }>;
+    assert.deepEqual(fills.map((f) => f.text), ["عنوان #Shorts", "وصف"]);
+    assert.ok(fills.every((f) => f.selectors.every((s) => s.includes("ytgn-metadata-editor"))));
+    assert.equal(out.kind, "ok");
+    assert.match(out.text, /YouTube の「アラビア語」の「タイトル」・「説明」に入れました。\s*中身を確かめてから、自分で「公開」を押してください/);
+  });
+
+  it("YouTube: ダイアログの言語が md に無い・2 つ出ている・md に訳が無いときは、どこにも入れずに知らせる", async () => {
+    const translations = { 英語: { title: "English title" } };
+    const korean = fakeTab({ dialogLanguage: "韓国語" });
+    assert.match((await runSnsFill(plan("youtube", { translations }), korean.exec)).text, /youtube_translations に「韓国語」がありません\(書いてある言語: 英語\)/);
+    const two = fakeTab({ dialogLanguage: { ambiguous: ["英語", "アラビア語"] } });
+    assert.match((await runSnsFill(plan("youtube", { translations }), two.exec)).text, /ダイアログが 2 つ以上出ていて\(英語・アラビア語\)/);
+    const noTr = fakeTab({ dialogLanguage: "アラビア語" });
+    assert.match((await runSnsFill(plan("youtube", { texts: { youtube_title: "日本語" } }), noTr.exec)).text, /md にほかの言語のタイトルと説明がありません/);
+    for (const t of [korean, two, noTr]) assert.ok(!t.calls.some((c) => c.what === "fill" || c.what === "settings"));
+  });
+
+  it("YouTube: ダイアログが開いておらず、md に訳しか無ければ、開き方を知らせる。「詳細」の文があれば「詳細」に入れる", async () => {
+    const translations = { 英語: { title: "English title" } };
+    const only = await runSnsFill(plan("youtube", { translations }), fakeTab().exec);
+    assert.match(only.text, /「タイトルと説明」のダイアログが見つかりませんでした/);
+    const tab = fakeTab();
+    const out = await runSnsFill(plan("youtube", { texts: { youtube_title: "日本語 #shorts", youtube_ai: "いいえ" }, translations }), tab.exec);
+    // YouTube のタイトルも Studio がファイル名を先に入れる欄(入れ替える)なので、先に中身をそろえようとする(Draft.js でなければ画面に入れる)
+    assert.deepEqual(tab.calls.map((c) => c.what), ["readSubtitle", "readDialog", "sync", "fill", "settings"]);
+    assert.equal(out.kind, "ok");
+  });
+
+  it("YouTube: 字幕の画面が開いていれば、その言語の字幕ファイルだけを入れる。ファイルが無ければ知らせる", async () => {
+    const subtitles = { アラビア語: "./intro.ar.srt" };
+    const tab = fakeTab({ subtitleLanguage: "アラビア語" });
+    const out = await runSnsFill(plan("youtube", { texts: { youtube_title: "日本語" }, subtitles, files: { "./intro.ar.srt": srt } }), tab.exec);
+    assert.deepEqual(tab.calls.map((c) => c.what), ["readSubtitle", "subtitle"]);
+    assert.deepEqual(tab.calls[1]!.args[0], { language: "アラビア語", path: "./intro.ar.srt", file: srt });
+    assert.match(out.text, /「アラビア語」の字幕に、intro\.ar\.srt をアップロードさせました/);
+    const missing = fakeTab({ subtitleLanguage: "アラビア語" });
+    const m = await runSnsFill(plan("youtube", { subtitles }), missing.exec);
+    assert.match(m.text, /字幕ファイル\(\.\/intro\.ar\.srt\)が見つかりませんでした/);
+    assert.deepEqual(missing.calls.map((c) => c.what), ["readSubtitle"]);
+  });
+
+  it("画像の設定には、ポップアップが見つけた画像を付けて渡す(見つからなければ付けない)", () => {
+    const png: SnsImageFile = { name: "thumb.png", mimeType: "image/png", base64: "AA==" };
+    const reqs = attachFiles(
+      [
+        { kind: "image", label: "サムネイル", selectors: ["#a"], path: "./thumb.png" },
+        { kind: "image", label: "もう 1 つ", selectors: ["#b"], path: "./none.png" },
+        { kind: "tags", label: "タグ", selectors: ["#t"], tags: ["a"] },
+      ],
+      { "./thumb.png": png },
+    );
+    assert.deepEqual(reqs.map((r) => (r.kind === "image" ? r.file?.name ?? null : r.kind)), ["thumb.png", null, "tags"]);
+  });
+
+  it("知らないサービス・タブに入れる途中の失敗は、投げずに知らせる文にする", async () => {
+    assert.equal((await runSnsFill(plan("unknown"), fakeTab().exec)).kind, "error");
+    const out = await runSnsFill(plan("x", { texts: { x: "X の文" } }), async () => {
+      throw new Error("Cannot access contents of the page");
+    });
+    assert.equal(out.kind, "error");
+    assert.match(out.text, /X のタブに入れられませんでした\(Cannot access contents of the page\)/);
+  });
+});

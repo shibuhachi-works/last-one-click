@@ -1,4 +1,4 @@
-// service worker。役割は 4 つだけ。
+// service worker。役割は次のものだけ。
 //   1. content script に「あなたのタブ ID」を教える(content script は chrome.tabs を使えない)
 //   2. content script の代わりに selectors/note.json を読む。content script は note.com の origin で動くので、
 //      同梱の selectors.json(chrome-extension://)も raw.githubusercontent.com も自分では fetch できない
@@ -9,17 +9,20 @@
 //      読んだ名前・ID・アイコンの URL はポップアップに返すだけで、保存しない・note.com 以外へ送らない
 //   5. 追加の対応先: ポップアップに頼まれたら、新しいタブで新規記事のエディタを開き、開いたらそのタブに記事を渡す
 //      (note と同じく、別のページからも作れるように。タブを開くとポップアップは閉じるので、ここで待つ)
+//   6. ショート動画の投稿(#258): ポップアップに頼まれたら、SNS の投稿画面のタブ(activeTab)に md の文・設定を入れ、
+//      途中と結果をそのページの右下の知らせに出す(ポップアップは頼んだら閉じる。中身は lib/sns-run.ts)
 // 記事の中身には触らない。
 import { fetchCurrentUser } from "../../shared/current-user";
 import { EXTRA_SITE_ENABLED, EXTRA_SITE_NEW_ARTICLE_URL, fillProbe, isExtraSiteUrl, syncExtraSite, waitForNewEditor } from "../../shared/extra-site";
 import { chromeExtraSiteApi } from "./lib/extra-site";
 import { loadSelectors } from "./lib/selectors";
-import type { AccountResponse, ExtraSiteFillResponse, Message, SelectorsResponse, WhoAmIResponse } from "./lib/types";
+import { SNS_PAGE_SCRIPT, runSnsFill, snsServiceById, type SnsInject, type SnsPlan } from "./lib/sns-run";
+import type { AccountResponse, ExtraSiteFillResponse, Message, SelectorsResponse, SnsFillResponse, WhoAmIResponse } from "./lib/types";
 
 /** 問い合わせ先が "/" で始まるときに付ける origin(note のタブが無いので、note.com に付ける) */
 const NOTE_ORIGIN = "https://note.com";
 
-chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse: (r: WhoAmIResponse | SelectorsResponse | AccountResponse | ExtraSiteFillResponse) => void) => {
+chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse: (r: WhoAmIResponse | SelectorsResponse | AccountResponse | ExtraSiteFillResponse | SnsFillResponse) => void) => {
   if (msg?.type === "whoami") {
     sendResponse({ tabId: sender.tab?.id ?? null });
     return;
@@ -42,6 +45,10 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse: (r: Wh
     sendResponse({ ok: true });
     openAndFillExtraSite(msg.article, msg.notes).catch((e) => console.warn("新規記事に入れられませんでした", e));
     return;
+  }
+  if (msg?.type === "snsFill" && fromExtensionPage(sender)) {
+    startSnsFill(msg.plan).then(sendResponse, (e) => sendResponse({ ok: false, error: (e as Error).message }));
+    return true;
   }
   if (msg?.type === "account" && fromExtensionPage(sender)) {
     loadSelectors()
@@ -105,6 +112,47 @@ async function sendToTab(tabId: number, message: Message, tries = 20): Promise<E
     await new Promise((r) => setTimeout(r, 500));
   }
   return null;
+}
+
+/** SNS のタブのうち、入れている途中のもの(続けて押すと、欄に文が 2 回入ることがあるため) */
+const snsFilling = new Set<number>();
+
+/**
+ * SNS の投稿画面のタブに入れ始める。ページに sns-settings.js を置いて「入れています」の知らせを出せたら返事をし
+ * (ポップアップはそこで閉じる)、続きはここで入れて、結果を同じ知らせに出す。
+ * 知らせを出せなければ、入れずにエラーを返す(ポップアップが閉じずに知らせる)
+ */
+async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
+  const service = snsServiceById(plan?.serviceId);
+  if (!service || typeof plan.tabId !== "number") return { ok: false, error: "入れる先のタブが分かりませんでした。ポップアップを開き直してください。" };
+  if (snsFilling.has(plan.tabId)) return { ok: false, error: `${service.name} のタブに入れている途中です。右下の知らせを確かめてください。` };
+  const tabId = plan.tabId;
+  const exec = async (i: SnsInject): Promise<unknown> => {
+    const target = { tabId };
+    const [r] = i.files
+      ? await chrome.scripting.executeScript({ target, files: i.files })
+      : await chrome.scripting.executeScript({ target, world: i.world ?? "ISOLATED", func: i.func as (...a: unknown[]) => unknown, args: i.args ?? [] });
+    return r?.result;
+  };
+  const title = `Last One Click for ${service.name}`;
+  const banner = (text: string, kind: "info" | "ok" | "error") =>
+    exec({
+      func: (t: string, k: string, ti: string, c: string) =>
+        (globalThis as unknown as { __lastOneClickSnsBanner?: (t: string, k: string, ti: string, c: string) => void }).__lastOneClickSnsBanner?.(t, k, ti, c),
+      args: [text, kind, title, service.color],
+    });
+  try {
+    await exec({ files: [SNS_PAGE_SCRIPT] });
+    await banner(`${service.name} の投稿画面に入れています。`, "info");
+  } catch (e) {
+    return { ok: false, error: `${service.name} のタブに入れられませんでした(${(e as Error).message})。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。` };
+  }
+  snsFilling.add(tabId);
+  void runSnsFill(plan, exec)
+    .then((out) => banner(out.text, out.kind))
+    .catch((e) => console.warn("SNS の知らせを出せませんでした", e))
+    .finally(() => snsFilling.delete(tabId));
+  return { ok: true };
 }
 
 const syncExtraSiteScript = () => {

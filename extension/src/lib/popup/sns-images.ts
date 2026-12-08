@@ -4,7 +4,7 @@
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
 import { resolveThumbnailUrl } from "../../../../shared/github-url";
-import type { SnsImageFile, SnsSettingRequest } from "../../../../shared/sns";
+import type { SnsImageFile } from "../../../../shared/sns";
 import { SNS_SERVICES } from "../../../../shared/sns-services";
 import { SUBTITLE_FILE, subtitleMimeType } from "../../../../shared/sns-youtube-subtitles";
 import { fetchGitHub, fileToPayload } from "../article";
@@ -67,30 +67,17 @@ function guessType(path: string): string {
   return subtitleMimeType(n);
 }
 
-/** 画像の設定に、見つけた画像を付ける(見つからなければ付けない。ページで「見つからない」と知らせる) */
-export async function attachSnsImages(requests: SnsSettingRequest[]): Promise<SnsSettingRequest[]> {
-  const out: SnsSettingRequest[] = [];
-  for (const r of requests) {
-    if (r.kind !== "image") {
-      out.push(r);
-      continue;
-    }
-    const file = await findSnsImage(r.path);
-    if (!file) {
-      out.push(r);
-      continue;
-    }
+/**
+ * md に書いた画像・字幕ファイルの場所(paths)ごとに、ファイルを探してページに渡す形にする(service worker に渡す)。
+ * 見つからなかったものは入れない(入れるときに「見つからない」と知らせる)
+ */
+export async function collectSnsFiles(paths: string[]): Promise<Record<string, SnsImageFile>> {
+  const out: Record<string, SnsImageFile> = {};
+  for (const path of new Set(paths.map((p) => p.trim()).filter(Boolean))) {
+    const file = await findSnsImage(path);
+    if (!file) continue;
     const p = await fileToPayload(file);
-    const image: SnsImageFile = { name: p.name, mimeType: file.type || guessType(r.path) || p.mimeType, base64: p.base64 };
-    out.push({ ...r, file: image });
+    out[path] = { name: p.name, mimeType: file.type || guessType(path) || p.mimeType, base64: p.base64 };
   }
   return out;
-}
-
-/** 字幕ファイルを探し、ページに渡す形にする。見つからなければ undefined */
-export async function snsSubtitleFile(path: string): Promise<SnsImageFile | undefined> {
-  const file = await findSnsImage(path);
-  if (!file) return undefined;
-  const p = await fileToPayload(file);
-  return { name: p.name, mimeType: file.type || guessType(path) || "text/plain", base64: p.base64 };
 }

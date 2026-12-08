@@ -225,6 +225,11 @@ export type SnsService = {
   id: string;
   /** ボタン・知らせに出す名前 */
   name: string;
+  /**
+   * サービスのイメージカラー(CSS の色か linear-gradient)。投稿画面に出す知らせ(バナー)の上の帯・たたんだときの枠・入れている途中の印に使う。
+   * 結果の色(緑・赤など)は変えない。ロゴや画像は使わない
+   */
+  color: string;
   /** 投稿画面になりうるホスト(https だけ。www. 付きも同じに扱う) */
   hosts: string[];
   fields: SnsField[];

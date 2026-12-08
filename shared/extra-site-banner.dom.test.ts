@@ -89,6 +89,41 @@ describe("追加の対応先のページの知らせ (DOM)", () => {
     assert.equal(await page.locator(host).count(), 0);
   });
 
+  it("SNS の投稿画面の知らせ(#258)は、別の id・見出し・お願いで出し、追加の対応先の知らせとは重ならない", async () => {
+    const opts = { id: "last-one-click-sns-banner", title: "Last One Click for YouTube", wait: "入れています。投稿画面は操作せずにお待ちください。", accent: "#ff0000" };
+    await page.evaluate((o) => (globalThis as any).__status("YouTube の投稿画面に入れています。", o), opts);
+    const b = page.locator("#last-one-click-sns-banner");
+    assert.equal(await b.locator(".title").textContent(), "Last One Click for YouTube");
+    // 上の帯と入れている途中の印は、サービスのイメージカラー
+    const red = "rgb(255, 0, 0)";
+    assert.equal(await b.locator(".stripe").evaluate((e) => getComputedStyle(e).backgroundImage), "none");
+    assert.equal(await b.locator(".stripe").evaluate((e) => getComputedStyle(e).backgroundColor), red);
+    assert.equal(await b.locator("#box .badge").evaluate((e) => getComputedStyle(e).backgroundColor), red);
+    assert.match(await b.locator("#pill").evaluate((e) => getComputedStyle(e).backgroundImage), /rgb\(255, 0, 0\)/);
+    // 入れている途中の青は、イメージカラーとぶつからないよう灰色にする
+    assert.equal(await b.locator("#chip").evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(240, 242, 245)");
+    assert.equal(await b.locator("#wait").evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(240, 242, 245)");
+    assert.equal(await b.locator("#wait").textContent(), opts.wait);
+    assert.equal(await page.locator(host).count(), 0, "追加の対応先の知らせが出ています");
+    await page.evaluate((o) => (globalThis as any).__show("YouTube の「タイトル」に入れました。", "ok", o), opts);
+    assert.equal(await b.locator("#chip").textContent(), "入れました");
+    assert.equal(await b.locator("#sum").textContent(), "YouTube の「タイトル」に入れました。");
+    // 結果の印の色(緑)は変えない。帯はイメージカラーのまま
+    assert.equal(await b.locator("#box .badge").evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(31, 165, 107)");
+    assert.equal(await b.locator(".stripe").evaluate((e) => getComputedStyle(e).backgroundColor), red);
+    assert.equal(await b.locator("#wait").count(), 0);
+  });
+
+  it("イメージカラーがグラデーションでも、帯とたたんだときの枠に出す。書かなければ多色のまま", async () => {
+    const opts = { id: "last-one-click-sns-banner", title: "Last One Click for TikTok", accent: "linear-gradient(90deg,#25f4ee,#fe2c55)" };
+    await page.evaluate((o) => (globalThis as any).__show("入れました。", "ok", o), opts);
+    const b = page.locator("#last-one-click-sns-banner");
+    assert.match(await b.locator(".stripe").evaluate((e) => getComputedStyle(e).backgroundImage), /rgb\(37, 244, 238\).*rgb\(254, 44, 85\)/);
+    assert.match(await b.locator("#pill").evaluate((e) => getComputedStyle(e).backgroundImage), /rgb\(254, 44, 85\)/);
+    await page.evaluate(() => (globalThis as any).__show("入れました。", "ok"));
+    assert.match(await page.locator(host).locator(".stripe").evaluate((e) => getComputedStyle(e).backgroundImage), /rgb\(255, 95, 109\)/);
+  });
+
   it("エラーは role=alert で出す。中身は HTML として読まない", async () => {
     await page.evaluate(() => (globalThis as any).__show(`エラー: <img src=x onerror="window.__x=1">`, "error"));
     const b = page.locator(host);

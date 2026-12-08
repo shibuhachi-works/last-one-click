@@ -1,3 +1,4 @@
+import type { SnsPlan } from "./sns-run";
 /** popup → content script に渡す、組み立て済みの記事 */
 export type ArticlePayload = {
   title: string;
@@ -77,11 +78,15 @@ export type Message =
   /** service worker → 追加の対応先の content script。エディタが開かなかったときなどの知らせを、そのページに出す */
   | { type: "extraSiteNotice"; text: string; kind: "info" | "warn" | "error" }
   /** popup → 追加の対応先の content script。ページに出ているログイン中のアカウントを読む(問い合わせはしない) */
-  | { type: "extraSiteAccount" };
+  | { type: "extraSiteAccount" }
+  /** popup → service worker。ショート動画の投稿(#258)の、SNS の投稿画面のタブに入れる。ポップアップは返事を受けたら閉じる(結果はページの知らせに出す) */
+  | { type: "snsFill"; plan: SnsPlan };
 /** 追加の対応先のアカウントの答え。読めなければ account は null。画面に出すだけで、保存しない */
 export type ExtraSiteAccountResponse = { account: ExtraSiteAccount | null };
 /** 追加の対応先の content script の返事。入れ始めたら ok(入れ終わるのは待たない。結果はページのバナーに出す) */
 export type ExtraSiteFillResponse = { ok: true } | { ok: false; error: string };
+/** snsFill の返事。ok なら、そのタブに入れ始めた(知らせを出した) */
+export type SnsFillResponse = { ok: true } | { ok: false; error: string };
 /** 開いている note の記事(#174)。タイトルが読めなければ title は空 */
 export type NoteArticleResponse = { key: string | null; title: string };
 /** 書き換えを始めたか。入れ終わるのは待たない(結果はページのバナーに出す) */
