@@ -9,7 +9,8 @@ import { CJK_EMPHASIS_EXTENSIONS } from "../../shared/cjk-emphasis.js";
 import { SAFE_RENDERER } from "../../shared/markdown-safe.js";
 
 export { resolveArticleUrl } from "../../shared/article.js";
-import { articleMdCandidates, fetchFirstMarkdown } from "../../shared/article.js";
+import { fetchArticleMarkdown } from "../../shared/article.js";
+import { isContentsApiUrl } from "../../shared/github-folder.js";
 
 // 記事に書かれた生の HTML は通さず、javascript: などのリンクも落とす
 marked.use({ renderer: SAFE_RENDERER as never });
@@ -44,10 +45,20 @@ async function fetchRaw(url: string, scopeBase?: string): Promise<Response> {
   return res;
 }
 
+/** フォルダの中身を api.github.com で読む(isContentsApiUrl だけ)。見つからなければ null */
+async function getFolderContents(url: string): Promise<unknown | null> {
+  if (!isContentsApiUrl(url)) throw new Error(`GitHub のフォルダの問い合わせ以外には送りません: ${url}`);
+  const headers: Record<string, string> = { Accept: "application/vnd.github+json" };
+  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  const res = await fetch(url, { headers });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GitHub でフォルダの中を読めませんでした(${res.status}): ${url}`);
+  return res.json();
+}
+
 export async function loadArticle(input: string): Promise<Article> {
-  // フォルダの URL なら article.md、無ければ post.md を読む
-  const { mdUrls, baseUrl } = articleMdCandidates(input);
-  const md = await fetchFirstMarkdown(mdUrls, (url) => fetchRaw(url));
+  // フォルダの URL なら article.md、無ければ post.md、どちらも無ければフォルダの中の .md を読む
+  const { markdown: md, baseUrl } = await fetchArticleMarkdown(input, (url) => fetchRaw(url), getFolderContents);
   const a = await renderArticle(md, { markdown: (body) => marked.parse(body, { gfm: true, breaks: true }), yaml: parseYaml });
   checkTarget(a.target, "note"); // Playwright 版は note にだけ入れる
 

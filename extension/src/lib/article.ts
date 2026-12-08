@@ -3,7 +3,8 @@
 // ここに残るのは、ブラウザの fetch(トークンは chrome.storage)と、サムネイルを base64 で持つ部分だけ。
 import { Marked, marked } from "marked";
 import { parse as parseYaml } from "yaml";
-import { articleMdCandidates, checkTarget, fetchFirstMarkdown, renderArticle, type Destination } from "../../../shared/article";
+import { checkTarget, fetchArticleMarkdown, renderArticle, type Destination } from "../../../shared/article";
+import { isContentsApiUrl } from "../../../shared/github-folder";
 import { decideGitHubFetch, resolveThumbnailUrl } from "../../../shared/github-url";
 import { findPullArticles, isPullApiUrl, pullApiError, pullApiUrl, type PullRef } from "../../../shared/github-pr";
 import { CJK_EMPHASIS_EXTENSIONS } from "../../../shared/cjk-emphasis";
@@ -173,9 +174,23 @@ export async function fetchGitHub(url: string, scopeBase?: string): Promise<Resp
 }
 
 export async function fetchMarkdownFromGitHub(input: string): Promise<{ markdown: string; baseUrl: string }> {
-  // フォルダの URL なら article.md、無ければ post.md を読む
-  const { mdUrls, baseUrl } = articleMdCandidates(input);
-  return { markdown: await fetchFirstMarkdown(mdUrls, (url) => fetchGitHub(url)), baseUrl };
+  // フォルダの URL なら article.md、無ければ post.md、どちらも無ければフォルダの中の .md を読む
+  return fetchArticleMarkdown(input, (url) => fetchGitHub(url), getFolderContents);
+}
+
+/**
+ * フォルダの中身を api.github.com で読む(isContentsApiUrl だけ)。トークンは、そのフォルダを raw で読むときと同じものを付ける。
+ * 見つからなければ null
+ */
+async function getFolderContents(url: string): Promise<unknown | null> {
+  if (!isContentsApiUrl(url)) throw new Error(`GitHub のフォルダの問い合わせ以外には送りません: ${url}`);
+  const token = await githubTokenForUrl(url);
+  const headers: Record<string, string> = { Accept: "application/vnd.github+json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(url, { headers, credentials: "omit" });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GitHub でフォルダの中を読めませんでした(${res.status}${res.headers.get("x-ratelimit-remaining") === "0" ? "・問い合わせの回数の上限" : ""}): ${url}`);
+  return res.json();
 }
 
 /**

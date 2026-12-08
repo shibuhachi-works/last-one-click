@@ -73,6 +73,8 @@ describe("Playwright 版が拡張を動かして下書きを作る(#178)", { ski
       if (url.endsWith("/posts/blog/article.md")) return route.fulfill({ status: 200, contentType: "text/plain; charset=utf-8", body: "---\ntitle: ブログの記事\ntarget: blog\n---\n\n本文\n" });
       return route.fulfill({ status: 404, body: "" });
     });
+    // フォルダの中の一覧(記事が無いフォルダの URL で読む)。見本のリポジトリには無い
+    await ctx.route(/^https:\/\/api\.github\.com\/repos\/o\/r\/contents/, (route) => route.fulfill({ status: 404, contentType: "application/json", body: "{}" }));
     await ctx.route(/^https:\/\/(editor\.)?note\.com\//, (route) => {
       const req = route.request();
       if (req.url().includes("/api/")) {
