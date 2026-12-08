@@ -203,30 +203,41 @@ export async function fillSns() {
     }
     let results: SnsFieldResult[] | undefined = [];
     if (reqs.length) {
-      const [r] = await chrome.scripting.executeScript({
-        target: { tabId: target.tabId },
-        func: fillSnsFields,
-        args: [reqs.map((x) => x.request)],
-      });
-      const got = r?.result as SnsFieldResult[] | undefined;
-      results = got && got.length === reqs.length ? got : undefined;
-      // 入れ替える欄が Draft.js(TikTok のキャプション)なら、欄の中身(editorState)も md の文にそろえる。
-      // 画面だけ入れ替わり、中身に先のファイル名が残ることがあったため(syncDraftText)
-      const sync = results ? reqs.map((x, i) => ({ x, i })).filter(({ x, i }) => x.request.replace && (results![i] === "filled" || results![i] === "failed")) : [];
-      if (results && sync.length) {
+      // 入れ替える欄が Draft.js(TikTok のキャプション)なら、画面(DOM)には触らず、欄の中身(editorState)だけを md の文にする。
+      // 画面は中身から React が描き直す。先に画面を書き換えると、中身に先のファイル名が残り(#319)、
+      // そのあと中身を入れ替えると React が消えた部品を外そうとしてページが落ちた(removeChild の NotFoundError。2026-12-08)
+      const pre: Array<SnsFieldResult | null> = reqs.map(() => null);
+      const draft = reqs.map((x, i) => ({ x, i })).filter(({ x }) => x.request.replace);
+      if (draft.length) {
         const [s] = await chrome.scripting.executeScript({
           target: { tabId: target.tabId },
           world: "MAIN",
           func: syncDraftText,
-          args: [sync.map(({ x }) => ({ selectors: x.request.selectors, text: x.request.text }))],
+          args: [draft.map(({ x }) => ({ selectors: x.request.selectors, text: x.request.text }))],
         });
         const synced = s?.result as DraftSyncResult[] | undefined;
-        sync.forEach(({ i }, j) => {
+        draft.forEach(({ i }, j) => {
           const v = synced?.[j];
-          if (v === "synced" || v === "same") results![i] = "filled";
-          else if (v === "failed" || v === undefined) results![i] = "failed";
+          if (v === "synced" || v === "same") pre[i] = "filled";
+          else if (v === "failed") pre[i] = "failed";
+          // "none"(Draft.js の欄ではない)・分からないときは、今までどおり画面に入れる
         });
       }
+      const rest = reqs.map((x, i) => ({ x, i })).filter(({ i }) => pre[i] === null);
+      let got: SnsFieldResult[] | undefined = [];
+      if (rest.length) {
+        const [r] = await chrome.scripting.executeScript({
+          target: { tabId: target.tabId },
+          func: fillSnsFields,
+          args: [rest.map(({ x }) => x.request)],
+        });
+        const g = r?.result as SnsFieldResult[] | undefined;
+        got = g && g.length === rest.length ? g : undefined;
+      }
+      if (got) {
+        rest.forEach(({ i }, j) => (pre[i] = got![j]));
+        results = pre as SnsFieldResult[];
+      } else results = undefined;
     }
     if (results && settings.length) {
       // 設定は、押す操作(safeClick)が要るので、関数の文字ではなくビルドしたファイルを入れてから呼ぶ(同じ ISOLATED の世界に置かれる)
