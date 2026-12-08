@@ -444,6 +444,62 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("TikTok: キャプション(Draft.js)は、先に欄の中身だけを md の文にし、そろえば画面(DOM)には触らない(画面を先に書き換えると、ページが落ちた)", async () => {
+    const popup = await context.newPage();
+    await popup.addInitScript(() => {
+      type Tab = { id?: number; url?: string };
+      type Inject = { args?: unknown[]; files?: string[]; world?: string };
+      const g = globalThis as unknown as {
+        chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<Tab[]> }; scripting: { executeScript: (i: Inject) => Promise<unknown[]> } };
+        __sync: string;
+        __injected: Array<{ world: string; args: unknown }>;
+      };
+      const query = g.chrome.tabs.query.bind(g.chrome.tabs);
+      g.chrome.tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987655, url: "https://www.tiktok.com/tiktokstudio/upload" }] : query(q));
+      g.__sync = "synced";
+      g.__injected = [];
+      // 本物のタブには入れない。渡した指示と世界を記録する。MAIN の世界は中身をそろえる処理(syncDraftText)
+      g.chrome.scripting.executeScript = async (i) => {
+        const first = i.args?.[0];
+        if (!Array.isArray(first)) return [{ result: null }];
+        g.__injected.push({ world: i.world ?? "ISOLATED", args: first });
+        return [{ result: first.map(() => (i.world === "MAIN" ? g.__sync : "filled")) }];
+      };
+    });
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#sns-fill").waitFor({ state: "visible" });
+    const md = ["---", "title: テスト", 'tiktok: "md のキャプション #tag"', "---", ""].join("\n");
+    await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+    await popup.locator("#fields").waitFor({ state: "visible" });
+    const injected = () => popup.evaluate(() => (globalThis as unknown as { __injected: Array<{ world: string; args: Array<{ text: string }> }> }).__injected);
+    const reset = (sync: string) =>
+      popup.evaluate((v) => {
+        const g = globalThis as unknown as { __sync: string; __injected: unknown[] };
+        g.__sync = v;
+        g.__injected.length = 0;
+      }, sync);
+
+    // 中身をそろえられた: 画面に入れる処理は呼ばない
+    await reset("synced");
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /入れました|入れられません/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    assert.match((await popup.locator("#status-sns").textContent()) ?? "", /TikTok の「キャプション」に入れました/);
+    assert.deepEqual((await injected()).map((c) => [c.world, c.args.map((a) => a.text)]), [["MAIN", ["md のキャプション #tag"]]]);
+
+    // そろえられなかった: 画面にも入れず、入れられなかったと知らせる(画面だけ入れ替えると、中身と食い違う)
+    await reset("failed");
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /入れられません/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    assert.deepEqual((await injected()).map((c) => c.world), ["MAIN"]);
+
+    // Draft.js の欄ではない: 今までどおり、あとから画面に入れる
+    await reset("none");
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /入れました/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    assert.deepEqual((await injected()).map((c) => c.world), ["MAIN", "ISOLATED"]);
+    await popup.close();
+  });
+
   it("「md を貼り付ける」の欄の、まだ読み込んでいない文字も「ウィンドウで開く」で引き継ぐ", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
