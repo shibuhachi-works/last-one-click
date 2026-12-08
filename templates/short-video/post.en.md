@@ -24,6 +24,12 @@ youtube_remix: video_and_audio            # Shorts remixing: video_and_audio or 
 youtube_playlists: [Sample playlist]      # Playlists, spelled exactly as shown in YouTube Studio (new ones are not created)
 youtube_thumbnail: ./youtube-thumbnail.png  # Thumbnail image next to this md (JPG or PNG; 9:16 for Shorts). Drop it with the md, or load the folder / ZIP
 
+# Subtitle files by language code (youtube_subtitles_<code>): .srt / .vtt / .sbv files next to this md.
+# Open the subtitles editor for the language in YouTube Studio and press the button: the extension uploads that language's file
+# with "Upload file" (with timing). You press "Publish" yourself
+youtube_subtitles_ja: ./youtube-subtitles.ja.srt
+youtube_subtitles_ar: ./youtube-subtitles.ar.srt
+
 # YouTube titles and descriptions in other languages, by language code (youtube_title_<code> / youtube_<code>).
 # Open "Subtitles", press "Add" under "Title & description" for the language, and the extension fills in that language
 # (you press "Publish" yourself)

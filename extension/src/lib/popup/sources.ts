@@ -8,7 +8,8 @@ import { state } from "./state";
 import { markdownEl, titleEl, markdownFileEl, markdownBoxEl, MAX_MD_BYTES, fieldsEditEl } from "./elements";
 import { checkTargetNow } from "./destination";
 import { forgetSource, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./fields";
-import { imageBaseName, snsImagePaths } from "./sns-images";
+import { imageBaseName, snsFileLabel, snsFilePaths } from "./sns-images";
+import { SUBTITLE_FILE } from "../../../../shared/sns-youtube-subtitles";
 
 export async function loadGitHubArticle(url: string, label?: string) {
   const r = await fetchMarkdownFromGitHub(url);
@@ -30,7 +31,7 @@ export async function loadMarkdownFile(file: File) {
   state.baseUrl = undefined;
   state.bodyImagesBySrc = new Map();
   state.bodyImageFiles = []; // 本文の画像は、この md と一緒に(またはあとから)ドロップしたものだけを使う
-  state.snsImages = new Map(); // SNS の画像(サムネイルなど)も同じ
+  state.snsFiles = new Map(); // SNS の画像(サムネイルなど)も同じ
   state.pickedMdName = file.name;
   renderPicked();
   markdownFileEl.value = ""; // 同じファイルをもう一度選んでも change が出るように
@@ -64,7 +65,8 @@ export async function loadPastedMarkdown(text: string) {
 /** md と画像を、ばらばらにドロップしたとき。md の本文に ![説明](ファイル名) で書いてある画像は本文の画像、それ以外の 1 枚は見出し画像にする */
 export async function loadLooseFiles(files: File[]) {
   const imgs = files.filter((f) => f.type.startsWith("image/"));
-  const md = files.find((f) => !f.type.startsWith("image/"));
+  const subs = files.filter((f) => SUBTITLE_FILE.test(f.name)); // YouTube の字幕ファイル(md ではない)
+  const md = files.find((f) => !f.type.startsWith("image/") && !SUBTITLE_FILE.test(f.name));
   const got: string[] = [];
   // md を先に読む
   if (md) {
@@ -73,9 +75,9 @@ export async function loadLooseFiles(files: File[]) {
   }
   const names = localImageNames(markdownEl.value);
   // md の SNS の画像の設定(youtube_thumbnail など)に書いた名前の画像は、そちらに使う(見出し画像にはしない)
-  const snsPaths = snsImagePaths(markdownEl.value);
-  const sns = imgs.filter((f) => snsPaths.some((p) => imageBaseName(p) === f.name.toLowerCase()));
-  for (const f of sns) for (const p of snsPaths) if (imageBaseName(p) === f.name.toLowerCase()) state.snsImages.set(p, f);
+  const snsPaths = snsFilePaths(markdownEl.value);
+  const sns = [...imgs, ...subs].filter((f) => snsPaths.some((p) => imageBaseName(p) === f.name.toLowerCase()));
+  for (const f of sns) for (const p of snsPaths) if (imageBaseName(p) === f.name.toLowerCase()) state.snsFiles.set(p, f);
   // 本文に ![説明](ファイル名) で書いた画像は、SNS の画像と兼ねていても本文の画像にする(見出し画像にしないのは SNS の画像だけ)
   const body = imgs.filter((f) => names.has(f.name.toLowerCase()));
   const thumb = imgs.find((f) => !names.has(f.name.toLowerCase()) && !sns.includes(f));
@@ -93,7 +95,7 @@ export async function loadLooseFiles(files: File[]) {
   }
   if (sns.length) {
     renderPicked();
-    got.push(`SNS の画像: ${sns.map((f) => f.name).join("・")}`);
+    got.push(...sns.map((f) => `${snsFileLabel(f)}: ${f.name}`));
   }
   const ignored = files.filter((f) => f !== md && !body.includes(f) && f !== thumb && !sns.includes(f)).length;
   if (ignored) got.push(`(ほか ${ignored} 個は使いません)`);
@@ -132,13 +134,14 @@ export async function loadBundle(items: Array<{ path: string; file: File }>, lab
     setThumbnailFile(thumb.file);
     got.push(`見出し画像: ${thumb.file.name}`);
   }
-  for (const p of snsImagePaths(markdownEl.value)) {
-    const hit = findRelative(imgs, md.path, p);
-    if (hit) state.snsImages.set(p, hit.file);
+  const others = items.filter((i) => i !== md);
+  for (const p of snsFilePaths(markdownEl.value)) {
+    const hit = findRelative(others, md.path, p);
+    if (hit) state.snsFiles.set(p, hit.file);
   }
   renderPicked();
   if (body.length) got.push(`本文の画像: ${body.length} 枚`);
-  if (state.snsImages.size) got.push(`SNS の画像: ${[...state.snsImages.values()].map((f) => f.name).join("・")}`);
+  for (const f of state.snsFiles.values()) got.push(`${snsFileLabel(f)}: ${f.name}`);
   const missingThumb = thumbName && !thumb ? `\n見出し画像(${thumbName})が見つかりません。選んでください。` : "";
   setStatus(`${label} から ${got.join(" / ")} を受け取りました。${missingThumb}`, { near: "drop" });
   checkTargetNow(); // target が入れる先と合わなければ、受け取りの知らせより先にこちらを出す

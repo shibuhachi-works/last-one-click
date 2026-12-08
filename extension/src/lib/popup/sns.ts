@@ -18,7 +18,8 @@ import { checkTargetNow, destination } from "./destination";
 import { pickedSnsService } from "./pick";
 import { isWindow, markdownEl } from "./elements";
 import { state } from "./state";
-import { attachSnsImages } from "./sns-images";
+import { attachSnsImages, snsSubtitleFile } from "./sns-images";
+import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, pickYoutubeSubtitle, type YoutubeSubtitleRequest, type YoutubeSubtitles } from "../../../../shared/sns-youtube-subtitles";
 
 /** md のサービスごとの文(無い・読めなければ空) */
 function snsTexts() {
@@ -34,6 +35,16 @@ function translationsFor(service: SnsService): YoutubeTranslations | undefined {
   if (service.id !== "youtube") return undefined;
   try {
     return parseFrontMatter(markdownEl.value, parseYaml).data.youtubeTranslations;
+  } catch {
+    return undefined;
+  }
+}
+
+/** md の YouTube の字幕ファイル(YouTube のときだけ。無い・読めなければ undefined) */
+function subtitlesFor(service: SnsService): YoutubeSubtitles | undefined {
+  if (service.id !== "youtube") return undefined;
+  try {
+    return parseFrontMatter(markdownEl.value, parseYaml).data.youtubeSubtitles;
   } catch {
     return undefined;
   }
@@ -82,6 +93,8 @@ export function snsSummaryNodes(service: SnsService): Node[] {
   // YouTube の、ほかの言語のタイトルと説明は、言語の名前だけを並べる(「字幕」で開いたダイアログに、その言語のものを入れる)
   const translations = translationsFor(service);
   if (translations) rows.push(["ほかの言語のタイトルと説明", Object.keys(translations).join("・")]);
+  const subtitles = subtitlesFor(service);
+  if (subtitles) rows.push(["字幕ファイル", Object.entries(subtitles).map(([l, p]) => `${l}: ${p}`).join("・")]);
   const nodes: Node[] = [];
   if (rows.length === 0) {
     const keys = [...service.fields, ...(service.settings ?? [])].map((f) => `${f.key}:`).join("・");
@@ -113,6 +126,7 @@ export function renderSns() {
   const reqs = snsRequests(service, texts);
   const settings = snsSettingRequests(service, texts);
   const translations = translationsFor(service);
+  const subtitles = subtitlesFor(service);
   const onTab = state.snsTarget?.service.id === service.id;
   let ready = false;
   let hint: string;
@@ -122,7 +136,7 @@ export function renderSns() {
     hint = `${service.name} の投稿画面のタブを開いて、ツールバーのアイコンからポップアップを開き直してください(今のタブには入れられません)。`;
   } else if (!markdownEl.value.trim()) {
     hint = "md ファイルを入れると、押せるようになります。";
-  } else if (reqs.length + settings.length === 0 && !translations) {
+  } else if (reqs.length + settings.length === 0 && !translations && !subtitles) {
     hint = `md に ${service.name} の文が無いので、入れるものがありません。`;
   } else {
     ready = true;
@@ -130,6 +144,7 @@ export function renderSns() {
     if (settings.some((r) => r.setting.kind !== "tags" && r.setting.kind !== "image")) hint += " 設定は、md で選んだ値のボタン・スイッチだけを押します(今と同じなら押しません)。";
     if (settings.some((r) => r.setting.kind === "image")) hint += " 画像(サムネイルなど)は、md と一緒に受け取った画像をアップロードの欄に入れます。";
     if (translations) hint += " 「字幕」で言語の「タイトルと説明」のダイアログを開いていれば、その言語のタイトルと説明を入れます(「公開」は押しません)。";
+    if (subtitles) hint += " 言語の字幕の画面を開いていれば、その言語の字幕ファイルをアップロードさせます(「ファイルをアップロード」と「タイムコードあり」だけを押し、「公開」「ドラフトを保存」は押しません)。";
     if (service.maxWeight && reqs.length) {
       const w = Math.max(...reqs.map((r) => (service.weight ?? ((t: string) => [...t].length))(r.request.text)));
       hint += ` 文字数は約 ${w}/${service.maxWeight} です。`;
@@ -156,7 +171,8 @@ export async function fillSns() {
   const reqs = snsRequests(target.service, texts);
   const settings = snsSettingRequests(target.service, texts);
   const translations = translationsFor(target.service);
-  if (reqs.length + settings.length === 0 && !translations) return;
+  const subtitles = subtitlesFor(target.service);
+  if (reqs.length + settings.length === 0 && !translations && !subtitles) return;
   const service: SnsService = target.service;
   // 入れているあいだは押せなくする(続けて押すと、欄に文が 2 回入ることがあるため)
   const button = $<HTMLButtonElement>("sns-fill");
@@ -164,6 +180,27 @@ export async function fillSns() {
   filling = true;
   button.disabled = true;
   try {
+    // YouTube の言語の字幕の画面が開いていれば、その言語の字幕ファイルだけを入れる(md に無ければ知らせる。「詳細」の欄には入れない)
+    if (service.id === "youtube") {
+      const [r] = await chrome.scripting.executeScript({
+        target: { tabId: target.tabId },
+        func: readYoutubeTranslationLanguage,
+        // 閉じた字幕の画面が見えないまま残っていても、開いていることにしない(「詳細」や「タイトルと説明」に入れられなくなるため)
+        args: [YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true],
+      });
+      const read = r?.result as ReturnType<typeof readYoutubeTranslationLanguage> | undefined;
+      if (read && typeof read === "object" && Array.isArray(read.ambiguous)) {
+        setStatus(`YouTube の字幕の画面が 2 つ以上出ていて(${read.ambiguous.join("・")})、どの言語に入れるか分かりませんでした。入れたい言語の字幕の画面だけを開いてから、もう一度押してください。`, {
+          error: true,
+          near: "sns",
+        });
+        return;
+      }
+      if (typeof read === "string" && read) {
+        await fillSubtitle(target.tabId, subtitles, read);
+        return;
+      }
+    }
     // YouTube の「字幕」で「タイトルと説明」のダイアログが開いていれば、その言語のタイトルと説明だけを入れる
     // (md に訳が無くても、ダイアログが開いていれば「詳細」の欄には入れず、訳が無いことを知らせる)
     if (translations || service.id === "youtube") {
@@ -191,6 +228,13 @@ export async function fillSns() {
       }
       if (language && translations) {
         await fillTranslation(target.tabId, translations, language);
+        return;
+      }
+      if (subtitles && !translations && reqs.length + settings.length === 0) {
+        setStatus(
+          `YouTube の字幕の画面が見つかりませんでした。YouTube Studio で、動画の「字幕」の言語の「追加」(か、アップロードの「動画の要素」の「字幕」の「追加」)を押して字幕の画面を開いてから、もう一度押してください。`,
+          { error: true, near: "sns" },
+        );
         return;
       }
       if (translations && reqs.length + settings.length === 0) {
@@ -262,6 +306,42 @@ export async function fillSns() {
   } finally {
     filling = false;
     renderSns();
+  }
+}
+
+/** 開いている字幕の画面(language の言語)に、md のその言語の字幕ファイルをアップロードさせる。「公開」「ドラフトを保存」は押さない */
+async function fillSubtitle(tabId: number, subtitles: YoutubeSubtitles | undefined, language: string) {
+  const hit = subtitles ? pickYoutubeSubtitle(subtitles, language) : undefined;
+  if (!hit) {
+    const has = subtitles ? `(書いてある言語: ${Object.keys(subtitles).join("・")})` : "";
+    setStatus(
+      `YouTube の「${language}」の字幕の画面が開いていますが、md にその言語の字幕ファイルがありません${has}。md の youtube_subtitles_<言語コード>:(例: youtube_subtitles_ar: ./intro.ar.srt)か youtube_subtitles: に書いてから、もう一度押してください。`,
+      { error: true, near: "sns" },
+    );
+    return;
+  }
+  const req: YoutubeSubtitleRequest = { language: hit.language, path: hit.path, file: await snsSubtitleFile(hit.path) };
+  if (!req.file) {
+    setStatus(`字幕ファイル(${hit.path})が見つかりませんでした。md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください。`, { error: true, near: "sns" });
+    return;
+  }
+  await chrome.scripting.executeScript({ target: { tabId }, files: ["sns-settings.js"] });
+  const [r] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: (request: YoutubeSubtitleRequest) =>
+      (globalThis as unknown as { __lastOneClickYoutubeSubtitle?: (r: YoutubeSubtitleRequest) => Promise<SnsFieldResult> }).__lastOneClickYoutubeSubtitle?.(request),
+    args: [req],
+  });
+  const result = r?.result as SnsFieldResult | undefined;
+  const name = req.file.name;
+  if (result === "filled") {
+    setStatus(`YouTube の「${language}」の字幕に、${name} をアップロードさせました。字幕の中身とタイミングを確かめてから、自分で「公開」(か「ドラフトを保存」)を押してください。`, { near: "sns" });
+  } else if (result === "notFound") {
+    setStatus(`YouTube の「${language}」の字幕の画面に「ファイルをアップロード」が見つかりませんでした。字幕がまだ無い言語の字幕の画面を開いて、「字幕を追加」の方法を選ぶ画面が出ているときに、もう一度押してください。`, { error: true, near: "sns" });
+  } else if (result === "many") {
+    setStatus(`YouTube の字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした。ほかの画面を閉じてから、もう一度押してください。`, { error: true, near: "sns" });
+  } else {
+    setStatus(`YouTube の「${language}」の字幕に、${name} を入れられませんでした。字幕の画面を開き直してから、もう一度押してください。`, { error: true, near: "sns" });
   }
 }
 

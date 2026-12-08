@@ -6,19 +6,28 @@ import { parseFrontMatter } from "../../../../shared/article";
 import { resolveThumbnailUrl } from "../../../../shared/github-url";
 import type { SnsImageFile, SnsSettingRequest } from "../../../../shared/sns";
 import { SNS_SERVICES } from "../../../../shared/sns-services";
+import { SUBTITLE_FILE, subtitleMimeType } from "../../../../shared/sns-youtube-subtitles";
 import { fetchGitHub, fileToPayload } from "../article";
 import { state } from "./state";
 
-/** md に書いてある、画像の設定の場所(youtube_thumbnail など)。無い・読めなければ空 */
-export function snsImagePaths(markdown: string): string[] {
+/** md に書いてある、画像の設定(youtube_thumbnail など)と字幕ファイル(youtube_subtitles_<コード> など)の場所。無い・読めなければ空 */
+export function snsFilePaths(markdown: string): string[] {
   let sns: Record<string, string | undefined> = {};
+  let subtitles: Record<string, string> = {};
   try {
-    sns = parseFrontMatter(markdown, parseYaml).data.sns ?? {};
+    const data = parseFrontMatter(markdown, parseYaml).data;
+    sns = data.sns ?? {};
+    subtitles = data.youtubeSubtitles ?? {};
   } catch {
     return [];
   }
   const keys = new Set(SNS_SERVICES.flatMap((s) => (s.settings ?? []).filter((x) => x.kind === "image").map((x) => x.key)));
-  return [...new Set([...keys].map((k) => (sns[k] ?? "").trim()).filter(Boolean))];
+  return [...new Set([...[...keys].map((k) => (sns[k] ?? "").trim()), ...Object.values(subtitles)].filter(Boolean))];
+}
+
+/** 受け取った SNS のファイルの呼び名(字幕ファイルか、画像か) */
+export function snsFileLabel(f: File): string {
+  return SUBTITLE_FILE.test(f.name) ? "字幕" : "SNS の画像";
 }
 
 /** 場所の最後の名前(小文字)。ばらばらにドロップした画像は、名前で当てる */
@@ -34,8 +43,8 @@ export function imageBaseName(path: string): string {
 }
 
 /** 入れる画像を探す。md と一緒に受け取ったもの → GitHub の md なら同じ場所から取る。見つからなければ undefined */
-async function findSnsImage(path: string): Promise<File | undefined> {
-  const got = state.snsImages.get(path) ?? [...state.snsImages.entries()].find(([p]) => imageBaseName(p) === imageBaseName(path))?.[1];
+export async function findSnsImage(path: string): Promise<File | undefined> {
+  const got = state.snsFiles.get(path) ?? [...state.snsFiles.entries()].find(([p]) => imageBaseName(p) === imageBaseName(path))?.[1];
   if (got) return got;
   if (!state.baseUrl || /^[a-z][a-z0-9+.-]*:/i.test(path)) return undefined;
   try {
@@ -55,7 +64,7 @@ function guessType(path: string): string {
   if (/\.png$/.test(n)) return "image/png";
   if (/\.webp$/.test(n)) return "image/webp";
   if (/\.gif$/.test(n)) return "image/gif";
-  return "";
+  return subtitleMimeType(n);
 }
 
 /** 画像の設定に、見つけた画像を付ける(見つからなければ付けない。ページで「見つからない」と知らせる) */
@@ -76,4 +85,12 @@ export async function attachSnsImages(requests: SnsSettingRequest[]): Promise<Sn
     out.push({ ...r, file: image });
   }
   return out;
+}
+
+/** 字幕ファイルを探し、ページに渡す形にする。見つからなければ undefined */
+export async function snsSubtitleFile(path: string): Promise<SnsImageFile | undefined> {
+  const file = await findSnsImage(path);
+  if (!file) return undefined;
+  const p = await fileToPayload(file);
+  return { name: p.name, mimeType: file.type || guessType(path) || "text/plain", base64: p.base64 };
 }

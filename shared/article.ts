@@ -6,6 +6,7 @@
 // shared/ は 2 つのパッケージが別々に install するので、ここから node_modules を import しない)。
 // 取得(fetch / トークン)とサムネイルの持ち方(Buffer / base64)は各パッケージに残す。
 import { normalizeNoteAccount } from "./note-account.js";
+import { readYoutubeSubtitles, type YoutubeSubtitles } from "./sns-youtube-subtitles.js";
 import { SNS_FRONT_MATTER_KEYS, type SnsFrontMatterKey } from "./sns.js";
 import { mergeYoutubeTranslations, readYoutubeTranslations, readYoutubeTranslationsFromCodes, type YoutubeTranslations } from "./sns-youtube-translations.js";
 import { findFolderMarkdown, type GetContents } from "./github-folder.js";
@@ -56,6 +57,11 @@ export type FrontMatter = {
    * YouTube Studio の「字幕」で開いた「タイトルと説明」のダイアログに入れる(shared/sns-youtube-translations.ts)
    */
   youtubeTranslations?: YoutubeTranslations;
+  /**
+   * YouTube の字幕ファイル(front matter の youtube_subtitles_<言語コード>・youtube_subtitles。言語の名前 → ファイルの場所)。
+   * YouTube Studio で開いた言語の字幕の画面に、そのファイルをアップロードさせる(shared/sns-youtube-subtitles.ts)
+   */
+  youtubeSubtitles?: YoutubeSubtitles;
 };
 
 /** 追加の対応先の「外部公開の範囲」。public は全文公開、limited は冒頭のみ公開 */
@@ -234,6 +240,8 @@ export function parseFrontMatter(md: string, parseYaml: YamlParse): { data: Fron
   // youtube_translations のほか、youtube_title_en・youtube_en のような言語コードの形でも書ける(同じ言語は youtube_translations が先)
   const youtubeTranslations = mergeYoutubeTranslations(readYoutubeTranslations(obj.youtube_translations), readYoutubeTranslationsFromCodes(obj));
   if (youtubeTranslations) data.youtubeTranslations = youtubeTranslations;
+  const youtubeSubtitles = readYoutubeSubtitles(obj);
+  if (youtubeSubtitles) data.youtubeSubtitles = youtubeSubtitles;
   const noteUrl = scalarToString(obj.note_url)?.trim();
   if (noteUrl) data.noteUrl = noteUrl;
   try {

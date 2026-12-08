@@ -73,7 +73,7 @@ function joinPath(dir: string, rel: string): string {
 export function mimeTypeOf(path: string): string {
   const ext = path.toLowerCase().split(".").pop() ?? "";
   return (
-    ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", md: "text/markdown", markdown: "text/markdown" } as Record<string, string>)[ext] ?? ""
+    ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", md: "text/markdown", markdown: "text/markdown", srt: "application/x-subrip", vtt: "text/vtt", sbv: "text/plain" } as Record<string, string>)[ext] ?? ""
   );
 }
 

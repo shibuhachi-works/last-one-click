@@ -54,6 +54,15 @@ for (const { file, languages } of SAMPLES) {
       assert.ok(existsSync(new URL(`../templates/short-video/${path}`, import.meta.url)), path);
     });
 
+    it("字幕ファイル(youtube_subtitles_<言語コード>)が読め、見本と同じフォルダにある", () => {
+      const subs = parseFrontMatter(src, parseYaml).data.youtubeSubtitles ?? {};
+      assert.ok(Object.keys(subs).length >= 2);
+      for (const path of Object.values(subs)) {
+        assert.match(path, /\.srt$/);
+        assert.ok(existsSync(new URL(`../templates/short-video/${path}`, import.meta.url)), path);
+      }
+    });
+
     it("X のキャプションは上限に収まる", () => {
       assert.ok(xWeight(sns.x ?? "") <= X_MAX_WEIGHT);
     });

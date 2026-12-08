@@ -337,6 +337,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       const g = globalThis as unknown as {
         chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<Tab[]> }; scripting: { executeScript: (i: Inject) => Promise<unknown[]> } };
         __dialogLanguage: string | null;
+        __captionsLanguage?: string | null;
         __injected: unknown[];
       };
       const query = g.chrome.tabs.query.bind(g.chrome.tabs);
@@ -345,8 +346,10 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       g.__injected = [];
       // 本物のタブには入れない。渡した指示を記録し、ダイアログの言語の読み取りと、欄に入れた結果だけを返す
       g.chrome.scripting.executeScript = async (i) => {
-        g.__injected.push(i.args ?? i.files);
         const first = i.args?.[0];
+        // 字幕の画面の言語の読み取り(字幕の画面は開いていない。__captionsLanguage で開いたことにする)。数えない
+        if (Array.isArray(first) && String(first[0]).includes("ytve-captions-editor")) return [{ result: g.__captionsLanguage ?? null }];
+        g.__injected.push(i.args ?? i.files);
         if (Array.isArray(first) && typeof first[0] === "string") return [{ result: g.__dialogLanguage }];
         if (Array.isArray(first)) return [{ result: first.map(() => "filled") }];
         return [{ result: null }];
@@ -408,6 +411,21 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.waitForFunction(() => /2 つ以上出ていて/.test(document.getElementById("status-sns")?.textContent ?? ""));
     assert.match((await status()) ?? "", /ダイアログが 2 つ以上出ていて\(英語・アラビア語\)、どの言語に入れるか分かりませんでした/);
     assert.equal(((await injected()) as unknown[]).length, 1);
+
+    // 字幕の画面(アラビア語)が開いている: md に字幕ファイルが無いことを知らせ、「タイトルと説明」にも入れない
+    await popup.evaluate(() => {
+      const g = globalThis as unknown as { __dialogLanguage: string; __captionsLanguage: string | null; __injected: unknown[] };
+      g.__dialogLanguage = "アラビア語";
+      g.__captionsLanguage = "アラビア語";
+      g.__injected.length = 0;
+    });
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /字幕の画面が開いていますが/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    assert.match((await status()) ?? "", /「アラビア語」の字幕の画面が開いていますが、md にその言語の字幕ファイルがありません/);
+    assert.equal(((await injected()) as unknown[]).length, 0);
+    await popup.evaluate(() => {
+      (globalThis as unknown as { __captionsLanguage: null }).__captionsLanguage = null;
+    });
 
     // ダイアログが開いていない(md に「詳細」の文も無い): 開き方を知らせる
     await popup.evaluate(() => {
