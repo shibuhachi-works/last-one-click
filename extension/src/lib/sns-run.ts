@@ -170,7 +170,7 @@ async function fillSubtitle(plan: SnsPlan, subtitles: YoutubeSubtitles | undefin
   if (!hit) {
     const has = subtitles ? `(書いてある言語: ${Object.keys(subtitles).join("・")})` : "";
     return fail(
-      `YouTube の「${language}」の字幕の画面が開いていますが、md にその言語の字幕ファイルがありません${has}。md の youtube_subtitles_<言語コード>:(例: youtube_subtitles_ar: ./intro.ar.srt)か youtube_subtitles: に書いてから、もう一度押してください。`,
+      `YouTube の「${language}」の字幕の画面が開いていますが、md にその言語の字幕ファイルがありません${has}。字幕ファイルの名前に言語コードを付けて(例: intro.ar.srt)md と一緒に入れるか、md の youtube_subtitles_<言語コード>:(例: youtube_subtitles_ar: ./intro.ar.srt)・youtube_subtitles: に書いてから、もう一度押してください。`,
     );
   }
   const file = fileFor(plan.files, hit.path);

@@ -13,7 +13,7 @@ import { pickedSnsService } from "./pick";
 import { isWindow, markdownEl } from "./elements";
 import { state } from "./state";
 import { collectSnsFiles } from "./sns-images";
-import type { YoutubeSubtitles } from "../../../../shared/sns-youtube-subtitles";
+import { autoYoutubeSubtitles, mergeYoutubeSubtitles, type YoutubeSubtitles } from "../../../../shared/sns-youtube-subtitles";
 import type { SnsPlan } from "../sns-run";
 import type { Message, SnsFillResponse } from "../types";
 
@@ -36,14 +36,19 @@ function translationsFor(service: SnsService): YoutubeTranslations | undefined {
   }
 }
 
-/** md の YouTube の字幕ファイル(YouTube のときだけ。無い・読めなければ undefined) */
+/**
+ * YouTube の字幕ファイル(YouTube のときだけ。無ければ undefined)。md に書いたものを先に使い、
+ * md に無い言語は、md と一緒に受け取った字幕ファイルの名前の言語コード(intro.ar.srt)から決める
+ */
 function subtitlesFor(service: SnsService): YoutubeSubtitles | undefined {
   if (service.id !== "youtube") return undefined;
+  let md: YoutubeSubtitles | undefined;
   try {
-    return parseFrontMatter(markdownEl.value, parseYaml).data.youtubeSubtitles;
+    md = parseFrontMatter(markdownEl.value, parseYaml).data.youtubeSubtitles;
   } catch {
-    return undefined;
+    md = undefined;
   }
+  return mergeYoutubeSubtitles(md, autoYoutubeSubtitles([...state.snsFiles.keys()], state.pickedMdName));
 }
 
 /** 今のタブが対応するサービスの画面かを見る(ツールバーのポップアップのときだけ。ウィンドウで開いたときは、今のタブに activeTab が無い) */

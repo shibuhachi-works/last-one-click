@@ -419,6 +419,34 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     }
   });
 
+  it("YouTube の字幕ファイルは、md に書かなくても、名前の言語コード(intro.ja.srt)で言語を決めて受け取る", async () => {
+    const popup = await context.newPage();
+    await popup.addInitScript(() => {
+      type Tab = { id?: number; url?: string };
+      const g = globalThis as unknown as { chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<Tab[]> } } };
+      const query = g.chrome.tabs.query.bind(g.chrome.tabs);
+      g.chrome.tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987656, url: "https://studio.youtube.com/video/abc/edit" }] : query(q));
+    });
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.locator("#sns-fill").waitFor({ state: "visible" });
+    const md = ["---", "title: テスト", "youtube_title: 動画のタイトル", "---", ""].join("\n");
+    await popup.evaluate((text) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([text], "intro-09.md", { type: "text/markdown" }));
+      for (const code of ["ar", "en", "ja"]) dt.items.add(new File([`1\n00:00:00,000 --> 00:00:01,000\n${code}\n`], `intro-09.${code}.srt`, { type: "" }));
+      dt.items.add(new File(["x"], "intro-09.srt", { type: "" }));
+      document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, md);
+    await popup.waitForFunction(() => /字幕ファイル/.test(document.getElementById("fields-summary")?.textContent ?? ""), null, { timeout: 5_000 });
+    const summary = (await popup.locator("#fields-summary").textContent()) ?? "";
+    assert.match(summary, /アラビア語: \.\/intro-09\.ar\.srt・英語: \.\/intro-09\.en\.srt・日本語: \.\/intro-09\.ja\.srt/);
+    const picked = (await popup.locator("#picked").textContent()) ?? "";
+    assert.match(picked, /字幕: intro-09\.ar\.srt/);
+    assert.doesNotMatch(picked, /字幕: intro-09\.srt/, "言語コードの無い字幕ファイルは受け取らない");
+    assert.equal(await popup.locator("#sns-fill").isDisabled(), false);
+    await popup.close();
+  });
+
   it("「md を貼り付ける」の欄の、まだ読み込んでいない文字も「ウィンドウで開く」で引き継ぐ", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);

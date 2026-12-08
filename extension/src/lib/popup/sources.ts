@@ -9,7 +9,7 @@ import { markdownEl, titleEl, markdownFileEl, markdownBoxEl, MAX_MD_BYTES, field
 import { checkTargetNow } from "./destination";
 import { forgetSource, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./fields";
 import { imageBaseName, snsFileLabel, snsFilePaths } from "./sns-images";
-import { SUBTITLE_FILE } from "../../../../shared/sns-youtube-subtitles";
+import { SUBTITLE_FILE, subtitleLanguageCode } from "../../../../shared/sns-youtube-subtitles";
 
 export async function loadGitHubArticle(url: string, label?: string) {
   const r = await fetchMarkdownFromGitHub(url);
@@ -62,6 +62,12 @@ export async function loadPastedMarkdown(text: string) {
   await loadMarkdownFile(new File([text], PASTED_MD_NAME, { type: "text/markdown" }));
 }
 
+/** md に書いていない字幕ファイルを、md と同じフォルダの ./名前 として覚える(md に書いて受け取り済みのファイルは足さない) */
+function addAutoSubtitle(name: string, file: File) {
+  if ([...state.snsFiles.values()].includes(file)) return;
+  state.snsFiles.set(`./${name}`, file);
+}
+
 /** md と画像を、ばらばらにドロップしたとき。md の本文に ![説明](ファイル名) で書いてある画像は本文の画像、それ以外の 1 枚は見出し画像にする */
 export async function loadLooseFiles(files: File[]) {
   const imgs = files.filter((f) => f.type.startsWith("image/"));
@@ -78,6 +84,12 @@ export async function loadLooseFiles(files: File[]) {
   const snsPaths = snsFilePaths(markdownEl.value);
   const sns = [...imgs, ...subs].filter((f) => snsPaths.some((p) => imageBaseName(p) === f.name.toLowerCase()));
   for (const f of sns) for (const p of snsPaths) if (imageBaseName(p) === f.name.toLowerCase()) state.snsFiles.set(p, f);
+  // md に書いていない字幕ファイルも、名前に言語コードがあれば(intro.ar.srt)、その言語の字幕ファイルとして受け取る
+  for (const f of subs) {
+    if (sns.includes(f) || !subtitleLanguageCode(f.name)) continue;
+    addAutoSubtitle(f.name, f);
+    sns.push(f);
+  }
   // 本文に ![説明](ファイル名) で書いた画像は、SNS の画像と兼ねていても本文の画像にする(見出し画像にしないのは SNS の画像だけ)
   const body = imgs.filter((f) => names.has(f.name.toLowerCase()));
   const thumb = imgs.find((f) => !names.has(f.name.toLowerCase()) && !sns.includes(f));
@@ -138,6 +150,12 @@ export async function loadBundle(items: Array<{ path: string; file: File }>, lab
   for (const p of snsFilePaths(markdownEl.value)) {
     const hit = findRelative(others, md.path, p);
     if (hit) state.snsFiles.set(p, hit.file);
+  }
+  // md に書いていない字幕ファイルも、md と同じフォルダにあって名前に言語コードがあれば(intro.ar.srt)、その言語の字幕ファイルとして受け取る
+  const mdDir = md.path.slice(0, md.path.lastIndexOf("/") + 1);
+  for (const i of others) {
+    const name = i.path.slice(i.path.lastIndexOf("/") + 1);
+    if (i.path === mdDir + name && SUBTITLE_FILE.test(name) && subtitleLanguageCode(name)) addAutoSubtitle(name, i.file);
   }
   renderPicked();
   if (body.length) got.push(`本文の画像: ${body.length} 枚`);

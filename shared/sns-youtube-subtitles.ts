@@ -2,6 +2,7 @@
 // md に書いた字幕ファイル(.srt など)をアップロードさせる。
 // - md の書き方: youtube_subtitles_<言語コード>: ./intro.ar.srt(例: youtube_subtitles_ar)か、
 //   youtube_subtitles: { 言語の名前: ./intro.ar.srt }(地域で分かれる言語など、コードで書けない言語)
+// - md に書かなくても、md と同じフォルダの字幕ファイルの名前に言語コードがあれば(intro.ar.srt の ar)、その言語の字幕ファイルとして使う(md に書いたほうが先)
 // - 字幕の画面は、人が Studio で言語の「字幕」の「追加」(か「編集」)を押して開く。拡張は、開いている画面の言語に当たるファイルだけを入れる
 // - 押すのは「ファイルをアップロード」と「タイムコードあり」だけ。「続行」(ファイルを選ぶ画面が開く)・「ドラフトを保存」・「公開」「完了」は押さない。
 //   ファイルは、アップロードのダイアログのファイルの欄に直接入れる(サムネイルと同じ)
@@ -43,6 +44,45 @@ export function readYoutubeSubtitles(obj: Record<string, unknown>): YoutubeSubti
     const p = path(obj[`youtube_subtitles_${code}`]);
     if (p && !pickYoutubeTranslation(out, names.ja)) out[names.ja] = p;
   }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** 字幕ファイルの名前の、拡張子の前の言語コード(intro-09.ar.srt → ar)。知っている言語のコードでなければ undefined */
+export function subtitleLanguageCode(name: string): string | undefined {
+  const m = /\.([a-z]{2,3})(?:[-_][a-z0-9]{2,4})?\.(?:srt|vtt|sbv)$/i.exec(name.trim());
+  const code = m?.[1]?.toLowerCase();
+  return code && Object.hasOwn(YOUTUBE_LANGUAGE_CODES, code) ? code : undefined;
+}
+
+/** 名前の、言語コードと拡張子を除いた部分(小文字。intro-09.ar.srt → intro-09) */
+function subtitleStem(name: string): string {
+  return name.trim().replace(/\.[a-z]{2,3}(?:[-_][a-z0-9]{2,4})?\.(?:srt|vtt|sbv)$/i, "").toLowerCase();
+}
+
+/**
+ * md と一緒に受け取った字幕ファイル(paths。場所か名前)から、名前の言語コード(intro-09.ar.srt の ar)で、言語ごとの字幕ファイルを決める。
+ * 同じ言語のファイルが 2 つ以上あれば、md と同じ名前のもの(intro-09.md なら intro-09.ar.srt)を使い、決められなければ使わない(取り違えないように)
+ */
+export function autoYoutubeSubtitles(paths: string[], mdName?: string): YoutubeSubtitles | undefined {
+  const byCode = new Map<string, string[]>();
+  for (const p of paths) {
+    const name = p.slice(p.lastIndexOf("/") + 1);
+    const code = SUBTITLE_FILE.test(name) ? subtitleLanguageCode(name) : undefined;
+    if (code) byCode.set(code, [...(byCode.get(code) ?? []), p]);
+  }
+  const stem = mdName ? mdName.slice(mdName.lastIndexOf("/") + 1).replace(/\.(md|markdown)$/i, "").toLowerCase() : undefined;
+  const out: YoutubeSubtitles = {};
+  for (const [code, list] of byCode) {
+    const same = list.length === 1 ? list : list.filter((p) => stem !== undefined && subtitleStem(p.slice(p.lastIndexOf("/") + 1)) === stem);
+    if (same.length === 1) out[YOUTUBE_LANGUAGE_CODES[code]!.ja] = same[0]!;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** md に書いた字幕ファイルを先に使い、md に無い言語だけ、名前から決めたもの(auto)を足す */
+export function mergeYoutubeSubtitles(md: YoutubeSubtitles | undefined, auto: YoutubeSubtitles | undefined): YoutubeSubtitles | undefined {
+  const out: YoutubeSubtitles = { ...md };
+  for (const [language, p] of Object.entries(auto ?? {})) if (!pickYoutubeTranslation(out, language)) out[language] = p;
   return Object.keys(out).length ? out : undefined;
 }
 
