@@ -451,12 +451,26 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
       document.dispatchEvent(new Event("selectionchange"));
       await new Promise((r) => setTimeout(r, 120));
     };
-    const range = document.createRange();
-    range.selectNodeContents(target);
-    if (!req.replace) range.collapse(false);
-    const sel = window.getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(range);
+    // 中身を選ぶときは、欄そのもの(selectNodeContents)ではなく、最初の文字から最後の文字までを選ぶ。
+    // Draft.js(TikTok)は、欄の要素を端にした選び方を自分の中の位置に写せず、前の位置(文の最後)のまま入れる。
+    // 画面の文字は入れ替わって見えるのに、投稿すると先のファイル名が残っていた(2026-12-07)
+    const selectContents = (collapseToEnd: boolean) => {
+      const range = document.createRange();
+      const walker = document.createTreeWalker(target!, NodeFilter.SHOW_TEXT);
+      const texts: Text[] = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) if ((n as Text).data.length > 0) texts.push(n as Text);
+      if (texts.length === 0) range.selectNodeContents(target!);
+      else {
+        range.setStart(texts[0], 0);
+        range.setEnd(texts[texts.length - 1], texts[texts.length - 1].data.length);
+      }
+      if (collapseToEnd) range.collapse(false);
+      const s = window.getSelection();
+      s?.removeAllRanges();
+      s?.addRange(range);
+      return s;
+    };
+    selectContents(!req.replace);
     await settle();
     // 待つあいだに人が書いた・ほかの呼び出しが入れたら、文字のある欄には入れない(入れ替える欄はそのまま入れ替える)
     if (!req.replace && norm(read()) !== "") {
@@ -480,11 +494,7 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
     }
     if (!ok) {
       // 貼り付けを受け取らない欄には、文字の入力として入れる(入れ替えるときは、選んだ中身ごと置き換わる)
-      const range2 = document.createRange();
-      range2.selectNodeContents(target);
-      if (!req.replace) range2.collapse(false);
-      sel?.removeAllRanges();
-      sel?.addRange(range2);
+      selectContents(!req.replace);
       await settle();
       // 待つあいだに、ほかの呼び出し(続けて押したとき)が入れていたら、重ねて入れない
       if (done() && (req.replace || norm(read()) !== before)) {

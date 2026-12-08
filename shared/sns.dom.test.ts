@@ -7,6 +7,7 @@ import { chromium, type Browser, type Page } from "playwright";
 import type { SnsFillRequest } from "./sns.js";
 import { SNS_SERVICES } from "./sns-services.js";
 import { X_SERVICE } from "./sns-x.js";
+import { TIKTOK_SERVICE } from "./sns-tiktok.js";
 
 /** 拡張のビルドと同じく esbuild でまとめ、fillSnsFields の関数の文字を取り出す */
 function fillSource(): string {
@@ -121,6 +122,36 @@ describe("fillSnsFields (DOM。#258)", () => {
     const r2 = await run(`<!doctype html><html><body><div role="textbox" contenteditable="true">${long}(旧)</div></body></html>`, [xReq(`${long}(新)`, true)]);
     assert.deepEqual(r2.results, ["filled"]);
     assert.deepEqual(r2.values, [`${long}(新)`]);
+  });
+
+  it("Draft.js のように、選んだ範囲を文字の位置でしか写せない欄でも、先のファイル名ごと入れ替える(TikTok。2026-12-07)", async () => {
+    // 欄の中の文(model)と選んだ範囲を、画面とは別に持つ。選びの端が文字のノードでなければ写せず、前の位置(文の最後)のまま。
+    // 貼り付けは、その範囲を model の中で置き換えてから画面に描く(Draft.js と同じ)
+    const html = `<!doctype html><html><body><div data-e2e="caption_container"><div contenteditable="true" id="ed"><div data-contents="true"><div><span><span data-text="true" id="leaf">aun-intro-08_codex</span></span></div></div></div></div>
+      <script>
+        window.model = "aun-intro-08_codex";
+        let s = { start: model.length, end: model.length };
+        const ed = document.getElementById("ed");
+        const offsetOf = (node, off) => (node.nodeType === Node.TEXT_NODE && ed.contains(node) ? off : null);
+        document.addEventListener("selectionchange", () => {
+          const sel = getSelection();
+          if (!sel || sel.rangeCount === 0) return;
+          const r = sel.getRangeAt(0);
+          const a = offsetOf(r.startContainer, r.startOffset), b = offsetOf(r.endContainer, r.endOffset);
+          if (a !== null && b !== null) s = { start: a, end: b };
+        });
+        ed.addEventListener("paste", (e) => {
+          e.preventDefault();
+          const text = e.clipboardData.getData("text/plain");
+          model = model.slice(0, s.start) + text + model.slice(s.end);
+          s = { start: s.start + text.length, end: s.start + text.length };
+          document.getElementById("leaf").textContent = model;
+        });
+      </script></body></html>`;
+    const r = await run(html, [{ selectors: TIKTOK_SERVICE.fields[0].selectors, text: "この すきま、くぐれる？", replace: true }]);
+    assert.deepEqual(r.results, ["filled"]);
+    assert.deepEqual(r.values, ["この すきま、くぐれる？"]);
+    assert.equal(await page.evaluate("window.model"), "この すきま、くぐれる？");
   });
 
   it("欄が無ければ notFound、2 つあれば(返信の欄と新しい投稿の欄など)many で、何も入れない。欄ごとに結果を返す", async () => {
