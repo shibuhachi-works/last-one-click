@@ -169,7 +169,12 @@ export async function fetchArticleMarkdown(
     return { markdown: await fetchFirstMarkdown(mdUrls, get), baseUrl };
   } catch (e) {
     if (!(e instanceof NoFolderArticleError)) throw e;
-    const mdUrl = await findFolderMarkdown(baseUrl, getContents);
+    // 一覧が読めない(通信の失敗・回数の上限など)ときも、もとの「ありません(404)」の文を残し、わけを後ろに足す
+    const listed: GetContents = (url) =>
+      getContents(url).catch((err: unknown) => {
+        throw new NoFolderArticleError(`${(e as Error).message}(フォルダの中の一覧も読めませんでした: ${(err as Error)?.message ?? String(err)})`);
+      });
+    const mdUrl = await findFolderMarkdown(baseUrl, listed);
     if (!mdUrl) throw e;
     return { markdown: await (await get(mdUrl)).text(), baseUrl };
   }

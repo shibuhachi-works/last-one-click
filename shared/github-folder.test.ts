@@ -82,6 +82,14 @@ describe("fetchArticleMarkdown(article.md・post.md が無ければフォルダ�
       /このフォルダに記事\(article\.md・post\.md\)がありません/,
     );
   });
+  it("一覧が読めなくても、もとの「ありません(404)」の文を残す", async () => {
+    await assert.rejects(
+      fetchArticleMarkdown(`https://github.com/example/sample/tree/main/posts/my-post`, notFound, async () => {
+        throw new Error("Failed to fetch");
+      }),
+      /このフォルダに記事\(article\.md・post\.md\)がありません\(404\).*Failed to fetch/,
+    );
+  });
   it("ファイルの URL ならフォルダは読まない", async () => {
     await assert.rejects(
       fetchArticleMarkdown(`https://github.com/example/sample/blob/main/posts/my-post/x.md`, notFound, async () => {
