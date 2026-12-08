@@ -18,6 +18,7 @@ export const SNS_FRONT_MATTER_KEYS = [
   "youtube_ai",
   "youtube_remix",
   "youtube_playlists",
+  "youtube_thumbnail",
   "instagram",
   "instagram_ai_label",
   "instagram_hide_likes",
@@ -259,12 +260,18 @@ export type SnsService = {
  *   absentIsOff: 前の設定がオフのときは出てこない欄(TikTok の「あなたのブランド」)。いいえ で欄が無ければ、オフになっているとみなす
  * - checklist: ボタン(trigger)で開くダイアログ(dialog)の、チェックボックスの一覧から、md に書いた名前(「,」区切りか [a, b])と
  *   同じ名前の項目にチェックを入れ、「完了」(done。ボタンの文字)を押して閉じる。もうチェックが入っていれば押さない。外すことはしない(YouTube の再生リスト)
+ * - image: ファイルを選ぶ欄(input type=file。隠れていてもよい)に、md に書いた場所の画像を入れる(YouTube のサムネイル)。
+ *   クリックはしない(ファイルを選ぶ画面は開かない)。画像は、ポップアップが md と一緒に受け取った画像から探して渡す
  */
 export type SnsSetting =
   | { key: SnsFrontMatterKey; label: string; kind: "choice"; choices: Record<string, string[]>; aliases?: Record<string, string> }
   | { key: SnsFrontMatterKey; label: string; kind: "tags"; selectors: string[] }
   | { key: SnsFrontMatterKey; label: string; kind: "switch"; selectors: string[]; rowText: string[]; absentIsOff?: boolean }
-  | { key: SnsFrontMatterKey; label: string; kind: "checklist"; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] } };
+  | { key: SnsFrontMatterKey; label: string; kind: "checklist"; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] } }
+  | { key: SnsFrontMatterKey; label: string; kind: "image"; selectors: string[] };
+
+/** 画像の欄に入れる画像(ポップアップが md の場所から読み、base64 にしてページに渡す) */
+export type SnsImageFile = { name: string; mimeType: string; base64: string };
 
 /** ページに渡す、設定 1 つ分の指示。invalid は md の値が choices に無いとき(ページでは何もしない) */
 export type SnsSettingRequest =
@@ -272,6 +279,8 @@ export type SnsSettingRequest =
   | { kind: "tags"; label: string; selectors: string[]; tags: string[] }
   | { kind: "switch"; label: string; selectors: string[]; rowText: string[]; on: boolean; absentIsOff?: boolean }
   | { kind: "checklist"; label: string; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] }; names: string[] }
+  /** path は md に書いた画像の場所。file はポップアップが見つけた画像(見つからなければ無い) */
+  | { kind: "image"; label: string; selectors: string[]; path: string; file?: SnsImageFile }
   | { kind: "invalid"; label: string };
 
 /** はい・いいえの値の書き方のゆれを、choices の名前にそろえる(YAML の true/false・yes/no も受ける) */
@@ -337,6 +346,9 @@ export function snsSettingRequests(
           request: { kind: "checklist", label: setting.label, trigger: setting.trigger, dialog: setting.dialog, done: setting.done, names: splitNames(value) },
         };
       }
+      if (setting.kind === "image") {
+        return { setting, request: { kind: "image", label: setting.label, selectors: setting.selectors, path: value.trim() } };
+      }
       if (setting.kind === "switch") {
         const v = normalizeChoice(value);
         return {
@@ -375,7 +387,7 @@ export function matchesService(service: Pick<SnsService, "hosts">, url: string |
  * 欄・設定 1 つの結果。missingItem は一覧(checklist)に md の名前の項目が無かった(ほかの名前には入れた)、
  * pressDone は一覧にチェックを入れたが「完了」で閉じられなかった(ダイアログは開いたまま)
  */
-export type SnsFieldResult = "filled" | "notFound" | "many" | "notEmpty" | "failed" | "invalid" | "missingItem" | "pressDone";
+export type SnsFieldResult = "filled" | "notFound" | "many" | "notEmpty" | "failed" | "invalid" | "missingItem" | "pressDone" | "missingFile" | "wrongType";
 
 /** ページに渡す、欄 1 つ分の指示 */
 export type SnsFillRequest = { selectors: string[]; text: string; replace: boolean };
@@ -719,6 +731,10 @@ export function snsFillMessage(
           return `「${f.label}」の欄にもう文字があるので、消さずに止めました`;
         case "missingItem":
           return `「${f.label}」に、md に書いた名前の項目が見つかりませんでした(YouTube の画面に出る名前と同じか確かめてください。見つかったものにはチェックを入れました)`;
+        case "missingFile":
+          return `「${f.label}」の画像が見つかりませんでした(md に書いた画像を、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)`;
+        case "wrongType":
+          return `「${f.label}」に、この種類の画像は入れられません(JPG か PNG にしてください)`;
         case "pressDone":
           return `「${f.label}」にチェックを入れました。開いているダイアログの「完了」を自分で押してください`;
         default:

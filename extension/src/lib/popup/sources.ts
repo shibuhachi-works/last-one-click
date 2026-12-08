@@ -8,6 +8,7 @@ import { state } from "./state";
 import { markdownEl, titleEl, markdownFileEl, markdownBoxEl, MAX_MD_BYTES, fieldsEditEl } from "./elements";
 import { checkTargetNow } from "./destination";
 import { forgetSource, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./fields";
+import { imageBaseName, snsImagePaths } from "./sns-images";
 
 export async function loadGitHubArticle(url: string, label?: string) {
   const r = await fetchMarkdownFromGitHub(url);
@@ -29,6 +30,7 @@ export async function loadMarkdownFile(file: File) {
   state.baseUrl = undefined;
   state.bodyImagesBySrc = new Map();
   state.bodyImageFiles = []; // 本文の画像は、この md と一緒に(またはあとから)ドロップしたものだけを使う
+  state.snsImages = new Map(); // SNS の画像(サムネイルなど)も同じ
   state.pickedMdName = file.name;
   renderPicked();
   markdownFileEl.value = ""; // 同じファイルをもう一度選んでも change が出るように
@@ -70,8 +72,13 @@ export async function loadLooseFiles(files: File[]) {
     got.push(`md ファイル: ${md.name}`);
   }
   const names = localImageNames(markdownEl.value);
+  // md の SNS の画像の設定(youtube_thumbnail など)に書いた名前の画像は、そちらに使う(見出し画像にはしない)
+  const snsPaths = snsImagePaths(markdownEl.value);
+  const sns = imgs.filter((f) => snsPaths.some((p) => imageBaseName(p) === f.name.toLowerCase()));
+  for (const f of sns) for (const p of snsPaths) if (imageBaseName(p) === f.name.toLowerCase()) state.snsImages.set(p, f);
+  // 本文に ![説明](ファイル名) で書いた画像は、SNS の画像と兼ねていても本文の画像にする(見出し画像にしないのは SNS の画像だけ)
   const body = imgs.filter((f) => names.has(f.name.toLowerCase()));
-  const thumb = imgs.find((f) => !names.has(f.name.toLowerCase()));
+  const thumb = imgs.find((f) => !names.has(f.name.toLowerCase()) && !sns.includes(f));
   if (thumb) {
     setThumbnailFile(thumb);
     got.push(`見出し画像: ${thumb.name}`);
@@ -84,7 +91,11 @@ export async function loadLooseFiles(files: File[]) {
     renderPicked();
     got.push(`本文の画像: ${body.length} 枚`);
   }
-  const ignored = files.filter((f) => f !== md && !body.includes(f) && f !== thumb).length;
+  if (sns.length) {
+    renderPicked();
+    got.push(`SNS の画像: ${sns.map((f) => f.name).join("・")}`);
+  }
+  const ignored = files.filter((f) => f !== md && !body.includes(f) && f !== thumb && !sns.includes(f)).length;
   if (ignored) got.push(`(ほか ${ignored} 個は使いません)`);
   setStatus(`${got.join(" / ")} を受け取りました。`, { near: "drop" });
   checkTargetNow(); // target が入れる先と合わなければ、受け取りの知らせより先にこちらを出す
@@ -121,8 +132,13 @@ export async function loadBundle(items: Array<{ path: string; file: File }>, lab
     setThumbnailFile(thumb.file);
     got.push(`見出し画像: ${thumb.file.name}`);
   }
+  for (const p of snsImagePaths(markdownEl.value)) {
+    const hit = findRelative(imgs, md.path, p);
+    if (hit) state.snsImages.set(p, hit.file);
+  }
   renderPicked();
   if (body.length) got.push(`本文の画像: ${body.length} 枚`);
+  if (state.snsImages.size) got.push(`SNS の画像: ${[...state.snsImages.values()].map((f) => f.name).join("・")}`);
   const missingThumb = thumbName && !thumb ? `\n見出し画像(${thumbName})が見つかりません。選んでください。` : "";
   setStatus(`${label} から ${got.join(" / ")} を受け取りました。${missingThumb}`, { near: "drop" });
   checkTargetNow(); // target が入れる先と合わなければ、受け取りの知らせより先にこちらを出す

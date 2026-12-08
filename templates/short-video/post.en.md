@@ -22,6 +22,7 @@ youtube_paid_promotion: no                # Contains paid promotion?
 youtube_ai: no                            # Altered or synthetic content (realistic people or events)?
 youtube_remix: video_and_audio            # Shorts remixing: video_and_audio or audio_only
 youtube_playlists: [Sample playlist]      # Playlists, spelled exactly as shown in YouTube Studio (new ones are not created)
+youtube_thumbnail: ./youtube-thumbnail.png  # Thumbnail image next to this md (JPG or PNG; 9:16 for Shorts). Drop it with the md, or load the folder / ZIP
 
 # YouTube titles and descriptions in other languages, by language code (youtube_title_<code> / youtube_<code>).
 # Open "Subtitles", press "Add" under "Title & description" for the language, and the extension fills in that language

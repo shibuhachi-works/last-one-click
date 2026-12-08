@@ -21,6 +21,7 @@ youtube_paid_promotion: いいえ           # 有料プロモーションを含�
 youtube_ai: いいえ                       # AI の使用(実在の人物や出来事を作り変えたか)
 youtube_remix: 動画と音声                # ショート リミックス。動画と音声 か 音声のみ(英語の video_and_audio・audio_only も可)
 youtube_playlists: [見本の再生リスト]     # 再生リスト。YouTube Studio に出る名前と同じに書く(無い名前は作らない)
+youtube_thumbnail: ./youtube-thumbnail.png  # サムネイル(v0.2.1 から)。md と同じフォルダの画像(JPG か PNG。ショートは 9:16)。フォルダ・ZIP ごとか、md と一緒にドロップする
 
 # ↓ YouTube の、ほかの言語のタイトルと説明。言語の名前は、YouTube Studio の画面に出る名前で書く。
 #   「字幕」で、言語の「タイトルと説明」の「追加」を押して開いたダイアログに、その言語のものを入れる(「公開」は自分で押す)

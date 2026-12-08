@@ -1,7 +1,7 @@
 // templates/short-video/post.md(ショート動画の投稿の見本)と、英語版の post.en.md が、そのまま読み込めて、
 // キャプションと設定の項目(SNS_FRONT_MATTER_KEYS)が全部あり、それぞれのサービスで入れる指示になるかを確かめる
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "./article.js";
@@ -46,6 +46,12 @@ for (const { file, languages } of SAMPLES) {
         assert.match(v.description ?? "", /\n#LastOneClick$/, language);
         assert.ok([...(v.title ?? "")].length <= 100, language);
       }
+    });
+
+    it("youtube_thumbnail の画像が、見本と同じフォルダにある", () => {
+      const path = sns.youtube_thumbnail ?? "";
+      assert.match(path, /\.png$/);
+      assert.ok(existsSync(new URL(`../templates/short-video/${path}`, import.meta.url)), path);
     });
 
     it("X のキャプションは上限に収まる", () => {
