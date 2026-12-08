@@ -76,4 +76,18 @@ describe("ショート動画の投稿(#258)", () => {
     assert.equal(m.error, true);
     assert.match(m.text, /^「タイトル」には入れました。「説明」の欄にもう文字がある/);
   });
+
+  it("snsFillMessage: 項目ごとの結果を、空行のあとに ✓・✗ で並べる(知らせの「詳細」で開く)。項目が多ければ、見える部分は数だけ", () => {
+    const fields = ["タイトル", "説明", "タグ", "子ども向けか", "再生リスト"].map((label) => ({ label }));
+    const ok = snsFillMessage(X_SERVICE, fields, ["filled", "filled", "filled", "filled", "filled"]);
+    const [sum, det] = ok.text.split("\n\n");
+    assert.match(sum!, /^X の5 項目に入れました。/);
+    assert.equal(det!.split("\n").length, 5);
+    assert.match(det!, /^✓ 「タイトル」に入れました$/m);
+    const ng = snsFillMessage(X_SERVICE, fields, ["filled", "filled", "notFound", "pressDone", "filled"]);
+    assert.equal(ng.error, true);
+    const lines = ng.text.split("\n\n")[1]!.split("\n");
+    assert.equal(lines[2], "✗ 「タグ」の欄が見つかりませんでした");
+    assert.match(lines[3]!, /^⚠ 「子ども向けか」にチェックを入れました/);
+  });
 });
