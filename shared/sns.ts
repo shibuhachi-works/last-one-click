@@ -28,6 +28,8 @@ export const SNS_FRONT_MATTER_KEYS = [
   "tiktok_allow_remix",
   "tiktok_ai_label",
   "tiktok_age_restriction",
+  "tiktok_disclose",
+  "tiktok_your_brand",
 ] as const;
 export type SnsFrontMatterKey = (typeof SNS_FRONT_MATTER_KEYS)[number];
 
@@ -253,21 +255,22 @@ export type SnsService = {
  *   aliases は、choices の値の別の書き方(英語など。choiceAliasKey の形)→ choices の値
  * - tags: タグの欄に、md の値(「,」区切りか [a, b])を 1 つずつ入れて確定する
  * - switch: オン・オフのスイッチ(チェックボックスも)。md の値が はい ならオン、いいえ ならオフにする(今と同じなら押さない)。
- *   スイッチに決まった名前が無いサービス(Instagram)向けに、selectors で当たったスイッチのうち、同じ段に rowText の文字があるものを選ぶ
+ *   スイッチに決まった名前が無いサービス(Instagram)向けに、selectors で当たったスイッチのうち、同じ段に rowText の文字があるものを選ぶ。
+ *   absentIsOff: 前の設定がオフのときは出てこない欄(TikTok の「あなたのブランド」)。いいえ で欄が無ければ、オフになっているとみなす
  * - checklist: ボタン(trigger)で開くダイアログ(dialog)の、チェックボックスの一覧から、md に書いた名前(「,」区切りか [a, b])と
  *   同じ名前の項目にチェックを入れ、「完了」(done。ボタンの文字)を押して閉じる。もうチェックが入っていれば押さない。外すことはしない(YouTube の再生リスト)
  */
 export type SnsSetting =
   | { key: SnsFrontMatterKey; label: string; kind: "choice"; choices: Record<string, string[]>; aliases?: Record<string, string> }
   | { key: SnsFrontMatterKey; label: string; kind: "tags"; selectors: string[] }
-  | { key: SnsFrontMatterKey; label: string; kind: "switch"; selectors: string[]; rowText: string[] }
+  | { key: SnsFrontMatterKey; label: string; kind: "switch"; selectors: string[]; rowText: string[]; absentIsOff?: boolean }
   | { key: SnsFrontMatterKey; label: string; kind: "checklist"; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] } };
 
 /** ページに渡す、設定 1 つ分の指示。invalid は md の値が choices に無いとき(ページでは何もしない) */
 export type SnsSettingRequest =
   | { kind: "choice"; label: string; selectors: string[] }
   | { kind: "tags"; label: string; selectors: string[]; tags: string[] }
-  | { kind: "switch"; label: string; selectors: string[]; rowText: string[]; on: boolean }
+  | { kind: "switch"; label: string; selectors: string[]; rowText: string[]; on: boolean; absentIsOff?: boolean }
   | { kind: "checklist"; label: string; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] }; names: string[] }
   | { kind: "invalid"; label: string };
 
@@ -340,7 +343,7 @@ export function snsSettingRequests(
           setting,
           request:
             v === "はい" || v === "いいえ"
-              ? { kind: "switch", label: setting.label, selectors: setting.selectors, rowText: setting.rowText, on: v === "はい" }
+              ? { kind: "switch", label: setting.label, selectors: setting.selectors, rowText: setting.rowText, on: v === "はい", ...(setting.absentIsOff ? { absentIsOff: true } : {}) }
               : { kind: "invalid", label: setting.label },
         };
       }

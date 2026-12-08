@@ -46,6 +46,8 @@ tiktok_allow_reuse: yes                   # Allow reuse of content
 tiktok_allow_remix: yes                   # Allow remix
 tiktok_ai_label: no                       # AI-generated content
 tiktok_age_restriction: no                # Restrict to viewers over 18
+tiktok_disclose: no                       # Disclose post content (promoting a brand, product or service)
+tiktok_your_brand: no                     # "Your brand", shown when disclose is on (write it with tiktok_disclose: yes)
 ---
 
 The body is not used when posting short videos (this sample is not a note article).
