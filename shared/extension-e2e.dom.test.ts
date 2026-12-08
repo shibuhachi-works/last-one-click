@@ -1277,11 +1277,11 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
         );
         const banner = editor.locator("#lastclick-pigeon-banner");
         assert.equal(await banner.locator(".spin").count(), 2, "回る印が出ていません");
-        assert.match((await banner.locator("b").first().textContent()) ?? "", /Last One Click for note$/, "バナーの見出しに入れる先が出ていません");
+        assert.match((await banner.locator(".title").textContent()) ?? "", /Last One Click for note$/, "バナーの見出しに入れる先が出ていません");
         // 進めているあいだは、操作を控えてもらうお願いを出す
         assert.match((await banner.locator("#wait").textContent()) ?? "", /^処理中です。編集画面は操作せずにお待ちください。\nダイアログが出たら「OK」を押してください。$/);
         // たたんでも、秒数が進むあいだ、たたんだままになっている(バナーを作り直さない)
-        await banner.getByRole("button", { name: "バナーをたたむ" }).click();
+        await banner.getByRole("button", { name: "知らせをたたむ" }).click();
         const first = await seconds();
         await editor.waitForTimeout(2_500);
         assert.ok((await seconds()) > first, "秒数が進んでいません");
