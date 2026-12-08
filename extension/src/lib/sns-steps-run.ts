@@ -80,34 +80,53 @@ function labelOf(service: SnsService, key: SnsFrontMatterKey): string {
   return [...service.fields, ...(service.settings ?? [])].find((f) => f.key === key)?.label ?? key;
 }
 
-/** 入れている途中か(続けて押したとき、同じ段に 2 回入れないように) */
-let busy = false;
+/**
+ * ページの中の状態。このファイルは注入のたびに読み直される(IIFE)ので、ページの window に 1 つだけ置いて、注入し直しても共有する。
+ * - busy: 入れている途中か(続けて押したとき、同じ段に 2 回入れないように)
+ * - run: 何回目の「入れ始め」か。ポップアップから入れ始め直すと増え、前の知らせの「次へ」「続ける」は何もしなくなる(前の md の画像を入れないように)
+ */
+type StepsState = { busy: boolean; run: number };
+const STATE_KEY = "__lastOneClickSnsStepsState";
+function state(): StepsState {
+  const w = globalThis as unknown as Record<string, StepsState | undefined>;
+  return (w[STATE_KEY] ??= { busy: false, run: 0 });
+}
 
 /**
  * 今の段の項目を入れ、知らせを出す。after を渡すと、その段から次の段に進むのを待ってから入れる(画面の「次へ」を押したあと)。
- * 結果は知らせに出す。"busy" は、ほかの段を入れている途中
+ * 結果は知らせに出す。"busy" は、ほかの段を入れている途中。run を渡さなければ入れ始め(前の知らせのボタンは効かなくなる)。
+ * run が今の入れ始めと違えば(古い知らせのボタン)、何もしない
  */
-export async function runSnsStep(input: SnsStepsInput, banner: StepBanner, after?: SnsScreen, timings: StepTimings = TIMINGS): Promise<"done" | "busy"> {
-  if (busy) return "busy";
-  busy = true;
+export async function runSnsStep(
+  input: SnsStepsInput,
+  banner: StepBanner,
+  after?: SnsScreen,
+  timings: StepTimings = TIMINGS,
+  run?: number,
+): Promise<"done" | "busy"> {
+  const st = state();
+  if (st.busy) return "busy";
+  if (run === undefined) run = ++st.run;
+  else if (run !== st.run) return "done";
+  st.busy = true;
   try {
-    await step(input, banner, after, timings);
+    await step(input, banner, after, timings, run);
   } catch (e) {
     banner(`エラー: ${(e as Error).message}`, "error");
   } finally {
-    busy = false;
+    st.busy = false;
   }
   return "done";
 }
 
-async function step(input: SnsStepsInput, banner: StepBanner, after: SnsScreen | undefined, timings: StepTimings): Promise<void> {
+async function step(input: SnsStepsInput, banner: StepBanner, after: SnsScreen | undefined, timings: StepTimings, run: number): Promise<void> {
   const service = SNS_SERVICES.find((s) => s.id === input.serviceId);
   const steps = service?.steps;
   if (!service || !steps) {
     banner("入れる先のサービスが分かりませんでした。ポップアップを開き直してください。", "error");
     return;
   }
-  const again: BannerAction = { label: "続ける", onClick: () => void runSnsStep(input, banner, undefined, timings) };
+  const again: BannerAction = { label: "続ける", onClick: () => void runSnsStep(input, banner, undefined, timings, run) };
   // 画面が出るまで(「次へ」のあとは、次の段に変わるまで)少し待つ
   const limit = after ? timings.advanceMs : timings.appearMs;
   let screen = detectSnsScreen(steps);
@@ -163,13 +182,30 @@ async function step(input: SnsStepsInput, banner: StepBanner, after: SnsScreen |
   }
   const from = screen;
   banner(`${head}確かめてから、この知らせの「次へ」を押してください(${service.name} の画面の「次へ」を押して、次の画面の項目を入れます)。${details}`, ok ? "ok" : "warn", [
-    { label: "次へ", onClick: () => goNext(input, banner, service, steps, from, timings) },
+    { label: "次へ", onClick: () => goNext(input, banner, service, steps, from, timings, run) },
   ]);
 }
 
 /** 画面の「次へ」を safeClick で押して、次の段の項目を入れる。「次へ」が 1 つに決まらなければ押さず、自分で押してもらう */
-async function goNext(input: SnsStepsInput, banner: StepBanner, service: SnsService, steps: SnsSteps, from: SnsScreen, timings: StepTimings): Promise<void> {
-  const again: BannerAction = { label: "続ける", onClick: () => void runSnsStep(input, banner, undefined, timings) };
+async function goNext(
+  input: SnsStepsInput,
+  banner: StepBanner,
+  service: SnsService,
+  steps: SnsSteps,
+  from: SnsScreen,
+  timings: StepTimings,
+  run: number,
+): Promise<void> {
+  const st = state();
+  // ポップアップから入れ始め直したあとの、古い知らせの「次へ」は何もしない
+  if (run !== st.run || st.busy) return;
+  const again: BannerAction = { label: "続ける", onClick: () => void runSnsStep(input, banner, undefined, timings, run) };
+  // 人が画面の「次へ」で先に進めていたら、画面の「次へ」は押さず、今の段の項目を入れる(段を飛ばさないように)
+  const now = detectSnsScreen(steps);
+  if (now && now.id !== from.id) {
+    await runSnsStep(input, banner, undefined, timings, run);
+    return;
+  }
   const buttons = findNextButtons(steps);
   if (buttons.length !== 1) {
     const why = buttons.length ? "2 つ以上あり、どれか分かりませんでした" : "見つかりませんでした";
@@ -187,5 +223,5 @@ async function goNext(input: SnsStepsInput, banner: StepBanner, service: SnsServ
     banner(`「${from.label}」の画面の「次へ」を押せませんでした(${(e as Error).message})。自分で「次へ」を押してから、この知らせの「続ける」を押してください。`, "error", [again]);
     return;
   }
-  await runSnsStep(input, banner, from, timings);
+  await runSnsStep(input, banner, from, timings, run);
 }

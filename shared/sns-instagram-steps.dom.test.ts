@@ -312,6 +312,40 @@ describe("Instagram の「作成」の画面を、知らせの「次へ」で進
     assert.deepEqual(edit.cover, ["cover.png"]);
   });
 
+  it("人が画面の「次へ」で先に進めていたら、知らせの「次へ」は画面の「次へ」を押さず、今の段(カバー)を入れる", async () => {
+    await start(instagram(), md, { "./cover.png": cover });
+    // 人が Instagram の画面の「次へ」を押して「編集」に進める
+    await page.evaluate(() => {
+      const b = Array.from(document.querySelectorAll<HTMLElement>("#dlg [role=button], #dlg button")).find((x) => x.textContent === "次へ")!;
+      b.click();
+    });
+    await page.waitForFunction(() => document.querySelector("#dlg h1")?.textContent === "編集");
+    const edit = await pressBanner("次へ");
+    assert.equal(edit.screen, "edit");
+    assert.match(edit.sum, /「編集」の画面の「カバー」に入れました/);
+    assert.deepEqual(edit.cover, ["cover.png:image/png"]);
+    // 画面の「次へ」は人の 1 回だけ(拡張は押していない)
+    assert.deepEqual(edit.pressed, ["切り取りを選択", "9:16", "次へ"]);
+    assert.deepEqual(edit.actions, ["次へ"]);
+  });
+
+  it("注入し直しても、入れている途中かどうかを共有し、入れ始め直すと前の知らせのボタンは効かなくなる", async () => {
+    await start(instagram(), md, { "./cover.png": cover });
+    const before = await page.evaluate(() => (window as unknown as { __lastOneClickSnsStepsState: { run: number } }).__lastOneClickSnsStepsState.run);
+    // 入れている途中に、ポップアップからもう一度入れ始めた(sns-settings.js を注入し直した)
+    await page.evaluate(() => ((window as unknown as { __lastOneClickSnsStepsState: { busy: boolean } }).__lastOneClickSnsStepsState.busy = true));
+    await page.addScriptTag({ content: script });
+    const input = { serviceId: "instagram", texts: { instagram: "別の文" }, files: {}, title: "t", accent: INSTAGRAM_SERVICE.color };
+    const busy = await page.evaluate((i) => (window as unknown as { __lastOneClickSnsSteps: (i: unknown) => Promise<string> }).__lastOneClickSnsSteps(i), input);
+    assert.equal(busy, "busy");
+    await page.evaluate(() => ((window as unknown as { __lastOneClickSnsStepsState: { busy: boolean } }).__lastOneClickSnsStepsState.busy = false));
+    // 途中でなければ入れ始め直せ、何回目かが増える
+    const again = await page.evaluate((i) => (window as unknown as { __lastOneClickSnsSteps: (i: unknown) => Promise<string> }).__lastOneClickSnsSteps(i), input);
+    assert.equal(again, "done");
+    const after = await page.evaluate(() => (window as unknown as { __lastOneClickSnsStepsState: { run: number } }).__lastOneClickSnsStepsState.run);
+    assert.equal(after, before + 1);
+  });
+
   it("「作成」の段の画面でなければ(動画を選ぶ前)、何も押さずにエラーで知らせる", async () => {
     const r = await start(instagram({ start: "select" }), md, { "./cover.png": cover });
     assert.equal(r.state, "error");
