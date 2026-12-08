@@ -82,8 +82,14 @@ function findSwitches(req: Extract<SnsSettingRequest, { kind: "switch" }>): HTML
 }
 
 async function fillSwitch(req: Extract<SnsSettingRequest, { kind: "switch" }>): Promise<SnsFieldResult> {
-  const found = findSwitches(req);
-  if (found.length === 0) return "notFound";
+  // 前の設定を入れたあとに出るもの(TikTok の「投稿コンテンツを開示」をオンにすると出る「あなたのブランド」など)は、少し待つ
+  let found = findSwitches(req);
+  for (let i = 0; i < 10 && found.length === 0; i++) {
+    await wait(100);
+    found = findSwitches(req);
+  }
+  // 開示がオフのときの「あなたのブランド」のように、欄が無いこと自体がオフのしるしなら、いいえ は入ったことにする
+  if (found.length === 0) return !req.on && req.absentIsOff ? "filled" : "notFound";
   if (found.length > 1) return "many";
   const el = found[0]!;
   // input(チェックボックス・スイッチ)は checked で見る(aria-checked は、ページが書き換えるまで古いことがある)

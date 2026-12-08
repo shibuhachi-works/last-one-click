@@ -47,6 +47,8 @@ tiktok_allow_reuse: はい                 # コンテンツの再利用を許�
 tiktok_allow_remix: はい                 # リミックスを許可
 tiktok_ai_label: いいえ                  # AI 生成コンテンツ
 tiktok_age_restriction: いいえ           # 視聴者制限(18 歳以上)
+tiktok_disclose: いいえ                  # 投稿コンテンツを開示(ブランド・商品・サービスの宣伝)(v0.2.1 から)
+tiktok_your_brand: いいえ                # 開示をオンにすると出る「あなたのブランド」(tiktok_disclose: はい と一緒に書く)(v0.2.1 から)
 ---
 
 ショート動画の投稿では、本文は使いません(note の記事にはしない見本です)。

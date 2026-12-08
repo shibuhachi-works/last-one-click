@@ -52,6 +52,17 @@ ${
   for (const i of document.querySelectorAll('input[type="checkbox"]')) {
     i.addEventListener("click", () => window.clicks.push(i.closest(".checkbox, .switch-row").textContent.trim().slice(0, 6)));
   }
+  // 「投稿コンテンツを開示」をオンにすると、少しあとに、入れ物の外(すぐ下)に「あなたのブランド」のチェックボックスが出る(2026-12-08 に保存した画面の作り)。オフにすると消える
+  const disclose = document.querySelector('[data-e2e="disclose_content_container"] input[role="switch"]');
+  if (disclose) disclose.addEventListener("click", () => setTimeout(() => {
+    document.getElementById("brand")?.remove();
+    if (!disclose.checked) return;
+    const box = document.createElement("div");
+    box.id = "brand";
+    box.innerHTML = '<div><div class="checkbox"><label for="checkbox-x" aria-checked="false"><div><input type="checkbox" id="checkbox-x" aria-checked="false" value=""><span></span></div></label><span>あなたのブランド</span></div></div>';
+    document.querySelector('[data-e2e="disclose_content_container"]').after(box);
+    box.querySelector("input").addEventListener("click", () => window.clicks.push("あなたのブランド"));
+  }, 300));
 }
 </script>
 </body></html>`;
@@ -112,6 +123,27 @@ describe("fillSnsSettings: TikTok Studio の設定(DOM。#258)", () => {
     // 並び: 高画質・コメント・再利用・リミックス・開示・AI・視聴者制限。AI と視聴者制限だけが変わる
     assert.deepEqual(r.on, [true, true, true, true, false, true, true]);
     assert.deepEqual(r.pressed, []);
+  });
+
+  it("「投稿コンテンツを開示」をオンにし、あとから出る「あなたのブランド」にチェックを入れる。投稿は押さない", async () => {
+    const r = await run(studio(), { tiktok_disclose: "はい", tiktok_your_brand: "はい" });
+    assert.deepEqual(r.results, ["filled", "filled"]);
+    assert.deepEqual(r.clicks, ["投稿コンテン", "あなたのブランド"]);
+    // 並び: 高画質・コメント・再利用・リミックス・開示・あなたのブランド・AI・視聴者制限
+    assert.deepEqual(r.on, [true, true, true, true, true, true, false, false]);
+    assert.deepEqual(r.pressed, []);
+  });
+
+  it("開示がオフのままなら「あなたのブランド」は出ないので notFound(押さない)", async () => {
+    const r = await run(studio(), { tiktok_your_brand: "はい" });
+    assert.deepEqual(r.results, ["notFound"]);
+    assert.deepEqual(r.clicks, []);
+  });
+
+  it("見本どおり開示もブランドも いいえ なら、ブランドの欄が無くても入ったことにする(見つからないと知らせない)", async () => {
+    const r = await run(studio(), { tiktok_disclose: "いいえ", tiktok_your_brand: "いいえ" });
+    assert.deepEqual(r.results, ["filled", "filled"]);
+    assert.deepEqual(r.clicks, []);
   });
 
   it("「さらに表示」を開いていなくて欄が無ければ notFound。値が分からなければ invalid", async () => {
