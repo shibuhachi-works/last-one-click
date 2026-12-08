@@ -347,6 +347,36 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     assert.deepEqual(r.lines, ["✓ 「関連動画」(声で跳ぶゲーム): 「声で跳ぶゲーム」を選びました"]);
   });
 
+  it("知らせを出したあと人が画面の「次へ」で「動画の要素」に進めていれば、画面の「次へ」は押さずにそこで入れる", async () => {
+    await open(studio(), { related: "声で跳ぶゲーム", subtitles: [] });
+    await page.evaluate(() => (document.querySelector("#next-button button") as HTMLElement).click());
+    const r = await press("次へ");
+    assert.deepEqual(r.lines, ["✓ 「関連動画」(声で跳ぶゲーム): 「声で跳ぶゲーム」を選びました"]);
+    assert.deepEqual(await pressed(), ["次へ", "関連動画の追加", "候補: 声で跳ぶゲーム"], "人の「次へ」の 1 回だけで、拡張は「次へ」を押さない");
+  });
+
+  it("言語が一覧に無くて言語のダイアログが開いたままなら、次の言語に進まず、人が閉じてから「次の字幕へ」で続ける", async () => {
+    const plan: YoutubeStepPlan = {
+      subtitles: [
+        { language: "スワヒリ語", path: "./intro.sw.srt", file: file("intro.sw.srt") },
+        { language: "英語", path: "./intro.en.srt", file: file("intro.en.srt") },
+      ],
+    };
+    await open(studio(), plan);
+    const first = await press("次へ");
+    assert.equal(first.lines[0], "✗ 「字幕」(スワヒリ語): 言語を選ぶ一覧に「スワヒリ語」が見つかりませんでした");
+    assert.equal(first.lines[1], "⚠ まだの字幕: 「英語」。字幕の言語を選ぶダイアログを閉じてから、知らせの「次の字幕へ」を押してください");
+    assert.deepEqual(first.actions, ["次の字幕へ(英語)", "次へ"]);
+
+    const still = await press("次の字幕へ(英語)");
+    assert.match(still.sum, /字幕の言語を選ぶダイアログが開いたままです/);
+
+    await page.evaluate(() => ((document.getElementById("lang") as HTMLElement).style.display = "none"));
+    const english = await press("次の字幕へ(英語)");
+    assert.match(english.lines[0]!, /^✓ 「字幕」\(英語\): intro\.en\.srt をアップロードさせました/);
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { got: unknown[] }).got), [{ name: "intro.en.srt", language: "英語" }]);
+  });
+
   it("関連動画が URL なら動画 ID で検索し、その ID の候補を選ぶ(#related-video-button でも当たる)", async () => {
     await open(studio({ relatedId: true }), { related: "https://youtu.be/dQw4w9WgXcQ", subtitles: [] });
     const r = await press("次へ");

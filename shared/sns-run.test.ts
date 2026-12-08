@@ -151,6 +151,15 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     assert.match(elsewhere.text, /関連動画\(youtube_related\)は、YouTube Studio のアップロードのダイアログの「動画の要素」で入れます/);
     const subsOnly = await runSnsFill(plan("youtube", { subtitles: { アラビア語: "./intro.ar.srt" } }), fakeTab().exec);
     assert.match(subsOnly.text, /字幕の画面が見つかりませんでした/);
+
+    // md に訳が併記されていても、訳のダイアログが開いていなければ、アップロードの段を確かめて「次へ」を渡す
+    const translations = { 英語: { title: "English title" } };
+    const withTr = fakeTab({ uploadStep: "elements" });
+    const tr = await runSnsFill(plan("youtube", { texts: { youtube_related: "声で跳ぶゲーム" }, translations }), withTr.exec);
+    assert.equal(tr.kind, "ok");
+    assert.deepEqual(tr.youtubeSteps, { related: "声で跳ぶゲーム", subtitles: [] });
+    const trElsewhere = await runSnsFill(plan("youtube", { texts: { youtube_related: "声で跳ぶゲーム" }, translations }), fakeTab().exec);
+    assert.match(trElsewhere.text, /「タイトルと説明」のダイアログが見つかりませんでした/);
   });
 
   it("画像の設定には、ポップアップが見つけた画像を付けて渡す(見つからなければ付けない)", () => {

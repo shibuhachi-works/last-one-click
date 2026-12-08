@@ -96,6 +96,16 @@ function openDialogs(selectors: readonly string[]): HTMLElement[] {
 /** 字幕の画面が開いているか */
 const captionsOpen = () => findAll(YOUTUBE_ELEMENTS.captionsModal).length > 0;
 
+/** 字幕の言語を選ぶダイアログが開いているか */
+const languagePickerOpen = () => openDialogs(YOUTUBE_ELEMENTS.languageDialog).some((d) => findAll(YOUTUBE_ELEMENTS.languageItems, d).length > 0);
+
+/** 字幕の画面か、言語を選ぶダイアログが開いたままなら、閉じてほしいことの説明を返す */
+function subtitleUiOpen(): string | null {
+  if (captionsOpen()) return "字幕の画面が開いたままです。中身を確かめて「完了」で閉じてから";
+  if (languagePickerOpen()) return "字幕の言語を選ぶダイアログが開いたままです。閉じてから";
+  return null;
+}
+
 /** 欄に文字を入れて input を起こす(React などが気づくように、元の setter で入れる) */
 function setValue(input: HTMLInputElement, v: string) {
   input.focus();
@@ -227,7 +237,8 @@ export async function addYoutubeSubtitle(req: YoutubeSubtitleRequest): Promise<{
     }
     if (!captionsOpen() && picker) {
       const r = await chooseLanguage(picker, req.language);
-      if (r) return { line: `✗ ${label}: ${r}`, opened: false };
+      // 選べずにダイアログが開いたままなら、次の言語は人が閉じてから(開いたままだと次の言語も選べないため)
+      if (r) return { line: `✗ ${label}: ${r}`, opened: languagePickerOpen() };
       for (let i = 0; i < 30 && !captionsOpen(); i++) await wait(100);
     }
     if (!captionsOpen()) return { line: `✗ ${label}: 「追加」を押しましたが、字幕の画面が開きませんでした(探したもの: ytve-captions-editor-modal)`, opened: false };
@@ -308,6 +319,8 @@ type Flow = {
   nextSubtitle: number;
   /** 「動画の要素」の画面にいるか(「次の字幕へ」はこのときだけ出す) */
   onElements: boolean;
+  /** 知らせを出したときの段(人が画面の「次へ」で先に進めたかを見分ける) */
+  at: YoutubeUploadStep | "unknown";
 };
 
 function show(flow: Flow, text: string, kind: BannerKind, actions: BannerAction[] = []) {
@@ -334,10 +347,11 @@ async function subtitleLines(flow: Flow): Promise<string[]> {
     const r = await addYoutubeSubtitle(req);
     lines.push(r.line);
     // 字幕の画面・言語のダイアログが開いたままなら、次の言語は人が閉じてから
-    if (r.opened || captionsOpen()) break;
+    if (r.opened || subtitleUiOpen()) break;
   }
   if (remaining(flow).length) {
-    lines.push(`⚠ まだの字幕: ${remaining(flow).map((s) => `「${s.language}」`).join("・")}。字幕の画面の中身を確かめて「完了」で閉じてから、知らせの「次の字幕へ」を押してください`);
+    const close = languagePickerOpen() && !captionsOpen() ? "字幕の言語を選ぶダイアログを閉じてから" : "字幕の画面の中身を確かめて「完了」で閉じてから";
+    lines.push(`⚠ まだの字幕: ${remaining(flow).map((s) => `「${s.language}」`).join("・")}。${close}、知らせの「次の字幕へ」を押してください`);
   }
   return lines;
 }
@@ -371,8 +385,9 @@ function report(flow: Flow, where: string, lines: string[]) {
 
 /** 知らせの「次の字幕へ」 */
 async function continueSubtitles(flow: Flow) {
-  if (captionsOpen()) {
-    show(flow, "字幕の画面が開いたままです。中身を確かめて「完了」で閉じてから、もう一度「次の字幕へ」を押してください。", "warn", actionsFor(flow));
+  const open = subtitleUiOpen();
+  if (open) {
+    show(flow, `${open}、もう一度「次の字幕へ」を押してください。`, "warn", actionsFor(flow));
     return;
   }
   show(flow, "「動画の要素」の字幕を入れています。", "info");
@@ -381,29 +396,39 @@ async function continueSubtitles(flow: Flow) {
 
 /** 知らせの「次へ」。画面の「次へ」を押し、進んだ段に合わせて入れる・知らせる */
 async function goNext(flow: Flow) {
-  if (captionsOpen()) {
-    show(flow, "字幕の画面が開いたままです。中身を確かめて「完了」で閉じてから、もう一度「次へ」を押してください。", "warn", actionsFor(flow));
+  const open = subtitleUiOpen();
+  if (open) {
+    show(flow, `${open}、もう一度「次へ」を押してください。`, "warn", actionsFor(flow));
     return;
   }
+  // 知らせを出したあと、人が画面の「次へ」で先に進めていれば、画面の「次へ」は押さずに今の段を扱う(段を飛ばさないように)
+  const now = readYoutubeUploadStep(YOUTUBE_STEP_SPEC);
+  if (now && now !== "unknown" && now !== flow.at) return arrive(flow, now, false);
   show(flow, "画面の「次へ」を押しています。", "info");
   const r = await pressYoutubeNext();
   if ("error" in r) {
     show(flow, `${r.error}。`, "error", actionsFor(flow));
     return;
   }
-  flow.onElements = r.step === "elements";
-  if (r.step === "elements") return fillElements(flow);
-  if (r.step === "checks") {
+  return arrive(flow, r.step);
+}
+
+/** 進んだ段に合わせて入れる・知らせる */
+async function arrive(flow: Flow, step: YoutubeUploadStep | "unknown", pressed = true) {
+  flow.at = step;
+  flow.onElements = step === "elements";
+  if (step === "elements") return fillElements(flow);
+  if (step === "checks") {
     show(flow, "「チェック」の画面です。拡張は何も入れません。チェックの結果を確かめてから「次へ」を押してください。", "ok", actionsFor(flow));
     return;
   }
-  if (r.step === "visibility") {
+  if (step === "visibility") {
     // 最後の段。「次へ」は出さず、「保存」「公開」は押さない
     show(flow, "「公開設定」の画面です。拡張は何も入れず、「公開」「保存」も押しません。公開範囲などを確かめてから「保存」(公開)を押してください。", "ok");
     return;
   }
-  const where = r.step === "unknown" ? "どの画面か分かりませんでした" : `「${stepLabel(r.step)}」の画面です`;
-  show(flow, `画面の「次へ」を押しました。${where}。画面を確かめてください。`, "warn", actionsFor(flow));
+  const where = step === "unknown" ? "どの画面か分かりませんでした" : `「${stepLabel(step)}」の画面です`;
+  show(flow, `${pressed ? "画面の「次へ」を押しました。" : ""}${where}。画面を確かめてください。`, "warn", actionsFor(flow));
 }
 
 /**
@@ -411,13 +436,14 @@ async function goNext(flow: Flow) {
  * ダイアログでなければ(動画の編集の画面など)、ふつうの知らせだけを出す
  */
 export function showYoutubeSteps(text: string, kind: BannerKind, opts: StepBannerOptions, plan: YoutubeStepPlan) {
-  const flow: Flow = { opts, plan, related: readYoutubeRelated(plan.related), relatedDone: false, nextSubtitle: 0, onElements: false };
+  const flow: Flow = { opts, plan, related: readYoutubeRelated(plan.related), relatedDone: false, nextSubtitle: 0, onElements: false, at: "unknown" };
   const step = readYoutubeUploadStep(YOUTUBE_STEP_SPEC);
   if (step === null || step === "visibility" || findAll(YOUTUBE_STEP_SPEC.next).length === 0) {
     show(flow, text, kind);
     return;
   }
   // もう「動画の要素」の画面なら、そこで関連動画・字幕を入れる(「次へ」で飛ばさないように)
+  flow.at = step;
   if (step === "elements") {
     flow.onElements = true;
     void fillElements(flow);

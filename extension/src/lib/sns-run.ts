@@ -121,13 +121,14 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
     }
     if (language && translations) return fillTranslation(translations, language, exec);
     const related = (plan.texts.youtube_related ?? "").trim();
-    if ((subtitles || related) && !translations && reqs.length + settings.length === 0) {
+    // md に訳(youtube_translations など)が併記されていても、訳のダイアログが開いていなければ、アップロードの段を確かめる
+    if ((subtitles || related) && reqs.length + settings.length === 0) {
       // 「詳細」に入れるものは無いが、アップロードのダイアログなら「次へ」で「動画の要素」に進んで関連動画・字幕を入れる
       const step = await exec({ func: readYoutubeUploadStep, args: [YOUTUBE_STEP_SPEC] });
       if (step === "details" || step === "elements" || step === "checks" || step === "unknown") {
         return { text: "YouTube の「詳細」には、md に入れるものがありません。", kind: "ok", youtubeSteps: youtubeStepPlan(plan) };
       }
-      if (!subtitles) {
+      if (!subtitles && !translations) {
         return fail("関連動画(youtube_related)は、YouTube Studio のアップロードのダイアログの「動画の要素」で入れます。動画を選んでアップロードのダイアログを開いてから、もう一度押してください。");
       }
     }
