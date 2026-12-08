@@ -398,6 +398,17 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     assert.match((await status()) ?? "", /youtube_translations に「韓国語」がありません\(書いてある言語: 英語・アラビア語\)/);
     assert.equal(((await injected()) as unknown[]).length, 1);
 
+    // 言語のダイアログが 2 つ出ていて決まらない: 開いていないのとは分けて、どこにも入れずに止める
+    await popup.evaluate(() => {
+      const g = globalThis as unknown as { __dialogLanguage: unknown; __injected: unknown[] };
+      g.__dialogLanguage = { ambiguous: ["英語", "アラビア語"] };
+      g.__injected.length = 0;
+    });
+    await safeClickLike(popup, "#sns-fill");
+    await popup.waitForFunction(() => /2 つ以上出ていて/.test(document.getElementById("status-sns")?.textContent ?? ""));
+    assert.match((await status()) ?? "", /ダイアログが 2 つ以上出ていて\(英語・アラビア語\)、どの言語に入れるか分かりませんでした/);
+    assert.equal(((await injected()) as unknown[]).length, 1);
+
     // ダイアログが開いていない(md に「詳細」の文も無い): 開き方を知らせる
     await popup.evaluate(() => {
       (globalThis as unknown as { __dialogLanguage: null }).__dialogLanguage = null;

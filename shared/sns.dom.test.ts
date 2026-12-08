@@ -145,13 +145,13 @@ describe("fillSnsFields (DOM。#258)", () => {
       { src: langSrc, sel: YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS },
     );
     assert.equal(lang, "アラビア語");
-    // 出ている言語が 2 つあれば、どちらか決めずに読めなかったことにする
+    // 出ている言語が 2 つあれば、どちらか決めずに、決まらないこと(ambiguous)を返す(開いていないときの null とは分ける)
     await page.setContent(`<!doctype html><html><body>${dialog("英語", false)}${dialog("アラビア語", false)}</body></html>`);
     const lang2 = await page.evaluate(
-      ({ src, sel }) => (new Function(`return (${src})`)() as (s: string[]) => string | null)(sel),
+      ({ src, sel }) => (new Function(`return (${src})`)() as (s: string[]) => unknown)(sel),
       { src: langSrc, sel: YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS },
     );
-    assert.equal(lang2, null);
+    assert.deepEqual(lang2, { ambiguous: ["英語", "アラビア語"] });
   });
 
   it("Draft.js が選んだ範囲を写さなくても(中の位置は文の最後のまま)、キーで先に消してから入れ、中身からもファイル名を消す(TikTok。2026-12-08)", async () => {
