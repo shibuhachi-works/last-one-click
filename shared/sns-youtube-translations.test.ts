@@ -81,8 +81,11 @@ describe("YouTube のほかの言語のタイトルと説明(md)", () => {
     assert.equal(pickYoutubeTranslation(regional, "Portuguese (Portugal)")?.translation.title, "PT");
     assert.equal(pickYoutubeTranslation(regional, "Portuguese (Brazil)")?.translation.title, "BR");
     assert.equal(pickYoutubeTranslation(regional, "ポルトガル語 (ブラジル)")?.translation.title, "ブラジル");
-    assert.equal(pickYoutubeTranslation(regional, "ポルトガル語（ポルトガル）"), undefined);
+    // 日本語の画面の名前と英語の画面の名前は、地域付きの言語でも同じものとして当てる
+    assert.equal(pickYoutubeTranslation(regional, "ポルトガル語（ポルトガル）")?.translation.title, "PT");
+    // 地域の無い名前に、地域付きの言語が 2 つ以上当たるときは決めない
     assert.equal(pickYoutubeTranslation(regional, "Portuguese"), undefined);
+    assert.equal(pickYoutubeTranslation({ "Portuguese (Brazil)": { title: "BR" } }, "Spanish (Spain)"), undefined);
     assert.equal(pickYoutubeTranslation(regional, "Portuguese (Brazil) (Video language)")?.translation.title, "BR");
   });
 
@@ -119,6 +122,22 @@ describe("YouTube のほかの言語のタイトルと説明(md)", () => {
     assert.equal(pickYoutubeTranslation(t!, "Arabic")?.language, "アラビア語");
     assert.equal(pickYoutubeTranslation(t!, "English (Video language)")?.language, "英語");
     assert.equal(pickYoutubeTranslation({ English: { title: "E" } }, "英語")?.translation.title, "E");
+  });
+
+  it("全言語: 地域付きのコード・大文字小文字の違うキーも読み、youtube_translations と合わせても地域の違う言語を消さない", () => {
+    const t = readYoutubeTranslationsFromCodes({
+      "youtube_title_pt-BR": "Título",
+      youtube_PT_br: "Descrição",
+      youtube_title_ja: "日本語のタイトル",
+      youtube_title_es_419: "Título LA",
+    });
+    assert.deepEqual(t, {
+      "ポルトガル語（ブラジル）": { title: "Título", description: "Descrição" },
+      日本語: { title: "日本語のタイトル" },
+      "スペイン語（ラテンアメリカ）": { title: "Título LA" },
+    });
+    const merged = mergeYoutubeTranslations({ ポルトガル語: { title: "PT" }, "Japanese": { title: "J" } }, t);
+    assert.deepEqual(Object.keys(merged!), ["ポルトガル語", "Japanese", "ポルトガル語（ブラジル）", "スペイン語（ラテンアメリカ）"]);
   });
 
   it("youtube_translations と言語コードの形を合わせる。同じ言語は youtube_translations を使う", () => {
