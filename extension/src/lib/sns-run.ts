@@ -27,7 +27,7 @@ import {
   type YoutubeTranslations,
 } from "../../../shared/sns-youtube-translations";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, pickYoutubeSubtitle, type YoutubeSubtitleRequest, type YoutubeSubtitles } from "../../../shared/sns-youtube-subtitles";
-import { YOUTUBE_STEP_SPEC, readYoutubeUploadStep, type YoutubeStepPlan } from "../../../shared/sns-youtube-steps";
+import { YOUTUBE_STEP_SPEC, readYoutubeStepsBusy, readYoutubeUploadStep, type YoutubeStepPlan } from "../../../shared/sns-youtube-steps";
 
 /** ポップアップから受け取る、入れるもの一式(関数を含まない。メッセージで渡せる形) */
 export type SnsPlan = {
@@ -96,6 +96,8 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
   const { translations, subtitles } = plan;
   // YouTube の言語の字幕の画面が開いていれば、その言語の字幕ファイルだけを入れる(md に無ければ知らせる。「詳細」の欄には入れない)
   if (service.id === "youtube") {
+    // ページで「動画の要素」などに入れている途中なら、並んで入れないように断る(人がポップアップから押し直したとき)
+    if ((await exec({ func: readYoutubeStepsBusy })) === true) return fail("YouTube の画面に入れている途中です。右下の知らせを確かめてから、もう一度押してください。");
     // 閉じた字幕の画面が見えないまま残っていても、開いていることにしない(「詳細」や「タイトルと説明」に入れられなくなるため)
     const read = (await exec({ func: readYoutubeTranslationLanguage, args: [YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true] })) as ReturnType<typeof readYoutubeTranslationLanguage> | undefined;
     if (read && typeof read === "object" && Array.isArray(read.ambiguous)) {

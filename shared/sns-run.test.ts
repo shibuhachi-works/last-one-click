@@ -6,7 +6,7 @@ import { attachFiles, runSnsFill as runSnsFillOrNull, type SnsExec, type SnsInje
 import { fillSnsFields, syncDraftText, type SnsImageFile } from "./sns.js";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS } from "./sns-youtube-subtitles.js";
 import { readYoutubeTranslationLanguage } from "./sns-youtube-translations.js";
-import { readYoutubeUploadStep } from "./sns-youtube-steps.js";
+import { readYoutubeStepsBusy, readYoutubeUploadStep } from "./sns-youtube-steps.js";
 
 /** 段に分かれていないサービスは、いつも知らせる文を返す(null にならない) */
 async function runSnsFill(plan: SnsPlan, exec: SnsExec) {
@@ -18,11 +18,12 @@ async function runSnsFill(plan: SnsPlan, exec: SnsExec) {
 type Call = { what: string; world: string; args: unknown[] };
 
 /** 模擬のタブ。subtitleLanguage・dialogLanguage は開いている字幕の画面・「タイトルと説明」のダイアログの言語 */
-function fakeTab(opts: { subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null } = {}) {
+function fakeTab(opts: { busy?: boolean; subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null } = {}) {
   const calls: Call[] = [];
   const exec = async (i: SnsInject): Promise<unknown> => {
     const args = i.args ?? [];
     const world = i.world ?? "ISOLATED";
+    if (i.func === readYoutubeStepsBusy) return opts.busy ?? false;
     if (i.func === readYoutubeTranslationLanguage) {
       const subtitle = args[0] === YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS;
       calls.push({ what: subtitle ? "readSubtitle" : "readDialog", world, args });
@@ -151,6 +152,13 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     assert.match(elsewhere.text, /関連動画\(youtube_related\)は、YouTube Studio のアップロードのダイアログの「動画の要素」で入れます/);
     const subsOnly = await runSnsFill(plan("youtube", { subtitles: { アラビア語: "./intro.ar.srt" } }), fakeTab().exec);
     assert.match(subsOnly.text, /字幕の画面が見つかりませんでした/);
+
+    // ページで「動画の要素」などに入れている途中なら、何も読まず・入れずに断る
+    const busy = fakeTab({ busy: true, uploadStep: "details" });
+    const refused = await runSnsFill(plan("youtube", { texts: { youtube_title: "日本語", youtube_related: "声で跳ぶゲーム" } }), busy.exec);
+    assert.equal(refused.kind, "error");
+    assert.match(refused.text, /YouTube の画面に入れている途中です/);
+    assert.deepEqual(busy.calls, []);
 
     // md に訳が併記されていても、訳のダイアログが開いていなければ、アップロードの段を確かめて「次へ」を渡す
     const translations = { 英語: { title: "English title" } };

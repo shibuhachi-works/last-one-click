@@ -36,11 +36,13 @@ type StudioOptions = {
   title?: "late" | "none";
   /** 「次へ」のあと、段の表示が消えてから次の段が出るまで少しかかる(そのあいだはどの段か分からない) */
   slowStep?: boolean;
+  /** アップロードのダイアログに opened が付き、言語の一覧は role="listbox"(tp-yt-paper-dialog ではない) */
+  listbox?: boolean;
 };
 
 const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
 <ytcp-uploads-dialog>
-  <tp-yt-paper-dialog id="dialog" role="dialog">
+  <tp-yt-paper-dialog id="dialog" role="dialog" ${o.listbox ? "opened" : ""}>
     <ytcp-stepper id="stepper">
       <button id="step-badge-0" class="step" state="active">詳細</button>
       <button id="step-badge-1" class="step">動画の要素</button>
@@ -67,12 +69,12 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
   </tp-yt-paper-dialog>
 </ytcp-video-pick-dialog>
 <ytcp-language-picker>
-  <tp-yt-paper-dialog id="lang" role="dialog" style="display:none">
+  <${o.listbox ? 'div role="listbox"' : 'tp-yt-paper-dialog role="dialog"'} id="lang" style="display:none">
     <tp-yt-paper-item>英語</tp-yt-paper-item>
     <tp-yt-paper-item>アラビア語</tp-yt-paper-item>
     <tp-yt-paper-item>日本語</tp-yt-paper-item>
     ${o.langConfirm ? '<ytcp-button id="lang-confirm"><button>確認</button></ytcp-button>' : ""}
-  </tp-yt-paper-dialog>
+  </${o.listbox ? "div" : "tp-yt-paper-dialog"}>
 </ytcp-language-picker>
 <ytve-captions-editor-modal style="display:none">
   <tp-yt-paper-dialog aria-modal="true">
@@ -375,6 +377,29 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     const english = await press("次の字幕へ(英語)");
     assert.match(english.lines[0]!, /^✓ 「字幕」\(英語\): intro\.en\.srt をアップロードさせました/);
     assert.deepEqual(await page.evaluate(() => (window as unknown as { got: unknown[] }).got), [{ name: "intro.en.srt", language: "英語" }]);
+  });
+
+  it("アップロードのダイアログに opened が付いていても、言語の一覧(role=listbox)を見つけて選ぶ", async () => {
+    await open(studio({ listbox: true }), { subtitles: [{ language: "アラビア語", path: "./intro.ar.srt", file: file("intro.ar.srt") }] });
+    const r = await press("次へ");
+    assert.match(r.lines[0]!, /^✓ 「字幕」\(アラビア語\): intro\.ar\.srt をアップロードさせました/);
+  });
+
+  it("入れている途中は、入れ始め直し(注入し直し)も知らせのボタンも受け付けない。前の入れ始めの知らせのボタンは何もしない", async () => {
+    const plan: YoutubeStepPlan = { related: "声で跳ぶゲーム", subtitles: [] };
+    await open(studio({ staleResults: true }), plan);
+    await page.evaluate(() => (window as unknown as { __press: (l: string) => void }).__press("次へ"));
+    await page.waitForFunction(() => (window as unknown as { pressed: string[] }).pressed.includes("関連動画の追加"));
+    assert.equal(await page.evaluate(() => (globalThis as unknown as { __lastOneClickYoutubeStepsState: { busy: boolean } }).__lastOneClickYoutubeStepsState.busy), true);
+    // 注入し直して入れ始め直しても、途中の知らせを残して何もしない
+    await page.addScriptTag({ content: script });
+    await page.evaluate((plan) => (window as unknown as { __lastOneClickYoutubeSteps: (t: string, k: string, ti: string, c: string, p: unknown) => void }).__lastOneClickYoutubeSteps("詳細", "ok", "t", "#f00", plan), plan);
+    await page.waitForFunction(() => {
+      const b = (window as unknown as { __banner: () => Banner | null }).__banner();
+      return !!b && b.state !== "working";
+    });
+    assert.deepEqual((await pressed()).filter((p) => p === "関連動画の追加"), ["関連動画の追加"], "関連動画は 1 回だけ");
+    assert.equal(await page.evaluate(() => (globalThis as unknown as { __lastOneClickYoutubeStepsState: { busy: boolean } }).__lastOneClickYoutubeStepsState.busy), false);
   });
 
   it("関連動画が URL なら動画 ID で検索し、その ID の候補を選ぶ(#related-video-button でも当たる)", async () => {
