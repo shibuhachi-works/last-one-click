@@ -45,7 +45,7 @@ note の Cookie・パスワードには触れません。ポップアップと�
 
 md の見本(書き換えて使う型と説明)は [templates/note/](templates/note/) にあります。拡張でできることを全部入れてあるので、そのまま読み込んで試すこともできます。
 
-ショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するときの md の見本は [templates/short-video/](templates/short-video/) にあります(v0.2.1 から)。
+ショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するときの md の見本は [templates/short-video/](templates/short-video/) にあります(v0.2.1 から。英語版の `post.en.md` もあります)。
 
 ```markdown
 ---
@@ -69,7 +69,7 @@ thumbnail: ./thumbnail.png  # 省略可(1280x670 推奨)
 | `youtube_kids`・`youtube_age_restriction`・`youtube_paid_promotion`・`youtube_ai` | - | (Chrome 拡張版。v0.2.1 から)YouTube の「詳細」の、子ども向けか・年齢制限・有料プロモーション・AI の使用。`はい` か `いいえ`。同じボタンで、その値のラジオボタンだけを押す(書かなければ押さない)。note には入れない |
 | `instagram_ai_label`・`instagram_hide_likes`・`instagram_comments_off` | - | (Chrome 拡張版。v0.2.1 から)Instagram の投稿画面の、AI ラベル・「いいね！」数と閲覧数を隠す・コメントをオフにするのスイッチ。`はい` でオン、`いいえ` でオフ。キャプションと同じボタンで、今と違うスイッチだけを押す(書かなければ押さない)。note には入れない |
 | `tiktok_allow_comments`・`tiktok_allow_reuse`・`tiktok_allow_remix`・`tiktok_ai_label`・`tiktok_age_restriction` | - | (Chrome 拡張版。v0.2.1 から)TikTok Studio の「さらに表示」の中の、コメント・コンテンツの再利用・リミックスの許可、AI 生成コンテンツ、視聴者制限(18 歳以上)。`はい` でオン、`いいえ` でオフ。キャプションと同じボタンで、今と違うものだけを押す(書かなければ押さない)。note には入れない |
-| `youtube_remix` | - | (Chrome 拡張版。v0.2.1 から)YouTube のショート リミックス。`動画と音声` か `音声のみ`。note には入れない |
+| `youtube_remix` | - | (Chrome 拡張版。v0.2.1 から)YouTube のショート リミックス。`動画と音声` か `音声のみ`(英語の `video_and_audio`・`audio_only` も読める)。note には入れない |
 | `youtube_playlists` | - | (Chrome 拡張版。v0.2.1 から)YouTube の再生リスト。`[a, b]` か「,」区切りで、YouTube Studio に出る名前と同じに書く(名前に「,」「、」があるときは `["a、b"]` のように引用符で囲む)。同じボタンで「再生リスト」の「選択」を開き、その名前の再生リストにチェックを入れて「完了」を押す(もう入っているものは外さない。無い名前は作らずに知らせる)。note には入れない |
 | `youtube_translations` | - | (Chrome 拡張版。v0.2.1 から)YouTube の、ほかの言語のタイトルと説明。言語の名前(YouTube Studio の画面に出る名前。`英語`・`アラビア語` など)ごとに `title:`・`description:` を書く。YouTube Studio の動画の「字幕」で、言語の「タイトルと説明」の「追加」を押して開いたダイアログのタブで「YouTube の下書きを作成」を押すと、その言語のものが訳の欄に入る(「公開」は押さない)。note には入れない |
 | `youtube_title_<コード>`・`youtube_<コード>` | - | (Chrome 拡張版。v0.2.1 から)`youtube_translations` の代わりに、言語コードの形でも書ける(`youtube_title_en:`・`youtube_en:` が英語のタイトルと説明、`_ar` がアラビア語など。使えるコードは [templates/short-video/README.md](templates/short-video/README.md))。note には入れない |

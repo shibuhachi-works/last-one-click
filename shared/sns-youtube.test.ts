@@ -70,6 +70,15 @@ describe("ショート動画の投稿: YouTube の設定(タグ・ラジオボ�
     assert.match(m.text, /はい・いいえ のどれかで書いてください/);
   });
 
+  it("ショート リミックスは英語でも書ける(大文字・小文字、「_」「-」・空白のちがいは問わない)", () => {
+    const sel = (v: string) => snsSettingRequests(YOUTUBE_SERVICE, { youtube_remix: v })[0]!.request;
+    const both = { kind: "choice", label: "ショート リミックス", selectors: ['tp-yt-paper-radio-button[name="REMIX_SOURCE_OPTION_OPT_IN"]'] };
+    const audio = { kind: "choice", label: "ショート リミックス", selectors: ['tp-yt-paper-radio-button[name="REMIX_SOURCE_OPTION_VISUAL_OPT_OUT_AND_PERFORM_ACTIONS"]'] };
+    for (const v of ["video_and_audio", "Video and audio", "video-and-audio", "動画と音声"]) assert.deepEqual(sel(v), both, v);
+    for (const v of ["audio_only", "Audio only", "AUDIO-ONLY", "音声のみ"]) assert.deepEqual(sel(v), audio, v);
+    assert.deepEqual(sel("video_only"), { kind: "invalid", label: "ショート リミックス" });
+  });
+
   it("splitTags: 空白は区切らない(タグに空白が入ることがあるため)", () => {
     assert.deepEqual(splitTags("[Last One Click, 個人開発]"), ["Last One Click", "個人開発"]);
     assert.deepEqual(splitTags("a,,b"), ["a", "b"]);

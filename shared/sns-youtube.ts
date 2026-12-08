@@ -61,6 +61,8 @@ export const YOUTUBE_SERVICE: SnsService = {
         動画と音声: radio("REMIX_SOURCE_OPTION_OPT_IN"),
         音声のみ: radio("REMIX_SOURCE_OPTION_VISUAL_OPT_OUT_AND_PERFORM_ACTIONS"),
       },
+      // 英語でも書ける(video_and_audio・audio_only。大文字・小文字、「_」「-」・空白のちがいは問わない)
+      aliases: { "video and audio": "動画と音声", "audio only": "音声のみ" },
     },
     // 再生リスト。「詳細」の「再生リスト」の「選択」で開くダイアログ(ytcp-playlist-dialog)のチェックボックスから、名前の同じものを選び、「完了」を押す。
     // セレクタは 2026-12-07 にメンテナーが保存した「詳細」の画面の HTML から取った。押す動きは実機でまだ確かめていない。

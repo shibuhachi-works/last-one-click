@@ -1,0 +1,51 @@
+---
+# Sample md for posting a short video to X, Threads, YouTube, Instagram and TikTok (from v0.2.1).
+# This is the English version of post.md in the same folder. Choose the video on each site yourself,
+# and press the post / publish button yourself. The extension never presses it.
+title: Sample short video post             # For your own reference (not posted anywhere)
+
+# Captions. Wrap any text that contains "#" in "..." (otherwise everything after " #" is dropped as a YAML comment)
+x: "Caption for X #LastOneClick"
+threads: "Text for Threads #LastOneClick"
+youtube_title: "YouTube title #Shorts"
+youtube: |
+  YouTube description. For multiple lines, write "youtube: |" and indent the lines below it.
+  #LastOneClick
+instagram: "Instagram caption #LastOneClick"
+tiktok: "TikTok caption #LastOneClick"
+
+# YouTube settings ("Details"; tags, paid promotion, etc. are under "Show more"). Only the keys you write are filled in
+youtube_tags: [LastOneClick, indiedev]
+youtube_kids: no                          # Made for kids? yes or no
+youtube_age_restriction: no               # Restrict to viewers over 18?
+youtube_paid_promotion: no                # Contains paid promotion?
+youtube_ai: no                            # Altered or synthetic content (realistic people or events)?
+youtube_remix: video_and_audio            # Shorts remixing: video_and_audio or audio_only
+youtube_playlists: [Sample playlist]      # Playlists, spelled exactly as shown in YouTube Studio (new ones are not created)
+
+# YouTube titles and descriptions in other languages, by language code (youtube_title_<code> / youtube_<code>).
+# Open "Subtitles", press "Add" under "Title & description" for the language, and the extension fills in that language
+# (you press "Publish" yourself)
+youtube_title_ja: "日本語の YouTube のタイトル #Shorts"
+youtube_ja: |
+  日本語の YouTube の説明です。
+  #LastOneClick
+youtube_title_ar: "عنوان يوتيوب باللغة العربية #Shorts"
+youtube_ar: |
+  وصف يوتيوب باللغة العربية.
+  #LastOneClick
+
+# Instagram settings (switches). yes = on, no = off (pressed only if different from now)
+instagram_ai_label: no                    # AI label
+instagram_hide_likes: no                  # Hide like and view counts
+instagram_comments_off: no                # Turn off commenting
+
+# TikTok settings (under "Show more"). yes = on, no = off (pressed only if different from now)
+tiktok_allow_comments: yes                # Allow comments
+tiktok_allow_reuse: yes                   # Allow reuse of content
+tiktok_allow_remix: yes                   # Allow remix
+tiktok_ai_label: no                       # AI-generated content
+tiktok_age_restriction: no                # Restrict to viewers over 18
+---
+
+The body is not used when posting short videos (this sample is not a note article).
