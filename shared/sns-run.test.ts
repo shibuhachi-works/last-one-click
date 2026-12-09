@@ -2,7 +2,7 @@
 // service worker で動くものを、タブに入れる操作(exec)を差し替えて確かめる。何をどの順でタブに入れるかと、知らせる文を見る
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { attachFiles, runSnsFill as runSnsFillOrNull, type SnsExec, type SnsInject, type SnsPlan } from "../extension/src/lib/sns-run.js";
+import { attachFiles, runSnsFill as runSnsFillOrNull, snsPageBusyError, type SnsExec, type SnsInject, type SnsPlan } from "../extension/src/lib/sns-run.js";
 import { fillSnsFields, syncDraftText, type SnsImageFile } from "./sns.js";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS } from "./sns-youtube-subtitles.js";
 import { readYoutubeTranslationLanguage } from "./sns-youtube-translations.js";
@@ -153,12 +153,12 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     const subsOnly = await runSnsFill(plan("youtube", { subtitles: { アラビア語: "./intro.ar.srt" } }), fakeTab().exec);
     assert.match(subsOnly.text, /字幕の画面が見つかりませんでした/);
 
-    // ページで「動画の要素」などに入れている途中なら、何も読まず・入れずに断る
+    // ページで「動画の要素」などに入れている途中なら、知らせを出す前に断る文を返す(知らせの「次へ」を消さないため、文はポップアップへ)
     const busy = fakeTab({ busy: true, uploadStep: "details" });
-    const refused = await runSnsFill(plan("youtube", { texts: { youtube_title: "日本語", youtube_related: "声で跳ぶゲーム" } }), busy.exec);
-    assert.equal(refused.kind, "error");
-    assert.match(refused.text, /YouTube の画面に入れている途中です/);
+    assert.match((await snsPageBusyError("youtube", busy.exec)) ?? "", /YouTube の画面に入れている途中です/);
     assert.deepEqual(busy.calls, []);
+    assert.equal(await snsPageBusyError("youtube", fakeTab().exec), null);
+    assert.equal(await snsPageBusyError("x", busy.exec), null);
 
     // md に訳が併記されていても、訳のダイアログが開いていなければ、アップロードの段を確かめて「次へ」を渡す
     const translations = { 英語: { title: "English title" } };

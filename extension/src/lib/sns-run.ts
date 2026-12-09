@@ -61,6 +61,16 @@ export function snsServiceById(id: string): SnsService | undefined {
 const fail = (text: string): SnsOutcome => ({ text, kind: "error" });
 
 /**
+ * ページで「動画の要素」などに入れている途中なら、断る文を返す(人がポップアップから押し直したとき)。
+ * ページの知らせ(「次へ」「次の字幕へ」のボタン付き)を消さないよう、知らせを出す前に確かめ、文はポップアップに返す
+ */
+export async function snsPageBusyError(serviceId: string, exec: SnsExec): Promise<string | null> {
+  if (serviceId !== "youtube") return null;
+  if ((await exec({ func: readYoutubeStepsBusy })) !== true) return null;
+  return "YouTube の画面に入れている途中です。右下の知らせを確かめてから、もう一度押してください。";
+}
+
+/**
  * md の文・設定を、開いているそのサービスの画面に入れる。投げずに、知らせる文を返す。
  * null は、ページの側が知らせをもう出した(段に分かれた投稿の画面。知らせの「次へ」で続ける)
  */
@@ -96,8 +106,6 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
   const { translations, subtitles } = plan;
   // YouTube の言語の字幕の画面が開いていれば、その言語の字幕ファイルだけを入れる(md に無ければ知らせる。「詳細」の欄には入れない)
   if (service.id === "youtube") {
-    // ページで「動画の要素」などに入れている途中なら、並んで入れないように断る(人がポップアップから押し直したとき)
-    if ((await exec({ func: readYoutubeStepsBusy })) === true) return fail("YouTube の画面に入れている途中です。右下の知らせを確かめてから、もう一度押してください。");
     // 閉じた字幕の画面が見えないまま残っていても、開いていることにしない(「詳細」や「タイトルと説明」に入れられなくなるため)
     const read = (await exec({ func: readYoutubeTranslationLanguage, args: [YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true] })) as ReturnType<typeof readYoutubeTranslationLanguage> | undefined;
     if (read && typeof read === "object" && Array.isArray(read.ambiguous)) {
