@@ -2,7 +2,7 @@
 // sns-settings.js に入れてページ(ISOLATED の世界)で動く。service worker(lib/sns-run.ts)が「詳細」に入れ終えたら、ここで知らせに「次へ」を出す。
 // - 画面の「次へ」は、人が知らせの「次へ」を押したときだけ、safeClick で 1 回押す。「公開」「保存」は押さない(押さない文字を足して包む)
 // - 「動画の要素」では、関連動画(md の youtube_related)と字幕ファイル(言語ごと)を入れる。字幕は既存の fillYoutubeSubtitle で入れる
-// - 字幕の画面(ytve-captions-editor-modal)の「完了」「公開」「ドラフトを保存」は押さない。2 つ目からの言語は、人が「完了」で閉じてから「次の字幕へ」で入れる
+// - 字幕の画面(ytve-captions-editor-modal)の「完了」「公開」「ドラフトを保存」は押さない。ここで入れる字幕は 1 つ目の言語だけ。ほかの言語は Studio の「字幕」の画面で入れる
 // - 見つからないものは止まらずに、何が見つからなかったかを詳細の行(✗)に出す
 import {
   YOUTUBE_ELEMENTS,
@@ -335,9 +335,8 @@ type Flow = {
   plan: YoutubeStepPlan;
   related?: YoutubeRelated;
   relatedDone: boolean;
-  nextSubtitle: number;
-  /** 「動画の要素」の画面にいるか(「次の字幕へ」はこのときだけ出す) */
-  onElements: boolean;
+  /** 字幕を入れたか(入れるのは 1 つ目の言語だけ) */
+  subtitleDone: boolean;
   /** 何回目の入れ始めか(ポップアップから入れ始め直したら、前の知らせのボタンは何もしない) */
   run: number;
   /** 知らせを出したときの段(人が画面の「次へ」で先に進めたかを見分ける) */
@@ -375,33 +374,17 @@ function show(flow: Flow, text: string, kind: BannerKind, actions: BannerAction[
 
 const kindOf = (lines: string[]): BannerKind => (lines.some((l) => l.startsWith("✗")) ? "error" : lines.some((l) => l.startsWith("⚠")) ? "warn" : "ok");
 
-/** 残っている字幕の言語 */
-const remaining = (flow: Flow) => flow.plan.subtitles.slice(flow.nextSubtitle);
-
-/** その段で出すボタン(字幕が残っていれば「次の字幕へ」も) */
+/** その段で出すボタン */
 function actionsFor(flow: Flow): BannerAction[] {
-  const next: BannerAction = { label: "次へ", onClick: () => exclusive(flow, () => goNext(flow)) };
-  return flow.onElements && remaining(flow).length
-    ? [{ label: `次の字幕へ(${remaining(flow)[0]!.language})`, onClick: () => exclusive(flow, () => continueSubtitles(flow)) }, next]
-    : [next];
+  return [{ label: "次へ", onClick: () => exclusive(flow, () => goNext(flow)) }];
 }
 
-/** 字幕を、残っている言語の分だけ入れる。字幕の画面を開いたら、そこで止める(人が「完了」で閉じてから続ける) */
+/** 字幕を入れる。入れるのは 1 つ目の言語だけ(ほかの言語は Studio の「字幕」の画面で入れるので、ここでは知らせない) */
 async function subtitleLines(flow: Flow): Promise<string[]> {
-  const lines: string[] = [];
-  while (flow.nextSubtitle < flow.plan.subtitles.length) {
-    const req = flow.plan.subtitles[flow.nextSubtitle]!;
-    flow.nextSubtitle++;
-    const r = await addYoutubeSubtitle(req);
-    lines.push(r.line);
-    // 字幕の画面・言語のダイアログが開いたままなら、次の言語は人が閉じてから
-    if (r.opened || subtitleUiOpen()) break;
-  }
-  if (remaining(flow).length) {
-    const close = languagePickerOpen() && !captionsOpen() ? "字幕の言語を選ぶダイアログを閉じてから" : "字幕の画面の中身を確かめて「完了」で閉じてから";
-    lines.push(`⚠ まだの字幕: ${remaining(flow).map((s) => `「${s.language}」`).join("・")}。${close}、知らせの「次の字幕へ」を押してください`);
-  }
-  return lines;
+  const req = flow.plan.subtitles[0];
+  if (!req || flow.subtitleDone) return [];
+  flow.subtitleDone = true;
+  return [(await addYoutubeSubtitle(req)).line];
 }
 
 /** 「動画の要素」に入れる */
@@ -431,17 +414,6 @@ function report(flow: Flow, where: string, lines: string[]) {
   show(flow, `${head}\n\n${lines.join("\n")}`, kind, actionsFor(flow));
 }
 
-/** 知らせの「次の字幕へ」 */
-async function continueSubtitles(flow: Flow) {
-  const open = subtitleUiOpen();
-  if (open) {
-    show(flow, `${open}、もう一度「次の字幕へ」を押してください。`, "warn", actionsFor(flow));
-    return;
-  }
-  show(flow, "「動画の要素」の字幕を入れています。", "info");
-  report(flow, "「動画の要素」の字幕", await subtitleLines(flow));
-}
-
 /** 知らせの「次へ」。画面の「次へ」を押し、進んだ段に合わせて入れる・知らせる */
 async function goNext(flow: Flow) {
   const open = subtitleUiOpen();
@@ -464,7 +436,6 @@ async function goNext(flow: Flow) {
 /** 進んだ段に合わせて入れる・知らせる */
 async function arrive(flow: Flow, step: YoutubeUploadStep | "unknown", pressed = true) {
   flow.at = step;
-  flow.onElements = step === "elements";
   if (step === "elements") return fillElements(flow);
   if (step === "checks") {
     show(flow, "「チェック」の画面です。拡張は何も入れません。チェックの結果を確かめてから「次へ」を押してください。", "ok", actionsFor(flow));
@@ -484,7 +455,7 @@ async function arrive(flow: Flow, step: YoutubeUploadStep | "unknown", pressed =
  * ダイアログでなければ(動画の編集の画面など)、ふつうの知らせだけを出す
  */
 export function showYoutubeSteps(text: string, kind: BannerKind, opts: StepBannerOptions, plan: YoutubeStepPlan) {
-  const flow: Flow = { opts, plan, related: readYoutubeRelated(plan.related), relatedDone: false, nextSubtitle: 0, onElements: false, run: 0, at: "unknown" };
+  const flow: Flow = { opts, plan, related: readYoutubeRelated(plan.related), relatedDone: false, subtitleDone: false, run: 0, at: "unknown" };
   const st = state();
   // 入れている途中なら、その知らせを残す(sns-run.ts が先に断るので、ふつうは来ない)
   if (st.busy) return;
@@ -497,7 +468,6 @@ export function showYoutubeSteps(text: string, kind: BannerKind, opts: StepBanne
   // もう「動画の要素」の画面なら、そこで関連動画・字幕を入れる(「次へ」で飛ばさないように)
   flow.at = step;
   if (step === "elements") {
-    flow.onElements = true;
     void exclusive(flow, () => fillElements(flow));
     return;
   }
