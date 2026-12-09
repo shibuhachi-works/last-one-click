@@ -28,6 +28,8 @@ youtube_thumbnail: ./youtube-thumbnail.png  # Thumbnail image next to this md (J
 # Open the subtitles editor for the language in YouTube Studio and press the button: the extension uploads that language's file
 # with "Upload file" (with timing). You press "Publish" yourself.
 # Without these lines, subtitle files next to this md whose names end with a language code (youtube-subtitles.ja.srt) are used for that language
+# In the upload dialog ("Video elements"), the file for the video's language is used (the top one if the video language is not set). Keep a line for the video's language (English here)
+youtube_subtitles_en: ./youtube-subtitles.en.srt
 youtube_subtitles_ja: ./youtube-subtitles.ja.srt
 youtube_subtitles_ar: ./youtube-subtitles.ar.srt
 

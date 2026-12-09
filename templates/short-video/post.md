@@ -27,6 +27,8 @@ youtube_thumbnail: ./youtube-thumbnail.png  # サムネイル(v0.2.1 から)。m
 #   Studio で言語の字幕の画面を開いて押すと、その言語のファイルを「ファイルをアップロード」(タイムコードあり)で入れる(「公開」は自分で押す)。
 #   コードで書けない言語は youtube_subtitles: に、画面に出る名前で書く。
 #   書かなくても、md と同じフォルダの字幕ファイルの名前に言語コードがあれば(youtube-subtitles.en.srt の en)、その言語のファイルとして使う(v0.2.1 から)
+#   アップロードの「動画の要素」では「動画の言語」のものを入れる(動画の言語が決まっていなければ、いちばん上の言語)。動画の言語(この見本は日本語)の行も書いておく
+youtube_subtitles_ja: ./youtube-subtitles.ja.srt
 youtube_subtitles_en: ./youtube-subtitles.en.srt
 youtube_subtitles_ar: ./youtube-subtitles.ar.srt
 
