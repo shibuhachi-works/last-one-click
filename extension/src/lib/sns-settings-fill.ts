@@ -342,7 +342,20 @@ function findSubtitleUploadButtons(): HTMLElement[] {
   const hits = findAll([
     ["button", '[role="button"]', '[role="menuitem"]', '[role="option"]', "tp-yt-paper-item", "ytcp-button"].map((t) => `ytve-captions-editor-modal ${t}`).join(", "),
   ]).filter((el) => want.includes(norm(el.textContent ?? "")));
-  return hits.filter((el) => !hits.some((o) => o !== el && o.contains(el)));
+  const outer = (list: HTMLElement[]) => list.filter((el) => !list.some((o) => o !== el && o.contains(el)));
+  if (hits.length) return outer(hits);
+  // 行に「?」(ヘルプ)の説明の文字も入っていて、行全体の文字では一致しないとき: 文字が一致するいちばん内側の要素を探し、
+  // その押せる祖先(無ければその要素)を押す
+  const modal = "ytve-captions-editor-modal";
+  const leaves = Array.from(document.querySelectorAll<HTMLElement>(`${modal} *`)).filter(
+    (el) => shown(el) && want.includes(norm(el.textContent ?? "")) && !Array.from(el.children).some((c) => want.includes(norm(c.textContent ?? ""))),
+  );
+  const clickable = 'button, [role="button"], [role="menuitem"], [role="option"], tp-yt-paper-item, ytcp-button, ytcp-ve, [tabindex]';
+  const targets = leaves.map((el) => {
+    const up = el.closest<HTMLElement>(clickable);
+    return up && up.closest(modal) ? up : el;
+  });
+  return outer(Array.from(new Set(targets)));
 }
 
 /**

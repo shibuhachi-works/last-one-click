@@ -43,15 +43,16 @@ function settingsScript(): string {
 /**
  * late: 「字幕を追加する方法」の一覧が、画面が開いてから少し遅れて出る(アップロードの「動画の要素」から開いたとき)
  * textOnly: 「ファイルをアップロード」に #choose-upload-file が無く、文字だけで見分ける
+ * withHelp: さらに、行に「?」(ヘルプ)の説明の文字も入っていて、行全体の文字では一致しない(押せるのは tabindex の付いた行)
  */
-const studio = (opts: { noUpload?: boolean; withoutTimingChecked?: boolean; late?: boolean; textOnly?: boolean } = {}) => `<!doctype html><html><body>
+const studio = (opts: { noUpload?: boolean; withoutTimingChecked?: boolean; late?: boolean; textOnly?: boolean; withHelp?: boolean } = {}) => `<!doctype html><html><body>
 <ytve-captions-editor-modal>
   <tp-yt-paper-dialog aria-modal="true" aria-label="アラビア語字幕">
     <div id="video-editor-captions-modal-title">アラビア語</div>
     <button type="button" onclick="window.pressed.push('ドラフトを保存')">ドラフトを保存</button>
     <button type="button" onclick="window.pressed.push('公開')">公開</button>
     <ytve-captions-editor-options-panel ${opts.late ? 'style="display:none"' : ""}>
-      ${opts.noUpload ? "" : opts.textOnly ? `<tp-yt-paper-item id="upload-row" role="button"><span>ファイルをアップロード</span><button aria-label="ヘルプ"></button></tp-yt-paper-item>` : `<button id="choose-upload-file"><span>ファイルをアップロード</span></button>`}
+      ${opts.noUpload ? "" : opts.withHelp ? `<div id="upload-row" class="option" tabindex="0"><yt-icon></yt-icon><div class="label">ファイルをアップロード</div><tp-yt-paper-icon-button aria-label="ヘルプ"><tp-yt-paper-tooltip>字幕ファイルをアップロードして、字幕を追加します</tp-yt-paper-tooltip></tp-yt-paper-icon-button></div>` : opts.textOnly ? `<tp-yt-paper-item id="upload-row" role="button"><span>ファイルをアップロード</span><button aria-label="ヘルプ"></button></tp-yt-paper-item>` : `<button id="choose-upload-file"><span>ファイルをアップロード</span></button>`}
       <button id="choose-auto-sync" onclick="window.pressed.push('自動同期')">自動同期</button>
     </ytve-captions-editor-options-panel>
   </tp-yt-paper-dialog>
@@ -137,6 +138,10 @@ describe("fillYoutubeSubtitle: YouTube の字幕ファイル(DOM。#258)", () =>
     assert.equal(text.result, "filled");
     assert.deepEqual(text.pressed, ["ファイルをアップロード"]);
     assert.equal(text.got.length, 1);
+    const help = await run(studio({ late: true, withHelp: true }), srt);
+    assert.equal(help.result, "filled");
+    assert.deepEqual(help.pressed, ["ファイルをアップロード"]);
+    assert.equal(help.got.length, 1);
   });
 
   it("「タイムコードなし」が選ばれていれば、「タイムコードあり」を選んでから入れる", async () => {
