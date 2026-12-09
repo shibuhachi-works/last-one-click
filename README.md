@@ -3,12 +3,12 @@
 **The last one click is yours.** — 下書きまでは拡張が組み立てる。最後のワンクリックは、あなたの手で。
 
 **AI で書いた記事や投稿を、各サービスの投稿画面に入れるツールです。** 整形・画像・タグまで自動で入れて、そこで止まります。
-**投稿・公開ボタンは絶対に押しません。** 内容を確かめて最後の 1 クリックをするのは、いつも人です。
+**投稿・公開ボタンは絶対に押しません。** 内容を確かめて最後の 1 クリックをするのは、いつも人の手です。
 
 ![記事のフォルダをドロップすると、note の下書きにタイトル・本文・画像・ハッシュタグまで自動で入り、公開ボタンの手前で止まる様子](docs/images/demo.gif)
 
 - **使い方の動画**(74 秒、音声あり): [YouTube で見る](https://www.youtube.com/watch?v=gB_9mtI3LsU)
-- **入れ方**: [Chrome ウェブストアで入手](https://chromewebstore.google.com/detail/last-one-click/jomapffkhcdpnodaffobmpfofnnaihnd)。Chrome と Edge などの Chromium 系ブラウザで使えます。ZIP から手で入れる方法は [extension/README.md](extension/README.md) にあります
+- **入れ方**: [Chrome ウェブストアで入手](https://chromewebstore.google.com/detail/last-one-click/jomapffkhcdpnodaffobmpfofnnaihnd)。Chrome や Edge などの Chromium 系ブラウザで使えます。ZIP から手で入れる方法は [extension/README.md](extension/README.md) にあります
 - **使い方の記事**: [AIが書いた記事から 3ステップでnoteの下書きを作る方法(note)](https://note.com/shibuhachi/n/n9c41926f2a3a)。md の型・AI への頼み方・GitHub から読み込む手順などを詳しく書いています
 
 ## 使い方(note)
@@ -16,10 +16,10 @@
 1. **note.com にログインしておく**
 2. **ツールバーの拡張アイコンを押し、ポップアップの順に進める**
    - **① ファイルを入れる**: md ファイルと画像を選びます。記事のフォルダや ZIP でもかまいません。
-     - ドロップするときは、先に右上の「ウィンドウで開く」で別のウィンドウにします。ツールバーのポップアップは、Finder などに切り替えると閉じるためです。
-     - md のファイルが無いとき(AI のチャットの答えなど)は、「md を貼り付ける」に文字を貼って「読み込む」を押します(v0.2.1 から)。本文の画像は「画像を選ぶ」で足します。貼った文字はどこにも送りません。
+     - ファイルは、ポップアップの「md ファイルと画像(フォルダ・ZIP も可)をドロップ」の枠にドラッグ&ドロップしても入れられます。
+     - md のファイルが無いとき(AI のチャットの答えなど)は、「md を貼り付ける」に文字を貼って「読み込む」を押します(v0.2.1 から)。本文の画像は「画像を選ぶ」で足します。貼った文字を、拡張機能がどこかに保存したり、送ったりすることはありません(note のタブに渡すあいだだけブラウザの中に置き、渡したら消します)。
    - **② 内容を確認する**(v0.2.0 までは「② 入れる内容を確かめる」): md から読んだタイトル・ハッシュタグ・マガジン・価格が出ます。直すときは「直す」を押します。
-     - その下に、記事の点検(字数・読了時間の目安・見出しと画像の数・note に入らない書き方など)が 1 行出ます(v0.2.1 から)。知らせるだけで、下書きは作れます。
+     - その下に、記事の点検(字数・読了時間の目安・見出しと画像の数・note に入らない書き方など)が 1 行出ます(v0.2.1 から)。注意がお知らせに出るだけで、下書きを作成することはできます。
    - **③ 下書きを作成**(v0.2.0 までは「③ 下書きを作る」): ログイン中の note アカウントを確かめて、「note の下書きを作成」を押します。
 3. **入ったところを確かめる**: note のエディタが新しいタブで開き、タイトル・本文・見出し画像・本文の画像が入ったところで止まります。右下のバナーの「公開設定を入れる」を押すと、ハッシュタグ・マガジン(有料記事なら価格も)が入ったところで止まります。
 4. **自分で「投稿する」を押す**
@@ -36,12 +36,12 @@
 
 md に書いたキャプションや設定を、各 SNS の投稿画面に入れられます。md には `x:`・`threads:`・`youtube_title:`・`youtube:`・`instagram:`・`tiktok:` などを書きます。
 
-1. **そのサービスの投稿画面を開き、動画を自分で選ぶ**(拡張は動画を選びません)
-2. **そのタブで拡張アイコンを押す**: ポップアップのいちばん上の「入れる先」は、開いているタブから自動で選ばれます(押すと選び直せます)。
-3. **「(サービス名) の下書きを作成」を押す**: ログイン中のアカウントを確かめてから押します。ポップアップが閉じ、文が欄に入ったところで止まります。結果は、そのページの右下の知らせに出ます。
+1. **投稿したいサービスの投稿画面を開き、動画を自分で選ぶ**(拡張機能は動画を選ぶことができません)
+2. **ブラウザのツールバーから拡張アイコンを押す**: ポップアップのいちばん上の「入れる先」は、開いているタブから自動で選ばれます(押すと選び直せます)。
+3. **「(サービス名) の下書きを作成」を押す**: ログイン中のアカウントを確かめてから押してください。ポップアップが閉じ、md の文が投稿画面の欄に入ったところで止まります。入れた項目と入れられなかった項目は、投稿画面の右下のお知らせに出ます。
 4. **自分で投稿のボタンを押す**(「ポストする」「投稿」「公開」「シェア」など)
 
-SNS に入れるのは、そのサービスの投稿画面のタブでアイコンから開いたときだけです。拡張の権限は増やしていません。
+SNS に入れるのは、そのサービスの投稿画面のタブでアイコンを押して開いたときだけです。SNS に入れるために、拡張機能が読み書きできるサイト(権限)は増やしていません。
 サービスごとの細かい項目と実機で確かめた範囲は [extension/README.md](extension/README.md)、md の書き方は [templates/short-video/README.md](templates/short-video/README.md) にあります。
 
 ## 記事(md)の書き方
@@ -77,27 +77,57 @@ thumbnail: ./thumbnail.png  # 省略可(1280x670 推奨)
 
 ### front matter(SNS の投稿。Chrome 拡張版。v0.2.1 から)
 
-どれも note には入れません。書かなかった項目は入れず、押しません。設定の値は `はい` か `いいえ` です。
+どの項目も note には入れません。書かなかった項目は入れず、そのボタンやスイッチも押しません。
 入れ方の流れ・値の書き方の細かい決まり・文字数の目安は [templates/short-video/README.md](templates/short-video/README.md) にあります。
+
+#### 共通の項目と値の書き方
+
+| 項目 | 説明 |
+|---|---|
+| `title` | 管理用の題。どの SNS にも入れない |
+| 設定の値 | オン・オフの設定は `yes` か `no` で書く(`はい`・`いいえ`・`true`・`false` も読める) |
+| 「#」を含む値 | `"…"` で囲む(囲まないと「 #」から後ろが消える) |
+
+#### X
 
 | 項目 | 説明 |
 |---|---|
 | `x` | X のキャプション。投稿の欄に入れる |
+
+#### Threads
+
+| 項目 | 説明 |
+|---|---|
 | `threads` | Threads の投稿の文(上限 500 字)。欄にもう文字があれば消さずに止める |
+
+#### YouTube
+
+| 項目 | 説明 |
+|---|---|
 | `youtube_title`・`youtube` | YouTube Studio の「詳細」のタイトルと説明。タイトルは Studio が先に入れたファイル名を入れ替える。説明の欄にもう文字があれば消さずに止める |
-| `youtube_tags` | YouTube のタグ。`[a, b]` か「,」区切り。もうあるタグは重ねない |
-| `youtube_kids`・`youtube_age_restriction`・`youtube_paid_promotion`・`youtube_ai` | 子ども向けか・年齢制限・有料プロモーション・AI の使用。その値のラジオボタンだけを押す |
-| `youtube_remix` | ショート リミックス。`動画と音声` か `音声のみ` |
+| `youtube_tags` | タグ。`[a, b]` か「,」区切り。もうあるタグは重ねない |
+| `youtube_kids`・`youtube_age_restriction`・`youtube_paid_promotion`・`youtube_ai` | 子ども向けか・年齢制限・有料プロモーション・AI の使用。`yes`・`no` に合うラジオボタンだけを押す |
+| `youtube_remix` | ショート リミックス。`video_and_audio`(動画と音声)か `audio_only`(音声のみ) |
 | `youtube_playlists` | 再生リスト。YouTube Studio に出る名前で書く。無い名前は作らずに知らせる |
 | `youtube_thumbnail` | サムネイルの画像(JPG か PNG)。md からの相対パス |
 | `youtube_subtitles_<言語コード>` | 字幕ファイル(`.srt`・`.vtt`・`.sbv`)。md からの相対パス。md と同じフォルダの、名前に言語コードがあるファイル(`intro.ar.srt` など)は書かなくても使う |
-| `youtube_related` | 関連動画のタイトルか URL。「詳細」のあと、右下の知らせの「次へ」で「動画の要素」に進んで入れる(字幕もここで入れる) |
+| `youtube_related` | 関連動画のタイトルか URL。「詳細」のあと、右下のお知らせの「次へ」で「動画の要素」に進んで入れる(字幕もここで入れる) |
 | `youtube_translations`・`youtube_title_<コード>`・`youtube_<コード>` | ほかの言語のタイトルと説明。「字幕」の言語の「タイトルと説明」のダイアログで入れる |
+
+#### Instagram
+
+| 項目 | 説明 |
+|---|---|
 | `instagram` | Instagram のキャプション |
-| `instagram_ratio`・`instagram_cover` | 「切り取る」の比率と、「編集」のカバーの画像。右下の知らせの「次へ」で画面を進めながら入れる |
+| `instagram_ratio`・`instagram_cover` | 「切り取る」の比率と、「編集」のカバーの画像。右下のお知らせの「次へ」で画面を進めながら入れる |
 | `instagram_ai_label`・`instagram_hide_likes`・`instagram_comments_off` | AI ラベル・「いいね！」数と閲覧数を隠す・コメントをオフにする。今と違うスイッチだけを押す |
+
+#### TikTok
+
+| 項目 | 説明 |
+|---|---|
 | `tiktok` | TikTok Studio のキャプション。TikTok が先に入れる動画のファイル名は入れ替える |
-| `tiktok_allow_comments`・`tiktok_allow_reuse`・`tiktok_allow_remix`・`tiktok_ai_label`・`tiktok_age_restriction`・`tiktok_disclose`・`tiktok_your_brand` | 「さらに表示」の中の設定。今と違うものだけを押す。`tiktok_your_brand` は `tiktok_disclose: はい` と一緒に書く |
+| `tiktok_allow_comments`・`tiktok_allow_reuse`・`tiktok_allow_remix`・`tiktok_ai_label`・`tiktok_age_restriction`・`tiktok_disclose`・`tiktok_your_brand` | 「さらに表示」の中の設定。今と違うものだけを押す。`tiktok_your_brand` は `tiktok_disclose: yes` と一緒に書く |
 
 ### 本文で使える記法
 
@@ -121,11 +151,11 @@ Markdown(GFM)を、note のエディタが受け付ける形に変えて貼り�
 | HTML コメント | `<!-- メモ -->` | 取り除く(自分用のメモが本文に入らない)。コードの中のものは残す。`<!-- ここから有料 -->` は有料のラインに使う |
 | 脚注・チェックボックス | `[^1]` / `- [ ]` | 文字として残る |
 
-## 開発する人へ
+## 開発者の方へ
 
 - **Chrome 拡張の開発・ビルド・ストアに出す手順**: [extension/README.md](extension/README.md)
 - **Playwright 版**(自分用・開発用。拡張を読み込んだブラウザを、コマンドから動かす): [docs/playwright.md](docs/playwright.md)
-- **記事のリポジトリにマージしたら、手元の PC(Debian)で自動で下書きを作る**(公開はしません): [docs/auto-draft-linux.md](docs/auto-draft-linux.md)
+- **記事を置いた GitHub のリポジトリにマージしたら、Linux の PC で note の下書きを自動で作る**(公開はしません): [docs/auto-draft-linux.md](docs/auto-draft-linux.md)
 - **現状と今後の計画**: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 Playwright 版は、ビルドした拡張を読み込んだブラウザを動かすだけです。note の画面に入れる工程と `selectors/note.json`(note の画面のセレクタ)は拡張と同じなので、拡張に機能を足せば Playwright 版でも使えます。
