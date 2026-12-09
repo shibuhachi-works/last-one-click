@@ -58,8 +58,11 @@ export function pickFolderMarkdown(entries: readonly ContentsEntry[], folderName
 /** フォルダの中身を 1 回読む。見つからない(404)なら null、ほかの失敗はエラーを投げる */
 export type GetContents = (url: string) => Promise<unknown | null>;
 
-/** フォルダの中の、読む md の raw の URL。無ければ null */
-export async function findFolderMarkdown(baseUrl: string, getContents: GetContents): Promise<string | null> {
+/**
+ * フォルダの中の、読む md の raw の URL。md が無い・フォルダでなければ null。
+ * どの分け方でもフォルダが見つからなかった(すべて 404)ときは "missing"(非公開のリポジトリを読めないトークンでも 404 になる)
+ */
+export async function findFolderMarkdown(baseUrl: string, getContents: GetContents): Promise<string | null | "missing"> {
   const folderName = decodeURIComponent(baseUrl.slice(baseUrl.lastIndexOf("/") + 1));
   for (const url of folderContentsApiUrls(baseUrl)) {
     const got = await getContents(url);
@@ -68,5 +71,5 @@ export async function findFolderMarkdown(baseUrl: string, getContents: GetConten
     const name = pickFolderMarkdown(got as ContentsEntry[], folderName);
     return name === null ? null : `${baseUrl}/${encodeURIComponent(name)}`;
   }
-  return null;
+  return "missing";
 }
