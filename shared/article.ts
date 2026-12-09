@@ -158,6 +158,10 @@ export async function fetchFirstMarkdown(mdUrls: readonly string[], get: (url: s
   throw new Error("読む md がありません");
 }
 
+/** フォルダの一覧まで 404 だったときの文(ファイルが無いのか、トークンが読めないのかは見分けられない) */
+export const FOLDER_MISSING_MESSAGE =
+  "このフォルダに記事がありません(404)。非公開リポジトリの場合、トークンの参照権限が無い場合も同様です。「使うトークン」を確かめてください。";
+
 /** フォルダの URL で、article.md・post.md のどちらも無かった */
 export class NoFolderArticleError extends Error {}
 
@@ -181,6 +185,8 @@ export async function fetchArticleMarkdown(
         throw new NoFolderArticleError(`${(e as Error).message}(フォルダの中の一覧も読めませんでした: ${(err as Error)?.message ?? String(err)})`);
       });
     const mdUrl = await findFolderMarkdown(baseUrl, listed);
+    // フォルダの一覧も 404 なら、トークンがそのリポジトリを読めないこともある(GitHub は非公開のリポジトリを 404 で返す)
+    if (mdUrl === "missing") throw new NoFolderArticleError(`${FOLDER_MISSING_MESSAGE} ${baseUrl}`);
     if (!mdUrl) throw e;
     return { markdown: await (await get(mdUrl)).text(), baseUrl };
   }
