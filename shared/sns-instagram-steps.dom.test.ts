@@ -30,7 +30,7 @@ const WORDS = {
  * 模擬の「作成」の画面。window.screen で段を持ち、画面の「次へ」で次の段に描き直す。押したもの(pressed)・選んだ比率(ratio)・
  * 入ったカバー(cover)・押す前に出ていたもの(ratioMenuOpened)を記録する。noCropButton・noNext で、その部品を出さない
  */
-const instagram = (opts: { lang?: Lang; start?: string; noCropButton?: boolean; noNext?: boolean } = {}) => {
+const instagram = (opts: { lang?: Lang; start?: string; noCropButton?: boolean; noNext?: boolean; iconTitles?: boolean } = {}) => {
   const w = WORDS[opts.lang ?? "ja"];
   return `<!doctype html><html><body>
 <article><div contenteditable="true" role="textbox" aria-label="コメントを追加..." id="comment"></div></article>
@@ -44,6 +44,9 @@ const instagram = (opts: { lang?: Lang; start?: string; noCropButton?: boolean; 
   const W = ${JSON.stringify(w)};
   const noCrop = ${opts.noCropButton ? "true" : "false"};
   const noNext = ${opts.noNext ? "true" : "false"};
+  // 実機(2026-12-09)のように、比率の項目の文字のあとに、svg の <title>(「縦型トリミングアイコン」など)が続く
+  const iconTitles = ${opts.iconTitles ? "true" : "false"};
+  const ICONS = { [W.original]: "写真の外枠アイコン", "1:1": "正方形トリミングアイコン", "9:16": "縦型トリミングアイコン", "16:9": "横型トリミングアイコン" };
   const dlg = document.getElementById("dlg");
   const btn = (text, onclick) => {
     const b = document.createElement("div");
@@ -84,7 +87,9 @@ const instagram = (opts: { lang?: Lang; start?: string; noCropButton?: boolean; 
           const menu = document.createElement("div");
           menu.id = "menu";
           for (const r of [W.original, "1:1", "9:16", "16:9"]) {
-            menu.append(btn(r, () => { window.pressed.push(r); window.ratio = r; }));
+            const item = btn(r, () => { window.pressed.push(r); window.ratio = r; });
+            if (iconTitles) item.insertAdjacentHTML("beforeend", '<svg width="16" height="16"><title>' + ICONS[r] + '</title><path d="M0 0h16v16H0z"></path></svg>');
+            menu.append(item);
           }
           dlg.append(menu);
         });
@@ -224,6 +229,13 @@ describe("Instagram の「作成」の画面を、知らせの「次へ」で進
     assert.equal(caption.comment, "");
     // 押したのは、比率を選ぶボタン・比率・画面の「次へ」2 回だけ。ファイルを選ぶ画面・動画を足す欄・「シェア」は押さない
     assert.deepEqual(caption.pressed, ["切り取りを選択", "9:16", "次へ", "次へ"]);
+  });
+
+  it("比率の項目の文字のあとにアイコンの文字(svg の title)が続いても、比率を選べる", async () => {
+    const crop = await start(instagram({ iconTitles: true }), md, { "./cover.png": cover });
+    assert.equal(crop.state, "ok");
+    assert.equal(crop.ratio, "9:16");
+    assert.deepEqual(crop.pressed, ["切り取りを選択", "9:16"]);
   });
 
   it("英語の画面(Crop・Select crop・Next・Original)でも進められる", async () => {

@@ -153,13 +153,22 @@ async function fillImage(req: Extract<SnsSettingRequest, { kind: "image" }>): Pr
 }
 
 /** 選ぶ項目(scope の中の、文字が texts のどれかと同じボタン。重なったものは内側の 1 つ) */
+/** アイコン(svg)の文字(<title> など)を除いた文字。Instagram の比率の項目は「9:16」のあとに svg の「縦型トリミングアイコン」が続く(2026-12-09 に実機で) */
+function textWithoutIcons(el: Element): string {
+  const copy = el.cloneNode(true) as Element;
+  copy.querySelectorAll("svg").forEach((s) => s.remove());
+  return copy.textContent ?? "";
+}
+
 function findMenuOptions(req: Extract<SnsSettingRequest, { kind: "menu" }>): HTMLElement[] {
   const want = req.texts.map(norm);
   const hits = [
     ...new Set(
       findAll(req.scope).flatMap((sc) =>
         Array.from(sc.querySelectorAll<HTMLElement>('[role="button"], button, [role="menuitem"], [role="option"]')).filter(
-          (b) => shown(b) && (want.includes(norm(b.textContent ?? "")) || want.includes(norm(b.getAttribute("aria-label") ?? ""))),
+          (b) =>
+            shown(b) &&
+            (want.includes(norm(b.textContent ?? "")) || want.includes(norm(textWithoutIcons(b))) || want.includes(norm(b.getAttribute("aria-label") ?? ""))),
         ),
       ),
     ),
