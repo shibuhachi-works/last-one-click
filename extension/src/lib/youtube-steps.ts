@@ -2,7 +2,7 @@
 // sns-settings.js に入れてページ(ISOLATED の世界)で動く。service worker(lib/sns-run.ts)が「詳細」に入れ終えたら、ここで知らせに「次へ」を出す。
 // - 画面の「次へ」は、人が知らせの「次へ」を押したときだけ、safeClick で 1 回押す。「公開」「保存」は押さない(押さない文字を足して包む)
 // - 「動画の要素」では、関連動画(md の youtube_related)と字幕ファイル(言語ごと)を入れる。字幕は既存の fillYoutubeSubtitle で入れる
-// - 字幕の画面(ytve-captions-editor-modal)の「完了」「公開」「ドラフトを保存」は押さない。ここで入れる字幕は 1 つ目の言語だけ。ほかの言語は Studio の「字幕」の画面で入れる
+// - 字幕の画面(ytve-captions-editor-modal)の「完了」「公開」「ドラフトを保存」は押さない。ここで入れる字幕は動画の言語の 1 つだけ(動画の言語が決まっていなければ md の 1 つ目)。ほかの言語は Studio の「字幕」の画面で入れる
 // - 見つからないものは止まらずに、何が見つからなかったかを詳細の行(✗)に出す
 import {
   YOUTUBE_ELEMENTS,
@@ -217,12 +217,13 @@ export async function fillYoutubeRelated(related: YoutubeRelated): Promise<strin
 }
 
 /**
- * 字幕を 1 言語入れる。「字幕」の「追加」を押し、言語を選ぶダイアログが出れば言語を選び、開いた字幕の画面に fillYoutubeSubtitle でファイルを入れる。
- * 字幕の画面の「完了」は押さない(人が確かめて押す)
+ * 字幕を 1 言語入れる。「字幕」の「追加」を押し、開いた字幕の画面に fillYoutubeSubtitle でファイルを入れる。
+ * 入れる言語は「動画の言語」に合わせる: 動画の言語が決まっていれば字幕の画面がその言語で開くので、md の字幕からその言語のものを選ぶ。
+ * 決まっていなければ言語を選ぶダイアログが出るので、md の 1 つ目の言語を選ぶ。字幕の画面の「完了」は押さない(人が確かめて押す)
  */
-export async function addYoutubeSubtitle(req: YoutubeSubtitleRequest): Promise<{ line: string; opened: boolean }> {
-  const label = `「字幕」(${req.language})`;
-  if (!req.file) return { line: `✗ ${label}: 字幕ファイル(${req.path})が見つかりませんでした(md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)`, opened: false };
+export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]): Promise<{ line: string; opened: boolean }> {
+  let req = reqs[0]!;
+  let label = `「字幕」(${req.language})`;
   const step = await withForbid(SNS_FORBID, async (): Promise<{ line: string; opened: boolean } | null> => {
     const [root] = findAll(YOUTUBE_ELEMENTS.root);
     let adds = findAll(YOUTUBE_ELEMENTS.subtitlesAdd);
@@ -245,6 +246,7 @@ export async function addYoutubeSubtitle(req: YoutubeSubtitleRequest): Promise<{
     // 言語の一覧で選んだ項目の名前(字幕の画面の言語は、これと同じかを確かめる)
     let chosen: string | undefined;
     if (!captionsOpen() && picker) {
+      if (!req.file) return { line: noFile(label, req), opened: false };
       const c = await chooseLanguage(picker, req.language);
       const r = c.error;
       chosen = c.chosen;
@@ -263,13 +265,27 @@ export async function addYoutubeSubtitle(req: YoutubeSubtitleRequest): Promise<{
     if (typeof shownLanguage !== "string") {
       return { line: `⚠ ${label}: 開いた字幕の画面の言語が読めなかったので、入れていません。字幕の画面の言語を確かめて、違えば閉じてください`, opened: true };
     }
-    // 一覧で選んだなら、その項目と同じ言語(地域も同じ)か。選んでいなければ md の言語に当たるか
-    if (chosen ? !isSameYoutubeLanguage(chosen, shownLanguage) : !pickYoutubeTranslation({ [req.language]: true }, shownLanguage)) {
-      return { line: `⚠ ${label}: 開いた字幕の画面の言語が「${shownLanguage}」だったので、入れていません。字幕の画面を閉じて、言語を確かめてください`, opened: true };
+    // 一覧で選んだなら、その項目と同じ言語(地域も同じ)か
+    if (chosen) {
+      if (!isSameYoutubeLanguage(chosen, shownLanguage)) {
+        return { line: `⚠ ${label}: 開いた字幕の画面の言語が「${shownLanguage}」だったので、入れていません。字幕の画面を閉じて、言語を確かめてください`, opened: true };
+      }
+      return null;
     }
+    // 選んでいなければ(動画の言語で開いた)、md の字幕からその言語のものを選ぶ
+    const byLanguage = Object.fromEntries(reqs.map((r) => [r.language, r]));
+    const hit = pickYoutubeTranslation(byLanguage, shownLanguage)?.translation;
+    if (!hit) {
+      const has = reqs.map((r) => `「${r.language}」`).join("・");
+      return { line: `⚠ 「字幕」: 字幕の画面が動画の言語の「${shownLanguage}」で開きましたが、md にその言語の字幕ファイルがないので、入れていません(md にある言語: ${has})`, opened: true };
+    }
+    req = hit;
+    label = `「字幕」(${req.language})`;
+    if (!req.file) return { line: noFile(label, req), opened: true };
     return null;
   });
   if (step) return step;
+  if (!req.file) return { line: noFile(label, req), opened: true };
   const result: SnsFieldResult = await fillYoutubeSubtitle(req).catch(() => "failed" as const);
   const name = req.file.name;
   if (result === "filled") return { line: `✓ ${label}: ${name} をアップロードさせました(中身とタイミングを確かめて、字幕の画面の「完了」を自分で押してください)`, opened: true };
@@ -277,6 +293,9 @@ export async function addYoutubeSubtitle(req: YoutubeSubtitleRequest): Promise<{
   if (result === "many") return { line: `✗ ${label}: 字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした`, opened: true };
   return { line: `✗ ${label}: ${name} を入れられませんでした`, opened: true };
 }
+
+const noFile = (label: string, req: YoutubeSubtitleRequest) =>
+  `✗ ${label}: 字幕ファイル(${req.path})が見つかりませんでした(md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)`;
 
 /**
  * 言語を選ぶダイアログで、その言語の項目を押す。押せなければ理由(error)を、押せば項目の名前(chosen)を返す。
@@ -335,7 +354,7 @@ type Flow = {
   plan: YoutubeStepPlan;
   related?: YoutubeRelated;
   relatedDone: boolean;
-  /** 字幕を入れたか(入れるのは 1 つ目の言語だけ) */
+  /** 字幕を入れたか(入れるのは 1 つだけ) */
   subtitleDone: boolean;
   /** 何回目の入れ始めか(ポップアップから入れ始め直したら、前の知らせのボタンは何もしない) */
   run: number;
@@ -379,12 +398,11 @@ function actionsFor(flow: Flow): BannerAction[] {
   return [{ label: "次へ", onClick: () => exclusive(flow, () => goNext(flow)) }];
 }
 
-/** 字幕を入れる。入れるのは 1 つ目の言語だけ(ほかの言語は Studio の「字幕」の画面で入れるので、ここでは知らせない) */
+/** 字幕を入れる。入れるのは動画の言語の 1 つだけ(ほかの言語は Studio の「字幕」の画面で入れるので、ここでは知らせない) */
 async function subtitleLines(flow: Flow): Promise<string[]> {
-  const req = flow.plan.subtitles[0];
-  if (!req || flow.subtitleDone) return [];
+  if (flow.plan.subtitles.length === 0 || flow.subtitleDone) return [];
   flow.subtitleDone = true;
-  return [(await addYoutubeSubtitle(req)).line];
+  return [(await addYoutubeSubtitle(flow.plan.subtitles)).line];
 }
 
 /** 「動画の要素」に入れる */
