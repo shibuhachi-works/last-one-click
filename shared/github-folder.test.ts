@@ -52,6 +52,9 @@ describe("findFolderMarkdown", () => {
     assert.equal(url, "https://raw.githubusercontent.com/example/sample/feature/x/posts/my%20post/%E4%B8%8B%E6%9B%B8%E3%81%8D.md");
     assert.equal(asked.length, 2);
   });
+  it("どの分け方でもフォルダが見つからなければ(すべて 404)\"missing\"", async () => {
+    assert.equal(await findFolderMarkdown(base, async () => null), "missing");
+  });
   it("フォルダでなければ null", async () => {
     assert.equal(await findFolderMarkdown(base, async () => ({ name: "x" })), null);
   });
@@ -80,6 +83,14 @@ describe("fetchArticleMarkdown(article.md・post.md が無ければフォルダ�
     await assert.rejects(
       fetchArticleMarkdown(`https://github.com/example/sample/tree/main/posts/my-post`, notFound, async () => [{ name: "README.md", type: "file" }]),
       /このフォルダに記事\(article\.md・post\.md\)がありません/,
+    );
+  });
+  it("フォルダの一覧も 404 なら、トークンの参照権限も確かめるよう知らせる(非公開のリポジトリを読めないトークンでも 404 になる)", async () => {
+    await assert.rejects(
+      fetchArticleMarkdown(`https://github.com/example/sample/tree/main/posts/my-post`, notFound, async () => null),
+      (e: Error) =>
+        e.message ===
+        `このフォルダに記事がありません(404)。非公開リポジトリの場合、トークンの参照権限が無い場合も同様です。「使うトークン」を確かめてください。 ${base}`,
     );
   });
   it("一覧が読めなくても、もとの「ありません(404)」の文を残す", async () => {
