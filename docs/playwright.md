@@ -1,7 +1,7 @@
 # Playwright 版(自分用・開発用)
 
 コマンドから note の下書きを作る版です。ビルドした Chrome 拡張「Last One Click」(`extension/dist`)を読み込んだブラウザを Playwright で開き、拡張のポップアップに記事の URL を渡して、下書きを作るボタンを押します。note の画面に入れるのは拡張なので、**拡張に足した機能は、そのままこちらでも使えます**(目次・本文の画像・埋め込み・PR の URL からの読み込みなど。#178)。
-見張り役(マージされた記事を、手元の PC で自動で下書きにする。[auto-draft-linux.md](auto-draft-linux.md))も、これを使います。
+見張り役(マージされた記事を、Linux の PC で自動で下書きにする。[auto-draft-linux.md](auto-draft-linux.md))も、これを使います。
 ふだん使うのは Chrome 拡張です([../README.md](../README.md))。
 
 **人間がやるのは2つだけ**:記事ディレクトリの URL を渡すことと、最後に公開ボタンを押すこと。
