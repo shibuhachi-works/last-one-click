@@ -7,8 +7,7 @@ import { $ } from "./dom";
  */
 export const submitLabel = () => $("submit").textContent?.trim() || "note の下書きを作成";
 
-// 別ウィンドウ表示。ツールバーのポップアップは Finder 等に切り替えた瞬間に閉じるので、
-// ドラッグ＆ドロップで渡したいときは独立したウィンドウ(popup.html?window=1)で開く。
+// 別ウィンドウ表示(popup.html?window=1)。ツールバーのポップアップと同じ画面を、独立したウィンドウで開く(ドロップはどちらでもできる)。
 // 入力途中の状態(md・上書き欄とその編集状態・画像・state.baseUrl)は chrome.storage.session 経由で新しいウィンドウに引き継ぐ
 export const isWindow = new URLSearchParams(location.search).has("window");
 

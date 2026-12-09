@@ -1,5 +1,5 @@
 // 見張り役。記事のリポジトリに「新しく足された記事」があれば、note の下書きを作って保存する。
-// 手元の PC(Debian などの Linux のデスクトップ)で数分おきに動かす前提(docs/auto-draft-linux.md)。公開はしない。
+// Linux の PC(デスクトップ環境のあるもの)で数分おきに動かす前提(docs/auto-draft-linux.md)。公開はしない。
 //
 //   LOC_WATCH_REPO=owner/repo LOC_WATCH_PREFIX=posts/ npm run watch
 //

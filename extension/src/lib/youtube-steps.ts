@@ -86,11 +86,18 @@ function buttonNear(root: ParentNode, labels: readonly string[], texts?: readonl
   return best;
 }
 
-/** 開いているダイアログ(アップロードのダイアログそのものと字幕の画面は除く) */
+/**
+ * 開いているダイアログ(アップロードのダイアログそのものと字幕の画面は除く)。
+ * セレクタを順に試し、除いたあとに残るものがあった最初のセレクタの分を返す(除くものだけに当たったら、次のセレクタを試す)
+ */
 function openDialogs(selectors: readonly string[]): HTMLElement[] {
-  return findAll(selectors).filter(
-    (d) => d.getAttribute("aria-hidden") !== "true" && !d.matches("ytcp-uploads-dialog, ytcp-uploads-dialog > tp-yt-paper-dialog") && !d.closest("ytve-captions-editor-modal"),
-  );
+  for (const sel of selectors) {
+    const hits = findAll([sel]).filter(
+      (d) => d.getAttribute("aria-hidden") !== "true" && !d.matches("ytcp-uploads-dialog, ytcp-uploads-dialog > tp-yt-paper-dialog") && !d.closest("ytve-captions-editor-modal"),
+    );
+    if (hits.length) return hits;
+  }
+  return [];
 }
 
 /** 字幕の画面が開いているか */
@@ -331,9 +338,36 @@ type Flow = {
   nextSubtitle: number;
   /** 「動画の要素」の画面にいるか(「次の字幕へ」はこのときだけ出す) */
   onElements: boolean;
+  /** 何回目の入れ始めか(ポップアップから入れ始め直したら、前の知らせのボタンは何もしない) */
+  run: number;
   /** 知らせを出したときの段(人が画面の「次へ」で先に進めたかを見分ける) */
   at: YoutubeUploadStep | "unknown";
 };
+
+/**
+ * ページの中の状態。このファイルは注入のたびに読み直される(IIFE)ので、ページの window に 1 つだけ置いて、注入し直しても共有する。
+ * - busy: 入れている途中か(ポップアップから続けて押しても、同じ画面に 2 つ並んで入れないように。sns-run.ts が readYoutubeStepsBusy で見る)
+ * - run: 何回目の入れ始めか
+ */
+type StepsState = { busy: boolean; run: number };
+function state(): StepsState {
+  const w = globalThis as unknown as { __lastOneClickYoutubeStepsState?: StepsState };
+  return (w.__lastOneClickYoutubeStepsState ??= { busy: false, run: 0 });
+}
+
+/** 入れる処理を 1 つずつ走らせる。入れている途中か、前の入れ始めの知らせのボタンなら何もしない */
+async function exclusive(flow: Flow, fn: () => Promise<void>) {
+  const st = state();
+  if (st.busy || flow.run !== st.run) return;
+  st.busy = true;
+  try {
+    await fn();
+  } catch (e) {
+    show(flow, `エラー: ${(e as Error).message}`, "error", actionsFor(flow));
+  } finally {
+    st.busy = false;
+  }
+}
 
 function show(flow: Flow, text: string, kind: BannerKind, actions: BannerAction[] = []) {
   showPageBanner(text, kind, { ...flow.opts, actions });
@@ -346,8 +380,10 @@ const remaining = (flow: Flow) => flow.plan.subtitles.slice(flow.nextSubtitle);
 
 /** その段で出すボタン(字幕が残っていれば「次の字幕へ」も) */
 function actionsFor(flow: Flow): BannerAction[] {
-  const next: BannerAction = { label: "次へ", onClick: () => goNext(flow) };
-  return flow.onElements && remaining(flow).length ? [{ label: `次の字幕へ(${remaining(flow)[0]!.language})`, onClick: () => continueSubtitles(flow) }, next] : [next];
+  const next: BannerAction = { label: "次へ", onClick: () => exclusive(flow, () => goNext(flow)) };
+  return flow.onElements && remaining(flow).length
+    ? [{ label: `次の字幕へ(${remaining(flow)[0]!.language})`, onClick: () => exclusive(flow, () => continueSubtitles(flow)) }, next]
+    : [next];
 }
 
 /** 字幕を、残っている言語の分だけ入れる。字幕の画面を開いたら、そこで止める(人が「完了」で閉じてから続ける) */
@@ -448,7 +484,11 @@ async function arrive(flow: Flow, step: YoutubeUploadStep | "unknown", pressed =
  * ダイアログでなければ(動画の編集の画面など)、ふつうの知らせだけを出す
  */
 export function showYoutubeSteps(text: string, kind: BannerKind, opts: StepBannerOptions, plan: YoutubeStepPlan) {
-  const flow: Flow = { opts, plan, related: readYoutubeRelated(plan.related), relatedDone: false, nextSubtitle: 0, onElements: false, at: "unknown" };
+  const flow: Flow = { opts, plan, related: readYoutubeRelated(plan.related), relatedDone: false, nextSubtitle: 0, onElements: false, run: 0, at: "unknown" };
+  const st = state();
+  // 入れている途中なら、その知らせを残す(sns-run.ts が先に断るので、ふつうは来ない)
+  if (st.busy) return;
+  flow.run = ++st.run;
   const step = readYoutubeUploadStep(YOUTUBE_STEP_SPEC);
   if (step === null || step === "visibility" || findAll(YOUTUBE_STEP_SPEC.next).length === 0) {
     show(flow, text, kind);
@@ -458,7 +498,7 @@ export function showYoutubeSteps(text: string, kind: BannerKind, opts: StepBanne
   flow.at = step;
   if (step === "elements") {
     flow.onElements = true;
-    void fillElements(flow);
+    void exclusive(flow, () => fillElements(flow));
     return;
   }
   const what = [flow.related ? "関連動画" : "", plan.subtitles.length ? "字幕" : ""].filter(Boolean).join("・");
