@@ -19,9 +19,18 @@ export const FORBIDDEN_CLICK_TEXTS: readonly string[] = [
   "記事を公開する",
   "更新する", // 公開済み記事の再公開
   "確認画面へ", // 追加の対応先で、公開へ進むボタン
+  // SNS の投稿画面の、投稿のボタン(#306)。拡張は設定のスイッチを押すので、投稿のボタンも一覧で止める。
+  // shared/sns-services.ts の各サービスの postLabel は、全部ここで止まる(forbidden-click.test.ts で検査)。
+  // YouTube の「保存」は note の「下書き保存」・各画面の「保存」とぶつかるので入れない(YouTube の最後の「公開」は上にある)
+  "ポストする", // X
+  "ポスト",
+  "すべてポスト", // X のスレッド
+  "シェア", // Instagram
   "Publish",
   "Post",
+  "Post all",
   "Tweet",
+  "Tweet all",
   "Share",
 ];
 
