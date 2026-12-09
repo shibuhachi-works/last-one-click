@@ -25,14 +25,15 @@ const radio = (name: string, label: string, checked = false) =>
 
 // 「詳細」に似せたページ。ラジオボタンは押すと同じ組の中で 1 つだけ選ばれる。タグの欄は Enter で入っている文字をチップにする
 // collapsed は「すべて表示」がたたまれた状態(中の欄は DOM にあるが表示されない)。toggle が無ければ、開くボタンも無い
-const studio = (opts: { chips?: string[]; kidsChecked?: boolean; noAdvanced?: boolean; collapsed?: boolean; noToggle?: boolean } = {}) => `<!doctype html><html><body>
+const studio = (opts: { chips?: string[]; kidsChecked?: boolean; noAdvanced?: boolean; collapsed?: boolean; noToggle?: boolean; ageFolded?: boolean } = {}) => `<!doctype html><html><body>
 <ytcp-uploads-dialog>
   <div id="audience">
     <tp-yt-paper-radio-group>
       ${radio("VIDEO_MADE_FOR_KIDS_MFK", "はい、子ども向けです")}
       ${radio("VIDEO_MADE_FOR_KIDS_NOT_MFK", "いいえ、子ども向けではありません", opts.kidsChecked)}
     </tp-yt-paper-radio-group>
-    <tp-yt-paper-radio-group>
+    ${opts.ageFolded ? '<button type="button" id="age-toggle"><h3 id="age-restriction-label">年齢制限</h3></button>' : ""}
+    <tp-yt-paper-radio-group id="age-group"${opts.ageFolded ? " hidden" : ""}>
       ${radio("VIDEO_AGE_RESTRICTION_SELF", "はい、動画を 18 歳以上の視聴者のみに制限します")}
       ${radio("VIDEO_AGE_RESTRICTION_NONE", "いいえ、動画を 18 歳以上の視聴者のみに制限しません")}
     </tp-yt-paper-radio-group>
@@ -83,6 +84,11 @@ const studio = (opts: { chips?: string[]; kidsChecked?: boolean; noAdvanced?: bo
       for (const s of r.parentElement.children) s.setAttribute("aria-checked", String(s === r));
     });
   }
+  // 「年齢制限」の枠(実機 2026-12-09: ラジオボタンは DOM にあるが、見出しのボタンを押すまで見えない)
+  document.getElementById("age-toggle")?.addEventListener("click", () => {
+    window.pressed.push("年齢制限");
+    setTimeout(() => { document.getElementById("age-group").hidden = false; }, 150);
+  });
   const input = document.getElementById("text-input");
   input?.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || !input.value.trim()) return;
@@ -177,6 +183,13 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
     assert.deepEqual(r.chips, ["見本のタグ", "個人開発"]);
     assert.deepEqual(r.checked, ["VIDEO_MADE_FOR_KIDS_NOT_MFK", "VIDEO_PAID_PRODUCT_PLACEMENT_NO", "VIDEO_HAS_ALTERED_CONTENT_NO", "REMIX_SOURCE_OPTION_OPT_IN"]);
     assert.deepEqual(r.pressed, []);
+  });
+
+  it("「年齢制限」のラジオボタンがたたまれていれば、見出しのボタンを 1 回押して開いてから選ぶ(2026-12-09 の実機で見つからなかった件)", async () => {
+    const r = await run(studio({ ageFolded: true }), { youtube_kids: "いいえ", youtube_age_restriction: "いいえ" });
+    assert.deepEqual(r.results, ["filled", "filled"]);
+    assert.deepEqual(r.checked, ["VIDEO_MADE_FOR_KIDS_NOT_MFK", "VIDEO_AGE_RESTRICTION_NONE", "REMIX_SOURCE_OPTION_OPT_IN"]);
+    assert.deepEqual(r.pressed, ["年齢制限"]);
   });
 
   it("「すべて表示」が開いていれば押さない(閉じない)", async () => {

@@ -9,6 +9,9 @@ import { SNS_FRONT_MATTER_KEYS, snsRequests, snsSettingRequests } from "./sns.js
 import { SNS_SERVICES } from "./sns-services.js";
 import { xWeight, X_MAX_WEIGHT } from "./sns-x.js";
 
+// 自分のチャンネルにしか無いもの(再生リストの名前)は、見本のまま試すと「見つかりませんでした」になるので、コメントにしておく
+const COMMENTED_OUT = ["youtube_playlists"];
+
 const SAMPLES = [
   { file: "post.md", languages: ["英語", "アラビア語"] },
   // 英語版は、ほかの言語を言語コード(youtube_title_ja など)で書く。Studio の画面が英語でも日本語でも同じ言語に当たる
@@ -21,8 +24,9 @@ for (const { file, languages } of SAMPLES) {
   describe(`templates/short-video/${file}(ショート動画の投稿の見本)`, () => {
     const sns = parseFrontMatter(src, parseYaml).data.sns ?? {};
 
-    it("キャプションと設定の項目が全部ある", () => {
-      assert.deepEqual(Object.keys(sns).sort(), [...SNS_FRONT_MATTER_KEYS].sort());
+    it("キャプションと設定の項目が全部ある(自分のチャンネルにしか無いものは、コメントにして書き方だけ見せる)", () => {
+      assert.deepEqual(Object.keys(sns).sort(), SNS_FRONT_MATTER_KEYS.filter((k) => !COMMENTED_OUT.includes(k)).sort());
+      for (const key of COMMENTED_OUT) assert.match(src, new RegExp(`^# ${key}: `, "m"), key);
     });
 
     it("ハッシュタグがキャプションに残る(\"…\" で囲んである)", () => {

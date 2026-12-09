@@ -57,7 +57,23 @@ async function openCollapsed(expand: SnsExpand): Promise<void> {
 }
 
 async function fillChoice(req: Extract<SnsSettingRequest, { kind: "choice" }>): Promise<SnsFieldResult> {
-  const found = findAll(req.selectors);
+  let found = findAll(req.selectors);
+  // ボタンが隠れていれば(たたまれた枠の中)、枠を開くボタンを 1 回押して、出るまで待つ
+  if (found.length === 0 && req.reveal) {
+    const openers = findAll(req.reveal);
+    if (openers.length === 1) {
+      try {
+        openers[0]!.scrollIntoView?.({ block: "center" });
+        safeClick(openers[0]!, `投稿画面の「${req.label}」を開くボタン`);
+      } catch {
+        return "failed";
+      }
+      for (let i = 0; i < 20 && found.length === 0; i++) {
+        await wait(100);
+        found = findAll(req.selectors);
+      }
+    }
+  }
   if (found.length === 0) return "notFound";
   if (found.length > 1) return "many";
   const el = found[0]!;

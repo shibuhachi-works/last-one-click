@@ -21,7 +21,7 @@ youtube_age_restriction: no               # Restrict to viewers over 18?
 youtube_paid_promotion: no                # Contains paid promotion?
 youtube_ai: no                            # Altered or synthetic content (realistic people or events)?
 youtube_remix: video_and_audio            # Shorts remixing: video_and_audio or audio_only
-youtube_playlists: [Sample playlist]      # Playlists, spelled exactly as shown in YouTube Studio (new ones are not created)
+# youtube_playlists: [Sample playlist]    # Playlists, spelled exactly as shown in YouTube Studio (new ones are not created). Replace with a playlist on your channel, then remove the leading "# "
 youtube_thumbnail: ./youtube-thumbnail.png  # Thumbnail image next to this md (JPG or PNG; 9:16 for Shorts). Drop it with the md, or load the folder / ZIP
 
 # Subtitle files by language code (youtube_subtitles_<code>): .srt / .vtt / .sbv files next to this md.
