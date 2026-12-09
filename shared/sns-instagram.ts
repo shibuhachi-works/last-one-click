@@ -20,7 +20,7 @@ export const INSTAGRAM_CAPTION_SELECTORS = [
   'div[role="dialog"] div[contenteditable="true"][role="textbox"]',
 ];
 
-/** 「切り取る」の段の、比率を選ぶ項目を出すボタン(svg の aria-label。押すときは、囲んでいるボタンを押す)。推測 */
+/** 「切り取る」の段の、比率を選ぶ項目を出すボタン(svg の aria-label。押すときは、囲んでいるボタンを押す)。「切り取りを選択」は 2026-12-09 に実機で確かめた */
 export const INSTAGRAM_CROP_BUTTON_SELECTORS = [
   'div[role="dialog"] svg[aria-label="切り取りを選択"]',
   'div[role="dialog"] svg[aria-label="Select crop"]',
@@ -29,7 +29,7 @@ export const INSTAGRAM_CROP_BUTTON_SELECTORS = [
   'div[role="dialog"] [role="button"][aria-label="Select crop"]',
 ];
 
-/** 「切り取る」の比率。値 → 項目のボタンの文字(日本語と英語)。推測 */
+/** 「切り取る」の比率。値 → 項目のボタンの文字(日本語と英語)。日本語の「元の比率」「1:1」「9:16」「16:9」は 2026-12-09 に実機で確かめた(文字のあとにアイコンの名前が続く) */
 export const INSTAGRAM_RATIOS: Record<string, string[]> = {
   元の比率: ["元の比率", "オリジナル", "Original"],
   "1:1": ["1:1"],
