@@ -58,7 +58,7 @@ describe("ショート動画の投稿: YouTube の設定(タグ・ラジオボ�
     assert.deepEqual(reqs, [
       { kind: "tags", label: "タグ", selectors: ["#tags-container input#text-input", "ytcp-free-text-chip-bar input#text-input"], tags: ["見本のタグ", "個人開発", "ゲーム開発"] },
       { kind: "choice", label: "子ども向けか", selectors: ['tp-yt-paper-radio-button[name="VIDEO_MADE_FOR_KIDS_NOT_MFK"]'] },
-      { kind: "choice", label: "年齢制限", selectors: ['tp-yt-paper-radio-button[name="VIDEO_AGE_RESTRICTION_NONE"]'] },
+      { kind: "choice", label: "年齢制限", selectors: ['tp-yt-paper-radio-button[name="VIDEO_AGE_RESTRICTION_NONE"]'], reveal: ["button:has(#age-restriction-label)"] },
       { kind: "choice", label: "AI の使用", selectors: ['tp-yt-paper-radio-button[name="VIDEO_HAS_ALTERED_CONTENT_YES"]'] },
       { kind: "choice", label: "ショート リミックス", selectors: ['tp-yt-paper-radio-button[name="REMIX_SOURCE_OPTION_VISUAL_OPT_OUT_AND_PERFORM_ACTIONS"]'] },
     ]);
@@ -99,5 +99,14 @@ describe("ショート動画の投稿: YouTube の設定(タグ・ラジオボ�
     assert.deepEqual(splitNames(sns.youtube_playlists!), ["見本、その一", "#見本", "見本, その二"]);
     assert.deepEqual(splitNames("見本 A、見本 B, #見本"), ["見本 A", "見本 B", "#見本"]);
     assert.deepEqual(splitNames("[見本 A, 見本 B]"), ["見本 A", "見本 B"]);
+  });
+
+  it("一部だけ入らなかったときは、画面を開き直す案内を出さない(何も入らなかったときだけ出す。2026-12-09 の実機で、「詳細」を開いているのに出ていた件)", () => {
+    const f = [{ label: "タイトル" }, { label: "年齢制限" }];
+    const partial = snsFillMessage(YOUTUBE_SERVICE, f, ["filled", "notFound"]);
+    assert.equal(partial.error, true);
+    assert.match(partial.text, /「年齢制限」の欄が見つかりませんでした/);
+    assert.doesNotMatch(partial.text, /「詳細」を開いてから/);
+    assert.match(snsFillMessage(YOUTUBE_SERVICE, f, ["notFound", "notFound"]).text, /「詳細」を開いてから、もう一度押してください/);
   });
 });

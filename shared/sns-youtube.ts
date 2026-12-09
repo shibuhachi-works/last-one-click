@@ -41,6 +41,9 @@ export const YOUTUBE_SERVICE: SnsService = {
       label: "年齢制限",
       kind: "choice",
       choices: { はい: radio("VIDEO_AGE_RESTRICTION_SELF"), いいえ: radio("VIDEO_AGE_RESTRICTION_NONE") },
+      // ラジオボタンは「年齢制限(詳細設定)」の枠にたたまれていて、そのままでは見えない(2026-12-09 に実機で)。
+      // 枠の見出し(h3#age-restriction-label)を囲むボタンを押して開く
+      reveal: ["button:has(#age-restriction-label)"],
     },
     {
       key: "youtube_paid_promotion",

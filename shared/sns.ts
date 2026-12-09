@@ -309,7 +309,15 @@ export type SnsSteps = {
  *   クリックはしない(ファイルを選ぶ画面は開かない)。画像は、ポップアップが md と一緒に受け取った画像から探して渡す
  */
 export type SnsSetting =
-  | { key: SnsFrontMatterKey; label: string; kind: "choice"; choices: Record<string, string[]>; aliases?: Record<string, string> }
+  | {
+      key: SnsFrontMatterKey;
+      label: string;
+      kind: "choice";
+      choices: Record<string, string[]>;
+      aliases?: Record<string, string>;
+      /** ボタンが隠れているとき(たたまれた枠の中)に、先に 1 回押して開くもの(YouTube の「年齢制限(詳細設定)」) */
+      reveal?: string[];
+    }
   | { key: SnsFrontMatterKey; label: string; kind: "tags"; selectors: string[] }
   | { key: SnsFrontMatterKey; label: string; kind: "switch"; selectors: string[]; rowText: string[]; absentIsOff?: boolean }
   | { key: SnsFrontMatterKey; label: string; kind: "checklist"; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] } }
@@ -332,7 +340,7 @@ export type SnsImageFile = { name: string; mimeType: string; base64: string };
 
 /** ページに渡す、設定 1 つ分の指示。invalid は md の値が choices に無いとき(ページでは何もしない) */
 export type SnsSettingRequest =
-  | { kind: "choice"; label: string; selectors: string[] }
+  | { kind: "choice"; label: string; selectors: string[]; reveal?: string[] }
   | { kind: "tags"; label: string; selectors: string[]; tags: string[] }
   | { kind: "switch"; label: string; selectors: string[]; rowText: string[]; on: boolean; absentIsOff?: boolean }
   | { kind: "checklist"; label: string; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] }; names: string[] }
@@ -425,7 +433,12 @@ export function snsSettingRequests(
       }
       const v = normalizeChoice(value);
       const selectors = setting.choices[v] ?? setting.choices[setting.aliases?.[choiceAliasKey(v)] ?? ""];
-      return { setting, request: selectors ? { kind: "choice", label: setting.label, selectors } : { kind: "invalid", label: setting.label } };
+      return {
+        setting,
+        request: selectors
+          ? { kind: "choice", label: setting.label, selectors, ...(setting.reveal ? { reveal: setting.reveal } : {}) }
+          : { kind: "invalid", label: setting.label },
+      };
     });
 }
 
@@ -824,7 +837,8 @@ export function snsFillMessage(
     };
   }
   const head = filled.length ? (filled.length > 3 ? `${filled.length} 項目には入れました。` : `${filled.map((l) => `「${l}」`).join("・")}には入れました。`) : "";
-  const hint = results.some((r) => r === "notFound") ? service.openHint : results.some((r) => r === "notEmpty") ? "欄を空にしてから、もう一度押してください。" : "";
+  // 画面を開き直す案内は、何も入らなかったときだけ(入ったものがあれば、開いている画面は合っている)
+  const hint = results.some((r) => r === "notFound") && filled.length === 0 ? service.openHint : results.some((r) => r === "notEmpty") ? "欄を空にしてから、もう一度押してください。" : "";
   const body = problems.length > 3 ? `${problems.length} 項目に入れられませんでした(「詳細」で確かめてください)` : problems.join("。");
   return { text: `${head}${body}。${hint}${details}`, error: true };
 }

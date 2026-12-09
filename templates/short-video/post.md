@@ -20,13 +20,15 @@ youtube_age_restriction: no             # 18 歳以上に制限するか
 youtube_paid_promotion: no              # 有料プロモーションを含むか
 youtube_ai: no                          # AI の使用(実在の人物や出来事を作り変えたか)
 youtube_remix: video_and_audio          # ショート リミックス。video_and_audio(動画と音声)か audio_only(音声のみ)。日本語の 動画と音声・音声のみ も可
-youtube_playlists: [見本の再生リスト]     # 再生リスト。YouTube Studio に出る名前と同じに書く(無い名前は作らない)
+# youtube_playlists: [見本の再生リスト]   # 再生リスト。YouTube Studio に出る名前と同じに書く(無い名前は作らない)。自分のチャンネルにある名前に書き換えて、先頭の「# 」を外す
 youtube_thumbnail: ./youtube-thumbnail.png  # サムネイル(v0.2.1 から)。md と同じフォルダの画像(JPG か PNG。ショートは 9:16)。フォルダ・ZIP ごとか、md と一緒にドロップする
 
 # ↓ YouTube の字幕ファイル(v0.2.1 から)。youtube_subtitles_<言語コード> に、md と同じフォルダの字幕ファイル(.srt・.vtt・.sbv)を書く。
 #   Studio で言語の字幕の画面を開いて押すと、その言語のファイルを「ファイルをアップロード」(タイムコードあり)で入れる(「公開」は自分で押す)。
 #   コードで書けない言語は youtube_subtitles: に、画面に出る名前で書く。
 #   書かなくても、md と同じフォルダの字幕ファイルの名前に言語コードがあれば(youtube-subtitles.en.srt の en)、その言語のファイルとして使う(v0.2.1 から)
+#   アップロードの「動画の要素」では「動画の言語」のものを入れる(動画の言語が決まっていなければ、いちばん上の言語)。動画の言語(この見本は日本語)の行も書いておく
+youtube_subtitles_ja: ./youtube-subtitles.ja.srt
 youtube_subtitles_en: ./youtube-subtitles.en.srt
 youtube_subtitles_ar: ./youtube-subtitles.ar.srt
 

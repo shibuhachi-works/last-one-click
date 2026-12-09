@@ -64,7 +64,9 @@ describe("templates/note/article.md(見本)", () => {
 
   it("ショート動画を投稿するときの文と YouTube・Instagram・TikTok の設定(SNS_FRONT_MATTER_KEYS)が全部あり、note の本文には入らない(#258)", async () => {
     const { data } = parseFrontMatter(src, parseYaml);
-    assert.deepEqual(Object.keys(data.sns ?? {}).sort(), [...SNS_FRONT_MATTER_KEYS].sort());
+    // 再生リストの名前は自分のチャンネルにしか無いので、見本ではコメントにして書き方だけ見せる(見本のまま試して「見つかりませんでした」にならないように)
+    assert.deepEqual(Object.keys(data.sns ?? {}).sort(), SNS_FRONT_MATTER_KEYS.filter((k) => k !== "youtube_playlists").sort());
+    assert.match(src, /^# youtube_playlists: /m);
     // ハッシュタグも文に入る(YAML で、引用符なしの値の「 #」から後ろはコメントになるため、見本は引用符で囲む)
     for (const key of ["x", "instagram", "tiktok"] as const) assert.match(data.sns?.[key] ?? "", /#LastOneClick$/, key);
     const { html } = await renderArticle(src, convert);
