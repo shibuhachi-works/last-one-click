@@ -62,7 +62,7 @@ const fail = (text: string): SnsOutcome => ({ text, kind: "error" });
 
 /**
  * ページで「動画の要素」などに入れている途中なら、断る文を返す(人がポップアップから押し直したとき)。
- * ページの知らせ(「次へ」「次の字幕へ」のボタン付き)を消さないよう、知らせを出す前に確かめ、文はポップアップに返す
+ * ページの知らせ(「次へ」のボタン付き)を消さないよう、知らせを出す前に確かめ、文はポップアップに返す
  */
 export async function snsPageBusyError(serviceId: string, exec: SnsExec): Promise<string | null> {
   if (serviceId !== "youtube") return null;

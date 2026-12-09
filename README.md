@@ -111,7 +111,7 @@ thumbnail: ./thumbnail.png  # 省略可(1280x670 推奨)
 | `youtube_playlists` | 再生リスト。YouTube Studio に出る名前で書く。無い名前は作らずに知らせる |
 | `youtube_thumbnail` | サムネイルの画像(JPG か PNG)。md からの相対パス |
 | `youtube_subtitles_<言語コード>` | 字幕ファイル(`.srt`・`.vtt`・`.sbv`)。md からの相対パス。md と同じフォルダの、名前に言語コードがあるファイル(`intro.ar.srt` など)は書かなくても使う |
-| `youtube_related` | 関連動画のタイトルか URL。「詳細」のあと、右下のお知らせの「次へ」で「動画の要素」に進んで入れる(字幕もここで入れる) |
+| `youtube_related` | 関連動画のタイトルか URL。「詳細」のあと、右下のお知らせの「次へ」で「動画の要素」に進んで入れる(「動画の言語」の字幕もここで入れる。ほかの言語は Studio の「字幕」の画面で) |
 | `youtube_translations`・`youtube_title_<コード>`・`youtube_<コード>` | ほかの言語のタイトルと説明。「字幕」の言語の「タイトルと説明」のダイアログで入れる |
 
 #### Instagram
