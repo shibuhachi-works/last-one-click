@@ -8,7 +8,8 @@
 //   ファイルは、アップロードのダイアログのファイルの欄に直接入れる(サムネイルと同じ)
 // - 画面の作りは、2026-12-08 に保存した Studio の画面(アップロードの「動画の要素」から開いた「日本語」の字幕の画面)から取った。実機ではまだ確かめていない
 import type { SnsImageFile } from "./sns.js";
-import { pickYoutubeTranslation, YOUTUBE_LANGUAGE_CODES } from "./sns-youtube-translations.js";
+import { isSameYoutubeLanguage, pickYoutubeTranslation } from "./sns-youtube-translations.js";
+import { readLanguageKeys, YOUTUBE_LANGUAGES, youtubeLanguageCode } from "./youtube-languages.js";
 
 /** 言語の名前 → 字幕ファイルの場所(md に書いたまま) */
 export type YoutubeSubtitles = Record<string, string>;
@@ -40,18 +41,21 @@ export function readYoutubeSubtitles(obj: Record<string, unknown>): YoutubeSubti
       if (language.trim() && p) out[language.trim()] = p;
     }
   }
-  for (const [code, names] of Object.entries(YOUTUBE_LANGUAGE_CODES)) {
-    const p = path(obj[`youtube_subtitles_${code}`]);
-    if (p && !pickYoutubeTranslation(out, names.ja)) out[names.ja] = p;
+  for (const [code, v] of readLanguageKeys(obj, "youtube_subtitles_")) {
+    const p = path(v);
+    const name = YOUTUBE_LANGUAGES[code]!.ja;
+    if (p && !hasLanguage(out, name)) out[name] = p;
   }
   return Object.keys(out).length ? out : undefined;
 }
 
-/** 字幕ファイルの名前の、拡張子の前の言語コード(intro-09.ar.srt → ar)。知っている言語のコードでなければ undefined */
+/**
+ * 字幕ファイルの名前の、拡張子の前の言語コード(intro-09.ar.srt → ar、intro.pt-BR.srt → pt-BR)。
+ * 地域付きのコードが一覧に無ければ地域を外したコード(intro.de-DE.srt → de)。知っている言語のコードでなければ undefined
+ */
 export function subtitleLanguageCode(name: string): string | undefined {
-  const m = /\.([a-z]{2,3})(?:[-_][a-z0-9]{2,4})?\.(?:srt|vtt|sbv)$/i.exec(name.trim());
-  const code = m?.[1]?.toLowerCase();
-  return code && Object.hasOwn(YOUTUBE_LANGUAGE_CODES, code) ? code : undefined;
+  const m = /\.([a-z]{2,3}(?:[-_][a-z0-9]{2,4})?)\.(?:srt|vtt|sbv)$/i.exec(name.trim());
+  return m ? youtubeLanguageCode(m[1]!) : undefined;
 }
 
 /** 名前の、言語コードと拡張子を除いた部分(小文字。intro-09.ar.srt → intro-09) */
@@ -74,7 +78,7 @@ export function autoYoutubeSubtitles(paths: string[], mdName?: string): YoutubeS
   const out: YoutubeSubtitles = {};
   for (const [code, list] of byCode) {
     const same = list.length === 1 ? list : list.filter((p) => stem !== undefined && subtitleStem(p.slice(p.lastIndexOf("/") + 1)) === stem);
-    if (same.length === 1) out[YOUTUBE_LANGUAGE_CODES[code]!.ja] = same[0]!;
+    if (same.length === 1) out[YOUTUBE_LANGUAGES[code]!.ja] = same[0]!;
   }
   return Object.keys(out).length ? out : undefined;
 }
@@ -82,9 +86,12 @@ export function autoYoutubeSubtitles(paths: string[], mdName?: string): YoutubeS
 /** md に書いた字幕ファイルを先に使い、md に無い言語だけ、名前から決めたもの(auto)を足す */
 export function mergeYoutubeSubtitles(md: YoutubeSubtitles | undefined, auto: YoutubeSubtitles | undefined): YoutubeSubtitles | undefined {
   const out: YoutubeSubtitles = { ...md };
-  for (const [language, p] of Object.entries(auto ?? {})) if (!pickYoutubeTranslation(out, language)) out[language] = p;
+  for (const [language, p] of Object.entries(auto ?? {})) if (!hasLanguage(out, language)) out[language] = p;
   return Object.keys(out).length ? out : undefined;
 }
+
+/** 同じ言語(地域も同じ)がもうあるか。地域だけ違う言語(英語と英語（アメリカ）)は別の言語として両方持つ */
+const hasLanguage = (subtitles: YoutubeSubtitles, language: string): boolean => Object.keys(subtitles).some((k) => isSameYoutubeLanguage(k, language));
 
 /** 字幕の画面に出ている言語に当たる字幕ファイル。md に無ければ undefined */
 export function pickYoutubeSubtitle(subtitles: YoutubeSubtitles, language: string): { language: string; path: string } | undefined {

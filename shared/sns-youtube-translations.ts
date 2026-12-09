@@ -11,6 +11,7 @@
 //       description: |
 //         English description.
 import type { SnsFillRequest } from "./sns.js";
+import { readLanguageKeys, YOUTUBE_LANGUAGES, youtubeLanguageNames } from "./youtube-languages.js";
 
 export type YoutubeTranslation = { title?: string; description?: string };
 /** 言語の名前(md に書いたまま)→ その言語のタイトルと説明 */
@@ -48,24 +49,9 @@ export function readYoutubeTranslations(raw: unknown): YoutubeTranslations | und
 
 /**
  * youtube_title_<言語コード>・youtube_<言語コード> の形(例: youtube_title_en・youtube_en)で書いたときの、言語コードと Studio の画面に出る名前。
- * Studio の画面が日本語なら ja、英語なら en の名前で出る。地域で分かれる言語(中国語・ポルトガル語など)は、コードだけでは決まらないので入れない
- * (それらは youtube_translations に、画面に出る名前で書く)
+ * 一覧は youtube-languages.ts(YouTube の主な言語。地域付きのコード pt-BR・zh-Hans なども)
  */
-export const YOUTUBE_LANGUAGE_CODES: Readonly<Record<string, { ja: string; en: string }>> = {
-  en: { ja: "英語", en: "English" },
-  ar: { ja: "アラビア語", en: "Arabic" },
-  ja: { ja: "日本語", en: "Japanese" },
-  ko: { ja: "韓国語", en: "Korean" },
-  fr: { ja: "フランス語", en: "French" },
-  de: { ja: "ドイツ語", en: "German" },
-  it: { ja: "イタリア語", en: "Italian" },
-  ru: { ja: "ロシア語", en: "Russian" },
-  hi: { ja: "ヒンディー語", en: "Hindi" },
-  id: { ja: "インドネシア語", en: "Indonesian" },
-  th: { ja: "タイ語", en: "Thai" },
-  vi: { ja: "ベトナム語", en: "Vietnamese" },
-  tr: { ja: "トルコ語", en: "Turkish" },
-};
+export const YOUTUBE_LANGUAGE_CODES = YOUTUBE_LANGUAGES;
 
 /**
  * front matter の youtube_title_<コード>・youtube_<コード>(例: youtube_title_ar・youtube_ar)を、言語ごとの訳として読む。
@@ -73,10 +59,10 @@ export const YOUTUBE_LANGUAGE_CODES: Readonly<Record<string, { ja: string; en: s
  */
 export function readYoutubeTranslationsFromCodes(obj: Record<string, unknown>): YoutubeTranslations | undefined {
   const raw: Record<string, { title?: unknown; description?: unknown }> = {};
-  for (const [code, names] of Object.entries(YOUTUBE_LANGUAGE_CODES)) {
-    const title = obj[`youtube_title_${code}`];
-    const description = obj[`youtube_${code}`];
-    if (title !== undefined || description !== undefined) raw[names.ja] = { title, description };
+  const titles = readLanguageKeys(obj, "youtube_title_");
+  const descriptions = readLanguageKeys(obj, "youtube_");
+  for (const code of new Set([...titles.keys(), ...descriptions.keys()])) {
+    raw[YOUTUBE_LANGUAGES[code]!.ja] = { title: titles.get(code), description: descriptions.get(code) };
   }
   return readYoutubeTranslations(raw);
 }
@@ -89,13 +75,13 @@ export function mergeYoutubeTranslations(
   if (!fromCodes) return primary;
   const out: YoutubeTranslations = { ...(primary ?? {}) };
   for (const [language, t] of Object.entries(fromCodes)) {
-    if (!pickYoutubeTranslation(out, language)) out[language] = t;
+    if (!Object.keys(out).some((k) => isSameYoutubeLanguage(k, language))) out[language] = t;
   }
   return Object.keys(out).length ? out : undefined;
 }
 
 /** Studio が言語の名前の後ろに付ける注記(言語を区別しない括弧書き)。地域などの括弧書き(「ポルトガル語（ブラジル）」)は外さない */
-const LANGUAGE_NOTE = /[（(]\s*(?:動画の言語|元の言語|オリジナル|video language|original(?: language)?)\s*[）)]\s*$/i;
+const LANGUAGE_NOTE = /[（(]\s*(?:動画の言語|元の言語|オリジナル|自動|自動生成|video language|original(?: language)?|automatic|auto-generated)\s*[）)]\s*$/i;
 
 /** 言語の名前を比べる形にする(空白を除く。「（動画の言語）」などの注記だけを外し、地域などの括弧書きは残す) */
 export function normalizeLanguageName(name: string): string {
@@ -116,15 +102,41 @@ export function pickYoutubeTranslation<T = YoutubeTranslation>(
 ): { language: string; translation: T } | undefined {
   const want = normalizeLanguageName(language);
   if (!want) return undefined;
-  // 同じ言語の、日本語の画面の名前と英語の画面の名前(「英語」と「English」)は同じものとして当てる
-  const names = (k: string): string[] => {
-    const n = normalizeLanguageName(k);
-    const same = Object.values(YOUTUBE_LANGUAGE_CODES).find((c) => normalizeLanguageName(c.ja) === n || normalizeLanguageName(c.en) === n);
-    return same ? [n, normalizeLanguageName(same.ja), normalizeLanguageName(same.en)] : [n];
-  };
   const entries = Object.entries(translations);
-  const hit = entries.find(([k]) => normalizeLanguageName(k) === want) ?? entries.find(([k]) => names(k).includes(want));
-  return hit ? { language: hit[0], translation: hit[1] } : undefined;
+  const found = (match: (k: string) => boolean) => {
+    const hit = entries.find(([k]) => match(k));
+    return hit ? { language: hit[0], translation: hit[1] } : undefined;
+  };
+  // 1. 書いたままの名前 2. 同じ言語の、日本語の画面の名前と英語の画面の名前(「英語」と「English」)
+  // 3. 片方だけに地域があれば、地域を外して当てる(ダイアログが「英語」で md が「英語（アメリカ）」など)。地域が両方にあって違えば当てない
+  return (
+    found((k) => normalizeLanguageName(k) === want) ??
+    found((k) => isSameYoutubeLanguage(k, language)) ??
+    (() => {
+      const base = baseLanguage(want);
+      const regional = want !== base;
+      const hits = entries.filter(([k]) => sameLanguageNames(k).some((n) => baseLanguage(n) === base && (n !== baseLanguage(n)) !== regional));
+      return hits.length === 1 ? { language: hits[0]![0], translation: hits[0]![1] } : undefined;
+    })()
+  );
+}
+
+/** 2 つの名前が同じ言語(地域も同じ)か。「英語」と「English」は同じ、「英語」と「英語（アメリカ）」は違う */
+export function isSameYoutubeLanguage(a: string, b: string): boolean {
+  const n = normalizeLanguageName(b);
+  return !!n && sameLanguageNames(a).includes(n);
+}
+
+/** 名前(比べる形)と、同じ言語のほかの画面の名前 */
+function sameLanguageNames(name: string): string[] {
+  const n = normalizeLanguageName(name);
+  const same = Object.values(YOUTUBE_LANGUAGES).find((l) => youtubeLanguageNames(l).some((x) => normalizeLanguageName(x) === n));
+  return same ? [n, ...youtubeLanguageNames(same).map(normalizeLanguageName)] : [n];
+}
+
+/** 地域の括弧書きを外した名前(比べる形。「ポルトガル語(ブラジル)」→「ポルトガル語」) */
+function baseLanguage(normalized: string): string {
+  return normalized.replace(/\([^()]*\)$/, "");
 }
 
 /** 入れる欄(md に文があるものだけ)。タイトルは改行できないので、改行は空白にする。欄に文字があれば消さずに止める */

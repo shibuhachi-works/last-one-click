@@ -17,7 +17,7 @@ import {
 } from "../../../shared/sns-youtube-steps";
 import type { SnsFieldResult } from "../../../shared/sns";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, type YoutubeSubtitleRequest } from "../../../shared/sns-youtube-subtitles";
-import { pickYoutubeTranslation, readYoutubeTranslationLanguage } from "../../../shared/sns-youtube-translations";
+import { isSameYoutubeLanguage, pickYoutubeTranslation, readYoutubeTranslationLanguage } from "../../../shared/sns-youtube-translations";
 import { showPageBanner, type BannerAction, type BannerKind, type PageBannerOptions } from "./page-banner";
 import { safeClick, safeKey, withForbid } from "./safe-click";
 import { SNS_FORBID, fillYoutubeSubtitle } from "./sns-settings-fill";
@@ -242,8 +242,12 @@ export async function addYoutubeSubtitle(req: YoutubeSubtitleRequest): Promise<{
       await wait(100);
       picker = openDialogs(YOUTUBE_ELEMENTS.languageDialog).find((d) => !before.has(d) && findAll(YOUTUBE_ELEMENTS.languageItems, d).length > 0);
     }
+    // 言語の一覧で選んだ項目の名前(字幕の画面の言語は、これと同じかを確かめる)
+    let chosen: string | undefined;
     if (!captionsOpen() && picker) {
-      const r = await chooseLanguage(picker, req.language);
+      const c = await chooseLanguage(picker, req.language);
+      const r = c.error;
+      chosen = c.chosen;
       // 選べずにダイアログが開いたままなら、次の言語は人が閉じてから(開いたままだと次の言語も選べないため)
       if (r) return { line: `✗ ${label}: ${r}`, opened: languagePickerOpen() };
       for (let i = 0; i < 30 && !captionsOpen(); i++) await wait(100);
@@ -259,7 +263,8 @@ export async function addYoutubeSubtitle(req: YoutubeSubtitleRequest): Promise<{
     if (typeof shownLanguage !== "string") {
       return { line: `⚠ ${label}: 開いた字幕の画面の言語が読めなかったので、入れていません。字幕の画面の言語を確かめて、違えば閉じてください`, opened: true };
     }
-    if (!pickYoutubeTranslation({ [req.language]: true }, shownLanguage)) {
+    // 一覧で選んだなら、その項目と同じ言語(地域も同じ)か。選んでいなければ md の言語に当たるか
+    if (chosen ? !isSameYoutubeLanguage(chosen, shownLanguage) : !pickYoutubeTranslation({ [req.language]: true }, shownLanguage)) {
       return { line: `⚠ ${label}: 開いた字幕の画面の言語が「${shownLanguage}」だったので、入れていません。字幕の画面を閉じて、言語を確かめてください`, opened: true };
     }
     return null;
@@ -273,9 +278,16 @@ export async function addYoutubeSubtitle(req: YoutubeSubtitleRequest): Promise<{
   return { line: `✗ ${label}: ${name} を入れられませんでした`, opened: true };
 }
 
-/** 言語を選ぶダイアログで、その言語の項目を押す。押せなければ理由を返す */
-async function chooseLanguage(picker: HTMLElement, language: string): Promise<string | null> {
-  const matching = () => findAll(YOUTUBE_ELEMENTS.languageItems, picker).filter((it) => !!pickYoutubeTranslation({ [language]: true }, (it.textContent ?? "").trim()));
+/**
+ * 言語を選ぶダイアログで、その言語の項目を押す。押せなければ理由(error)を、押せば項目の名前(chosen)を返す。
+ * 一覧全体で、同じ名前・同じ言語の別の名前を先に探し、無いときだけ地域を外して 1 つに決まるものを選ぶ(「英語（アメリカ）」がほしいときに「英語」を選ばない)
+ */
+async function chooseLanguage(picker: HTMLElement, language: string): Promise<{ error?: string; chosen?: string }> {
+  const matching = () => {
+    const byName: Record<string, HTMLElement[]> = {};
+    for (const it of findAll(YOUTUBE_ELEMENTS.languageItems, picker)) (byName[(it.textContent ?? "").trim()] ??= []).push(it);
+    return pickYoutubeTranslation(byName, language)?.translation ?? [];
+  };
   let items = matching();
   // 一覧に無ければ、検索の欄があれば言語の名前で絞る
   if (items.length === 0) {
@@ -288,12 +300,12 @@ async function chooseLanguage(picker: HTMLElement, language: string): Promise<st
       }
     }
   }
-  if (items.length === 0) return `言語を選ぶ一覧に「${language}」が見つかりませんでした`;
+  if (items.length === 0) return { error: `言語を選ぶ一覧に「${language}」が見つかりませんでした` };
   try {
     items[0]!.scrollIntoView?.({ block: "center" });
     safeClick(items[0]!, `YouTube の字幕の言語「${language}」`);
   } catch (e) {
-    return `言語「${language}」を押せませんでした(${(e as Error).message})`;
+    return { error: `言語「${language}」を押せませんでした(${(e as Error).message})` };
   }
   await wait(200);
   // 確かめのボタン(「確認」など)があれば押す。文字が当たるものだけ
@@ -307,11 +319,11 @@ async function chooseLanguage(picker: HTMLElement, language: string): Promise<st
       try {
         safeClick(pressTarget(confirm[0]!), `YouTube の字幕の言語の「${(confirm[0]!.textContent ?? "").trim()}」`);
       } catch (e) {
-        return `言語を選んだあとのボタンを押せませんでした(${(e as Error).message})`;
+        return { error: `言語を選んだあとのボタンを押せませんでした(${(e as Error).message})` };
       }
     }
   }
-  return null;
+  return { chosen: (items[0]!.textContent ?? "").trim() };
 }
 
 /** 知らせを出すのに要るもの(sns-settings.ts が渡す) */
