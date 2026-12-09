@@ -2,11 +2,11 @@
 // service worker で動くものを、タブに入れる操作(exec)を差し替えて確かめる。何をどの順でタブに入れるかと、知らせる文を見る
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { attachFiles, runSnsFill as runSnsFillOrNull, type SnsExec, type SnsInject, type SnsPlan } from "../extension/src/lib/sns-run.js";
+import { attachFiles, runSnsFill as runSnsFillOrNull, snsPageBusyError, type SnsExec, type SnsInject, type SnsPlan } from "../extension/src/lib/sns-run.js";
 import { fillSnsFields, syncDraftText, type SnsImageFile } from "./sns.js";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS } from "./sns-youtube-subtitles.js";
 import { readYoutubeTranslationLanguage } from "./sns-youtube-translations.js";
-import { readYoutubeUploadStep } from "./sns-youtube-steps.js";
+import { readYoutubeStepsBusy, readYoutubeUploadStep } from "./sns-youtube-steps.js";
 
 /** 段に分かれていないサービスは、いつも知らせる文を返す(null にならない) */
 async function runSnsFill(plan: SnsPlan, exec: SnsExec) {
@@ -18,11 +18,12 @@ async function runSnsFill(plan: SnsPlan, exec: SnsExec) {
 type Call = { what: string; world: string; args: unknown[] };
 
 /** 模擬のタブ。subtitleLanguage・dialogLanguage は開いている字幕の画面・「タイトルと説明」のダイアログの言語 */
-function fakeTab(opts: { subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null } = {}) {
+function fakeTab(opts: { busy?: boolean; subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null } = {}) {
   const calls: Call[] = [];
   const exec = async (i: SnsInject): Promise<unknown> => {
     const args = i.args ?? [];
     const world = i.world ?? "ISOLATED";
+    if (i.func === readYoutubeStepsBusy) return opts.busy ?? false;
     if (i.func === readYoutubeTranslationLanguage) {
       const subtitle = args[0] === YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS;
       calls.push({ what: subtitle ? "readSubtitle" : "readDialog", world, args });
@@ -151,6 +152,13 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     assert.match(elsewhere.text, /関連動画\(youtube_related\)は、YouTube Studio のアップロードのダイアログの「動画の要素」で入れます/);
     const subsOnly = await runSnsFill(plan("youtube", { subtitles: { アラビア語: "./intro.ar.srt" } }), fakeTab().exec);
     assert.match(subsOnly.text, /字幕の画面が見つかりませんでした/);
+
+    // ページで「動画の要素」などに入れている途中なら、知らせを出す前に断る文を返す(知らせの「次へ」を消さないため、文はポップアップへ)
+    const busy = fakeTab({ busy: true, uploadStep: "details" });
+    assert.match((await snsPageBusyError("youtube", busy.exec)) ?? "", /YouTube の画面に入れている途中です/);
+    assert.deepEqual(busy.calls, []);
+    assert.equal(await snsPageBusyError("youtube", fakeTab().exec), null);
+    assert.equal(await snsPageBusyError("x", busy.exec), null);
 
     // md に訳が併記されていても、訳のダイアログが開いていなければ、アップロードの段を確かめて「次へ」を渡す
     const translations = { 英語: { title: "English title" } };

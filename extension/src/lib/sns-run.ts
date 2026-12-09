@@ -27,7 +27,7 @@ import {
   type YoutubeTranslations,
 } from "../../../shared/sns-youtube-translations";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, pickYoutubeSubtitle, type YoutubeSubtitleRequest, type YoutubeSubtitles } from "../../../shared/sns-youtube-subtitles";
-import { YOUTUBE_STEP_SPEC, readYoutubeUploadStep, type YoutubeStepPlan } from "../../../shared/sns-youtube-steps";
+import { YOUTUBE_STEP_SPEC, readYoutubeStepsBusy, readYoutubeUploadStep, type YoutubeStepPlan } from "../../../shared/sns-youtube-steps";
 
 /** ポップアップから受け取る、入れるもの一式(関数を含まない。メッセージで渡せる形) */
 export type SnsPlan = {
@@ -59,6 +59,16 @@ export function snsServiceById(id: string): SnsService | undefined {
 }
 
 const fail = (text: string): SnsOutcome => ({ text, kind: "error" });
+
+/**
+ * ページで「動画の要素」などに入れている途中なら、断る文を返す(人がポップアップから押し直したとき)。
+ * ページの知らせ(「次へ」「次の字幕へ」のボタン付き)を消さないよう、知らせを出す前に確かめ、文はポップアップに返す
+ */
+export async function snsPageBusyError(serviceId: string, exec: SnsExec): Promise<string | null> {
+  if (serviceId !== "youtube") return null;
+  if ((await exec({ func: readYoutubeStepsBusy })) !== true) return null;
+  return "YouTube の画面に入れている途中です。右下の知らせを確かめてから、もう一度押してください。";
+}
 
 /**
  * md の文・設定を、開いているそのサービスの画面に入れる。投げずに、知らせる文を返す。

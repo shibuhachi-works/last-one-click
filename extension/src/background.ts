@@ -16,7 +16,7 @@ import { fetchCurrentUser } from "../../shared/current-user";
 import { EXTRA_SITE_ENABLED, EXTRA_SITE_NEW_ARTICLE_URL, fillProbe, isExtraSiteUrl, syncExtraSite, waitForNewEditor } from "../../shared/extra-site";
 import { chromeExtraSiteApi } from "./lib/extra-site";
 import { loadSelectors } from "./lib/selectors";
-import { SNS_PAGE_SCRIPT, runSnsFill, snsServiceById, type SnsInject, type SnsPlan } from "./lib/sns-run";
+import { SNS_PAGE_SCRIPT, runSnsFill, snsPageBusyError, snsServiceById, type SnsInject, type SnsPlan } from "./lib/sns-run";
 import type { AccountResponse, ExtraSiteFillResponse, Message, SelectorsResponse, SnsFillResponse, WhoAmIResponse } from "./lib/types";
 
 /** 問い合わせ先が "/" で始まるときに付ける origin(note のタブが無いので、note.com に付ける) */
@@ -142,6 +142,9 @@ async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
       args: [text, kind, title, service.color],
     });
   try {
+    // ページで入れている途中なら、知らせに触らずにポップアップで断る(知らせの「次へ」などを消さないため)
+    const busy = await snsPageBusyError(service.id, exec);
+    if (busy) return { ok: false, error: busy };
     await exec({ files: [SNS_PAGE_SCRIPT] });
     await banner(`${service.name} の投稿画面に入れています。`, "info");
   } catch (e) {

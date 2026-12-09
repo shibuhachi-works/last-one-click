@@ -131,6 +131,14 @@ export function readYoutubeUploadStep(spec: YoutubeStepSpec): YoutubeUploadStep 
 }
 
 /** md の youtube_related を読んだもの。query は検索の欄に入れる文字(URL なら動画 ID) */
+/**
+ * ページの中で、YouTube の段(「動画の要素」など)に入れている途中か。ページに注入して読む(注入する関数なので、外の名前を使わない)。
+ * 状態は lib/youtube-steps.ts がページの window に置く(注入し直しても共有する)
+ */
+export function readYoutubeStepsBusy(): boolean {
+  return (globalThis as unknown as { __lastOneClickYoutubeStepsState?: { busy?: boolean } }).__lastOneClickYoutubeStepsState?.busy === true;
+}
+
 export type YoutubeRelated = { value: string; query: string; videoId?: string };
 
 /** YouTube の動画の URL から動画 ID を取る(watch?v=・youtu.be/・shorts/・Studio の video/)。URL でなければ undefined */
