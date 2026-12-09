@@ -1,6 +1,7 @@
 // ショート動画の投稿(#258)で、service worker(lib/sns-run.ts)が activeTab で今のタブに入れる。
 // 入れると、同じ ISOLATED の世界から呼べるように関数を置くだけで、自分からは何もしない(呼ぶのは service worker)。
 //   - 設定(タグ・ラジオボタン・画像)を入れる・字幕ファイルを入れる(押す操作は safeClick を通す)
+//   - YouTube Studio の「字幕」の画面(言語の一覧)では、md の字幕の言語を足し、字幕の無い言語を 1 つ開いて入れる(lib/youtube-subtitle-list.ts)
 //   - 右下に知らせ(バナー)を出す。ポップアップは入れ始めたら閉じるので、途中と結果はここに出す(note・追加の対応先と同じ)
 //   - YouTube のアップロードのダイアログでは、知らせに「次へ」を出し、押されたら画面を 1 段ずつ進める(lib/youtube-steps.ts)
 //   - 段に分かれた投稿の画面(Instagram)は、今の段の項目を入れ、知らせの「次へ」で次の段に進める(lib/sns-steps-run.ts)
@@ -8,6 +9,7 @@ import { showBanner, showBannerStatus, type BannerKind } from "./lib/extra-site-
 import { showPageBanner, type BannerAction } from "./lib/page-banner";
 import { fillSnsSettings, fillYoutubeSubtitle } from "./lib/sns-settings-fill";
 import { showYoutubeSteps, type YoutubeStepPlan } from "./lib/youtube-steps";
+import { fillYoutubeSubtitleList } from "./lib/youtube-subtitle-list";
 import { runSnsStep, type SnsStepsInput } from "./lib/sns-steps-run";
 
 /** SNS の画面に出す知らせの要素の id(追加の対応先の知らせとは分ける) */
@@ -38,12 +40,14 @@ function snsSteps(input: SnsStepsInput & { title: string; accent?: string }) {
 const g = globalThis as unknown as {
   __lastOneClickSnsSettings?: typeof fillSnsSettings;
   __lastOneClickYoutubeSubtitle?: typeof fillYoutubeSubtitle;
+  __lastOneClickYoutubeSubtitleList?: typeof fillYoutubeSubtitleList;
   __lastOneClickSnsBanner?: typeof snsBanner;
   __lastOneClickYoutubeSteps?: typeof youtubeSteps;
   __lastOneClickSnsSteps?: typeof snsSteps;
 };
 g.__lastOneClickSnsSettings = fillSnsSettings;
 g.__lastOneClickYoutubeSubtitle = fillYoutubeSubtitle;
+g.__lastOneClickYoutubeSubtitleList = fillYoutubeSubtitleList;
 g.__lastOneClickSnsBanner = snsBanner;
 g.__lastOneClickYoutubeSteps = youtubeSteps;
 g.__lastOneClickSnsSteps = snsSteps;
