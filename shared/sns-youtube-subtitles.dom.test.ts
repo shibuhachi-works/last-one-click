@@ -40,14 +40,18 @@ function settingsScript(): string {
   return out.outputFiles[0]!.text;
 }
 
-const studio = (opts: { noUpload?: boolean; withoutTimingChecked?: boolean } = {}) => `<!doctype html><html><body>
+/**
+ * late: 「字幕を追加する方法」の一覧が、画面が開いてから少し遅れて出る(アップロードの「動画の要素」から開いたとき)
+ * textOnly: 「ファイルをアップロード」に #choose-upload-file が無く、文字だけで見分ける
+ */
+const studio = (opts: { noUpload?: boolean; withoutTimingChecked?: boolean; late?: boolean; textOnly?: boolean } = {}) => `<!doctype html><html><body>
 <ytve-captions-editor-modal>
   <tp-yt-paper-dialog aria-modal="true" aria-label="アラビア語字幕">
     <div id="video-editor-captions-modal-title">アラビア語</div>
     <button type="button" onclick="window.pressed.push('ドラフトを保存')">ドラフトを保存</button>
     <button type="button" onclick="window.pressed.push('公開')">公開</button>
-    <ytve-captions-editor-options-panel>
-      ${opts.noUpload ? "" : `<button id="choose-upload-file"><span>ファイルをアップロード</span></button>`}
+    <ytve-captions-editor-options-panel ${opts.late ? 'style="display:none"' : ""}>
+      ${opts.noUpload ? "" : opts.textOnly ? `<tp-yt-paper-item id="upload-row" role="button"><span>ファイルをアップロード</span><button aria-label="ヘルプ"></button></tp-yt-paper-item>` : `<button id="choose-upload-file"><span>ファイルをアップロード</span></button>`}
       <button id="choose-auto-sync" onclick="window.pressed.push('自動同期')">自動同期</button>
     </ytve-captions-editor-options-panel>
   </tp-yt-paper-dialog>
@@ -67,7 +71,8 @@ const studio = (opts: { noUpload?: boolean; withoutTimingChecked?: boolean } = {
   window.pressed = [];
   window.got = [];
   window.pickerOpened = 0;
-  document.getElementById("choose-upload-file")?.addEventListener("click", () => {
+  if (${opts.late ? "true" : "false"}) setTimeout(() => { document.querySelector("ytve-captions-editor-options-panel").style.display = "block"; }, 600);
+  (document.getElementById("choose-upload-file") ?? document.getElementById("upload-row"))?.addEventListener("click", () => {
     window.pressed.push("ファイルをアップロード");
     setTimeout(() => { document.getElementById("upload").style.display = "block"; }, 50);
   });
@@ -122,6 +127,16 @@ describe("fillYoutubeSubtitle: YouTube の字幕ファイル(DOM。#258)", () =>
     assert.deepEqual(r.pressed, ["ファイルをアップロード"]);
     assert.deepEqual(r.got, [{ name: "intro.ar.srt", type: "application/x-subrip", size: Buffer.byteLength(SRT), timing: "true" }]);
     assert.equal(r.pickerOpened, 0);
+  });
+
+  it("「字幕を追加する方法」の一覧が遅れて出ても、出るまで待って入れる。#choose-upload-file が無くても文字で見つける", async () => {
+    const late = await run(studio({ late: true }), srt);
+    assert.equal(late.result, "filled");
+    assert.deepEqual(late.pressed, ["ファイルをアップロード"]);
+    const text = await run(studio({ late: true, textOnly: true }), srt);
+    assert.equal(text.result, "filled");
+    assert.deepEqual(text.pressed, ["ファイルをアップロード"]);
+    assert.equal(text.got.length, 1);
   });
 
   it("「タイムコードなし」が選ばれていれば、「タイムコードあり」を選んでから入れる", async () => {

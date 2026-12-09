@@ -326,6 +326,25 @@ export function fillSnsSettings(requests: SnsSettingRequest[], expand?: SnsExpan
   });
 }
 
+/** 字幕の画面の「ファイルをアップロード」の文字(日本語と英語の画面) */
+const SUBTITLE_UPLOAD_TEXTS = ["ファイルをアップロード", "Upload file"];
+
+/**
+ * 字幕の画面の「ファイルをアップロード」。id(#choose-upload-file)で探し、無ければ字幕の画面の中で文字が当たる押せるものを探す
+ * (重なったものは外側の 1 つにまとめる)
+ */
+function findSubtitleUploadButtons(): HTMLElement[] {
+  const byId = findAll([YOUTUBE_SUBTITLE_UPLOAD_BUTTON]);
+  if (byId.length) return byId;
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+  const want = SUBTITLE_UPLOAD_TEXTS.map(norm);
+  // 押せそうなものを一度に集めてから文字で絞る(findAll はセレクタごとに最初に当たったものしか返さないため)
+  const hits = findAll([
+    ["button", '[role="button"]', '[role="menuitem"]', '[role="option"]', "tp-yt-paper-item", "ytcp-button"].map((t) => `ytve-captions-editor-modal ${t}`).join(", "),
+  ]).filter((el) => want.includes(norm(el.textContent ?? "")));
+  return hits.filter((el) => !hits.some((o) => o !== el && o.contains(el)));
+}
+
 /**
  * 開いている字幕の画面(YouTube Studio)に、字幕ファイルをアップロードさせる(shared/sns-youtube-subtitles.ts)。
  * 「ファイルをアップロード」を押してダイアログを開き、「タイムコードあり」を選び、ダイアログのファイルの欄にファイルを入れる。
@@ -336,7 +355,13 @@ export function fillYoutubeSubtitle(req: YoutubeSubtitleRequest): Promise<SnsFie
     if (!req.file) return "missingFile";
     const dialogShown = () => findAll([YOUTUBE_SUBTITLE_UPLOAD_DIALOG]).length > 0;
     if (!dialogShown()) {
-      const buttons = findAll([YOUTUBE_SUBTITLE_UPLOAD_BUTTON]);
+      // 字幕の画面は、見出し(言語)が出てから「字幕を追加する方法」の一覧が出るまで少しかかる(アップロードの「動画の要素」から開いたときなど)。
+      // 出るまで待ち、id で見つからなければ文字(「ファイルをアップロード」)で探す
+      let buttons = findSubtitleUploadButtons();
+      for (let i = 0; i < 50 && buttons.length === 0; i++) {
+        await wait(100);
+        buttons = findSubtitleUploadButtons();
+      }
       if (buttons.length === 0) return "notFound";
       if (buttons.length > 1) return "many";
       safeClick(buttons[0]!, "字幕の「ファイルをアップロード」");
