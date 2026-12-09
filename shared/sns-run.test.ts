@@ -18,7 +18,7 @@ async function runSnsFill(plan: SnsPlan, exec: SnsExec) {
 type Call = { what: string; world: string; args: unknown[] };
 
 /** 模擬のタブ。subtitleLanguage・dialogLanguage は開いている字幕の画面・「タイトルと説明」のダイアログの言語 */
-function fakeTab(opts: { busy?: boolean; subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null } = {}) {
+function fakeTab(opts: { busy?: boolean; subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null; subtitleList?: unknown } = {}) {
   const calls: Call[] = [];
   const exec = async (i: SnsInject): Promise<unknown> => {
     const args = i.args ?? [];
@@ -40,6 +40,11 @@ function fakeTab(opts: { busy?: boolean; subtitleLanguage?: unknown; dialogLangu
     if (i.func === fillSnsFields) {
       calls.push({ what: "fill", world, args });
       return (args[0] as unknown[]).map(() => "filled");
+    }
+    // 「字幕」の画面(言語の一覧)でまとめて入れる(字幕ファイルの指示の配列)
+    if (Array.isArray(args[0]) && args.length === 1 && (args[0] as Array<{ language?: unknown }>).every((x) => typeof x?.language === "string")) {
+      calls.push({ what: "subtitleList", world, args });
+      return opts.subtitleList ?? { page: false };
     }
     // 設定(配列と開くボタン)か、字幕ファイル(1 つの指示)
     if (Array.isArray(args[0])) {
@@ -168,6 +173,53 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     assert.deepEqual(tr.youtubeSteps, { related: "声で跳ぶゲーム", subtitles: [] });
     const trElsewhere = await runSnsFill(plan("youtube", { texts: { youtube_related: "声で跳ぶゲーム" }, translations }), fakeTab().exec);
     assert.match(trElsewhere.text, /「タイトルと説明」のダイアログが見つかりませんでした/);
+  });
+
+  it("YouTube: 「字幕」の画面(言語の一覧)なら、md の字幕をまとめて渡し、「詳細」の欄・設定には入れない", async () => {
+    const en: SnsImageFile = { name: "intro.en.srt", mimeType: "application/x-subrip", base64: "MQ==" };
+    const p = plan("youtube", {
+      texts: { youtube_title: "題", youtube: "説明" },
+      subtitles: { 英語: "./intro.en.srt", アラビア語: "./intro.ar.srt" },
+      files: { "./intro.en.srt": en, "./intro.ar.srt": srt },
+    });
+    const tab = fakeTab({ subtitleList: { page: true, added: ["英語", "アラビア語"], notAdded: [], done: [], opened: { language: "英語", result: "filled" }, rest: ["アラビア語"] } });
+    const out = await runSnsFill(p, tab.exec);
+    assert.equal(out.kind, "ok");
+    assert.match(out.text, /「英語」「アラビア語」を「言語を追加」で足しました/);
+    assert.match(out.text, /「英語」の字幕の画面を開いて/);
+    assert.match(out.text, /自分で「公開」/);
+    assert.match(out.text, /次の「アラビア語」に入れます/);
+    const list = tab.calls.find((c) => c.what === "subtitleList");
+    assert.deepEqual(
+      (list?.args[0] as Array<{ language: string; file?: SnsImageFile }>).map((r) => [r.language, r.file?.name]),
+      [
+        ["英語", "intro.en.srt"],
+        ["アラビア語", "intro.ar.srt"],
+      ],
+    );
+    assert.ok(!tab.calls.some((c) => c.what === "fill" || c.what === "settings"));
+
+    const done = fakeTab({ subtitleList: { page: true, added: [], notAdded: [], done: ["英語", "アラビア語"], rest: [] } });
+    const all = await runSnsFill(p, done.exec);
+    assert.equal(all.kind, "ok");
+    assert.match(all.text, /どれも字幕が入っています/);
+
+    const noButton = fakeTab({ subtitleList: { page: true, added: [], notAdded: ["クリンゴン語"], done: [], noAddButton: "英語", rest: [] } });
+    const ng = await runSnsFill(p, noButton.exec);
+    assert.equal(ng.kind, "error");
+    assert.match(ng.text, /「英語」の行の字幕の「追加」が見つからず/);
+    assert.match(ng.text, /「クリンゴン語」は、「言語を追加」の一覧に見つからず/);
+  });
+
+  it("YouTube: 「字幕」の画面でなければ、今までどおり「詳細」に入れる。md に字幕が無ければ、字幕の画面かは見ない", async () => {
+    const p = plan("youtube", { texts: { youtube_title: "題" }, subtitles: { アラビア語: "./intro.ar.srt" }, files: { "./intro.ar.srt": srt } });
+    const tab = fakeTab();
+    await runSnsFill(p, tab.exec);
+    assert.ok(tab.calls.some((c) => c.what === "subtitleList"));
+    assert.ok(tab.calls.some((c) => c.what === "fill"));
+    const none = fakeTab();
+    await runSnsFill(plan("youtube", { texts: { youtube_title: "題" } }), none.exec);
+    assert.ok(!none.calls.some((c) => c.what === "subtitleList"));
   });
 
   it("画像の設定には、ポップアップが見つけた画像を付けて渡す(見つからなければ付けない)", () => {

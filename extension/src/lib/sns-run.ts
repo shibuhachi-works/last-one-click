@@ -28,6 +28,7 @@ import {
 } from "../../../shared/sns-youtube-translations";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, pickYoutubeSubtitle, type YoutubeSubtitleRequest, type YoutubeSubtitles } from "../../../shared/sns-youtube-subtitles";
 import { YOUTUBE_STEP_SPEC, readYoutubeStepsBusy, readYoutubeUploadStep, type YoutubeStepPlan } from "../../../shared/sns-youtube-steps";
+import type { YoutubeSubtitleListResult } from "./youtube-subtitle-list";
 
 /** ポップアップから受け取る、入れるもの一式(関数を含まない。メッセージで渡せる形) */
 export type SnsPlan = {
@@ -130,6 +131,15 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
       );
     }
     if (language && translations) return fillTranslation(translations, language, exec);
+    // 動画の「字幕」の画面(言語の一覧)なら、md の字幕の言語を足し、字幕の無い言語を 1 つ開いて入れる(「詳細」の欄・設定には入れない)
+    if (service.id === "youtube" && subtitles) {
+      const list = (await exec({
+        func: (requests: YoutubeSubtitleRequest[]) =>
+          (globalThis as unknown as { __lastOneClickYoutubeSubtitleList?: (r: YoutubeSubtitleRequest[]) => Promise<YoutubeSubtitleListResult> }).__lastOneClickYoutubeSubtitleList?.(requests),
+        args: [youtubeStepPlan(plan).subtitles],
+      })) as YoutubeSubtitleListResult | undefined;
+      if (list && list.page) return subtitleListOutcome(list);
+    }
     const related = (plan.texts.youtube_related ?? "").trim();
     // md に訳(youtube_translations など)が併記されていても、訳のダイアログが開いていなければ、アップロードの段を確かめる
     if ((subtitles || related) && reqs.length + settings.length === 0) {
@@ -248,6 +258,39 @@ async function fillSubtitle(plan: SnsPlan, subtitles: YoutubeSubtitles | undefin
   }
   if (result === "many") return fail(`YouTube の字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした。ほかの画面を閉じてから、もう一度押してください。`);
   return fail(`YouTube の「${language}」の字幕に、${name} を入れられませんでした。字幕の画面を開き直してから、もう一度押してください。`);
+}
+
+/** 「字幕」の画面(言語の一覧)でまとめて入れた結果の知らせ */
+export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page: true }>): SnsOutcome {
+  const q = (list: string[]) => list.map((x) => `「${x}」`).join("");
+  const parts: string[] = [];
+  if (r.added.length) parts.push(`${q(r.added)}を「言語を追加」で足しました。`);
+  const next = r.rest.length ? `公開したあと、もう一度押すと、次の${q(r.rest.slice(0, 1))}に入れます(残り: ${q(r.rest)})。` : "";
+  const notAdded = r.notAdded.length
+    ? `${q(r.notAdded)}は、「言語を追加」の一覧に見つからず、足せませんでした。言語の名前を Studio の一覧に出る名前で md に書くか、自分で足してから、もう一度押してください。`
+    : "";
+  if (r.opened) {
+    const { language, result } = r.opened;
+    if (result === "filled") {
+      parts.push(`「${language}」の字幕の画面を開いて、字幕ファイルをアップロードさせました。字幕の中身とタイミングを確かめてから、自分で「公開」(か「ドラフトを保存」)を押してください。${next}`);
+      if (notAdded) parts.push(notAdded);
+      return { text: parts.join(""), kind: notAdded ? "error" : "ok" };
+    }
+    const why =
+      result === "missingFile"
+        ? `「${language}」の字幕ファイルが見つかりませんでした。md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください。`
+        : result === "many"
+          ? "字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした。ほかの画面を閉じてから、もう一度押してください。"
+          : `「${language}」の字幕の画面を開きましたが、字幕ファイルを入れられませんでした。字幕の画面で「ファイルをアップロード」を選べる状態で、もう一度押してください。`;
+    return fail([...parts, why, notAdded].join(""));
+  }
+  if (r.noAddButton) {
+    return fail(
+      [...parts, `「${r.noAddButton}」の行の字幕の「追加」が見つからず、字幕の画面を開けませんでした。その行の字幕の「追加」を押して字幕の画面を開いてから、もう一度押してください。`, notAdded].join(""),
+    );
+  }
+  if (notAdded) return fail([...parts, notAdded].join(""));
+  return { text: [...parts, `md の字幕ファイルの言語(${q(r.done)})は、どれも字幕が入っています。`].join(""), kind: "ok" };
 }
 
 /** 開いている「タイトルと説明」のダイアログに、その言語(language)のタイトルと説明を入れる。「公開」は押さない */
