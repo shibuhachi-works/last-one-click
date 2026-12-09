@@ -15,11 +15,11 @@ tiktok: "TikTok のキャプション #LastOneClick"
 
 # ↓ YouTube の設定(「詳細」。タグ・有料プロモーションなどは「すべて表示」の中)。書いた分だけ入れる
 youtube_tags: [LastOneClick, 個人開発]
-youtube_kids: いいえ                     # 子ども向けか。はい か いいえ
-youtube_age_restriction: いいえ          # 18 歳以上に制限するか
-youtube_paid_promotion: いいえ           # 有料プロモーションを含むか
-youtube_ai: いいえ                       # AI の使用(実在の人物や出来事を作り変えたか)
-youtube_remix: 動画と音声                # ショート リミックス。動画と音声 か 音声のみ(英語の video_and_audio・audio_only も可)
+youtube_kids: no                        # 子ども向けか。yes か no(はい・いいえ も可)
+youtube_age_restriction: no             # 18 歳以上に制限するか
+youtube_paid_promotion: no              # 有料プロモーションを含むか
+youtube_ai: no                          # AI の使用(実在の人物や出来事を作り変えたか)
+youtube_remix: video_and_audio          # ショート リミックス。video_and_audio(動画と音声)か audio_only(音声のみ)。日本語の 動画と音声・音声のみ も可
 youtube_playlists: [見本の再生リスト]     # 再生リスト。YouTube Studio に出る名前と同じに書く(無い名前は作らない)
 youtube_thumbnail: ./youtube-thumbnail.png  # サムネイル(v0.2.1 から)。md と同じフォルダの画像(JPG か PNG。ショートは 9:16)。フォルダ・ZIP ごとか、md と一緒にドロップする
 
@@ -48,23 +48,23 @@ youtube_translations:
       وصف يوتيوب باللغة العربية.
       #LastOneClick
 
-# ↓ Instagram の設定(スイッチ)。はい でオン、いいえ でオフ(今と違えば押す)
-instagram_ai_label: いいえ               # AI ラベル
-instagram_hide_likes: いいえ             # 「いいね！」数と閲覧数を隠す
-instagram_comments_off: いいえ           # コメントをオフにする
+# ↓ Instagram の設定(スイッチ)。yes でオン、no でオフ(はい・いいえ も可)(今と違えば押す)
+instagram_ai_label: no                  # AI ラベル
+instagram_hide_likes: no                # 「いいね！」数と閲覧数を隠す
+instagram_comments_off: no              # コメントをオフにする
 
 # ↓ Instagram の「切り取る」→「編集」の段(v0.2.1 から)。入れ始めると今の画面の段の項目を入れ、知らせ(右下)の「次へ」で次の段に進める(「シェア」は押さない)
 instagram_ratio: "9:16"                  # 「切り取る」の比率。元の比率・1:1・9:16・16:9 のどれか
 instagram_cover: ./instagram-cover.png   # 「編集」のカバー(サムネイル)。md と同じフォルダの画像
 
-# ↓ TikTok の設定(「さらに表示」の中)。はい でオン、いいえ でオフ(今と違えば押す)
-tiktok_allow_comments: はい              # コメントを許可
-tiktok_allow_reuse: はい                 # コンテンツの再利用を許可
-tiktok_allow_remix: はい                 # リミックスを許可
-tiktok_ai_label: いいえ                  # AI 生成コンテンツ
-tiktok_age_restriction: いいえ           # 視聴者制限(18 歳以上)
-tiktok_disclose: いいえ                  # 投稿コンテンツを開示(ブランド・商品・サービスの宣伝)(v0.2.1 から)
-tiktok_your_brand: いいえ                # 開示をオンにすると出る「あなたのブランド」(tiktok_disclose: はい と一緒に書く)(v0.2.1 から)
+# ↓ TikTok の設定(「さらに表示」の中)。yes でオン、no でオフ(はい・いいえ も可)(今と違えば押す)
+tiktok_allow_comments: yes               # コメントを許可
+tiktok_allow_reuse: yes                  # コンテンツの再利用を許可
+tiktok_allow_remix: yes                  # リミックスを許可
+tiktok_ai_label: no                     # AI 生成コンテンツ
+tiktok_age_restriction: no              # 視聴者制限(18 歳以上)
+tiktok_disclose: no                     # 投稿コンテンツを開示(ブランド・商品・サービスの宣伝)(v0.2.1 から)
+tiktok_your_brand: no                   # 開示をオンにすると出る「あなたのブランド」(tiktok_disclose: yes と一緒に書く)(v0.2.1 から)
 ---
 
 ショート動画の投稿では、本文は使いません(note の記事にはしない見本です)。
