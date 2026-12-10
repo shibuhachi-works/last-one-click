@@ -3,7 +3,7 @@
 // - 右下に出す。ページの DOM を汚さないよう shadow DOM に閉じる(ページのセレクタにも当たらない)
 // - 入れているあいだは、回る印と「操作せずにお待ちください」を出す。文だけを書き換えられる(updatePageBannerStatus)
 // - 空行(\n\n)より前を常に出し、後ろは「詳細」で開く。詳細の行は先頭の ✓・⚠・✗(か行の中の ✓・✗)で色を分ける
-// - 「たたむ」で小さなピルにし、押すと戻る。入れている途中にたたんでいても、結果は大きいバナーを開いて出す。入れ終えたら「閉じる」で消せる
+// - 「たたむ」で小さなピルにし、押すと戻る。collapsed なら最初からピルで出す。入れている途中にたたんでいても、結果は大きいバナーを開いて出す。入れ終えたら「閉じる」で消せる
 // - ボタン(actions)を出せる。押すとボタンを無効にして onClick を呼ぶ(失敗はエラーの知らせにする)
 // - 中身はすべて textContent で入れる(innerHTML は使わない)。アイコンは https の URL をそのまま img で出すだけ
 // - 入れている途中か・終わったか(working・ok・warn・error)を、置く要素の data-state に出す(Playwright 版がこれを見て終わるのを待つ)
@@ -27,6 +27,8 @@ export type PageBannerOptions = {
   accent?: string;
   /** 出すボタン。あれば、入れている途中(回る印)にはしない */
   actions?: BannerAction[];
+  /** 最初からたたんで(ピルで)出す。ページのボタンに重なるときに使う(押せば開く) */
+  collapsed?: boolean;
   /** 使ったアカウント(「<見出し> [アイコン] 名前 (@ID)」で出す) */
   account?: { heading: string; user: CurrentUser };
 };
@@ -228,8 +230,9 @@ export function showPageBanner(text: string, kind: BannerKind, opts: PageBannerO
   if (opts.accent) pill.style.backgroundImage = `linear-gradient(#fff,#fff),${asImage(opts.accent)}`;
   pill.append(badge(kind, working, opts.accent), document.createTextNode(`${opts.title} · ${chip.textContent} ▴`));
 
-  box.hidden = keepCollapsed;
-  pill.hidden = !keepCollapsed;
+  const collapsed = keepCollapsed || !!opts.collapsed;
+  box.hidden = collapsed;
+  pill.hidden = !collapsed;
   min.onclick = () => {
     box.hidden = true;
     pill.hidden = false;

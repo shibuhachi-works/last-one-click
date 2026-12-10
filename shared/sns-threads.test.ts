@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { matchesService, snsFillMessage, snsRequests } from "./sns.js";
-import { snsServiceForUrl } from "./sns-services.js";
+import { SNS_SERVICES, snsServiceForUrl } from "./sns-services.js";
 import { THREADS_MAX_WEIGHT, THREADS_SERVICE } from "./sns-threads.js";
 
 describe("Threads(#258)", () => {
@@ -31,5 +31,10 @@ describe("Threads(#258)", () => {
     assert.equal(ok.error, false);
     assert.match(ok.text, /自分で「投稿」を押してください/);
     assert.match(snsFillMessage(THREADS_SERVICE, f, ["notFound"]).text, /「新規スレッド」/);
+  });
+
+  it("入れ終えた知らせは、投稿の画面の右下の「投稿」に重なるので、たたんで出す(ほかのサービスはたたまない)", () => {
+    assert.equal(THREADS_SERVICE.resultCollapsed, true);
+    for (const s of SNS_SERVICES.filter((x) => x.id !== "threads")) assert.ok(!s.resultCollapsed, s.id);
   });
 });

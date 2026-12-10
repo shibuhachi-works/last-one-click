@@ -17,8 +17,9 @@ export const SNS_BANNER_ID = "last-one-click-sns-banner";
 
 const SNS_WAIT = "入れています。投稿画面は操作せずにお待ちください。";
 
-function snsBanner(text: string, kind: BannerKind, title: string, accent?: string) {
-  const opts = { id: SNS_BANNER_ID, title, accent, wait: SNS_WAIT };
+/** collapsed: 最初からたたんで出す(入れ終えた知らせが投稿のボタンに重なるサービス。SnsService.resultCollapsed) */
+function snsBanner(text: string, kind: BannerKind, title: string, accent?: string, collapsed = false) {
+  const opts = { id: SNS_BANNER_ID, title, accent, wait: SNS_WAIT, collapsed };
   if (kind === "info") showBannerStatus(text, opts);
   else showBanner(text, kind, opts);
 }
