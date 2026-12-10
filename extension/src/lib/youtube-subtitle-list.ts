@@ -1,45 +1,65 @@
-// ショート動画の投稿(#258): YouTube Studio の動画の「字幕」の画面(言語の一覧)で、md の字幕ファイルの言語をまとめて入れる。
+// ショート動画の投稿(#258): YouTube Studio の動画の「言語」の画面で、md の字幕ファイルを言語ごとに入れる。
 // sns-settings.js に入れてページ(ISOLATED の世界)で動く。呼ぶのは service worker(lib/sns-run.ts)。
-// - md に字幕ファイルがある言語のうち、一覧に無い言語を「言語を追加」で全部足す
-// - md の順に、字幕がまだ無い言語を 1 つ選び、その行の字幕の「追加」を押して字幕の画面を開き、字幕ファイルを入れる(fillYoutubeSubtitle と同じ)
-// - 字幕の画面の「公開」「ドラフトを保存」は押さない(人が押す)。公開したあと、もう一度押すと次の言語に入れる
-// - 画面の作りは、2026-12-09 に保存した Studio の「字幕」の画面(ytgn-video-translations-section・#add-translations-button、
-//   言語の一覧の tp-yt-paper-item[test-id=<言語コード>]、行の ytgn-video-translation-row)から取った。
-//   字幕がまだ無い行の「追加」ボタンは、保存した画面に無かった(マウスを載せたときに出る)ので推測。実機ではまだ確かめていない
+// 1 回押すごとに、まだ入れていない言語を 1 つだけ開いて字幕ファイルを入れる(公開したあと、もう一度押すと次の言語):
+// - 動画の言語(「動画の言語: 日本語」の言語)の字幕は、最後に、上の「手動でアップロード」で開くアップロードのダイアログに入れる。
+//   字幕が入っているかを画面から読めないので、はじめは確かめるだけにし、もう一度押したときに開く
+// - 字幕ファイルの無い言語は足さない(一覧にある言語は、字幕が入っているかを先に見る)
+// - ほかの言語は、一覧に無ければ「言語を追加」で言語を選ぶ。開いた言語のダイアログの「手動字幕起こし」の「追加」で
+//   字幕の画面を開き、字幕ファイルを入れる(fillYoutubeSubtitle と同じ)
+// - 一覧にもうある言語は、行の言語を押してダイアログを開き、字幕の「追加」があるときだけ入れる(無ければ字幕が入っているとして閉じる)
+// - 字幕の画面の「公開」「ドラフトを保存」、アップロードのダイアログの「続行」、言語のダイアログの「更新」は押さない(人が押す)
+// - 画面の作りは、2026-12-10 にメンテナーが実機の「言語」の画面から読み出した要素
+//   (#default-language-title・#upload-default-language-button・#add-translations-button・言語の一覧の tp-yt-paper-item[test-id=<コード>]、
+//   ytgn-language-dialog の #language-details-text-button-subtitles、一覧の行 ytgn-video-translation-row)から取った。
+//   Studio の画面の言語は日本語と英語だけを見る(ほかの言語は #344)
 import type { SnsFieldResult } from "../../../shared/sns";
 import type { YoutubeSubtitleRequest } from "../../../shared/sns-youtube-subtitles";
+import { YOUTUBE_SUBTITLE_UPLOAD_DIALOG } from "../../../shared/sns-youtube-subtitles";
 import { isSameYoutubeLanguage, normalizeLanguageName } from "../../../shared/sns-youtube-translations";
+import { YOUTUBE_LANGUAGES, youtubeLanguageNames } from "../../../shared/youtube-languages";
 import { safeClick, withForbid } from "./safe-click";
 import { SNS_FORBID, fillYoutubeSubtitle } from "./sns-settings-fill";
 
-/** 「字幕」の画面の「言語を追加」 */
+/** 「言語」の画面の「言語を追加」 */
 export const YOUTUBE_ADD_LANGUAGE_BUTTON = ["ytgn-video-translations-section #add-translations-button", "#add-translations-button"];
-/** 言語の一覧の行 */
+/** 「動画の言語: 日本語」の見出し */
+const VIDEO_LANGUAGE_TITLE = "#default-language-title";
+/** 動画の言語の「手動でアップロード」 */
+const UPLOAD_DEFAULT_BUTTON = "#upload-default-language-button";
+/** 一覧の行と、行の言語のボタン */
 const ROW = "ytgn-video-translation-row";
-/** 行の、字幕の欄 */
-const CAPTIONS_CELL = "ytgn-video-translation-cell-captions";
-/** 「言語を追加」で開く言語の一覧の項目 */
+const ROW_LANGUAGE = "td button";
+/** 「言語を追加」で開く言語の一覧の項目(test-id に言語コード) */
 const LANGUAGE_ITEM = "ytcp-text-menu tp-yt-paper-item";
+/** 言語のダイアログと、その「手動字幕起こし」の「追加」 */
+const LANGUAGE_DIALOG = "ytgn-language-dialog";
+const DIALOG_SUBTITLES_BUTTON = "ytgn-language-dialog #language-details-text-button-subtitles";
 /** 字幕の画面 */
 const CAPTIONS_MODAL = "ytve-captions-editor-modal #video-editor-captions-modal-title";
-/** 字幕の欄の「追加」(字幕がまだ無い言語) */
+/** 字幕の「追加」の文字(字幕がまだ無い言語。入っていれば「編集」などになる) */
 const ADD_TEXTS = ["追加", "Add"];
+/** この画面でさらに押さない文字(言語のダイアログの「更新」) */
+const LIST_FORBID = [...SNS_FORBID, "更新", "Update"];
 
 /** ページから返す結果 */
 export type YoutubeSubtitleListResult =
   | { page: false }
   | {
       page: true;
-      /** 「言語を追加」で足した言語 */
-      added: string[];
-      /** 足せなかった言語(一覧に名前が無いなど) */
-      notAdded: string[];
-      /** もう字幕が入っている言語(md の言語のうち) */
+      /** 画面の「動画の言語」(読めなければ undefined) */
+      videoLanguage?: string;
+      /** 字幕が入っているとみた言語(md の言語のうち。この画面で入れた言語も含む) */
       done: string[];
-      /** 字幕の画面を開いた言語と、入れた結果 */
-      opened?: { language: string; result: SnsFieldResult };
-      /** 字幕の画面を開けなかった言語(「追加」が見つからない) */
-      noAddButton?: string;
+      /** 字幕の画面(かアップロードのダイアログ)を開いた言語と、入れた結果。video: 動画の言語(「手動でアップロード」で開いた) */
+      opened?: { language: string; result: SnsFieldResult; video?: boolean };
+      /** 動画の言語の字幕を入れるか、人に確かめる(字幕が入っているかを画面から読めないため。もう一度押すと入れる) */
+      askVideo?: string;
+      /** 字幕ファイルが無く、入れられない言語(字幕が入っている言語は含めない) */
+      noFile?: string[];
+      /** 開けなかった言語と、どこで止まったか */
+      stuck?: { language: string; at: "menu" | "dialog" | "editor" | "upload" | "close" };
+      /** 開いているダイアログがあって、始められなかった */
+      busy?: boolean;
       /** 今回入れていない、まだ字幕の無い言語(次に押したときに入れる) */
       rest: string[];
     };
@@ -47,18 +67,7 @@ export type YoutubeSubtitleListResult =
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const shown = (el: Element) => el.getClientRects().length > 0;
 const norm = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
-
-function findShown(selectors: readonly string[], root: ParentNode = document): HTMLElement[] {
-  for (const s of selectors) {
-    try {
-      const found = Array.from(root.querySelectorAll<HTMLElement>(s)).filter(shown);
-      if (found.length) return found;
-    } catch {
-      // 読めないセレクタは飛ばす
-    }
-  }
-  return [];
-}
+const findShown = (selector: string): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>(selector)).filter(shown);
 
 /** ytcp-button などの外側の要素なら、中のボタンを押す */
 const pressTarget = (el: HTMLElement): HTMLElement => (el.tagName === "BUTTON" ? el : (el.querySelector<HTMLElement>("button") ?? el));
@@ -72,89 +81,147 @@ async function until<T>(get: () => T | undefined | null | false, times: number, 
   return undefined;
 }
 
-/** 行の言語の名前(1 つ目の欄。「（動画の言語）」などの注記は比べるときに外す) */
-function rowLanguage(row: Element): string {
-  // 字幕の欄の状態の文字(「公開済み」など)を混ぜないよう、行の全体の文字は使わない
-  const cell = row.querySelector("td") ?? row.querySelector("div") ?? row;
-  return (cell.textContent ?? "").replace(/\s+/g, " ").trim();
+const sameLanguage = (a: string, b: string) => isSameYoutubeLanguage(a, b) || normalizeLanguageName(a) === normalizeLanguageName(b);
+
+/** 「動画の言語: 日本語」(英語の画面は「Video language: Japanese」)の言語の名前 */
+function readVideoLanguage(): string | undefined {
+  const title = document.querySelector(VIDEO_LANGUAGE_TITLE)?.textContent ?? "";
+  const m = /[:：]\s*(.+)$/.exec(title.replace(/\s+/g, " ").trim());
+  return m ? m[1]!.trim() : undefined;
 }
 
-const rows = () => Array.from(document.querySelectorAll<HTMLElement>(ROW)).filter(shown);
-const findRow = (language: string) => rows().find((r) => isSameYoutubeLanguage(language, rowLanguage(r)) || normalizeLanguageName(rowLanguage(r)) === normalizeLanguageName(language));
-
-/** 字幕の欄の「追加」。マウスを載せたときに出ることがあるので、載せてから探す */
-async function captionsAddButton(row: HTMLElement): Promise<HTMLElement | undefined> {
-  const cell = row.querySelector<HTMLElement>(CAPTIONS_CELL);
-  if (!cell) return undefined;
-  const find = () => {
-    const buttons = Array.from(cell.querySelectorAll<HTMLElement>('button, ytcp-button, [role="button"]')).filter(shown);
-    const outer = buttons.filter((b) => !buttons.some((o) => o !== b && o.contains(b)));
-    return outer.find((b) => {
-      const t = norm(`${b.textContent ?? ""}`) || norm(b.getAttribute("aria-label") ?? "");
-      return ADD_TEXTS.some((x) => t === norm(x));
-    });
-  };
-  const now = find();
-  if (now) return now;
-  const hover = row.querySelector<HTMLElement>(`${CAPTIONS_CELL} ytgn-video-translation-hover-cell`) ?? cell;
-  for (const type of ["mouseover", "mouseenter", "pointerover", "pointerenter"]) hover.dispatchEvent(new MouseEvent(type, { bubbles: type.endsWith("over") }));
-  return until(find, 10);
+/** md の言語の名前の、言語コード(一覧の項目の test-id と比べる) */
+function languageCode(language: string): string | undefined {
+  return Object.entries(YOUTUBE_LANGUAGES).find(([, l]) => youtubeLanguageNames(l).some((n) => sameLanguage(language, n)))?.[0];
 }
 
-/** 字幕の欄に、もう字幕が入っているか(「追加」が無く、状態の文字(「公開済み」など)が出ている) */
-const hasCaptions = (row: HTMLElement) => (row.querySelector(`${CAPTIONS_CELL} #status-info`)?.textContent ?? "").trim() !== "";
+const rows = () => findShown(ROW);
+const rowLanguage = (row: HTMLElement) => (row.querySelector(ROW_LANGUAGE)?.textContent ?? "").replace(/\s+/g, " ").trim();
+const findRow = (language: string) => rows().find((r) => sameLanguage(language, rowLanguage(r)));
 
-/** 「言語を追加」を押して、一覧から language を選ぶ。足せたら true */
+/** この画面(動画)で、もう字幕を入れた(か入っているとみた)言語と、動画の言語を入れるか確かめたか。ページを読み直すまで覚えておく(「公開」したかは見ない) */
+function stateHere(): { done: Set<string>; askedVideo: boolean } {
+  const g = globalThis as unknown as { __lastOneClickSubtitleListDone?: { path: string; done: Set<string>; askedVideo: boolean } };
+  const path = location.pathname.replace(/\/translations.*$/, "");
+  if (!g.__lastOneClickSubtitleListDone || g.__lastOneClickSubtitleListDone.path !== path) g.__lastOneClickSubtitleListDone = { path, done: new Set(), askedVideo: false };
+  return g.__lastOneClickSubtitleListDone;
+}
+
+const pressEscape = (target: Element) => {
+  for (const type of ["keydown", "keyup"]) target.dispatchEvent(new KeyboardEvent(type, { key: "Escape", code: "Escape", bubbles: true, composed: true }));
+};
+
+/** 「言語を追加」で言語を選ぶ。言語のダイアログが開けば true */
 async function addLanguage(language: string): Promise<boolean> {
-  const add = findShown(YOUTUBE_ADD_LANGUAGE_BUTTON);
+  const add = YOUTUBE_ADD_LANGUAGE_BUTTON.map(findShown).find((x) => x.length) ?? [];
   if (add.length !== 1) return false;
-  safeClick(pressTarget(add[0]!), "字幕の「言語を追加」");
+  safeClick(pressTarget(add[0]!), "「言語を追加」");
   const items = await until(() => {
-    const list = findShown([LANGUAGE_ITEM]);
+    const list = findShown(LANGUAGE_ITEM);
     return list.length ? list : undefined;
   }, 30);
-  const item = items?.find((el) => isSameYoutubeLanguage(language, (el.textContent ?? "").trim()) || norm(el.textContent ?? "") === norm(language));
+  const code = languageCode(language);
+  const item =
+    (code ? items?.find((el) => el.getAttribute("test-id") === code) : undefined) ??
+    items?.find((el) => isSameYoutubeLanguage(language, (el.textContent ?? "").trim()) || norm(el.textContent ?? "") === norm(language));
   if (!item) {
     // 一覧を閉じる(開いたままにしない)。押す操作ではないので、Esc のキーを送るだけ
-    const target = items?.[0] ?? document.body;
-    for (const type of ["keydown", "keyup"]) target.dispatchEvent(new KeyboardEvent(type, { key: "Escape", code: "Escape", bubbles: true, composed: true }));
+    pressEscape(items?.[0] ?? document.body);
     return false;
   }
   safeClick(item, `言語の一覧の「${language}」`);
-  return !!(await until(() => findRow(language), 30));
+  return !!(await until(() => findShown(DIALOG_SUBTITLES_BUTTON).length > 0, 50));
+}
+
+/** 言語のダイアログの「手動字幕起こし」の「追加」。字幕が入っていて「追加」でなければ undefined */
+function dialogAddButton(): HTMLElement | undefined {
+  const b = findShown(DIALOG_SUBTITLES_BUTTON)[0];
+  if (!b) return undefined;
+  const t = norm(b.textContent ?? "") || norm(b.getAttribute("aria-label") ?? "");
+  return ADD_TEXTS.some((x) => t === norm(x)) ? b : undefined;
 }
 
 /**
- * 「字幕」の画面(言語の一覧)なら、md の字幕ファイルの言語を足し、字幕の無い言語を 1 つ開いて字幕ファイルを入れる。
- * 「字幕」の画面でなければ { page: false }(何も押さない)
+ * 「言語」の画面なら、まだ字幕を入れていない言語を 1 つ開いて字幕ファイルを入れる。
+ * 「言語」の画面でなければ { page: false }(何も押さない)
  */
 export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[]): Promise<YoutubeSubtitleListResult> {
-  return withForbid(SNS_FORBID, async () => {
-    if (findShown(YOUTUBE_ADD_LANGUAGE_BUTTON).length === 0) return { page: false } as const;
-    const added: string[] = [];
-    const notAdded: string[] = [];
-    for (const r of reqs) {
-      if (findRow(r.language)) continue;
-      if (await addLanguage(r.language)) added.push(r.language);
-      else notAdded.push(r.language);
+  return withForbid(LIST_FORBID, async () => {
+    const onPage = YOUTUBE_ADD_LANGUAGE_BUTTON.some((s) => findShown(s).length > 0) || findShown(UPLOAD_DEFAULT_BUTTON).length > 0;
+    if (!onPage) return { page: false } as const;
+    const videoLanguage = readVideoLanguage();
+    const state = stateHere();
+    const here = state.done;
+    const noFile = new Set<string>();
+    const isVideo = (r: YoutubeSubtitleRequest) => !!videoLanguage && sameLanguage(r.language, videoLanguage);
+    // ほかの言語を md の順に入れ、動画の言語は最後(アップロードのとき「動画の要素」で入れていることが多いため)
+    const order = [...reqs.filter((r) => !isVideo(r)), ...reqs.filter(isVideo)];
+    const left = () => order.filter((r) => !here.has(r.language) && !noFile.has(r.language));
+    const result = (extra: Partial<Extract<YoutubeSubtitleListResult, { page: true }>>): YoutubeSubtitleListResult => ({
+      page: true,
+      videoLanguage,
+      done: reqs.filter((r) => here.has(r.language)).map((r) => r.language),
+      rest: left().map((r) => r.language),
+      ...(noFile.size ? { noFile: [...noFile] } : {}),
+      ...extra,
+    });
+    // ほかのダイアログ・字幕の画面が開いていれば、何も押さない(続けて押すと、開いている画面に重なるため)
+    if (findShown(LANGUAGE_DIALOG).length || findShown(YOUTUBE_SUBTITLE_UPLOAD_DIALOG).length || findShown(CAPTIONS_MODAL).length) {
+      return result({ busy: true });
     }
-    const done: string[] = [];
-    const todo: YoutubeSubtitleRequest[] = [];
-    for (const r of reqs) {
-      const row = findRow(r.language);
-      if (!row) continue;
-      if (hasCaptions(row)) done.push(r.language);
-      else todo.push(r);
+    const finish = async (target: YoutubeSubtitleRequest, video = false) => {
+      const r = await fillYoutubeSubtitle(target);
+      if (r === "filled") here.add(target.language);
+      return result({ opened: { language: target.language, result: r, ...(video ? { video: true } : {}) } });
+    };
+    const closeDialog = async () => {
+      pressEscape(findShown(LANGUAGE_DIALOG)[0] ?? document.body);
+      return !!(await until(() => findShown(LANGUAGE_DIALOG).length === 0, 30));
+    };
+
+    for (const target of left()) {
+      if (isVideo(target)) {
+        // 動画の言語は、字幕が入っているかを画面から読めない。最初は確かめるだけにして、もう一度押したら「手動でアップロード」を開く
+        if (!target.file) {
+          noFile.add(target.language);
+          continue;
+        }
+        if (!state.askedVideo) {
+          state.askedVideo = true;
+          return result({ askVideo: target.language });
+        }
+        const up = findShown(UPLOAD_DEFAULT_BUTTON)[0];
+        if (!up) return result({ stuck: { language: target.language, at: "upload" } });
+        safeClick(pressTarget(up), `動画の言語(${target.language})の「手動でアップロード」`);
+        if (!(await until(() => findShown(YOUTUBE_SUBTITLE_UPLOAD_DIALOG).length > 0, 50))) return result({ stuck: { language: target.language, at: "upload" } });
+        return finish(target, true);
+      }
+      const row = findRow(target.language);
+      if (row) {
+        // 一覧にもうある言語: ダイアログを開いて、字幕の「追加」があるときだけ入れる(ファイルが要るかは、そのあとで見る)
+        const name = row.querySelector<HTMLElement>(ROW_LANGUAGE);
+        if (!name) return result({ stuck: { language: target.language, at: "dialog" } });
+        safeClick(name, `一覧の「${target.language}」`);
+        if (!(await until(() => findShown(DIALOG_SUBTITLES_BUTTON).length > 0, 50))) return result({ stuck: { language: target.language, at: "dialog" } });
+      } else if (!target.file) {
+        // 一覧に無く、ファイルも無い言語は足さない
+        noFile.add(target.language);
+        continue;
+      } else if (!(await addLanguage(target.language))) {
+        return result({ stuck: { language: target.language, at: findShown(DIALOG_SUBTITLES_BUTTON).length ? "dialog" : "menu" } });
+      }
+      const add = dialogAddButton();
+      if (!add || !target.file) {
+        // 字幕が入っている(「追加」でない)か、入れるファイルが無い。ダイアログを閉じて次の言語へ
+        if (add) noFile.add(target.language);
+        else here.add(target.language);
+        if (!(await closeDialog())) return result({ stuck: { language: target.language, at: "close" } });
+        continue;
+      }
+      safeClick(pressTarget(add), `「${target.language}」の「手動字幕起こし」の「追加」`);
+      if (!(await until(() => findShown(CAPTIONS_MODAL).length > 0, 50))) return result({ stuck: { language: target.language, at: "editor" } });
+      return finish(target);
     }
-    const target = todo.find((r) => r.file) ?? todo[0];
-    if (!target) return { page: true, added, notAdded, done, rest: [] };
-    const rest = todo.filter((r) => r !== target).map((r) => r.language);
-    const button = await captionsAddButton(findRow(target.language)!);
-    if (!button) return { page: true, added, notAdded, done, noAddButton: target.language, rest };
-    safeClick(pressTarget(button), `「${target.language}」の字幕の「追加」`);
-    const modal = await until(() => findShown([CAPTIONS_MODAL]).length > 0, 50);
-    if (!modal) return { page: true, added, notAdded, done, noAddButton: target.language, rest };
-    const result = await fillYoutubeSubtitle(target);
-    return { page: true, added, notAdded, done, opened: { language: target.language, result }, rest };
+    return result({});
   });
 }

@@ -1,9 +1,10 @@
-// ショート動画の投稿(#258): YouTube Studio の動画の「字幕」の画面(言語の一覧)で、md の字幕ファイルの言語をまとめて入れる。
-// 似せたページは、2026-12-09 にメンテナーが保存した「字幕」の画面の HTML の作り
-// (ytgn-video-translations-section の「言語を追加」(#add-translations-button)、ytcp-text-menu の言語の一覧
-// tp-yt-paper-item[test-id=<言語コード>]、行の ytgn-video-translation-row と字幕の欄 ytgn-video-translation-cell-captions)に合わせた。
-// 字幕の無い行の「追加」は、マウスを載せたときに出るものとして似せた(保存した画面に無かったため推測)。
-// 押すのは「言語を追加」・言語・字幕の「追加」・「ファイルをアップロード」だけで、「公開」「ドラフトを保存」は押さないことも見る
+// ショート動画の投稿(#258): YouTube Studio の動画の「言語」の画面で、md の字幕ファイルを言語ごとに入れる。
+// 似せたページは、2026-12-10 にメンテナーが実機の「言語」の画面から読み出した要素の作り
+// (#default-language-title「動画の言語: 日本語」、#upload-default-language-button「手動でアップロード」、#add-translations-button「言語を追加」、
+// ytcp-text-menu の言語の一覧 tp-yt-paper-item[test-id=<言語コード>]、言語のダイアログ ytgn-language-dialog の
+// #language-details-text-button-subtitles「手動字幕起こし」の「追加」、一覧の行 ytgn-video-translation-row の言語のボタン)に合わせた。
+// 押すのは「手動でアップロード」・「言語を追加」・言語・「追加」・「ファイルをアップロード」だけで、
+// 「公開」「ドラフトを保存」「続行」「更新」は押さないことも見る
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { buildSync } from "esbuild";
@@ -23,101 +24,107 @@ function settingsScript(): string {
 }
 
 /**
- * rows: はじめからある行(言語の名前と、字幕が入っていれば状態の文字)
- * noMenuItem: 言語の一覧に無い言語
- * addAlwaysShown: 字幕の「追加」が、マウスを載せなくても出ている
- * noAddButton: 字幕の「追加」が出ない
+ * video: 動画の言語(見出しに出す名前)
+ * rows: はじめからある行(言語の名前と、字幕が入っているか)
+ * noMenuItem: 言語の一覧に無い言語のコード
  */
-const studio = (opts: { rows?: Array<[string, string?]>; noMenuItem?: string[]; addAlwaysShown?: boolean; noAddButton?: boolean } = {}) => `<!doctype html><html><body>
-<main id="main">
-  <ytgn-video-translations-section>
-    <ytgn-video-translations-list>
-      <table><tbody id="rows"></tbody></table>
-    </ytgn-video-translations-list>
-    <ytcp-button id="add-translations-button"><button aria-label="言語を追加">言語を追加</button></ytcp-button>
-  </ytgn-video-translations-section>
-</main>
-<ytcp-text-menu id="menu" style="display:none">
-  <tp-yt-paper-dialog role="dialog">
-    <tp-yt-paper-listbox role="listbox">
-      ${[
-        ["ar", "アラビア語"],
-        ["en", "英語"],
-        ["en-US", "英語（アメリカ）"],
-        ["ja", "日本語"],
-      ]
-        .filter(([, name]) => !(opts.noMenuItem ?? []).includes(name!))
-        .map(([code, name]) => `<tp-yt-paper-item role="option" test-id="${code}"><tp-yt-paper-item-body><div><div><yt-formatted-string>${name}</yt-formatted-string></div></div></tp-yt-paper-item-body></tp-yt-paper-item>`)
-        .join("")}
-    </tp-yt-paper-listbox>
-  </tp-yt-paper-dialog>
-</ytcp-text-menu>
+const studio = (opts: { video?: string; rows?: Array<[string, boolean]>; noMenuItem?: string[] } = {}) => `<!doctype html><html><body>
+<ytgn-video-translations-section>
+  <ytgn-video-languages-section>
+    <section id="header-section">
+      <h2 id="default-language-title">動画の言語: ${opts.video ?? "日本語"}</h2>
+      <ytcp-button id="m2-editor-button"><button>字幕を編集</button></ytcp-button>
+      <ytcp-button id="upload-default-language-button"><button>手動でアップロード</button></ytcp-button>
+    </section>
+    <section id="translations-section">
+      <ytcp-button id="add-translations-button"><button>言語を追加</button></ytcp-button>
+      <ytgn-video-translations-list><table id="ytgn-video-translations-list-table"><tbody id="rows"></tbody></table></ytgn-video-translations-list>
+    </section>
+  </ytgn-video-languages-section>
+</ytgn-video-translations-section>
+<ytcp-text-menu id="create-menu" style="display:none"><tp-yt-paper-dialog><tp-yt-paper-listbox>
+  <tp-yt-paper-item test-id="upload">動画をアップロード</tp-yt-paper-item>
+</tp-yt-paper-listbox></tp-yt-paper-dialog></ytcp-text-menu>
+<ytcp-text-menu id="menu" style="display:none"><tp-yt-paper-dialog><tp-yt-paper-listbox>
+  ${[
+    ["ar", "アラビア語"],
+    ["en", "英語"],
+    ["en-US", "英語 (アメリカ合衆国)"],
+    ["ja", "日本語"],
+  ]
+    .filter(([code]) => !(opts.noMenuItem ?? []).includes(code!))
+    .map(([code, name]) => `<tp-yt-paper-item test-id="${code}"><tp-yt-paper-item-body><div>${name}</div></tp-yt-paper-item-body></tp-yt-paper-item>`)
+    .join("")}
+</tp-yt-paper-listbox></tp-yt-paper-dialog></ytcp-text-menu>
+<ytgn-language-dialog id="lang" style="display:none">
+  <section>
+    <h1 id="lang-title"></h1>
+    <ytcp-button><button onclick="window.pressed.push('更新')">更新</button></ytcp-button>
+    <ytgn-language-dialog-row><table><tbody>
+      <tr><td>手動字幕起こし</td><td><ytcp-button id="language-details-text-button-subtitles"><button id="subs"></button></ytcp-button></td></tr>
+    </tbody></table></ytgn-language-dialog-row>
+  </section>
+</ytgn-language-dialog>
 <ytve-captions-editor-modal id="modal" style="display:none">
   <tp-yt-paper-dialog aria-modal="true">
     <div id="video-editor-captions-modal-title"></div>
-    <button type="button" onclick="window.pressed.push('ドラフトを保存')">ドラフトを保存</button>
-    <button type="button" onclick="window.pressed.push('公開')">公開</button>
-    <button id="choose-upload-file"><span>ファイルをアップロード</span></button>
+    <ytcp-button id="save-draft-button"><button onclick="window.pressed.push('ドラフトを保存')">ドラフトを保存</button></ytcp-button>
+    <ytcp-button id="publish-button"><button onclick="window.pressed.push('公開')">公開</button></ytcp-button>
+    <button id="choose-upload-file">ファイルをアップロード</button>
   </tp-yt-paper-dialog>
 </ytve-captions-editor-modal>
 <ytve-captions-editor-upload-dialog>
   <tp-yt-paper-dialog id="upload" role="dialog" style="display:none">
     <tp-yt-paper-radio-button name="with-timing" role="radio" aria-checked="true">タイムコードあり</tp-yt-paper-radio-button>
-    <button type="button" id="continue" onclick="window.pressed.push('続行')">続行</button>
+    <button type="button" onclick="window.pressed.push('続行')">続行</button>
   </tp-yt-paper-dialog>
-  <input id="captions-file-loader" accept="" type="file" style="display:none">
+  <input id="captions-file-loader" type="file" style="display:none">
 </ytve-captions-editor-upload-dialog>
 <script>
 {
   window.pressed = [];
   window.got = [];
-  const addRow = (name, status) => {
-    const tr = document.createElement("ytgn-video-translation-row");
-    // 本物と同じく、行の中に tr#row-container を置く(innerHTML の td は、tr の中でないと捨てられる)
-    const inner = document.createElement("tr");
-    inner.id = "row-container";
-    tr.appendChild(inner);
-    inner.innerHTML = '<td><div>' + name + '</div></td><td><ytgn-video-translation-cell-captions><div><ytgn-video-translation-hover-cell><div id="cell-container"><div id="info-container">' +
-      (status ? '<div id="status-with-icon-container"><div id="status-info">' + status + '</div></div>' : '') +
-      '</div><div id="actions"></div></div></ytgn-video-translation-hover-cell></div><input id="captions-file-loader" type="file"></ytgn-video-translation-cell-captions></td><td></td>';
-    document.getElementById("rows").appendChild(tr);
-    if (status || ${opts.noAddButton ? "true" : "false"}) return;
-    const hover = tr.querySelector("ytgn-video-translation-hover-cell");
-    const show = () => {
-      const actions = tr.querySelector("#actions");
-      if (actions.children.length) return;
-      actions.innerHTML = '<ytcp-button><button aria-label="字幕を追加">追加</button></ytcp-button>';
-      actions.querySelector("button").addEventListener("click", () => {
-        window.pressed.push(name + "の追加");
-        document.getElementById("video-editor-captions-modal-title").textContent = name.replace(/（動画の言語）/, "").trim();
-        setTimeout(() => { document.getElementById("modal").style.display = "block"; }, 50);
-      });
-    };
-    if (${opts.addAlwaysShown ? "true" : "false"}) show();
-    else hover.addEventListener("mouseover", show);
+  const captions = {};
+  let current = "";
+  const show = (id) => { document.getElementById(id).style.display = "block"; };
+  const hide = (id) => { document.getElementById(id).style.display = "none"; };
+  const openDialog = (name) => {
+    current = name;
+    document.getElementById("lang-title").textContent = name;
+    document.getElementById("subs").textContent = captions[name] ? "編集" : "追加";
+    setTimeout(() => show("lang"), 50);
   };
-  for (const [name, status] of ${JSON.stringify(opts.rows ?? [["日本語 （動画の言語）", "公開済み"]])}) addRow(name, status);
-  document.querySelector("#add-translations-button button").addEventListener("click", () => {
-    window.pressed.push("言語を追加");
-    setTimeout(() => { document.getElementById("menu").style.display = "block"; }, 50);
-  });
-  for (const item of document.querySelectorAll("tp-yt-paper-item")) {
-    item.addEventListener("click", () => {
-      const name = item.textContent.trim();
-      window.pressed.push(name);
-      document.getElementById("menu").style.display = "none";
-      setTimeout(() => addRow(name), 50);
-    });
+  const addRow = (name) => {
+    const row = document.createElement("ytgn-video-translation-row");
+    const tr = document.createElement("tr");
+    tr.id = "row-container";
+    row.appendChild(tr);
+    tr.innerHTML = '<td><div><ytcp-ve><button><span>' + name + '</span></button></ytcp-ve></div></td><td></td><td></td>';
+    tr.querySelector("button").addEventListener("click", () => { window.pressed.push("行の" + name); openDialog(name); });
+    document.getElementById("rows").appendChild(row);
+  };
+  for (const [name, has] of ${JSON.stringify(opts.rows ?? [])}) { captions[name] = has; addRow(name); }
+  document.querySelector("#add-translations-button button").addEventListener("click", () => { window.pressed.push("言語を追加"); setTimeout(() => show("menu"), 50); });
+  for (const item of document.querySelectorAll("#menu tp-yt-paper-item")) {
+    item.addEventListener("click", () => { const name = item.textContent.trim(); window.pressed.push(name); hide("menu"); openDialog(name); });
   }
-  document.getElementById("choose-upload-file").addEventListener("click", () => {
-    window.pressed.push("ファイルをアップロード");
-    setTimeout(() => { document.getElementById("upload").style.display = "block"; }, 50);
+  document.getElementById("lang").addEventListener("keydown", (e) => { if (e.key === "Escape") { window.pressed.push("Esc"); hide("lang"); } });
+  document.getElementById("subs").addEventListener("click", () => {
+    window.pressed.push(current + "の" + document.getElementById("subs").textContent);
+    hide("lang");
+    document.getElementById("video-editor-captions-modal-title").textContent = current;
+    setTimeout(() => show("modal"), 50);
   });
-  const input = document.querySelector("ytve-captions-editor-upload-dialog input");
-  input.addEventListener("change", () => {
-    const f = input.files[0];
-    window.got.push(f ? { name: f.name, language: document.getElementById("video-editor-captions-modal-title").textContent } : null);
+  document.querySelector("#upload-default-language-button button").addEventListener("click", () => {
+    window.pressed.push("手動でアップロード");
+    current = "(動画の言語)";
+    setTimeout(() => show("upload"), 50);
   });
+  document.getElementById("choose-upload-file").addEventListener("click", () => { window.pressed.push("ファイルをアップロード"); setTimeout(() => show("upload"), 50); });
+  const input = document.getElementById("captions-file-loader");
+  input.addEventListener("change", () => { const f = input.files[0]; window.got.push(f ? { name: f.name, language: current } : null); });
+  // 字幕の画面・アップロードのダイアログを人が「公開」したことにして閉じる(テストから呼ぶ)
+  window.publish = () => { if (current && current !== "(動画の言語)") { captions[current] = true; if (!document.querySelector("ytgn-video-translation-row") || ![...document.querySelectorAll("ytgn-video-translation-row button")].some((b) => b.textContent === current)) addRow(current); } hide("modal"); hide("upload"); };
 }
 </script>
 </body></html>`;
@@ -127,7 +134,9 @@ const en: YoutubeSubtitleRequest = { language: "英語", path: "./intro.en.srt",
 const ar: YoutubeSubtitleRequest = { language: "アラビア語", path: "./intro.ar.srt", file: file("intro.ar.srt") };
 const ja: YoutubeSubtitleRequest = { language: "日本語", path: "./intro.ja.srt", file: file("intro.ja.srt") };
 
-describe("fillYoutubeSubtitleList: YouTube の「字幕」の画面で、字幕をまとめて入れる(DOM。#258)", () => {
+type Out = { result: Record<string, unknown>; pressed: string[]; got: Array<{ name: string; language: string } | null> };
+
+describe("fillYoutubeSubtitleList: YouTube の「言語」の画面で、字幕を言語ごとに入れる(DOM。#258)", () => {
   let browser: Browser;
   let page: Page;
   let script = "";
@@ -141,61 +150,109 @@ describe("fillYoutubeSubtitleList: YouTube の「字幕」の画面で、字幕�
     await browser?.close();
   });
 
-  async function run(html: string, reqs: YoutubeSubtitleRequest[]) {
+  async function open(html: string) {
+    // この画面で入れた言語はページを読み直すまで覚えているので、テストごとに新しいページにする
+    await page.close();
+    page = await browser.newPage();
     await page.setContent(html);
     await page.addScriptTag({ content: script });
+  }
+  /** 拡張のボタンを 1 回押す(押したものと入れたファイルは、その回の分だけ返す) */
+  async function press(reqs: YoutubeSubtitleRequest[]): Promise<Out> {
     return page.evaluate(async (reqs) => {
-      const w = window as unknown as { __lastOneClickYoutubeSubtitleList: (r: unknown) => Promise<Record<string, unknown>>; pressed: string[]; got: unknown[] };
+      const w = window as unknown as { __lastOneClickYoutubeSubtitleList: (r: unknown) => Promise<Record<string, unknown>>; pressed: string[]; got: Out["got"] };
+      w.pressed.length = 0;
+      w.got.length = 0;
       const result = await w.__lastOneClickYoutubeSubtitleList(reqs);
-      const rows = Array.from(document.querySelectorAll("ytgn-video-translation-row td:first-child")).map((td) => td.textContent!.trim());
-      return { result, pressed: w.pressed, got: w.got, rows };
+      return { result, pressed: [...w.pressed], got: [...w.got] };
     }, reqs);
   }
+  const publish = () => page.evaluate(() => (window as unknown as { publish: () => void }).publish());
+  const forbidden = (pressed: string[]) => pressed.filter((p) => ["公開", "ドラフトを保存", "続行", "更新"].includes(p));
 
-  it("一覧に無い言語を「言語を追加」で全部足し、字幕の無い 1 つ目の言語の字幕の画面を開いて入れる。「公開」は押さない", async () => {
-    const r = await run(studio(), [ja, en, ar]);
-    assert.deepEqual(r.rows, ["日本語 （動画の言語）", "英語", "アラビア語"]);
-    assert.deepEqual(r.result, { page: true, added: ["英語", "アラビア語"], notAdded: [], done: ["日本語"], opened: { language: "英語", result: "filled" }, rest: ["アラビア語"] });
-    assert.deepEqual(r.pressed, ["言語を追加", "英語", "言語を追加", "アラビア語", "英語の追加", "ファイルをアップロード"]);
+  it("ほかの言語は「言語を追加」→「手動字幕起こし」の「追加」で 1 回に 1 言語ずつ入れ、動画の言語は最後に、確かめてから「手動でアップロード」で入れる", async () => {
+    await open(studio());
+    const first = await press([en, ja, ar]);
+    assert.deepEqual(first.result, { page: true, videoLanguage: "日本語", done: ["英語"], rest: ["アラビア語", "日本語"], opened: { language: "英語", result: "filled" } });
+    assert.deepEqual(first.pressed, ["言語を追加", "英語", "英語の追加", "ファイルをアップロード"]);
+    assert.deepEqual(first.got, [{ name: "intro.en.srt", language: "英語" }]);
+    await publish();
+
+    const second = await press([en, ja, ar]);
+    assert.deepEqual(second.pressed, ["言語を追加", "アラビア語", "アラビア語の追加", "ファイルをアップロード"]);
+    assert.deepEqual(second.got, [{ name: "intro.ar.srt", language: "アラビア語" }]);
+    assert.deepEqual(second.result.rest, ["日本語"]);
+    await publish();
+
+    // 動画の言語は、字幕が入っているかを読めないので、はじめは確かめるだけ(何も押さない)
+    const ask = await press([en, ja, ar]);
+    assert.deepEqual(ask.result, { page: true, videoLanguage: "日本語", done: ["英語", "アラビア語"], rest: ["日本語"], askVideo: "日本語" });
+    assert.deepEqual(ask.pressed, []);
+
+    const video = await press([en, ja, ar]);
+    assert.deepEqual(video.result, { page: true, videoLanguage: "日本語", done: ["英語", "日本語", "アラビア語"], rest: [], opened: { language: "日本語", result: "filled", video: true } });
+    assert.deepEqual(video.pressed, ["手動でアップロード"]);
+    assert.deepEqual(video.got, [{ name: "intro.ja.srt", language: "(動画の言語)" }]);
+    await publish();
+
+    const last = await press([en, ja, ar]);
+    assert.deepEqual(last.result, { page: true, videoLanguage: "日本語", done: ["英語", "日本語", "アラビア語"], rest: [] });
+    assert.deepEqual(last.pressed, []);
+  });
+
+  it("動画の言語が英語なら、日本語を「言語を追加」で足し、英語は確かめてから「手動でアップロード」で入れる", async () => {
+    await open(studio({ video: "英語" }));
+    const first = await press([ja, en]);
+    assert.deepEqual(first.pressed, ["言語を追加", "日本語", "日本語の追加", "ファイルをアップロード"]);
+    await publish();
+    const ask = await press([ja, en]);
+    assert.equal(ask.result.askVideo, "英語");
+    assert.deepEqual(ask.pressed, []);
+    const video = await press([ja, en]);
+    assert.deepEqual(video.pressed, ["手動でアップロード"]);
+    assert.deepEqual(video.got, [{ name: "intro.en.srt", language: "(動画の言語)" }]);
+  });
+
+  it("字幕ファイルが無い言語は足さない。一覧にある言語は、字幕が入っているかを先に見る", async () => {
+    const noFile = (r: YoutubeSubtitleRequest): YoutubeSubtitleRequest => ({ language: r.language, path: r.path });
+    await open(studio({ rows: [["アラビア語", true]] }));
+    const r = await press([noFile(ar), noFile(en), ja]);
+    assert.deepEqual(r.pressed, ["行のアラビア語", "Esc"]);
+    assert.deepEqual(r.result, { page: true, videoLanguage: "日本語", done: ["アラビア語"], rest: ["日本語"], noFile: ["英語"], askVideo: "日本語" });
+
+    await open(studio({ rows: [["英語", false]] }));
+    const row = await press([noFile(en)]);
+    assert.deepEqual(row.pressed, ["行の英語", "Esc"]);
+    assert.deepEqual(row.result, { page: true, videoLanguage: "日本語", done: [], rest: [], noFile: ["英語"] });
+  });
+
+  it("一覧にもうある言語は、行からダイアログを開く。字幕が入っていれば(「追加」でなければ)閉じて次の言語へ", async () => {
+    await open(studio({ rows: [["アラビア語", true], ["英語", false]] }));
+    const r = await press([ar, en]);
+    assert.deepEqual(r.pressed, ["行のアラビア語", "Esc", "行の英語", "英語の追加", "ファイルをアップロード"]);
     assert.deepEqual(r.got, [{ name: "intro.en.srt", language: "英語" }]);
+    assert.deepEqual(r.result.done, ["アラビア語", "英語"]);
   });
 
-  it("公開したあとにもう一度押すと、足さずに次の言語を開いて入れる", async () => {
-    const r = await run(
-      studio({
-        rows: [
-          ["日本語 （動画の言語）", "公開済み"],
-          ["英語", "公開済み"],
-          ["アラビア語", undefined],
-        ],
-        addAlwaysShown: true,
-      }),
-      [ja, en, ar],
-    );
-    assert.deepEqual(r.result, { page: true, added: [], notAdded: [], done: ["日本語", "英語"], opened: { language: "アラビア語", result: "filled" }, rest: [] });
-    assert.deepEqual(r.pressed, ["アラビア語の追加", "ファイルをアップロード"]);
-    assert.deepEqual(r.got, [{ name: "intro.ar.srt", language: "アラビア語" }]);
+  it("言語の一覧に無い言語は、一覧を閉じて知らせる。「公開」「ドラフトを保存」「続行」「更新」は押さない", async () => {
+    await open(studio({ noMenuItem: ["ar"] }));
+    const r = await press([ar]);
+    assert.deepEqual(r.result.stuck, { language: "アラビア語", at: "menu" });
+    assert.deepEqual(r.pressed, ["言語を追加"]);
+    assert.deepEqual(forbidden(r.pressed), []);
   });
 
-  it("どの言語にも字幕が入っていれば、何も押さない", async () => {
-    const r = await run(studio({ rows: [["日本語 （動画の言語）", "公開済み"], ["英語", "公開済み"]] }), [ja, en]);
-    assert.deepEqual(r.result, { page: true, added: [], notAdded: [], done: ["日本語", "英語"], rest: [] });
-    assert.deepEqual(r.pressed, []);
+  it("字幕の画面が開いたままなら、何も押さずに知らせる", async () => {
+    await open(studio());
+    await press([en]);
+    const again = await press([en]);
+    assert.equal(again.result.busy, true);
+    assert.deepEqual(again.pressed, []);
   });
 
-  it("言語の一覧に無い言語は足さずに知らせる。字幕の「追加」が見つからなければ、開かずに知らせる", async () => {
-    const r = await run(studio({ noMenuItem: ["アラビア語"], noAddButton: true }), [en, ar]);
-    assert.equal(r.result.page, true);
-    assert.deepEqual(r.result.added, ["英語"]);
-    assert.deepEqual(r.result.notAdded, ["アラビア語"]);
-    assert.equal(r.result.noAddButton, "英語");
-    assert.equal(r.result.opened, undefined);
-    assert.ok(!r.pressed.includes("公開") && !r.pressed.includes("ドラフトを保存"));
-    assert.deepEqual(r.got, []);
-  });
-
-  it("「字幕」の画面でなければ、何も押さずに page: false", async () => {
-    const r = await run(studio().replace('<main id="main">', '<main id="main" style="display:none">'), [en]);
+  it("「言語」の画面でなければ、何も押さずに page: false", async () => {
+    await open(studio().replace("<ytgn-video-translations-section>", '<ytgn-video-translations-section style="display:none">'));
+    const r = await press([en]);
     assert.deepEqual(r.result, { page: false });
     assert.deepEqual(r.pressed, []);
   });
