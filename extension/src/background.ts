@@ -137,9 +137,10 @@ async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
   const title = `Last One Click for ${service.name}`;
   const banner = (text: string, kind: "info" | "ok" | "error") =>
     exec({
-      func: (t: string, k: string, ti: string, c: string) =>
-        (globalThis as unknown as { __lastOneClickSnsBanner?: (t: string, k: string, ti: string, c: string) => void }).__lastOneClickSnsBanner?.(t, k, ti, c),
-      args: [text, kind, title, service.color],
+      func: (t: string, k: string, ti: string, c: string, f: boolean) =>
+        (globalThis as unknown as { __lastOneClickSnsBanner?: (t: string, k: string, ti: string, c: string, f: boolean) => void }).__lastOneClickSnsBanner?.(t, k, ti, c, f),
+      // 入れ終えた知らせを、投稿のボタンに重ならないようにたたんで出すサービスがある(Threads)
+      args: [text, kind, title, service.color, kind === "ok" && !!service.resultCollapsed],
     });
   try {
     // ページで入れている途中なら、知らせに触らずにポップアップで断る(知らせの「次へ」などを消さないため)

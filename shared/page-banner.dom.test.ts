@@ -10,7 +10,8 @@ function bundle(): string {
     stdin: {
       contents: `import { showPageBanner, updatePageBannerStatus } from "./extension/src/lib/page-banner";
         import { banner, bannerStatus, NOTE_BANNER_ID } from "./extension/src/lib/content/banner";
-        Object.assign(globalThis, { __show: showPageBanner, __status: updatePageBannerStatus, __note: banner, __noteStatus: bannerStatus, __noteId: NOTE_BANNER_ID });`,
+        import { showBanner } from "./extension/src/lib/extra-site-banner";
+        Object.assign(globalThis, { __show: showPageBanner, __status: updatePageBannerStatus, __note: banner, __noteStatus: bannerStatus, __noteId: NOTE_BANNER_ID, __snsShow: showBanner });`,
       resolveDir: new URL("..", import.meta.url).pathname,
       loader: "ts",
     },
@@ -81,6 +82,29 @@ describe("ページの知らせの共通の部品 (DOM)", () => {
     await host.locator("button[data-action='0']").click();
     await page.waitForFunction(() => document.getElementById("loc-test-banner")?.dataset.state === "error");
     assert.equal(await host.locator("#sum").textContent(), "エラー: だめでした");
+  });
+
+  it("collapsed なら最初からたたんで(ピルで)出し、ピルを押すと開く", async () => {
+    await page.evaluate((o) => (globalThis as any).__show("「公開設定」の画面です。", "ok", { ...o, collapsed: true }), opts);
+    const host = page.locator("#loc-test-banner");
+    assert.equal(await host.getAttribute("data-state"), "ok");
+    assert.equal(await host.locator("#box").isHidden(), true);
+    await host.locator("#pill").click();
+    assert.equal(await host.locator("#box").isVisible(), true);
+    assert.equal(await host.locator("#sum").textContent(), "「公開設定」の画面です。");
+    // 書かなければ、たたまずに出す
+    await page.evaluate((o) => (globalThis as any).__show("入れました", "ok", o), opts);
+    assert.equal(await host.locator("#box").isVisible(), true);
+    assert.equal(await host.locator("#pill").isHidden(), true);
+  });
+
+  it("SNS の知らせ(extra-site-banner の showBanner)も collapsed を渡せば、たたんで出す(Threads の入れ終えた知らせ)", async () => {
+    await page.evaluate((o) => (globalThis as any).__snsShow("Threads の「キャプション」に入れました。", "ok", { ...o, collapsed: true }), opts);
+    const host = page.locator("#loc-test-banner");
+    assert.equal(await host.locator("#box").isHidden(), true);
+    assert.equal(await host.locator("#pill").isVisible(), true);
+    await page.evaluate((o) => (globalThis as any).__snsShow("入れました", "ok", o), opts);
+    assert.equal(await host.locator("#box").isVisible(), true);
   });
 
   it("アカウントは文字として出し、https でないアイコンは出さない", async () => {

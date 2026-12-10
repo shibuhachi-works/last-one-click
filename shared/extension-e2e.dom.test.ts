@@ -354,8 +354,9 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       };
     });
     const calls = () => worker.evaluate(() => (globalThis as unknown as { __snsCalls: Array<{ tabId: number; files?: string[]; world: string; args: unknown[] }> }).__snsCalls);
-    /** 知らせ(sns-settings.js の __lastOneClickSnsBanner)に渡した [文, 種類, 見出し, イメージカラー] */
-    const banners = async () => (await calls()).filter((c) => c.args.length === 4 && typeof c.args[0] === "string").map((c) => c.args as [string, string, string, string]);
+    /** 知らせ(sns-settings.js の __lastOneClickSnsBanner)に渡した [文, 種類, 見出し, イメージカラー, たたんで出すか] */
+    const banners = async () =>
+      (await calls()).filter((c) => c.args.length === 5 && typeof c.args[0] === "string" && typeof c.args[4] === "boolean").map((c) => c.args as [string, string, string, string, boolean]);
     const openPopup = async () => {
       const popup = await context.newPage();
       await popup.addInitScript(() => {
@@ -391,7 +392,11 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.ok(all.every((c) => c.tabId === 987655), "今のタブにだけ入れる");
       assert.deepEqual(all[0]?.files, ["sns-settings.js"]);
       const shown = await banners();
-      assert.deepEqual(shown.map(([, kind, title, color]) => [kind, title, color]), [["info", "Last One Click for X", "#0f1419"], ["ok", "Last One Click for X", "#0f1419"]]);
+      // X は投稿のボタンが上にあり、知らせに重ならないので、入れ終えた知らせもたたまない
+      assert.deepEqual(shown.map(([, kind, title, color, collapsed]) => [kind, title, color, collapsed]), [
+        ["info", "Last One Click for X", "#0f1419", false],
+        ["ok", "Last One Click for X", "#0f1419", false],
+      ]);
       assert.match(shown[0]![0], /X の投稿画面に入れています/);
       assert.match(shown[1]![0], /X の「キャプション」に入れました/);
       const fills = all.filter((c) => c.world === "ISOLATED" && Array.isArray(c.args[0]) && typeof (c.args[0] as unknown[])[0] === "object");

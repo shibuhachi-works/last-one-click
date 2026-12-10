@@ -31,6 +31,8 @@ export const THREADS_SERVICE: SnsService = {
     namePrefix: "@",
   },
   postLabel: "投稿",
+  // 投稿の画面の右下の「投稿」に知らせが重なるので、入れ終えた知らせはたたんで出す(印を押すと開く)
+  resultCollapsed: true,
   openHint: "Threads で「新規スレッド」(「+」か「今なにしてる？」)を押して投稿の画面を開き、動画を選んでから、もう一度押してください。",
   maxWeight: THREADS_MAX_WEIGHT,
 };
