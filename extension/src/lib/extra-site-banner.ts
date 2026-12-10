@@ -7,7 +7,7 @@ import { showPageBanner, updatePageBannerStatus, type BannerKind, type PageBanne
 export type { BannerKind } from "./page-banner";
 
 /** どのページ向けの知らせか。書かなければ追加の対応先のもの */
-export type BannerOptions = Partial<Pick<PageBannerOptions, "id" | "title" | "wait" | "accent">>;
+export type BannerOptions = Partial<Pick<PageBannerOptions, "id" | "title" | "wait" | "accent" | "collapsed">>;
 
 export const BANNER_ID = "last-one-click-extra-site-banner";
 
@@ -17,7 +17,7 @@ export const BANNER_TITLE = `Last One Click for ${EXTRA_SITE_HOST}`;
 const WAIT = "処理中です。編集画面は操作せずにお待ちください。";
 
 function withDefaults(opts: BannerOptions): PageBannerOptions {
-  return { id: opts.id ?? BANNER_ID, title: opts.title ?? BANNER_TITLE, wait: opts.wait ?? WAIT, accent: opts.accent };
+  return { id: opts.id ?? BANNER_ID, title: opts.title ?? BANNER_TITLE, wait: opts.wait ?? WAIT, accent: opts.accent, collapsed: opts.collapsed };
 }
 
 /**
