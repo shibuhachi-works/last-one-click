@@ -83,6 +83,20 @@ describe("ページの知らせの共通の部品 (DOM)", () => {
     assert.equal(await host.locator("#sum").textContent(), "エラー: だめでした");
   });
 
+  it("collapsed なら最初からたたんで(ピルで)出し、ピルを押すと開く", async () => {
+    await page.evaluate((o) => (globalThis as any).__show("「公開設定」の画面です。", "ok", { ...o, collapsed: true }), opts);
+    const host = page.locator("#loc-test-banner");
+    assert.equal(await host.getAttribute("data-state"), "ok");
+    assert.equal(await host.locator("#box").isHidden(), true);
+    await host.locator("#pill").click();
+    assert.equal(await host.locator("#box").isVisible(), true);
+    assert.equal(await host.locator("#sum").textContent(), "「公開設定」の画面です。");
+    // 書かなければ、たたまずに出す
+    await page.evaluate((o) => (globalThis as any).__show("入れました", "ok", o), opts);
+    assert.equal(await host.locator("#box").isVisible(), true);
+    assert.equal(await host.locator("#pill").isHidden(), true);
+  });
+
   it("アカウントは文字として出し、https でないアイコンは出さない", async () => {
     await page.evaluate((o) => (globalThis as any).__show("入れました", "ok", { ...o, account: { heading: "使ったアカウント:", user: { name: "<b>見本</b>", id: "sample", iconUrl: "javascript:alert(1)" } } }), opts);
     const acc = page.locator("#loc-test-banner #account");
