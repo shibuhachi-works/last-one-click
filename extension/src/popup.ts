@@ -25,6 +25,7 @@ import { submitArticle } from "./lib/popup/submit";
 import { renderArticleCheck } from "./lib/popup/check";
 import { rememberChosenGitHubToken, rememberChosenGitHubTokenForArticle, setupGitHubTokens } from "./lib/popup/github-tokens";
 import { refreshSnsTarget, fillSns } from "./lib/popup/sns";
+import { pressOnEnter } from "./lib/popup/enter-key";
 
 // 別ウィンドウ表示(isWindow の説明は lib/popup/elements.ts)。入力途中の状態は chrome.storage.session で新しいウィンドウに引き継ぐ
 if (isWindow) document.body.classList.add("window");
@@ -197,6 +198,12 @@ advancedToggle.addEventListener("change", async () => {
 setupFileSourceToggle();
 // GitHub トークンの一覧(呼び名・トークン)と、読み込むときの「使うトークン」
 setupGitHubTokens();
+// 欄で Enter を押すと、横のボタンを押す(貼り付けの md は改行するので Ctrl+Enter・⌘+Enter)
+pressOnEnter(githubUrlEl, $<HTMLButtonElement>("github-load"), "popup.enter.githubLoad");
+pressOnEnter(githubArticleEl, $<HTMLButtonElement>("github-pick-load"), "popup.enter.githubPickLoad");
+pressOnEnter($("github-tokens"), $<HTMLButtonElement>("save-settings"), "popup.enter.saveSettings");
+pressOnEnter($("selectors-url"), $<HTMLButtonElement>("save-selectors"), "popup.enter.saveSelectors");
+pressOnEnter($("paste-md"), $<HTMLButtonElement>("paste-load"), "popup.enter.pasteLoad", { withModifier: true });
 $("save-selectors").addEventListener("click", async () => {
   // 記事の URL をこの欄に入れる間違いがあったので、保存する前に確かめる(保存はしない)
   const selectorsUrlProblem = checkSelectorsUrl($<HTMLInputElement>("selectors-url").value);
