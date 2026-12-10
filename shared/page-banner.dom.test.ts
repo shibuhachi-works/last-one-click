@@ -10,7 +10,8 @@ function bundle(): string {
     stdin: {
       contents: `import { showPageBanner, updatePageBannerStatus } from "./extension/src/lib/page-banner";
         import { banner, bannerStatus, NOTE_BANNER_ID } from "./extension/src/lib/content/banner";
-        Object.assign(globalThis, { __show: showPageBanner, __status: updatePageBannerStatus, __note: banner, __noteStatus: bannerStatus, __noteId: NOTE_BANNER_ID });`,
+        import { showBanner } from "./extension/src/lib/extra-site-banner";
+        Object.assign(globalThis, { __show: showPageBanner, __status: updatePageBannerStatus, __note: banner, __noteStatus: bannerStatus, __noteId: NOTE_BANNER_ID, __snsShow: showBanner });`,
       resolveDir: new URL("..", import.meta.url).pathname,
       loader: "ts",
     },
@@ -95,6 +96,15 @@ describe("ページの知らせの共通の部品 (DOM)", () => {
     await page.evaluate((o) => (globalThis as any).__show("入れました", "ok", o), opts);
     assert.equal(await host.locator("#box").isVisible(), true);
     assert.equal(await host.locator("#pill").isHidden(), true);
+  });
+
+  it("SNS の知らせ(extra-site-banner の showBanner)も collapsed を渡せば、たたんで出す(Threads の入れ終えた知らせ)", async () => {
+    await page.evaluate((o) => (globalThis as any).__snsShow("Threads の「キャプション」に入れました。", "ok", { ...o, collapsed: true }), opts);
+    const host = page.locator("#loc-test-banner");
+    assert.equal(await host.locator("#box").isHidden(), true);
+    assert.equal(await host.locator("#pill").isVisible(), true);
+    await page.evaluate((o) => (globalThis as any).__snsShow("入れました", "ok", o), opts);
+    assert.equal(await host.locator("#box").isVisible(), true);
   });
 
   it("アカウントは文字として出し、https でないアイコンは出さない", async () => {

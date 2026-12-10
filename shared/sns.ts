@@ -240,6 +240,11 @@ export type SnsService = {
   /** 人が押すボタンの名前(知らせに出す。拡張は押さない) */
   postLabel: string;
   /**
+   * 入れ終えた知らせ(ok)を、最初からたたんで(右下の小さな印で)出す。知らせが投稿のボタン(postLabel)に重なって見えなくなるサービス(Threads)。
+   * 入らなかった知らせ(error)はたたまない
+   */
+  resultCollapsed?: boolean;
+  /**
    * 文字の欄のほかに入れる設定(タグ・ラジオボタン)。押す・選ぶ操作が要るので、ページの中では
    * extension/src/sns-settings.ts(safeClick を通す)で入れる。無ければ文字の欄だけ
    */
