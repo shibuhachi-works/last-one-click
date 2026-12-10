@@ -387,8 +387,8 @@ async function exclusive(flow: Flow, fn: () => Promise<void>) {
   }
 }
 
-function show(flow: Flow, text: string, kind: BannerKind, actions: BannerAction[] = []) {
-  showPageBanner(text, kind, { ...flow.opts, actions });
+function show(flow: Flow, text: string, kind: BannerKind, actions: BannerAction[] = [], collapsed = false) {
+  showPageBanner(text, kind, { ...flow.opts, actions, collapsed });
 }
 
 const kindOf = (lines: string[]): BannerKind => (lines.some((l) => l.startsWith("✗")) ? "error" : lines.some((l) => l.startsWith("⚠")) ? "warn" : "ok");
@@ -460,8 +460,8 @@ async function arrive(flow: Flow, step: YoutubeUploadStep | "unknown", pressed =
     return;
   }
   if (step === "visibility") {
-    // 最後の段。「次へ」は出さず、「保存」「公開」は押さない
-    show(flow, "「公開設定」の画面です。拡張は何も入れず、「公開」「保存」も押しません。公開範囲などを確かめてから「保存」(公開)を押してください。", "ok");
+    // 最後の段。「次へ」は出さず、「保存」「公開」は押さない。知らせが画面の「保存」に重なるので、最初からたたんで出す
+    show(flow, "「公開設定」の画面です。拡張は何も入れず、「公開」「保存」も押しません。公開範囲などを確かめてから「保存」(公開)を押してください。", "ok", [], true);
     return;
   }
   const where = step === "unknown" ? "どの画面か分かりませんでした" : `「${stepLabel(step)}」の画面です`;
