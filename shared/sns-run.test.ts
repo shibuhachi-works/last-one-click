@@ -199,11 +199,23 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     assert.ok(!tab.calls.some((c) => c.what === "fill" || c.what === "settings"));
 
     // 動画の言語は「手動でアップロード」で入れ、「続行」は自分で押すよう知らせる
-    const video = fakeTab({ subtitleList: { page: true, videoLanguage: "英語", done: [], opened: { language: "英語", result: "filled" }, rest: ["アラビア語"] } });
+    const video = fakeTab({ subtitleList: { page: true, videoLanguage: "English", done: [], opened: { language: "英語", result: "filled", video: true }, rest: ["アラビア語"] } });
     const v = await runSnsFill(p, video.exec);
     assert.equal(v.kind, "ok");
     assert.match(v.text, /動画の言語\(「英語」\)の「手動でアップロード」を開いて/);
     assert.match(v.text, /「続行」を自分で押し/);
+
+    // 動画の言語は、もう一度押すと入れることを知らせる
+    const ask = fakeTab({ subtitleList: { page: true, videoLanguage: "日本語", done: ["英語"], rest: ["日本語"], askVideo: "日本語" } });
+    const a = await runSnsFill(p, ask.exec);
+    assert.equal(a.kind, "ok");
+    assert.match(a.text, /動画の言語\(「日本語」\)です。アップロードのときに「動画の要素」で入れていれば要りません/);
+
+    // ファイルの無い言語は知らせる
+    const missing = fakeTab({ subtitleList: { page: true, done: ["英語"], rest: [], noFile: ["アラビア語"] } });
+    const m = await runSnsFill(p, missing.exec);
+    assert.equal(m.kind, "error");
+    assert.match(m.text, /「アラビア語」は字幕ファイルが見つからず/);
 
     const done = fakeTab({ subtitleList: { page: true, done: ["英語", "アラビア語"], rest: [] } });
     const all = await runSnsFill(p, done.exec);

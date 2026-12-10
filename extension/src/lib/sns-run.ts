@@ -267,14 +267,23 @@ export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page
     return fail("ほかのダイアログか字幕の画面が開いています。字幕の画面で「公開」を押すか、ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。");
   }
   const next = r.rest.length ? `公開したあと、もう一度押すと、次の${q(r.rest.slice(0, 1))}に入れます(残り: ${q(r.rest)})。` : "";
+  const noFile = r.noFile?.length
+    ? `${q(r.noFile)}は字幕ファイルが見つからず、入れませんでした(md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)。`
+    : "";
+  if (r.askVideo) {
+    return {
+      text: `${r.done.length ? `${q(r.done)}は字幕を入れました。` : ""}あとは動画の言語(「${r.askVideo}」)です。アップロードのときに「動画の要素」で入れていれば要りません。まだなら、もう一度押すと「手動でアップロード」を開いて入れます。${noFile}`,
+      kind: "ok",
+    };
+  }
   if (r.opened) {
     const { language, result } = r.opened;
-    const isVideo = !!r.videoLanguage && language === r.videoLanguage;
+    const isVideo = !!r.opened.video;
     if (result === "filled") {
       const where = isVideo
         ? `動画の言語(「${language}」)の「手動でアップロード」を開いて、字幕ファイルを入れました。アップロードのダイアログの「続行」を自分で押し、字幕の中身とタイミングを確かめてから「公開」を押してください。`
         : `「${language}」の字幕の画面を開いて、字幕ファイルをアップロードさせました。字幕の中身とタイミングを確かめてから、自分で「公開」(か「ドラフトを保存」)を押してください。`;
-      return { text: `${where}${next}`, kind: "ok" };
+      return { text: `${where}${next}${noFile}`, kind: "ok" };
     }
     if (result === "missingFile") {
       return fail(`「${language}」の字幕ファイルが見つかりませんでした。md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください。`);
@@ -293,6 +302,7 @@ export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page
     }[at];
     return fail(why);
   }
+  if (noFile) return fail(`${r.done.length ? `${q(r.done)}は字幕を入れました。` : ""}${noFile}`);
   const done = r.done.length ? `(${q(r.done)})` : "";
   return { text: `md の字幕ファイルの言語${done}は、どれも字幕を入れました。`, kind: "ok" };
 }

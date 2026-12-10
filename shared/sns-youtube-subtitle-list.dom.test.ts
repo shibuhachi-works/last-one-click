@@ -170,24 +170,29 @@ describe("fillYoutubeSubtitleList: YouTube の「言語」の画面で、字幕�
   const publish = () => page.evaluate(() => (window as unknown as { publish: () => void }).publish());
   const forbidden = (pressed: string[]) => pressed.filter((p) => ["公開", "ドラフトを保存", "続行", "更新"].includes(p));
 
-  it("動画の言語は「手動でアップロード」で、ほかの言語は「言語を追加」→「手動字幕起こし」の「追加」で、1 回に 1 言語ずつ入れる", async () => {
+  it("ほかの言語は「言語を追加」→「手動字幕起こし」の「追加」で 1 回に 1 言語ずつ入れ、動画の言語は最後に、確かめてから「手動でアップロード」で入れる", async () => {
     await open(studio());
     const first = await press([en, ja, ar]);
-    assert.deepEqual(first.result, { page: true, videoLanguage: "日本語", done: ["日本語"], rest: ["英語", "アラビア語"], opened: { language: "日本語", result: "filled" } });
-    assert.deepEqual(first.pressed, ["手動でアップロード"]);
-    assert.deepEqual(first.got, [{ name: "intro.ja.srt", language: "(動画の言語)" }]);
+    assert.deepEqual(first.result, { page: true, videoLanguage: "日本語", done: ["英語"], rest: ["アラビア語", "日本語"], opened: { language: "英語", result: "filled" } });
+    assert.deepEqual(first.pressed, ["言語を追加", "英語", "英語の追加", "ファイルをアップロード"]);
+    assert.deepEqual(first.got, [{ name: "intro.en.srt", language: "英語" }]);
     await publish();
 
     const second = await press([en, ja, ar]);
-    assert.deepEqual(second.result, { page: true, videoLanguage: "日本語", done: ["英語", "日本語"], rest: ["アラビア語"], opened: { language: "英語", result: "filled" } });
-    assert.deepEqual(second.pressed, ["言語を追加", "英語", "英語の追加", "ファイルをアップロード"]);
-    assert.deepEqual(second.got, [{ name: "intro.en.srt", language: "英語" }]);
+    assert.deepEqual(second.pressed, ["言語を追加", "アラビア語", "アラビア語の追加", "ファイルをアップロード"]);
+    assert.deepEqual(second.got, [{ name: "intro.ar.srt", language: "アラビア語" }]);
+    assert.deepEqual(second.result.rest, ["日本語"]);
     await publish();
 
-    const third = await press([en, ja, ar]);
-    assert.deepEqual(third.pressed, ["言語を追加", "アラビア語", "アラビア語の追加", "ファイルをアップロード"]);
-    assert.deepEqual(third.got, [{ name: "intro.ar.srt", language: "アラビア語" }]);
-    assert.deepEqual(third.result.rest, []);
+    // 動画の言語は、字幕が入っているかを読めないので、はじめは確かめるだけ(何も押さない)
+    const ask = await press([en, ja, ar]);
+    assert.deepEqual(ask.result, { page: true, videoLanguage: "日本語", done: ["英語", "アラビア語"], rest: ["日本語"], askVideo: "日本語" });
+    assert.deepEqual(ask.pressed, []);
+
+    const video = await press([en, ja, ar]);
+    assert.deepEqual(video.result, { page: true, videoLanguage: "日本語", done: ["英語", "日本語", "アラビア語"], rest: [], opened: { language: "日本語", result: "filled", video: true } });
+    assert.deepEqual(video.pressed, ["手動でアップロード"]);
+    assert.deepEqual(video.got, [{ name: "intro.ja.srt", language: "(動画の言語)" }]);
     await publish();
 
     const last = await press([en, ja, ar]);
@@ -195,14 +200,30 @@ describe("fillYoutubeSubtitleList: YouTube の「言語」の画面で、字幕�
     assert.deepEqual(last.pressed, []);
   });
 
-  it("動画の言語が英語なら、英語を「手動でアップロード」で入れ、日本語を「言語を追加」で足す", async () => {
+  it("動画の言語が英語なら、日本語を「言語を追加」で足し、英語は確かめてから「手動でアップロード」で入れる", async () => {
     await open(studio({ video: "英語" }));
     const first = await press([ja, en]);
-    assert.deepEqual(first.pressed, ["手動でアップロード"]);
-    assert.deepEqual(first.got, [{ name: "intro.en.srt", language: "(動画の言語)" }]);
+    assert.deepEqual(first.pressed, ["言語を追加", "日本語", "日本語の追加", "ファイルをアップロード"]);
     await publish();
-    const second = await press([ja, en]);
-    assert.deepEqual(second.pressed, ["言語を追加", "日本語", "日本語の追加", "ファイルをアップロード"]);
+    const ask = await press([ja, en]);
+    assert.equal(ask.result.askVideo, "英語");
+    assert.deepEqual(ask.pressed, []);
+    const video = await press([ja, en]);
+    assert.deepEqual(video.pressed, ["手動でアップロード"]);
+    assert.deepEqual(video.got, [{ name: "intro.en.srt", language: "(動画の言語)" }]);
+  });
+
+  it("字幕ファイルが無い言語は足さない。一覧にある言語は、字幕が入っているかを先に見る", async () => {
+    const noFile = (r: YoutubeSubtitleRequest): YoutubeSubtitleRequest => ({ language: r.language, path: r.path });
+    await open(studio({ rows: [["アラビア語", true]] }));
+    const r = await press([noFile(ar), noFile(en), ja]);
+    assert.deepEqual(r.pressed, ["行のアラビア語", "Esc"]);
+    assert.deepEqual(r.result, { page: true, videoLanguage: "日本語", done: ["アラビア語"], rest: ["日本語"], noFile: ["英語"], askVideo: "日本語" });
+
+    await open(studio({ rows: [["英語", false]] }));
+    const row = await press([noFile(en)]);
+    assert.deepEqual(row.pressed, ["行の英語", "Esc"]);
+    assert.deepEqual(row.result, { page: true, videoLanguage: "日本語", done: [], rest: [], noFile: ["英語"] });
   });
 
   it("一覧にもうある言語は、行からダイアログを開く。字幕が入っていれば(「追加」でなければ)閉じて次の言語へ", async () => {

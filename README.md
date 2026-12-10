@@ -110,7 +110,7 @@ thumbnail: ./thumbnail.png  # 省略可(1280x670 推奨)
 | `youtube_remix` | ショート リミックス。`video_and_audio`(動画と音声)か `audio_only`(音声のみ) |
 | `youtube_playlists` | 再生リスト。YouTube Studio に出る名前で書く。無い名前は作らずに知らせる |
 | `youtube_thumbnail` | サムネイルの画像(JPG か PNG)。md からの相対パス |
-| `youtube_subtitles_<言語コード>` | 字幕ファイル(`.srt`・`.vtt`・`.sbv`)。md からの相対パス。md と同じフォルダの、名前に言語コードがあるファイル(`intro.ar.srt` など)は書かなくても使う。Studio の動画の「言語」の画面で押すと、動画の言語は「手動でアップロード」から、ほかの言語は「言語を追加」から、1 つずつ入れる(v0.2.1 から) |
+| `youtube_subtitles_<言語コード>` | 字幕ファイル(`.srt`・`.vtt`・`.sbv`)。md からの相対パス。md と同じフォルダの、名前に言語コードがあるファイル(`intro.ar.srt` など)は書かなくても使う。Studio の動画の「言語」の画面で押すと、ほかの言語は「言語を追加」から 1 つずつ入れ、動画の言語は最後に確かめてから「手動でアップロード」で入れる(v0.2.1 から) |
 | `youtube_related` | 関連動画のタイトルか URL。「詳細」のあと、右下のお知らせの「次へ」で「動画の要素」に進んで入れる(「動画の言語」の字幕もここで入れる。ほかの言語は Studio の「字幕」の画面で) |
 | `youtube_translations`・`youtube_title_<コード>`・`youtube_<コード>` | ほかの言語のタイトルと説明。「字幕」の言語の「タイトルと説明」のダイアログで入れる |
 
