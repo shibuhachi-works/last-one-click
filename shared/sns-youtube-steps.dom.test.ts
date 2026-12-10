@@ -194,6 +194,7 @@ window.__banner = () => {
     sum: root.getElementById("sum").textContent,
     lines: det ? Array.from(det.querySelectorAll("div")).map((d) => d.textContent) : [],
     actions: Array.from(root.querySelectorAll("button.act")).map((b) => b.textContent),
+    collapsed: root.getElementById("box").hidden && !root.getElementById("pill").hidden,
   };
 };
 window.__press = (label) => {
@@ -206,7 +207,7 @@ window.__press = (label) => {
 
 const file = (name: string): SnsImageFile => ({ name, mimeType: "application/x-subrip", base64: Buffer.from("1\n00:00:00,000 --> 00:00:01,000\nhi\n").toString("base64") });
 
-type Banner = { state: string; sum: string; lines: string[]; actions: string[] };
+type Banner = { state: string; sum: string; lines: string[]; actions: string[]; collapsed: boolean };
 
 describe("YouTube のアップロードを知らせの「次へ」で進める(DOM。#258)", () => {
   let browser: Browser;
@@ -286,6 +287,8 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     const visibility = await press("次へ");
     assert.match(visibility.sum, /「公開設定」の画面です。拡張は何も入れず、「公開」「保存」も押しません。.*「保存」\(公開\)を押してください/);
     assert.deepEqual(visibility.actions, [], "最後の段では「次へ」を出さない");
+    assert.equal(visibility.collapsed, true, "画面の「保存」に重ならないよう、最後の段の知らせは最初からたたむ");
+    assert.equal(checks.collapsed, false, "ほかの段の知らせはたたまない");
 
     assert.deepEqual(await pressed(), [
       "次へ",
