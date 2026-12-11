@@ -16,10 +16,14 @@ const LIMITS = {
   permissionReason: 1000,
 };
 
-// 字数は、ダッシュボードの数え方に近い「文字(コードポイント)の数」で数える(サロゲートペアも 1 字)
-const count = (s: string) => [...s].length;
+// 字数の数え方は 2 つ。
+// - ダッシュボードの欄: 入力欄の maxlength と同じく UTF-16 の単位(String#length)で数える。絵文字などサロゲートペアの文字は 2 字。
+//   申請ヘルパー(tools/lib/store-fill.ts)も item.value.length で上限を見ているので、それに合わせる
+// - manifest の description: 文字(コードポイント)の数で数える(サロゲートペアも 1 字)
+const countDashboard = (s: string) => s.length;
+const countCodePoints = (s: string) => [...s].length;
 
-function check(name: string, value: string, limit: number): string | null {
+function check(name: string, value: string, limit: number, count: (s: string) => number = countDashboard): string | null {
   const n = count(value);
   return n > limit ? `「${name}」が ${n} 字で、上限 ${limit} 字を ${n - limit} 字超えています` : null;
 }
@@ -31,7 +35,7 @@ function textItems(items: StoreItem[]) {
 /** listing.md と manifest の description から、上限を超えた欄の一覧を返す(空なら全部収まっている) */
 function overLimits(md: string, manifestDescription: string): string[] {
   const { pages } = parseListing(md);
-  const out: (string | null)[] = [check("manifest の description", manifestDescription, LIMITS.manifestDescription)];
+  const out: (string | null)[] = [check("manifest の description", manifestDescription, LIMITS.manifestDescription, countCodePoints)];
   for (const item of textItems(pages.listing)) {
     if (item.label === "説明") out.push(check("詳細な説明", item.value, LIMITS.detailedDescription));
   }
@@ -60,6 +64,19 @@ describe("ストアの欄と manifest の description が字数の上限に収�
     const md = LISTING_MD.replace(/(## 単一の目的[^\n]*\n[\s\S]*?```[^\n]*\n)[\s\S]*?(\n```)/, `$1${long}$2`);
     assert.notEqual(md, LISTING_MD);
     assert.deepEqual(overLimits(md, MANIFEST.description), ["「単一の目的」が 1001 字で、上限 1000 字を 1 字超えています"]);
+  });
+
+  it("単一の目的は UTF-16 の単位で数える(絵文字は 2 字。ダッシュボードの maxlength と申請ヘルパーに合わせる)", () => {
+    const withPurpose = (v: string) => LISTING_MD.replace(/(## 単一の目的[^\n]*\n[\s\S]*?```[^\n]*\n)[\s\S]*?(\n```)/, `$1${v}$2`);
+    assert.deepEqual(overLimits(withPurpose("😀".repeat(500)), MANIFEST.description), []);
+    assert.deepEqual(overLimits(withPurpose("😀".repeat(501)), MANIFEST.description), ["「単一の目的」が 1002 字で、上限 1000 字を 2 字超えています"]);
+    assert.deepEqual(overLimits(withPurpose("あ".repeat(999) + "😀"), MANIFEST.description), ["「単一の目的」が 1001 字で、上限 1000 字を 1 字超えています"]);
+  });
+
+  it("権限の理由も UTF-16 の単位で数える(絵文字は 2 字)", () => {
+    const withStorage = (v: string) => LISTING_MD.replace(/^(\| `storage` \| )[^\n]*?( \|)$/m, `$1${v}$2`);
+    assert.deepEqual(overLimits(withStorage("😀".repeat(500)), MANIFEST.description), []);
+    assert.deepEqual(overLimits(withStorage("😀".repeat(501)), MANIFEST.description), ["「権限の理由: storage」が 1002 字で、上限 1000 字を 2 字超えています"]);
   });
 
   it("manifest の description が 132 字を超えると、字数を出す(絵文字も 1 字で数える)", () => {
