@@ -271,9 +271,15 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
   const dashboard = async (listingHtml: string, privacyHtml: string, start = "listing", otherHtml = `<!doctype html><meta charset="utf-8"><h2>ステータス</h2>`) => {
     const page = await browser.newPage();
     const record = `<script>document.addEventListener("click", (e) => { const t = e.target.textContent; if (t === "下書きとして保存する") { sessionStorage.setItem("saved", (sessionStorage.getItem("saved") ?? "") + location.pathname.split("/").pop() + ";"); if (!document.querySelector("[data-save-fails]")) setTimeout(() => { e.target.disabled = true; }, 300); } if (t === "審査のため送信") sessionStorage.setItem("sent", "1"); }, true);</script>`;
-    await page.route(`${BASE}/**`, (route) => {
+    // data-save-slow の画面: 本物のダッシュボードのように、押すとすぐボタンを押せなくし、保存は少し遅れて届く通信で終わる
+    const slow = `<script>document.addEventListener("click", (e) => { if (e.target.textContent !== "下書きとして保存する" || !document.querySelector("[data-save-slow]")) return; e.target.disabled = true; const k = location.pathname.split("/").pop(); fetch("${BASE}/save", { method: "POST" }).then(() => sessionStorage.setItem("committed", (sessionStorage.getItem("committed") ?? "") + k + ";")); }, true);</script>`;
+    await page.route(`${BASE}/**`, async (route) => {
       const kind = new URL(route.request().url()).pathname.split("/").pop();
-      route.fulfill({ contentType: "text/html; charset=utf-8", body: (kind === "privacy" ? privacyHtml : kind === "listing" ? listingHtml : otherHtml) + record });
+      if (kind === "save") {
+        await new Promise((r) => setTimeout(r, 800));
+        return route.fulfill({ contentType: "text/plain", body: "ok" });
+      }
+      route.fulfill({ contentType: "text/html; charset=utf-8", body: (kind === "privacy" ? privacyHtml : kind === "listing" ? listingHtml : otherHtml) + record + slow });
     });
     await page.goto(`${BASE}/${start}`);
     return page;
@@ -290,6 +296,15 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
     assert.equal(await page.evaluate(`sessionStorage.getItem("sent")`), null);
     assert.equal(await page.inputValue("#pp"), "https://shibuhachi.works/last-one-click/privacy/");
     assert.match(logs.join("\n"), /画面: ストアの掲載情報[\s\S]*画面: プライバシー[\s\S]*2 つの画面とも/);
+  });
+
+  it("保存のボタンが押せなくなっても、保存の通信が終わるまで待ってから次の画面へ移る", async () => {
+    // 本物のダッシュボードは、保存を送っている最中にもボタンを押せなくする。ボタンだけを見て移ると、送っている途中の保存が打ち切られる
+    const page = await dashboard(LISTING_HTML + "<i data-save-slow></i>", PRIVACY_OK);
+    const logs: string[] = [];
+    assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl), true);
+    assert.equal(page.url(), `${BASE}/privacy`);
+    assert.equal(await page.evaluate(`sessionStorage.getItem("committed")`), "listing;");
   });
 
   it("掲載情報で入れられない欄があれば、保存せず、プライバシーへも移らない", async () => {
