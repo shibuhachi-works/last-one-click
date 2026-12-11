@@ -69,6 +69,9 @@ export type SnsField = {
  * - fromJsonObject: それでも名前かアイコンが無ければ、ページに埋め込まれた JSON から、名前が key の項目(中に nameKey を持つもの)を探し、その中だけから nameKey・iconKey を読む
  *   (Threads の「viewer」= ログイン中の本人の情報。ほかのところにある、ほかの人の情報は使わない)
  * - namePrefix: 名前の前に付ける文字(ユーザー名に「@」など)
+ * - skipOnPaths: ページの道筋(location.pathname)が paths(正規表現)のどれかに当たるときは、selectors に挙げたセレクタを name・icon で使わない
+ *   (YouTube Studio の動画のページでは、左の欄がチャンネルではなく動画の欄になり、#entity-name が動画のタイトル・画像が動画のサムネイルになる)
+ * - nameNotSameAs: name で読んだ名前が、これらの要素の文字と同じなら使わない(動画のタイトルの欄などを、アカウントの名前として出さないため)
  */
 export type SnsAccountSpec = {
   name?: string[];
@@ -79,6 +82,8 @@ export type SnsAccountSpec = {
   fromJsonEntry?: { selector: string; entry: string; nameKey: string; iconKey?: string };
   fromJsonObject?: { selector: string; key: string; nameKey: string; iconKey?: string };
   namePrefix?: string;
+  skipOnPaths?: { paths: string[]; selectors: string[] };
+  nameNotSameAs?: string[];
 };
 
 /** 読めたアカウント。どちらも無ければ null */
@@ -89,8 +94,22 @@ export type SnsAccount = { name?: string; iconUrl?: string };
  * 読むだけで、押さない・書き換えない・保存しない
  */
 export function readSnsAccount(spec: SnsAccountSpec): SnsAccount | null {
+  // このページで使わないセレクタ(skipOnPaths)
+  const skip = new Set<string>();
+  if (spec.skipOnPaths) {
+    const path = location.pathname;
+    const hit = spec.skipOnPaths.paths.some((p) => {
+      try {
+        return new RegExp(p).test(path);
+      } catch {
+        return false;
+      }
+    });
+    if (hit) for (const s of spec.skipOnPaths.selectors) skip.add(s);
+  }
   const first = (selectors: string[] | undefined): Element | null => {
     for (const s of selectors ?? []) {
+      if (skip.has(s)) continue;
       try {
         const el = document.querySelector(s);
         if (el) return el;
@@ -102,6 +121,21 @@ export function readSnsAccount(spec: SnsAccountSpec): SnsAccount | null {
   };
   const clean = (t: string | null | undefined) => (t ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   let name = clean(first(spec.name)?.textContent);
+  // 動画のタイトルなど、アカウントではない欄と同じ文字なら使わない
+  if (name && spec.nameNotSameAs) {
+    for (const s of spec.nameNotSameAs) {
+      let same = false;
+      try {
+        same = Array.from(document.querySelectorAll(s)).some((el) => clean(el.textContent) === name);
+      } catch {
+        // 読めないセレクタは飛ばす
+      }
+      if (same) {
+        name = "";
+        break;
+      }
+    }
+  }
   if (!name && spec.nameFromAttr) {
     const v = first([spec.nameFromAttr.selector])?.getAttribute(spec.nameFromAttr.attr) ?? "";
     const pre = spec.nameFromAttr.stripPrefix ?? "";
