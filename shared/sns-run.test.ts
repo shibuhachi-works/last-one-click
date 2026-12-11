@@ -271,6 +271,23 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     assert.match(unread.text, /言語のダイアログの言語が読めませんでした/);
   });
 
+  it("YouTube: 開いている言語のダイアログにもう文字があれば、一覧の流れで閉じて次の言語へ進む。進めなければ、もう入っていると知らせる", async () => {
+    const translations = { 英語: { title: "English title" }, アラビア語: { title: "عنوان" } };
+    const already = { open: true, language: "英語", fields: [{ label: "タイトル", result: "notEmpty" }] };
+    const tab = fakeTab({
+      languageDialog: already,
+      subtitleList: { page: true, done: [], rest: [], titled: ["英語"], translated: { language: "アラビア語", fields: [{ label: "タイトル", result: "filled" }] } },
+    });
+    const out = await runSnsFill(plan("youtube", { translations }), tab.exec);
+    assert.deepEqual(tab.calls.map((c) => c.what), ["readSubtitle", "readDialog", "languageDialog", "subtitleList"]);
+    assert.equal(out.kind, "ok");
+    assert.match(out.text, /「アラビア語」の言語のダイアログを開いて、「タイトル」に入れました/);
+
+    const busy = await runSnsFill(plan("youtube", { translations }), fakeTab({ languageDialog: already, subtitleList: { page: true, done: [], rest: ["アラビア語"], busy: true } }).exec);
+    assert.equal(busy.kind, "ok");
+    assert.match(busy.text, /YouTube の「英語」の「タイトル」には、もう文字が入っています\(消さずにそのままにしました\)。「更新」が押せるときは/);
+  });
+
   it("YouTube: 「言語」の一覧なら、md のタイトルと説明も渡し、開いた言語のダイアログに入れたことを知らせる", async () => {
     const translations = { アラビア語: { title: "عنوان", description: "وصف" }, 英語: { title: "English title" } };
     const tab = fakeTab({

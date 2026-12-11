@@ -31,7 +31,8 @@ function settingsScript(): string {
  * rows: はじめからある行(言語の名前と、字幕が入っているか)
  * noMenuItem: 言語の一覧に無い言語のコード
  */
-const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string, boolean, string]>; noMenuItem?: string[] } = {}) => `<!doctype html><html><body>
+// noEscape: Esc のキーで言語のダイアログが閉じない(実機の Studio。2026-12-11)。closeLabel: false なら ✕ に名前が無い(アイコンだけ)
+const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string, boolean, string]>; noMenuItem?: string[]; noEscape?: boolean; closeLabel?: boolean } = {}) => `<!doctype html><html><body>
 <ytgn-video-translations-section>
   <ytgn-video-languages-section>
     <section id="header-section">
@@ -62,8 +63,11 @@ const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string
 <ytgn-language-dialog id="lang">
   <tp-yt-paper-dialog id="lang-box" style="display:none">
     <section>
-      <h1><span class="icon"></span><span id="lang-title"></span></h1>
-      <ytcp-button><button onclick="window.pressed.push('更新')">更新</button></ytcp-button>
+      <div style="display:flex;align-items:center;gap:8px">
+        <h1><span class="icon"></span><span id="lang-title"></span></h1>
+        <ytcp-button id="update-button"><button onclick="window.pressed.push('更新')">更新</button></ytcp-button>
+        <ytcp-icon-button id="${opts.closeLabel === false ? "icon" : "close-button"}" ${opts.closeLabel === false ? "" : 'aria-label="閉じる"'} style="display:inline-block;width:24px;height:24px"><svg width="24" height="24"></svg></ytcp-icon-button>
+      </div>
       <div class="section-title">タイトルと説明</div>
       <div class="tooltip" style="display:none">タイトルと説明は、視聴者の言語で表示されます</div>
       <ytcp-form-textarea id="title-box"><div class="label">タイトル <span>?</span></div><textarea id="tr-title"></textarea></ytcp-form-textarea>
@@ -98,6 +102,7 @@ const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string
   const titles = {};
   let current = "";
   const show = (id) => { document.getElementById(id).style.display = "block"; };
+  const setSaved = (saved) => { const b = document.getElementById("update-button"); if (saved) b.setAttribute("disabled", ""); else b.removeAttribute("disabled"); };
   const hide = (id) => { document.getElementById(id).style.display = "none"; };
   const openDialog = (name) => {
     current = name;
@@ -105,6 +110,8 @@ const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string
     document.getElementById("subs").textContent = captions[name] ? "編集" : "追加";
     document.getElementById("tr-title").value = titles[name]?.title ?? "";
     document.getElementById("tr-description").value = titles[name]?.description ?? "";
+    // 開いたときは保存済みなので「更新」はグレー。欄を書き換えると押せる
+    setSaved(true);
     setTimeout(() => show("lang-box"), 50);
   };
   const addRow = (name) => {
@@ -122,7 +129,9 @@ const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string
   for (const item of document.querySelectorAll("#menu tp-yt-paper-item")) {
     item.addEventListener("click", () => { const name = item.textContent.trim(); window.pressed.push(name); hide("menu"); openDialog(name); });
   }
-  document.getElementById("lang").addEventListener("keydown", (e) => { if (e.key === "Escape") { window.pressed.push("Esc"); hide("lang-box"); } });
+  document.getElementById("lang").addEventListener("keydown", (e) => { if (e.key === "Escape") { window.pressed.push("Esc"); if (!${JSON.stringify(!!opts.noEscape)}) hide("lang-box"); } });
+  document.querySelector("#lang ytcp-icon-button").addEventListener("click", () => { window.pressed.push("✕"); hide("lang-box"); });
+  for (const id of ["tr-title", "tr-description"]) document.getElementById(id).addEventListener("input", () => setSaved(false));
   document.getElementById("subs").addEventListener("click", () => {
     window.pressed.push(current + "の" + document.getElementById("subs").textContent);
     hide("lang-box");
@@ -145,6 +154,14 @@ const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string
     if (!hasRow(current)) addRow(current);
     hide("lang-box");
   };
+  // 言語のダイアログで、人が「更新」を押したことにする。ダイアログは開いたまま、「更新」はグレーになる(テストから呼ぶ)
+  window.saveOnly = () => {
+    titles[current] = { title: document.getElementById("tr-title").value, description: document.getElementById("tr-description").value };
+    if (!hasRow(current)) addRow(current);
+    setSaved(true);
+  };
+  // 人が欄を書き換える(「更新」が押せるようになる。テストから呼ぶ)
+  window.typeTitle = (text) => { const t = document.getElementById("tr-title"); t.value = text; t.dispatchEvent(new Event("input", { bubbles: true })); };
   // 人が一覧の言語を押してダイアログを開く・× で閉じる(テストから呼ぶ)
   window.openByHand = (name) => openDialog(name);
   window.closeByHand = () => hide("lang-box");
@@ -205,6 +222,7 @@ describe("fillYoutubeSubtitleList: YouTube の「言語」の画面で、字幕�
   }
   const update = () => page.evaluate(() => (window as unknown as { update: () => void }).update());
   const fields = () => page.evaluate(() => (window as unknown as { fields: () => { title: string; description: string } }).fields());
+  const saveOnly = () => page.evaluate(() => (window as unknown as { saveOnly: () => void }).saveOnly());
   const dialogShown = () => page.evaluate(() => getComputedStyle(document.getElementById("lang-box")!).display !== "none");
   const publish = () => page.evaluate(() => (window as unknown as { publish: () => void }).publish());
   const forbidden = (pressed: string[]) => pressed.filter((p) => ["公開", "ドラフトを保存", "続行", "更新"].includes(p));
@@ -382,6 +400,49 @@ describe("fillYoutubeSubtitleList: YouTube の「言語」の画面で、字幕�
     await page.waitForTimeout(100);
     assert.deepEqual((await pressDialog(translations)).result, { open: true, language: "英語", missing: true });
     assert.deepEqual(await fields(), { title: "", description: "" });
+  });
+
+  it("Esc で閉じない言語のダイアログは、右上の ✕(「閉じる」)で閉じて次の言語へ。✕ に名前が無くても、「更新」の右のアイコンのボタンを押す", async () => {
+    for (const closeLabel of [true, false]) {
+      await open(studio({ rows: [["アラビア語", true, "前の題"]], noEscape: true, closeLabel }));
+      const r = await press([], { アラビア語: { title: "عنوان", description: "وصف" } });
+      assert.deepEqual(r.pressed, ["行のアラビア語", "Esc", "✕"], `closeLabel: ${closeLabel}`);
+      assert.deepEqual(r.result, { page: true, videoLanguage: "日本語", done: [], rest: [], titled: ["アラビア語"] });
+      assert.equal(await dialogShown(), false);
+    }
+  });
+
+  it("「更新」のあと言語のダイアログが開いたままでも、次に押すと閉じて次の言語に入れる。最後は、どれも入っていると知らせる", async () => {
+    const translations: YoutubeTranslations = { 英語: { title: "English title", description: "English description" }, アラビア語: { title: "عنوان", description: "وصف" } };
+    await open(studio({ rows: [["英語", true], ["アラビア語", true]], noEscape: true }));
+    const first = await press([], translations);
+    assert.deepEqual(first.pressed, ["行の英語"]);
+    assert.equal((first.result.translated as { language: string }).language, "英語");
+    // 入れたばかり(「更新」が押せる)なので、次に押しても閉じない
+    assert.equal((await press([], translations)).result.busy, true);
+    await saveOnly();
+
+    const second = await press([], translations);
+    assert.deepEqual(second.pressed, ["Esc", "✕", "行の英語", "Esc", "✕", "行のアラビア語"]);
+    assert.equal((second.result.translated as { language: string }).language, "アラビア語");
+    assert.deepEqual(await fields(), { title: "عنوان", description: "وصف" });
+    await saveOnly();
+
+    const last = await press([], translations);
+    assert.deepEqual(last.pressed, ["Esc", "✕", "行のアラビア語", "Esc", "✕"]);
+    assert.deepEqual(last.result, { page: true, videoLanguage: "日本語", done: [], rest: [], titled: ["英語", "アラビア語"] });
+    assert.deepEqual(forbidden([...first.pressed, ...second.pressed, ...last.pressed]), []);
+  });
+
+  it("人が書き換えて「更新」が押せる言語のダイアログは、✕ で閉じない(書き換えが消えないように)", async () => {
+    await open(studio({ rows: [["アラビア語", true]], noEscape: true }));
+    await page.evaluate(() => (window as unknown as { openByHand: (n: string) => void }).openByHand("アラビア語"));
+    await page.waitForTimeout(100);
+    await page.evaluate(() => (window as unknown as { typeTitle: (t: string) => void }).typeTitle("書きかけ"));
+    const r = await press([], { アラビア語: { title: "عنوان" } });
+    assert.equal(r.result.busy, true);
+    assert.deepEqual(r.pressed, []);
+    assert.deepEqual(await fields(), { title: "書きかけ", description: "" });
   });
 
   it("「言語」の画面でなければ、何も押さずに page: false", async () => {
