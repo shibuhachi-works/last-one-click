@@ -66,9 +66,9 @@ describe("readSnsAccount: 投稿画面のログイン中のアカウント(DOM�
     assert.equal(r.clicks, 0);
   });
 
-  // 動画のページで読む(location.pathname を見るので、ページの URL を決めて開く)
+  // 動画のページで読む(location.pathname を見るので、ページの URL を決めて開く。文字コードを書かないと日本語が化ける)
   async function readAt(service: SnsService, url: string, body: string): Promise<{ account: SnsAccount | null; clicks: number }> {
-    await page.route(url, (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><html><body>${body}</body></html>` }));
+    await page.route(url, (r) => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: `<!doctype html><html><head><meta charset="utf-8"></head><body>${body}</body></html>` }));
     await page.goto(url);
     await page.unroute(url);
     return page.evaluate(
