@@ -140,8 +140,9 @@ function baseLanguage(normalized: string): string {
 }
 
 /** 入れる欄(md に文があるものだけ)。タイトルは改行できないので、改行は空白にする。欄に文字があれば消さずに止める */
-export function youtubeTranslationRequests(t: YoutubeTranslation): Array<{ label: string; request: SnsFillRequest }> {
+export function youtubeTranslationRequests(t: YoutubeTranslation): Array<{ key: "title" | "description"; label: string; request: SnsFillRequest }> {
   return YOUTUBE_TRANSLATION_FIELDS.filter((f) => (t[f.key] ?? "").trim() !== "").map((f) => ({
+    key: f.key,
     label: f.label,
     request: {
       selectors: [...f.selectors],
