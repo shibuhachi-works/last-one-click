@@ -229,11 +229,11 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     assert.equal(await popup.locator("#submit").isVisible(), false);
     // md を入れる前は押せない
     assert.equal(await popup.locator("#sns-fill").isDisabled(), true);
-    const md = ["---", "title: テスト", 'youtube_title: "週末の料理の動画 #Shorts"', "youtube: 説明の文", "youtube_ai: いいえ", 'x: "X の文"', "---", "", "本文"].join("\n");
+    const md = ["---", "title: テスト", 'youtube_title: "最後の1クリックは自分で #Shorts"', "youtube: 説明の文", "youtube_ai: いいえ", 'x: "X の文"', "---", "", "本文"].join("\n");
     await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
     await popup.locator("#fields").waitFor({ state: "visible" });
     const summary = (await popup.locator("#fields-summary").textContent()) ?? "";
-    assert.match(summary, /週末の料理の動画 #Shorts/);
+    assert.match(summary, /最後の1クリックは自分で #Shorts/);
     assert.match(summary, /説明の文/);
     assert.doesNotMatch(summary, /X の文/);
     assert.equal(await popup.locator("#fields-edit").isVisible(), false);

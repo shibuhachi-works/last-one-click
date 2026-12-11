@@ -133,7 +133,7 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
     window.searched = q;
     // 実際の画面のように、検索の結果が届くまでは前の候補が残る(staleResults)
     if (staleDelay < 100) $("#results").innerHTML = "";
-    for (const t of ["別の動画", "週末の料理の動画"]) {
+    for (const t of ["別の動画", "最後の1クリックは自分で"]) {
       const card = document.createElement("ytcp-entity-card");
       card.innerHTML = '<img src="https://i.ytimg.com/vi/' + (t === "別の動画" ? "aaaaaaaaaaa" : "dQw4w9WgXcQ") + '/default.jpg"><div id="title">' + t + "</div>";
       card.addEventListener("click", () => { window.pressed.push("候補: " + t); window.chosen = t; show($("#pick"), false); });
@@ -251,7 +251,7 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
 
   it("「詳細」の結果に「次へ」を付け、押すと「動画の要素」で関連動画(タイトルの同じ候補)と字幕を入れる。字幕は 1 つ目の言語だけで、ほかの言語は知らせない", async () => {
     const plan: YoutubeStepPlan = {
-      related: "週末の料理の動画",
+      related: "最後の1クリックは自分で",
       subtitles: [
         { language: "アラビア語", path: "./clip.ar.srt", file: file("clip.ar.srt") },
         { language: "英語", path: "./clip.en.srt", file: file("clip.en.srt") },
@@ -265,10 +265,10 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
 
     const elements = await press("次へ");
     assert.equal(elements.state, "ok");
-    assert.equal(await page.evaluate(() => (window as unknown as { searched: string }).searched), "週末の料理の動画");
-    assert.equal(await page.evaluate(() => (window as unknown as { chosen: string }).chosen), "週末の料理の動画");
+    assert.equal(await page.evaluate(() => (window as unknown as { searched: string }).searched), "最後の1クリックは自分で");
+    assert.equal(await page.evaluate(() => (window as unknown as { chosen: string }).chosen), "最後の1クリックは自分で");
     assert.deepEqual(elements.lines, [
-      "✓ 「関連動画」(週末の料理の動画): 「週末の料理の動画」を選びました",
+      "✓ 「関連動画」(最後の1クリックは自分で): 「最後の1クリックは自分で」を選びました",
       "✓ 「字幕」(アラビア語): clip.ar.srt をアップロードさせました(中身とタイミングを確かめて、字幕の画面の「完了」を自分で押してください)",
     ]);
     assert.deepEqual(elements.actions, ["次へ"]);
@@ -293,7 +293,7 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     assert.deepEqual(await pressed(), [
       "次へ",
       "関連動画の追加",
-      "候補: 週末の料理の動画",
+      "候補: 最後の1クリックは自分で",
       "字幕の追加",
       "言語: アラビア語",
       "ファイルをアップロード",
@@ -303,24 +303,24 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
   });
 
   it("最初から「動画の要素」の画面なら、その画面で関連動画と字幕を入れる(「次へ」で飛ばさない)", async () => {
-    const plan: YoutubeStepPlan = { related: "週末の料理の動画", subtitles: [{ language: "アラビア語", path: "./clip.ar.srt", file: file("clip.ar.srt") }] };
+    const plan: YoutubeStepPlan = { related: "最後の1クリックは自分で", subtitles: [{ language: "アラビア語", path: "./clip.ar.srt", file: file("clip.ar.srt") }] };
     await open(studio({ startElements: true }), plan);
     await page.waitForFunction(() => {
       const b = (window as unknown as { __banner: () => Banner | null }).__banner();
       return !!b && b.state !== "working" && b.lines.length > 0;
     });
     const r = await banner();
-    assert.equal(await page.evaluate(() => (window as unknown as { chosen: string }).chosen), "週末の料理の動画");
+    assert.equal(await page.evaluate(() => (window as unknown as { chosen: string }).chosen), "最後の1クリックは自分で");
     assert.match(r!.lines[0]!, /^✓ 「関連動画」/);
     assert.match(r!.lines[1]!, /^✓ 「字幕」\(アラビア語\)/);
     assert.ok(!(await pressed()).includes("次へ"), "画面の「次へ」は押さない");
   });
 
   it("関連動画のダイアログに前から候補が出ていても、検索の結果に入れ替わってから選ぶ", async () => {
-    await open(studio({ staleResults: true }), { related: "週末の料理の動画", subtitles: [] });
+    await open(studio({ staleResults: true }), { related: "最後の1クリックは自分で", subtitles: [] });
     const r = await press("次へ");
-    assert.equal(await page.evaluate(() => (window as unknown as { chosen: string }).chosen), "週末の料理の動画");
-    assert.deepEqual(r.lines, ["✓ 「関連動画」(週末の料理の動画): 「週末の料理の動画」を選びました"]);
+    assert.equal(await page.evaluate(() => (window as unknown as { chosen: string }).chosen), "最後の1クリックは自分で");
+    assert.deepEqual(r.lines, ["✓ 「関連動画」(最後の1クリックは自分で): 「最後の1クリックは自分で」を選びました"]);
   });
 
   it("言語を選んだあとの「確認」が ytcp-button の中の button でも、1 つとして押す", async () => {
@@ -345,17 +345,17 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
   });
 
   it("「次へ」のあと、段の表示が入れ替わる途中(どの段か分からない)でも、「動画の要素」が出るまで待って入れる", async () => {
-    await open(studio({ slowStep: true }), { related: "週末の料理の動画", subtitles: [] });
+    await open(studio({ slowStep: true }), { related: "最後の1クリックは自分で", subtitles: [] });
     const r = await press("次へ");
-    assert.deepEqual(r.lines, ["✓ 「関連動画」(週末の料理の動画): 「週末の料理の動画」を選びました"]);
+    assert.deepEqual(r.lines, ["✓ 「関連動画」(最後の1クリックは自分で): 「最後の1クリックは自分で」を選びました"]);
   });
 
   it("知らせを出したあと人が画面の「次へ」で「動画の要素」に進めていれば、画面の「次へ」は押さずにそこで入れる", async () => {
-    await open(studio(), { related: "週末の料理の動画", subtitles: [] });
+    await open(studio(), { related: "最後の1クリックは自分で", subtitles: [] });
     await page.evaluate(() => (document.querySelector("#next-button button") as HTMLElement).click());
     const r = await press("次へ");
-    assert.deepEqual(r.lines, ["✓ 「関連動画」(週末の料理の動画): 「週末の料理の動画」を選びました"]);
-    assert.deepEqual(await pressed(), ["次へ", "関連動画の追加", "候補: 週末の料理の動画"], "人の「次へ」の 1 回だけで、拡張は「次へ」を押さない");
+    assert.deepEqual(r.lines, ["✓ 「関連動画」(最後の1クリックは自分で): 「最後の1クリックは自分で」を選びました"]);
+    assert.deepEqual(await pressed(), ["次へ", "関連動画の追加", "候補: 最後の1クリックは自分で"], "人の「次へ」の 1 回だけで、拡張は「次へ」を押さない");
   });
 
   it("動画の言語が決まっていれば、字幕の画面が開いた言語(動画の言語)の字幕ファイルを入れる(md の 1 つ目でなくても)", async () => {
@@ -410,7 +410,7 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
   });
 
   it("入れている途中は、入れ始め直し(注入し直し)も知らせのボタンも受け付けない。前の入れ始めの知らせのボタンは何もしない", async () => {
-    const plan: YoutubeStepPlan = { related: "週末の料理の動画", subtitles: [] };
+    const plan: YoutubeStepPlan = { related: "最後の1クリックは自分で", subtitles: [] };
     await open(studio({ staleResults: true }), plan);
     await page.evaluate(() => (window as unknown as { __press: (l: string) => void }).__press("次へ"));
     await page.waitForFunction(() => (window as unknown as { pressed: string[] }).pressed.includes("関連動画の追加"));
@@ -445,7 +445,7 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     await open(studio({ relatedId: true }), { related: "https://youtu.be/dQw4w9WgXcQ", subtitles: [] });
     const r = await press("次へ");
     assert.equal(await page.evaluate(() => (window as unknown as { searched: string }).searched), "dQw4w9WgXcQ");
-    assert.deepEqual(r.lines, ["✓ 「関連動画」(https://youtu.be/dQw4w9WgXcQ): 「週末の料理の動画」を選びました"]);
+    assert.deepEqual(r.lines, ["✓ 「関連動画」(https://youtu.be/dQw4w9WgXcQ): 「最後の1クリックは自分で」を選びました"]);
     assert.equal(r.state, "ok");
   });
 
@@ -457,10 +457,10 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
   });
 
   it("「関連動画」「字幕」の行が見つからなければ、止まらずに ✗ で何が見つからなかったかを出し、「次へ」は出したまま", async () => {
-    await open(studio({ noRelated: true, noSubtitles: true }), { related: "週末の料理の動画", subtitles: [{ language: "アラビア語", path: "./clip.ar.srt", file: file("clip.ar.srt") }] });
+    await open(studio({ noRelated: true, noSubtitles: true }), { related: "最後の1クリックは自分で", subtitles: [{ language: "アラビア語", path: "./clip.ar.srt", file: file("clip.ar.srt") }] });
     const r = await press("次へ");
     assert.equal(r.state, "error");
-    assert.match(r.lines[0]!, /^✗ 「関連動画」\(週末の料理の動画\): 「関連動画」の追加のボタンが見つかりませんでした\(探したもの: /);
+    assert.match(r.lines[0]!, /^✗ 「関連動画」\(最後の1クリックは自分で\): 「関連動画」の追加のボタンが見つかりませんでした\(探したもの: /);
     assert.match(r.lines[1]!, /^✗ 「字幕」\(アラビア語\): 「字幕」の「追加」が見つかりませんでした\(探したもの: /);
     assert.deepEqual(r.actions, ["次へ"]);
     assert.ok(!(await pressed()).includes("終了画面"), "ほかの行の「追加」は押さない");
@@ -485,7 +485,7 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     assert.match(r.sum, /画面の「次へ」が押せない状態でした/);
     assert.deepEqual(await pressed(), []);
 
-    const plain = await open("<!doctype html><html><body><div>動画の編集</div></body></html>", { related: "週末の料理の動画", subtitles: [] });
+    const plain = await open("<!doctype html><html><body><div>動画の編集</div></body></html>", { related: "最後の1クリックは自分で", subtitles: [] });
     assert.deepEqual(plain?.actions, []);
     assert.doesNotMatch(plain!.sum, /次へ/);
   });

@@ -129,11 +129,11 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
   it("YouTube: 「詳細」に入れたら、関連動画と字幕ファイル(見つけたファイルを付けて)を「次へ」のために渡す。ほかのサービスには付けない", async () => {
     const subtitles = { アラビア語: "./clip.ar.srt", 英語: "./clip.en.srt" };
     const out = await runSnsFill(
-      plan("youtube", { texts: { youtube_title: "日本語", youtube_related: " 週末の料理の動画 " }, subtitles, files: { "./clip.ar.srt": srt } }),
+      plan("youtube", { texts: { youtube_title: "日本語", youtube_related: " 最後の1クリックは自分で " }, subtitles, files: { "./clip.ar.srt": srt } }),
       fakeTab().exec,
     );
     assert.deepEqual(out.youtubeSteps, {
-      related: "週末の料理の動画",
+      related: "最後の1クリックは自分で",
       subtitles: [
         { language: "アラビア語", path: "./clip.ar.srt", file: srt },
         { language: "英語", path: "./clip.en.srt" },
@@ -147,12 +147,12 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
 
   it("YouTube: 「詳細」に入れるものが無く、関連動画・字幕だけなら、アップロードのダイアログのときだけ「次へ」を渡す", async () => {
     const onUpload = fakeTab({ uploadStep: "details" });
-    const out = await runSnsFill(plan("youtube", { texts: { youtube_related: "週末の料理の動画" } }), onUpload.exec);
+    const out = await runSnsFill(plan("youtube", { texts: { youtube_related: "最後の1クリックは自分で" } }), onUpload.exec);
     assert.equal(out.kind, "ok");
     assert.match(out.text, /「詳細」には、md に入れるものがありません/);
-    assert.deepEqual(out.youtubeSteps, { related: "週末の料理の動画", subtitles: [] });
+    assert.deepEqual(out.youtubeSteps, { related: "最後の1クリックは自分で", subtitles: [] });
     assert.deepEqual(onUpload.calls.map((c) => c.what), ["readSubtitle", "readDialog", "readStep"]);
-    const elsewhere = await runSnsFill(plan("youtube", { texts: { youtube_related: "週末の料理の動画" } }), fakeTab().exec);
+    const elsewhere = await runSnsFill(plan("youtube", { texts: { youtube_related: "最後の1クリックは自分で" } }), fakeTab().exec);
     assert.equal(elsewhere.kind, "error");
     assert.match(elsewhere.text, /関連動画\(youtube_related\)は、YouTube Studio のアップロードのダイアログの「動画の要素」で入れます/);
     const subsOnly = await runSnsFill(plan("youtube", { subtitles: { アラビア語: "./clip.ar.srt" } }), fakeTab().exec);
@@ -168,10 +168,10 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     // md に訳が併記されていても、訳のダイアログが開いていなければ、アップロードの段を確かめて「次へ」を渡す
     const translations = { 英語: { title: "English title" } };
     const withTr = fakeTab({ uploadStep: "elements" });
-    const tr = await runSnsFill(plan("youtube", { texts: { youtube_related: "週末の料理の動画" }, translations }), withTr.exec);
+    const tr = await runSnsFill(plan("youtube", { texts: { youtube_related: "最後の1クリックは自分で" }, translations }), withTr.exec);
     assert.equal(tr.kind, "ok");
-    assert.deepEqual(tr.youtubeSteps, { related: "週末の料理の動画", subtitles: [] });
-    const trElsewhere = await runSnsFill(plan("youtube", { texts: { youtube_related: "週末の料理の動画" }, translations }), fakeTab().exec);
+    assert.deepEqual(tr.youtubeSteps, { related: "最後の1クリックは自分で", subtitles: [] });
+    const trElsewhere = await runSnsFill(plan("youtube", { texts: { youtube_related: "最後の1クリックは自分で" }, translations }), fakeTab().exec);
     assert.match(trElsewhere.text, /「タイトルと説明」のダイアログが見つかりませんでした/);
   });
 
