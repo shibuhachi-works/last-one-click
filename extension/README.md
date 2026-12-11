@@ -5,7 +5,7 @@
 Markdown のファイルを選ぶだけで、note の下書き(タイトル・本文・見出し画像・ハッシュタグ・マガジン)を自動で組み立てる拡張です。
 **公開ボタンは押しません。** 最後は自分で確認して押してください。
 
-Chrome ウェブストアと chrome://extensions では「Last One Click - note の下書きツール」の名前で出ます(ツールバーなど狭い所では「Last One Click」)。
+Chrome ウェブストアと chrome://extensions では「Last One Click - note と SNS の投稿の下書き」の名前で出ます(v0.2.1 から。v0.2.0 までは「Last One Click - note の下書きツール」。ツールバーなど狭い所では「Last One Click」)。
 
 ## ストアから入れる
 
@@ -237,7 +237,7 @@ src/
 ```bash
 npm run package       # → release/last-one-click-<version>.zip(ストアに上げるファイル)
 npm run icons         # icons/icon.svg → icon16/32/48/128.png
-npm run screenshots   # store/screenshot-1.png(1280x800)と store/promo-small.png(440x280)
+npm run screenshots   # store/screenshot-1〜5.png(1280x800)・promo-small.png(440x280)・marquee.png(1400x560)
 ```
 
 `icons` と `screenshots` はリポジトリ直下の Playwright(Chromium)で描画するので、先に直下で `npm ci && npx playwright install chromium` を済ませておく(拡張の依存には入れていない)。

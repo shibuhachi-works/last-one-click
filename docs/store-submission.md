@@ -22,6 +22,7 @@
    - `docs/releases/next.md`(main にためてきた、まだ出していない変更)を `docs/releases/v<version>.md` に名前を変えて、リリースの本文にする(冒頭の説明を版の紹介に直し、`v0.1.5.md` と同じ形で「入手」などを足す)。同じ PR で、空の `next.md`(冒頭の説明と、「変わったこと」「変えていないもの」の見出しだけ)を作り直す
    - README などの「(v<version> から)」は、この PR では外さない(ストアで公開されるまで、ストアの版では使えないため。外すのは 5. の 5)
    - その前に、`extension/store/listing.md`(説明文)が、この版の機能と合っているかを見直す(機械では確かめられない)
+   - マージの前に、手元でビルドした拡張で [docs/release-check.md](release-check.md)(実機の確かめ)を上から通す
    - ストアの画像が古いと、「リリースを作る」が止まる。`extension/` で `npm run build && npm run screenshots` を実行し、作り直した画像と `screenshots.lock` を PR に入れる(ふだんの CI では、古いと注意が出る)
 2. Actions の「リリースを作る」を、タグ(例: `v0.1.2`)とコミット(40 文字の SHA)を指定して起動する
 3. できたリリースから `last-one-click-<version>.zip` をダウンロードして、3. でストアに上げる。本文の末尾に SHA-256 が書いてあるので、ダウンロードした ZIP と合うか確かめる
