@@ -18,7 +18,9 @@ async function runSnsFill(plan: SnsPlan, exec: SnsExec) {
 type Call = { what: string; world: string; args: unknown[] };
 
 /** 模擬のタブ。subtitleLanguage・dialogLanguage は開いている字幕の画面・「タイトルと説明」のダイアログの言語 */
-function fakeTab(opts: { busy?: boolean; subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null; subtitleList?: unknown } = {}) {
+function fakeTab(
+  opts: { busy?: boolean; subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null; subtitleList?: unknown; languageDialog?: unknown } = {},
+) {
   const calls: Call[] = [];
   const exec = async (i: SnsInject): Promise<unknown> => {
     const args = i.args ?? [];
@@ -41,8 +43,18 @@ function fakeTab(opts: { busy?: boolean; subtitleLanguage?: unknown; dialogLangu
       calls.push({ what: "fill", world, args });
       return (args[0] as unknown[]).map(() => "filled");
     }
-    // 「字幕」の画面(言語の一覧)でまとめて入れる(字幕ファイルの指示の配列)
-    if (Array.isArray(args[0]) && args.length === 1 && (args[0] as Array<{ language?: unknown }>).every((x) => typeof x?.language === "string")) {
+    // 新しい「言語」の画面の、開いている言語のダイアログにタイトルと説明を入れる({ translations })
+    if (args.length === 1 && args[0] && typeof args[0] === "object" && !Array.isArray(args[0]) && "translations" in (args[0] as object)) {
+      calls.push({ what: "languageDialog", world, args });
+      return opts.languageDialog ?? { open: false };
+    }
+    // 「字幕」の画面(言語の一覧)でまとめて入れる(字幕ファイルの指示の配列と、タイトルと説明)
+    if (
+      Array.isArray(args[0]) &&
+      args.length === 2 &&
+      (args[1] === null || (typeof args[1] === "object" && !Array.isArray(args[1]))) &&
+      (args[0] as Array<{ language?: unknown }>).every((x) => typeof x?.language === "string")
+    ) {
       calls.push({ what: "subtitleList", world, args });
       return opts.subtitleList ?? { page: false };
     }
@@ -109,7 +121,8 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     const tab = fakeTab();
     const out = await runSnsFill(plan("youtube", { texts: { youtube_title: "日本語 #shorts", youtube_ai: "いいえ" }, translations }), tab.exec);
     // YouTube のタイトルも Studio がファイル名を先に入れる欄(入れ替える)なので、先に中身をそろえようとする(Draft.js でなければ画面に入れる)
-    assert.deepEqual(tab.calls.map((c) => c.what), ["readSubtitle", "readDialog", "sync", "fill", "settings"]);
+    // 新しい「言語」の画面の言語のダイアログ・言語の一覧でもないことを確かめてから、「詳細」に入れる
+    assert.deepEqual(tab.calls.map((c) => c.what), ["readSubtitle", "readDialog", "languageDialog", "subtitleList", "sync", "fill", "settings"]);
     assert.equal(out.kind, "ok");
   });
 
@@ -231,6 +244,56 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     const b = await runSnsFill(p, busy.exec);
     assert.equal(b.kind, "error");
     assert.match(b.text, /ほかのダイアログか字幕の画面が開いています/);
+  });
+
+  it("YouTube: 新しい「言語」の画面で言語のダイアログが開いていれば、その言語のタイトルと説明を入れ、「更新」は自分で押すよう知らせる", async () => {
+    const translations = { アラビア語: { title: "عنوان #Shorts", description: "وصف" }, 英語: { title: "English title" } };
+    const filled = { open: true, language: "アラビア語", fields: [{ label: "タイトル", result: "filled" }, { label: "説明", result: "filled" }] };
+    const tab = fakeTab({ languageDialog: filled });
+    const out = await runSnsFill(plan("youtube", { texts: { youtube_title: "題" }, translations }), tab.exec);
+    assert.deepEqual(tab.calls.map((c) => c.what), ["readSubtitle", "readDialog", "languageDialog"]);
+    assert.deepEqual(tab.calls[2]!.args, [{ translations }]);
+    assert.equal(out.kind, "ok");
+    assert.match(out.text, /YouTube の「アラビア語」の「タイトル」・「説明」に入れました。中身を確かめてから、自分で「更新」を押してください/);
+
+    const missing = await runSnsFill(plan("youtube", { translations }), fakeTab({ languageDialog: { open: true, language: "韓国語", missing: true } }).exec);
+    assert.equal(missing.kind, "error");
+    assert.match(missing.text, /md に「韓国語」のタイトルと説明がありません\(書いてある言語: アラビア語・英語\)/);
+    const noFields = await runSnsFill(plan("youtube", { translations }), fakeTab({ languageDialog: { open: true, language: "アラビア語", noFields: true } }).exec);
+    assert.match(noFields.text, /「タイトル」「説明」の欄が見つかりませんでした/);
+    const notEmpty = await runSnsFill(
+      plan("youtube", { translations }),
+      fakeTab({ languageDialog: { open: true, language: "アラビア語", fields: [{ label: "タイトル", result: "filled" }, { label: "説明", result: "notEmpty" }] } }).exec,
+    );
+    assert.equal(notEmpty.kind, "error");
+    assert.match(notEmpty.text, /「タイトル」には入れましたが、「説明」はもう文字があるので、消さずにそのままにしました。中身を確かめてから、自分で「更新」/);
+    const unread = await runSnsFill(plan("youtube", { translations }), fakeTab({ languageDialog: { open: true } }).exec);
+    assert.match(unread.text, /言語のダイアログの言語が読めませんでした/);
+  });
+
+  it("YouTube: 「言語」の一覧なら、md のタイトルと説明も渡し、開いた言語のダイアログに入れたことを知らせる", async () => {
+    const translations = { アラビア語: { title: "عنوان", description: "وصف" }, 英語: { title: "English title" } };
+    const tab = fakeTab({
+      subtitleList: {
+        page: true,
+        videoLanguage: "日本語",
+        done: [],
+        rest: ["英語"],
+        translated: { language: "アラビア語", fields: [{ label: "タイトル", result: "filled" }, { label: "説明", result: "filled" }] },
+      },
+    });
+    const out = await runSnsFill(plan("youtube", { translations }), tab.exec);
+    const list = tab.calls.find((c) => c.what === "subtitleList");
+    assert.deepEqual(list?.args, [[], translations]);
+    assert.equal(out.kind, "ok");
+    assert.match(out.text, /「アラビア語」の言語のダイアログを開いて、「タイトル」・「説明」に入れました。中身を確かめてから、自分で「更新」を押してください。「更新」を押したあと、もう一度押すと、次の「英語」に入れます/);
+
+    const titled = await runSnsFill(plan("youtube", { translations }), fakeTab({ subtitleList: { page: true, done: [], rest: [], titled: ["アラビア語", "英語"] } }).exec);
+    assert.equal(titled.kind, "ok");
+    assert.match(titled.text, /タイトルと説明の言語\(「アラビア語」「英語」\)は、どれもタイトルと説明が入っています/);
+    const fields = await runSnsFill(plan("youtube", { translations }), fakeTab({ subtitleList: { page: true, done: [], rest: ["アラビア語"], stuck: { language: "アラビア語", at: "fields" } } }).exec);
+    assert.equal(fields.kind, "error");
+    assert.match(fields.text, /「アラビア語」の言語のダイアログで、「タイトルと説明」の「タイトル」「説明」の欄が見つかりませんでした/);
   });
 
   it("YouTube: 「言語」の画面でなければ、今までどおり「詳細」に入れる。md に字幕が無ければ、字幕の画面かは見ない", async () => {
