@@ -48,6 +48,64 @@ export function openLanguageDialogs(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>(LANGUAGE_DIALOG)).filter(isOpen);
 }
 
+const CLICKABLE = 'button, [role="button"], ytcp-icon-button, ytcp-button, tp-yt-paper-icon-button';
+/** 閉じるボタンの名前(aria-label・title)と id(「closed-captions」のような別の言葉には当てない) */
+const CLOSE_NAME = /^(閉じる|close)$/i;
+const CLOSE_ID = /(^|[-_])close([-_]|$)/i;
+/** 「更新」のボタンの文字 */
+const UPDATE_TEXT = /^(更新|Update)$/;
+
+/** 押せる要素のうち、ほかの押せる要素の中にあるものだけを残す(同じボタンを外側と内側で 2 つに数えない) */
+function innermost(list: HTMLElement[]): HTMLElement[] {
+  return list.filter((el) => !list.some((other) => other !== el && el.contains(other)));
+}
+
+/**
+ * 言語のダイアログの、右上の「閉じる」(✕)のボタン。見つからなければ undefined。
+ * まず aria-label・title・id が「閉じる」「close」のボタンを探し、無ければ「更新」と同じ行の、右にある文字の無いボタン(アイコンだけ)をとる。
+ * Studio の言語のダイアログは、Esc のキー(拡張が送るもの)では閉じないことがある(2026-12-11 のスクリーンショット)
+ */
+export function findDialogCloseButton(dialog: Element): HTMLElement | undefined {
+  const clickable = Array.from(dialog.querySelectorAll<HTMLElement>(CLICKABLE)).filter(hasBox);
+  const text = (el: HTMLElement) => (el.innerText ?? el.textContent ?? "").replace(/\s+/g, "");
+  const named = innermost(
+    clickable.filter(
+      (el) =>
+        ([el.getAttribute("aria-label"), el.getAttribute("title")].some((x) => !!x && CLOSE_NAME.test(x.trim())) || CLOSE_ID.test(el.id)) && !UPDATE_TEXT.test(text(el)),
+    ),
+  );
+  if (named.length === 1) return named[0];
+  if (named.length > 1) return undefined;
+  // 名前の無いアイコンだけのボタン: 「更新」と同じ高さで、「更新」より右にあるもの
+  const update = innermost(clickable.filter((el) => UPDATE_TEXT.test(text(el))));
+  if (update.length !== 1) return undefined;
+  const u = update[0]!.getBoundingClientRect();
+  const uMid = (u.top + u.bottom) / 2;
+  const icons = innermost(
+    clickable.filter((el) => {
+      if (text(el) !== "" || el.contains(update[0]!) || update[0]!.contains(el)) return false;
+      const r = el.getBoundingClientRect();
+      return r.left >= u.right && Math.abs((r.top + r.bottom) / 2 - uMid) < Math.max(u.height, r.height);
+    }),
+  );
+  return icons.length === 1 ? icons[0] : undefined;
+}
+
+/**
+ * 言語のダイアログの「更新」の状態。saved: 押せない(グレー。欄の中身は保存済みで、閉じても消えるものは無い)、
+ * unsaved: 押せる(保存していない変更がある)、none: 「更新」が見つからない
+ */
+export function dialogUpdateState(dialog: Element): "saved" | "unsaved" | "none" {
+  const clickable = Array.from(dialog.querySelectorAll<HTMLElement>(CLICKABLE)).filter(hasBox);
+  const update = innermost(clickable.filter((el) => UPDATE_TEXT.test((el.innerText ?? el.textContent ?? "").replace(/\s+/g, ""))));
+  if (update.length !== 1) return "none";
+  const disabled = (el: Element | null) => !!el && (el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true");
+  const el = update[0]!;
+  // ボタンそのもの・外側の ytcp-button など(ダイアログの中まで)・中のボタンのどれかが押せなければ、押せない
+  for (let n: Element | null = el; n && n !== dialog; n = n.parentElement) if (disabled(n)) return "saved";
+  return disabled(el.querySelector("button")) ? "saved" : "unsaved";
+}
+
 /** 言語の名前(比べる形)の一覧 */
 let knownNames: Set<string> | undefined;
 function isLanguageName(text: string): boolean {

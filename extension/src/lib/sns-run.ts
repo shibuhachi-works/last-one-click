@@ -141,19 +141,17 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
           ),
         args: [{ translations }],
       })) as YoutubeLanguageDialogResult | undefined;
-      if (dialog && dialog.open) return languageDialogOutcome(dialog, translations, !!subtitles);
+      // 開いているダイアログの言語の欄にもう文字があれば(「更新」のあと開いたまま)、一覧の流れで閉じて次の言語へ進む
+      const alreadyIn = !!dialog && dialog.open && !!dialog.fields?.length && dialog.fields.every((f) => f.result === "notEmpty");
+      if (dialog && dialog.open && !alreadyIn) return languageDialogOutcome(dialog, translations, !!subtitles);
+      if (dialog && dialog.open && alreadyIn) {
+        const list = await youtubeSubtitleList(exec, plan, translations);
+        return list && list.page && !list.busy ? subtitleListOutcome(list) : languageDialogOutcome(dialog, translations, !!subtitles);
+      }
     }
     // 動画の「言語」の画面なら、まだ字幕(かタイトルと説明)を入れていない言語を 1 つ開いて入れる(「詳細」の欄・設定には入れない)
     if (service.id === "youtube" && (subtitles || translations)) {
-      const list = (await exec({
-        func: (requests: YoutubeSubtitleRequest[], trs: YoutubeTranslations | null) =>
-          (
-            globalThis as unknown as {
-              __lastOneClickYoutubeSubtitleList?: (r: YoutubeSubtitleRequest[], t: YoutubeTranslations | null) => Promise<YoutubeSubtitleListResult>;
-            }
-          ).__lastOneClickYoutubeSubtitleList?.(requests, trs),
-        args: [youtubeStepPlan(plan).subtitles, translations ?? null],
-      })) as YoutubeSubtitleListResult | undefined;
+      const list = await youtubeSubtitleList(exec, plan, translations);
       if (list && list.page) return subtitleListOutcome(list);
     }
     const related = (plan.texts.youtube_related ?? "").trim();
@@ -276,6 +274,19 @@ async function fillSubtitle(plan: SnsPlan, subtitles: YoutubeSubtitles | undefin
   return fail(`YouTube の「${language}」の字幕に、${name} を入れられませんでした。字幕の画面を開き直してから、もう一度押してください。`);
 }
 
+/** 動画の「言語」の画面(一覧)で、まだ入れていない言語を 1 つ開いて、字幕・タイトルと説明を入れる(ページの関数を呼ぶ) */
+async function youtubeSubtitleList(exec: SnsExec, plan: SnsPlan, translations: YoutubeTranslations | undefined): Promise<YoutubeSubtitleListResult | undefined> {
+  return (await exec({
+    func: (requests: YoutubeSubtitleRequest[], trs: YoutubeTranslations | null) =>
+      (
+        globalThis as unknown as {
+          __lastOneClickYoutubeSubtitleList?: (r: YoutubeSubtitleRequest[], t: YoutubeTranslations | null) => Promise<YoutubeSubtitleListResult>;
+        }
+      ).__lastOneClickYoutubeSubtitleList?.(requests, trs),
+    args: [youtubeStepPlan(plan).subtitles, translations ?? null],
+  })) as YoutubeSubtitleListResult | undefined;
+}
+
 /** 「字幕」の画面(言語の一覧)でまとめて入れた結果の知らせ */
 export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page: true }>): SnsOutcome {
   const q = (list: string[]) => list.map((x) => `「${x}」`).join("");
@@ -324,7 +335,7 @@ export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page
       dialog: `「${language}」の言語のダイアログで、「手動字幕起こし」の「追加」が見つかりませんでした。ダイアログで字幕を入れてから、もう一度押してください。`,
       editor: `「${language}」の「手動字幕起こし」の「追加」を押しましたが、字幕の画面が開きませんでした。字幕の画面を開いてから、もう一度押してください。`,
       upload: `動画の言語(「${language}」)の「手動でアップロード」を開けませんでした。「手動でアップロード」を押してから、もう一度押してください。`,
-      close: `「${language}」はもう字幕(やタイトルと説明)が入っているので、言語のダイアログを閉じようとしましたが、閉じられませんでした。ダイアログを閉じてから、もう一度押してください。`,
+      close: `「${language}」はもう字幕(やタイトルと説明)が入っているので、言語のダイアログを閉じようとしましたが、閉じられませんでした。「更新」が押せるときは中身を確かめて「更新」を押し、ダイアログを閉じてから、もう一度押してください。`,
       fields: `「${language}」の言語のダイアログで、「タイトルと説明」の「タイトル」「説明」の欄が見つかりませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。`,
     }[at];
     return fail(why);
@@ -371,6 +382,12 @@ export function languageDialogOutcome(d: Extract<YoutubeLanguageDialogResult, { 
   }
   if (d.noFields || !d.fields) {
     return fail(`YouTube の「${language}」の言語のダイアログに、「タイトルと説明」の「タイトル」「説明」の欄が見つかりませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。`);
+  }
+  if (d.fields.length && d.fields.every((f) => f.result === "notEmpty")) {
+    return {
+      text: `YouTube の「${language}」の${labels(d.fields)}には、もう文字が入っています(消さずにそのままにしました)。「更新」が押せるときは中身を確かめて「更新」を押し、ダイアログを閉じてから、もう一度押すと、次の言語に入れます。`,
+      kind: "ok",
+    };
   }
   const failed = dialogFieldsError(language, d.fields);
   if (failed) return fail(failed);

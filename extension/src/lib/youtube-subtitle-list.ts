@@ -8,6 +8,8 @@
 //   字幕の画面を開き、字幕ファイルを入れる(fillYoutubeSubtitle と同じ)
 // - 一覧にもうある言語は、行の言語を押してダイアログを開き、字幕の「追加」があるときだけ入れる(無ければ字幕が入っているとして閉じる)
 // - 字幕の画面の「公開」「ドラフトを保存」、アップロードのダイアログの「続行」、言語のダイアログの「更新」は押さない(人が押す)
+// - 言語のダイアログは Esc のキーで閉じ、閉じなければ右上の ✕ を押す(「更新」が押せる、保存していない変更があるときは押さない)。
+//   「更新」のあと開いたままのダイアログ(「更新」がグレー)は、次に押したときに閉じてから続ける
 // - 画面の作りは、2026-12-10 にメンテナーが実機の「言語」の画面から読み出した要素
 //   (#default-language-title・#upload-default-language-button・#add-translations-button・言語の一覧の tp-yt-paper-item[test-id=<コード>]、
 //   ytgn-language-dialog の #language-details-text-button-subtitles、一覧の行 ytgn-video-translation-row)から取った。
@@ -19,7 +21,7 @@ import { isSameYoutubeLanguage, normalizeLanguageName, pickYoutubeTranslation, t
 import { YOUTUBE_LANGUAGES, youtubeLanguageNames } from "../../../shared/youtube-languages";
 import { safeClick, withForbid } from "./safe-click";
 import { SNS_FORBID, fillYoutubeSubtitle } from "./sns-settings-fill";
-import { fillDialogTranslation, isOpen, openLanguageDialogs, readDialogLanguage, type DialogFieldResult } from "./youtube-language-dialog";
+import { fillDialogTranslation, dialogUpdateState, findDialogCloseButton, isOpen, openLanguageDialogs, readDialogLanguage, type DialogFieldResult } from "./youtube-language-dialog";
 
 /** 「言語」の画面の「言語を追加」 */
 export const YOUTUBE_ADD_LANGUAGE_BUTTON = ["ytgn-video-translations-section #add-translations-button", "#add-translations-button"];
@@ -197,9 +199,32 @@ export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translat
       ...(titled.size ? { titled: targets.filter((t) => t.tr && titled.has(t.language)).map((t) => t.language) } : {}),
       ...extra,
     });
+    // 言語のダイアログを閉じる。Esc のキーで閉じなければ、右上の「閉じる」(✕)を押す(実機の Studio は Esc で閉じないことがある。2026-12-11)。
+    // 閉じるのは、タイトルと説明が入っていて「更新」の要らないときだけ(入れたばかりの欄は、閉じずに人が「更新」を押す)。
+    // 「更新」が押せる(保存していない変更がある)ときは ✕ を押さない
+    const closeDialog = async () => {
+      const dialog = openLanguageDialogs()[0];
+      if (!dialog) return true;
+      pressEscape(dialog);
+      if (await until(() => openLanguageDialogs().length === 0, 10)) return true;
+      // 「更新」が押せる(保存していない変更がある)ときは、✕ で閉じると変更が消えるので押さない
+      if (dialogUpdateState(dialog) === "unsaved") return false;
+      const close = findDialogCloseButton(dialog);
+      if (!close) return false;
+      safeClick(close, "言語のダイアログの「閉じる」(✕)");
+      return !!(await until(() => openLanguageDialogs().length === 0, 30));
+    };
     // ほかのダイアログ・字幕の画面が開いていれば、何も押さない(続けて押すと、開いている画面に重なるため)。
     // 閉じたダイアログは、中身を隠したままページに残るので、中身が見えているかで見る
     const openNow = (selector: string) => Array.from(document.querySelectorAll(selector)).some(isOpen);
+    // 言語のダイアログが 1 つだけ開いていて、「更新」がグレー(保存済み)なら、閉じてから続ける(人が「更新」を押したあと、開いたままのとき)
+    {
+      const open = openLanguageDialogs();
+      if (open.length === 1 && !openNow(YOUTUBE_SUBTITLE_UPLOAD_DIALOG) && !openNow(CAPTIONS_MODAL) && dialogUpdateState(open[0]!) === "saved") {
+        const shown = readDialogLanguage(open[0]!);
+        if (!(await closeDialog())) return result({ stuck: { language: typeof shown === "string" ? shown : "言語", at: "close" } });
+      }
+    }
     if (openLanguageDialogs().length || openNow(YOUTUBE_SUBTITLE_UPLOAD_DIALOG) || openNow(CAPTIONS_MODAL)) {
       return result({ busy: true });
     }
@@ -207,10 +232,6 @@ export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translat
       const r = await fillYoutubeSubtitle(target);
       if (r === "filled") here.add(target.language);
       return result({ opened: { language: target.language, result: r, ...(video ? { video: true } : {}) } });
-    };
-    const closeDialog = async () => {
-      pressEscape(openLanguageDialogs()[0] ?? document.body);
-      return !!(await until(() => openLanguageDialogs().length === 0, 30));
     };
 
     for (const target of targets) {
