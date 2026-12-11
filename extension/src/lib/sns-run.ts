@@ -28,7 +28,7 @@ import {
 } from "../../../shared/sns-youtube-translations";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, pickYoutubeSubtitle, type YoutubeSubtitleRequest, type YoutubeSubtitles } from "../../../shared/sns-youtube-subtitles";
 import { YOUTUBE_STEP_SPEC, readYoutubeStepsBusy, readYoutubeUploadStep, type YoutubeStepPlan } from "../../../shared/sns-youtube-steps";
-import type { YoutubeSubtitleListResult } from "./youtube-subtitle-list";
+import type { YoutubeSubtitleListResult, YoutubeSubtitleListRest } from "./youtube-subtitle-list";
 import type { DialogFieldResult, YoutubeLanguageDialogResult } from "./youtube-language-dialog";
 
 /** ポップアップから受け取る、入れるもの一式(関数を含まない。メッセージで渡せる形) */
@@ -287,13 +287,24 @@ async function youtubeSubtitleList(exec: SnsExec, plan: SnsPlan, translations: Y
   })) as YoutubeSubtitleListResult | undefined;
 }
 
+/** まだ入れていない 1 つの言語で、残っているもの(「英語」の字幕、「アラビア語」のタイトルと説明・字幕 など) */
+function restItemText(item: YoutubeSubtitleListRest): string {
+  const what = [item.titles ? "タイトルと説明" : "", item.subtitle ? "字幕" : ""].filter(Boolean).join("・") || "字幕";
+  return `「${item.language}」の${what}${item.video ? "(動画の言語)" : ""}`;
+}
+
+/** 次に押したときに入れるものと、残り(入れる順) */
+export function restText(rest: YoutubeSubtitleListRest[]): string {
+  return `次は${restItemText(rest[0]!)}を入れます(残り: ${rest.map(restItemText).join("、")})。`;
+}
+
 /** 「字幕」の画面(言語の一覧)でまとめて入れた結果の知らせ */
 export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page: true }>): SnsOutcome {
   const q = (list: string[]) => list.map((x) => `「${x}」`).join("");
   if (r.busy) {
     return fail("ほかのダイアログか字幕の画面が開いています。字幕の画面で「公開」を押すか、ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。");
   }
-  const next = r.rest.length ? `「公開」(か「更新」)を押したあと、もう一度押すと、次の${q(r.rest.slice(0, 1))}に入れます(残り: ${q(r.rest)})。` : "";
+  const next = r.rest.length ? `「公開」(か「更新」)を押したあと、もう一度押すと、${restText(r.rest)}` : "";
   const noFile = r.noFile?.length
     ? `${q(r.noFile)}は字幕ファイルが見つからず、入れませんでした(md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)。`
     : "";
@@ -301,7 +312,7 @@ export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page
     const { language, fields } = r.translated;
     const failed = dialogFieldsError(language, fields);
     if (failed) return fail(failed);
-    const after = r.rest.length ? `「更新」を押したあと、もう一度押すと、次の${q(r.rest.slice(0, 1))}に入れます(残り: ${q(r.rest)})。` : "";
+    const after = r.rest.length ? `「更新」を押したあと、もう一度押すと、${restText(r.rest)}` : "";
     return {
       text: `「${language}」の言語のダイアログを開いて、${labels(fields)}に入れました。中身を確かめてから、自分で「更新」を押してください。${after}${noFile}`,
       kind: "ok",

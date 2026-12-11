@@ -66,9 +66,15 @@ export type YoutubeSubtitleListResult =
       stuck?: { language: string; at: "menu" | "dialog" | "editor" | "upload" | "close" | "fields" };
       /** 開いているダイアログがあって、始められなかった */
       busy?: boolean;
-      /** 今回入れていない、まだ字幕(かタイトルと説明)の無い言語(次に押したときに入れる) */
-      rest: string[];
+      /** 今回入れていない、まだ字幕(かタイトルと説明)の無い言語と、その言語で残っているもの(次に押したときに入れる。順に入れる) */
+      rest: YoutubeSubtitleListRest[];
     };
+
+/**
+ * まだ入れていない言語と、残っているもの。subtitle: 字幕ファイル、titles: タイトルと説明、video: 動画の言語(字幕だけ。タイトルと説明は「詳細」のもの)。
+ * タイトルと説明を入れたばかりの言語は、字幕だけが残る(タイトルと説明は人が「更新」を押す)
+ */
+export type YoutubeSubtitleListRest = { language: string; subtitle?: true; titles?: true; video?: true };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const shown = (el: Element) => el.getClientRects().length > 0;
@@ -194,7 +200,12 @@ export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translat
       page: true,
       videoLanguage,
       done: reqs.filter((r) => here.has(r.language)).map((r) => r.language),
-      rest: left().map((t) => t.language),
+      rest: left().map((t) => ({
+        language: t.language,
+        ...(needSub(t) ? { subtitle: true as const } : {}),
+        ...(needTr(t) && t.language !== justTranslated ? { titles: true as const } : {}),
+        ...(t.video ? { video: true as const } : {}),
+      })),
       ...(noFile.size ? { noFile: [...noFile] } : {}),
       ...(titled.size ? { titled: targets.filter((t) => t.tr && titled.has(t.language)).map((t) => t.language) } : {}),
       ...extra,
