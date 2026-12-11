@@ -72,6 +72,10 @@ export type SnsField = {
  * - skipOnPaths: ページの道筋(location.pathname)が paths(正規表現)のどれかに当たるときは、selectors に挙げたセレクタを name・icon で使わない
  *   (YouTube Studio の動画のページでは、左の欄がチャンネルではなく動画の欄になり、#entity-name が動画のタイトル・画像が動画のサムネイルになる)
  * - nameNotSameAs: name で読んだ名前が、これらの要素の文字と同じなら使わない(動画のタイトルの欄などを、アカウントの名前として出さないため)
+ * - fromCallArg: それでも名前が無ければ、ページに埋め込まれた script の中から marker を含むものを探し、その中の呼び出しに渡している
+ *   JSON の { … } を読み、nameKey の値を名前にする。idKey の値が、ほかの script にある「"sameIdAs":"…"」の値と同じときだけ使う
+ *   (YouTube Studio は、開いているチャンネルの情報 { channelId, title } を chunkedPrefetchResolvers[…].resolve({…}) で渡し、
+ *   ytcfg の CHANNEL_ID に開いているチャンネルの ID を入れている。動画のページでも、チャンネル名はここにある)
  */
 export type SnsAccountSpec = {
   name?: string[];
@@ -84,6 +88,7 @@ export type SnsAccountSpec = {
   namePrefix?: string;
   skipOnPaths?: { paths: string[]; selectors: string[] };
   nameNotSameAs?: string[];
+  fromCallArg?: { selector: string; marker: string; nameKey: string; idKey: string; sameIdAs: string };
 };
 
 /** 読めたアカウント。どちらも無ければ null */
@@ -170,6 +175,42 @@ export function readSnsAccount(spec: SnsAccountSpec): SnsAccount | null {
     const hit = find(data, 0);
     const v = hit?.[keys[0]!];
     if (typeof v === "string") name = clean(v);
+  }
+  if (!name && spec.fromCallArg) {
+    const f = spec.fromCallArg;
+    const texts = Array.from(document.querySelectorAll(f.selector)).map((el) => el.textContent ?? "");
+    // 開いているチャンネルの ID(見つからなければ、名前は読まない)
+    let id = "";
+    const idMark = `"${f.sameIdAs}"`;
+    for (const text of texts) {
+      const at = text.indexOf(idMark);
+      if (at < 0) continue;
+      const m = /^\s*:\s*"([^"\\]+)"/.exec(text.slice(at + idMark.length));
+      if (m) {
+        id = m[1]!;
+        break;
+      }
+    }
+    for (const text of id ? texts : []) {
+      const at = text.indexOf(f.marker);
+      if (at < 0) continue;
+      // marker のあとの「({」から、最後の「})」までを、渡している JSON として読む
+      const start = text.indexOf("({", at);
+      const end = text.lastIndexOf("})");
+      if (start < 0 || end < start) continue;
+      let obj: unknown = null;
+      try {
+        obj = JSON.parse(text.slice(start + 1, end + 1));
+      } catch {
+        continue;
+      }
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) continue;
+      const r = obj as Record<string, unknown>;
+      if (r[f.idKey] !== id) continue;
+      const n = r[f.nameKey];
+      if (typeof n === "string") name = clean(n);
+      if (name) break;
+    }
   }
   const icon = first(spec.icon);
   let iconUrl = icon instanceof HTMLImageElement && icon.src.startsWith("https://") ? icon.src : undefined;
