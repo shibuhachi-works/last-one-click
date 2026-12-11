@@ -48,8 +48,8 @@ const dialog = ({ opened = true, language = "英語", title = "", description = 
 </body></html>`;
 
 const TRANSLATIONS = {
-  英語: { title: "Jump with your voice #Shorts", description: "A game you play with your voice.\n#LastOneClick" },
-  アラビア語: { title: "اقفز بصوتك #Shorts", description: "لعبة تلعبها بصوتك.\n#LastOneClick" },
+  英語: { title: "Weekend cooking #Shorts", description: "A short cooking video.\n#LastOneClick" },
+  アラビア語: { title: "طبخ نهاية الأسبوع #Shorts", description: "فيديو قصير عن الطبخ.\n#LastOneClick" },
 };
 
 describe("YouTube の「タイトルと説明」のダイアログ(DOM。#258)", () => {

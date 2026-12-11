@@ -18,18 +18,18 @@ describe("YouTube のほかの言語のタイトルと説明(md)", () => {
       "---",
       "youtube_translations:",
       "  英語:",
-      '    title: "Jump with your voice #Shorts"',
+      '    title: "Weekend cooking #Shorts"',
       "    description: |",
-      "      A game you play with your voice.",
+      "      A short cooking video.",
       "      #LastOneClick",
       "  アラビア語:",
-      '    title: "اقفز بصوتك #Shorts"',
+      '    title: "طبخ نهاية الأسبوع #Shorts"',
       "---",
       "",
     ].join("\n");
     assert.deepEqual(parseFrontMatter(md, parseYaml).data.youtubeTranslations, {
-      英語: { title: "Jump with your voice #Shorts", description: "A game you play with your voice.\n#LastOneClick" },
-      アラビア語: { title: "اقفز بصوتك #Shorts" },
+      英語: { title: "Weekend cooking #Shorts", description: "A short cooking video.\n#LastOneClick" },
+      アラビア語: { title: "طبخ نهاية الأسبوع #Shorts" },
     });
   });
 

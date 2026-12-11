@@ -38,7 +38,7 @@ function translationsFor(service: SnsService): YoutubeTranslations | undefined {
 
 /**
  * YouTube の字幕ファイル(YouTube のときだけ。無ければ undefined)。md に書いたものを先に使い、
- * md に無い言語は、md と一緒に受け取った字幕ファイルの名前の言語コード(intro.ar.srt)から決める
+ * md に無い言語は、md と一緒に受け取った字幕ファイルの名前の言語コード(clip.ar.srt)から決める
  */
 function subtitlesFor(service: SnsService): YoutubeSubtitles | undefined {
   if (service.id !== "youtube") return undefined;

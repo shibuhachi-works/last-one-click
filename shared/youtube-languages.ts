@@ -1,5 +1,5 @@
 // YouTube の字幕・翻訳で選べる言語の、言語コードと YouTube Studio の画面に出る名前。
-// - md の youtube_subtitles_<コード>・youtube_title_<コード>・youtube_<コード>、字幕ファイルの名前の言語コード(intro.ar.srt の ar)に使う
+// - md の youtube_subtitles_<コード>・youtube_title_<コード>・youtube_<コード>、字幕ファイルの名前の言語コード(clip.ar.srt の ar)に使う
 // - コードの大文字小文字は区別しない(pt-BR・pt-br・pt_BR は同じ)。地域付きのコード(pt-BR)が無ければ、地域を外したコード(pt)として読む
 // - 名前は Studio の画面が日本語のときの名前(ja)と英語のときの名前(en)。Studio の表記が揺れる言語は aliases にほかの名前も持つ
 // - 一覧は YouTube の言語の一覧(Studio の「言語を追加」)の主なもの。ここに無い言語は youtube_subtitles・youtube_translations に、画面に出る名前で書ける

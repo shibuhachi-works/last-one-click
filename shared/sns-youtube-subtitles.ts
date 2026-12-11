@@ -1,8 +1,8 @@
 // ショート動画の投稿(#258): YouTube の字幕ファイル。YouTube Studio で開いた言語の字幕の画面(ytve-captions-editor-modal)に、
 // md に書いた字幕ファイル(.srt など)をアップロードさせる。
-// - md の書き方: youtube_subtitles_<言語コード>: ./intro.ar.srt(例: youtube_subtitles_ar)か、
-//   youtube_subtitles: { 言語の名前: ./intro.ar.srt }(地域で分かれる言語など、コードで書けない言語)
-// - md に書かなくても、md と同じフォルダの字幕ファイルの名前に言語コードがあれば(intro.ar.srt の ar)、その言語の字幕ファイルとして使う(md に書いたほうが先)
+// - md の書き方: youtube_subtitles_<言語コード>: ./clip.ar.srt(例: youtube_subtitles_ar)か、
+//   youtube_subtitles: { 言語の名前: ./clip.ar.srt }(地域で分かれる言語など、コードで書けない言語)
+// - md に書かなくても、md と同じフォルダの字幕ファイルの名前に言語コードがあれば(clip.ar.srt の ar)、その言語の字幕ファイルとして使う(md に書いたほうが先)
 // - 字幕の画面は、人が Studio で言語の「字幕」の「追加」(か「編集」)を押して開く。拡張は、開いている画面の言語に当たるファイルだけを入れる
 // - 押すのは「ファイルをアップロード」と「タイムコードあり」だけ。「続行」(ファイルを選ぶ画面が開く)・「ドラフトを保存」・「公開」「完了」は押さない。
 //   ファイルは、アップロードのダイアログのファイルの欄に直接入れる(サムネイルと同じ)
@@ -50,22 +50,22 @@ export function readYoutubeSubtitles(obj: Record<string, unknown>): YoutubeSubti
 }
 
 /**
- * 字幕ファイルの名前の、拡張子の前の言語コード(intro-09.ar.srt → ar、intro.pt-BR.srt → pt-BR)。
- * 地域付きのコードが一覧に無ければ地域を外したコード(intro.de-DE.srt → de)。知っている言語のコードでなければ undefined
+ * 字幕ファイルの名前の、拡張子の前の言語コード(clip-09.ar.srt → ar、clip.pt-BR.srt → pt-BR)。
+ * 地域付きのコードが一覧に無ければ地域を外したコード(clip.de-DE.srt → de)。知っている言語のコードでなければ undefined
  */
 export function subtitleLanguageCode(name: string): string | undefined {
   const m = /\.([a-z]{2,3}(?:[-_][a-z0-9]{2,4})?)\.(?:srt|vtt|sbv)$/i.exec(name.trim());
   return m ? youtubeLanguageCode(m[1]!) : undefined;
 }
 
-/** 名前の、言語コードと拡張子を除いた部分(小文字。intro-09.ar.srt → intro-09) */
+/** 名前の、言語コードと拡張子を除いた部分(小文字。clip-09.ar.srt → clip-09) */
 function subtitleStem(name: string): string {
   return name.trim().replace(/\.[a-z]{2,3}(?:[-_][a-z0-9]{2,4})?\.(?:srt|vtt|sbv)$/i, "").toLowerCase();
 }
 
 /**
- * md と一緒に受け取った字幕ファイル(paths。場所か名前)から、名前の言語コード(intro-09.ar.srt の ar)で、言語ごとの字幕ファイルを決める。
- * 同じ言語のファイルが 2 つ以上あれば、md と同じ名前のもの(intro-09.md なら intro-09.ar.srt)を使い、決められなければ使わない(取り違えないように)
+ * md と一緒に受け取った字幕ファイル(paths。場所か名前)から、名前の言語コード(clip-09.ar.srt の ar)で、言語ごとの字幕ファイルを決める。
+ * 同じ言語のファイルが 2 つ以上あれば、md と同じ名前のもの(clip-09.md なら clip-09.ar.srt)を使い、決められなければ使わない(取り違えないように)
  */
 export function autoYoutubeSubtitles(paths: string[], mdName?: string): YoutubeSubtitles | undefined {
   const byCode = new Map<string, string[]>();

@@ -7,10 +7,10 @@ import { pickRelatedCandidate, readYoutubeRelated, youtubeVideoId } from "./sns-
 
 describe("youtube_related(関連動画)", () => {
   it("front matter の youtube_related を、ほかの SNS の項目と同じく読む(note の項目には影響しない)", () => {
-    const md = "---\ntitle: 動画\nyoutube_title: タイトル\nyoutube_related: 声で跳ぶゲームを作った話\n---\n\n本文\n";
+    const md = "---\ntitle: 動画\nyoutube_title: タイトル\nyoutube_related: 週末の料理の動画を作った話\n---\n\n本文\n";
     const { data } = parseFrontMatter(md, parseYaml);
     assert.equal(data.title, "動画");
-    assert.equal(data.sns?.youtube_related, "声で跳ぶゲームを作った話");
+    assert.equal(data.sns?.youtube_related, "週末の料理の動画を作った話");
     assert.equal(parseFrontMatter("---\nyoutube_related: '  '\n---\n", parseYaml).data.sns, undefined);
   });
 
@@ -22,11 +22,11 @@ describe("youtube_related(関連動画)", () => {
     assert.equal(youtubeVideoId("https://studio.youtube.com/video/dQw4w9WgXcQ/edit"), "dQw4w9WgXcQ");
     assert.equal(youtubeVideoId("https://example.com/watch?v=dQw4w9WgXcQ"), undefined);
     assert.equal(youtubeVideoId("https://www.youtube.com/@channel"), undefined);
-    assert.equal(youtubeVideoId("声で跳ぶゲーム"), undefined);
+    assert.equal(youtubeVideoId("週末の料理の動画"), undefined);
   });
 
   it("タイトルはそのまま、動画の URL は動画 ID で検索する。ID の取れない URL はそのまま。空なら無し", () => {
-    assert.deepEqual(readYoutubeRelated("  声で跳ぶ  ゲーム "), { value: "声で跳ぶ ゲーム", query: "声で跳ぶ ゲーム" });
+    assert.deepEqual(readYoutubeRelated("  週末の  料理 "), { value: "週末の 料理", query: "週末の 料理" });
     assert.deepEqual(readYoutubeRelated("https://youtu.be/dQw4w9WgXcQ"), { value: "https://youtu.be/dQw4w9WgXcQ", query: "dQw4w9WgXcQ", videoId: "dQw4w9WgXcQ" });
     assert.deepEqual(readYoutubeRelated("https://www.youtube.com/@channel"), { value: "https://www.youtube.com/@channel", query: "https://www.youtube.com/@channel" });
     assert.equal(readYoutubeRelated(""), undefined);
@@ -36,12 +36,12 @@ describe("youtube_related(関連動画)", () => {
   it("候補は、タイトルが同じもの(動画 ID なら ID を含むもの)を先に選び、無ければ最初の候補。候補が無ければ選ばない", () => {
     const cards = [
       { title: "別の動画", text: '<a href="/watch?v=aaaaaaaaaaa">' },
-      { title: "声で跳ぶゲーム", text: '<img src="https://i.ytimg.com/vi/dQw4w9WgXcQ/default.jpg">' },
+      { title: "週末の料理の動画", text: '<img src="https://i.ytimg.com/vi/dQw4w9WgXcQ/default.jpg">' },
     ];
-    assert.equal(pickRelatedCandidate(cards, readYoutubeRelated("声で跳ぶゲーム")!), 1);
+    assert.equal(pickRelatedCandidate(cards, readYoutubeRelated("週末の料理の動画")!), 1);
     assert.equal(pickRelatedCandidate(cards, readYoutubeRelated("ＳＨＯＲＴ")!), 0);
     assert.equal(pickRelatedCandidate(cards, readYoutubeRelated("https://youtu.be/dQw4w9WgXcQ")!), 1);
     assert.equal(pickRelatedCandidate(cards, readYoutubeRelated("https://youtu.be/zzzzzzzzzzz")!), 0);
-    assert.equal(pickRelatedCandidate([], readYoutubeRelated("声で跳ぶゲーム")!), -1);
+    assert.equal(pickRelatedCandidate([], readYoutubeRelated("週末の料理の動画")!), -1);
   });
 });
