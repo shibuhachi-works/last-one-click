@@ -18,6 +18,7 @@
 ## 機能を足すとき
 
 - 記事の見た目に関わる機能(本文の書き方、拡張の画面のチェックで入るものなど)を足したら、見本 `templates/note/article.md` にその使い方を足し、`shared/template-note.test.ts` の `FEATURES` にも足す。見本 1 本で、拡張でできることを全部試せるようにしておく
+- SNS(X・Threads・YouTube・Instagram・TikTok)の投稿には、拡張から `#LastOneClick` や「Last One Click で下書きしました」の一文を足さない(2026-12-11)。入れるのは note の記事だけ(ポップアップの「記事の最後に…」のスイッチ)。SNS の投稿は短く、人の投稿に宣伝の文を勝手に足すと信頼を損ねるため。SNS の投稿の文は md に書いたものだけを入れる
 
 ## まだストアに出していない機能
 
