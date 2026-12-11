@@ -106,6 +106,8 @@ export const YOUTUBE_SERVICE: SnsService = {
     icon: ["#avatar-btn img", YOUTUBE_DRAWER_IMG],
     skipOnPaths: { paths: ["^/video/"], selectors: [YOUTUBE_DRAWER_NAME, YOUTUBE_DRAWER_IMG] },
     nameNotSameAs: YOUTUBE_TITLE_SELECTORS,
+    // 動画のページでは左の欄にチャンネル名が無いので、ページに埋め込まれた、開いているチャンネルの情報から読む
+    fromCallArg: { selector: "script", marker: "chunkedPrefetchResolvers", nameKey: "title", idKey: "channelId", sameIdAs: "CHANNEL_ID" },
   },
   postLabel: "公開",
   openHint: "YouTube Studio で動画を選び、アップロードの画面の「詳細」を開いてから、もう一度押してください。",
