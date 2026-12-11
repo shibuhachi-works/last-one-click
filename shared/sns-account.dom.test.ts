@@ -66,6 +66,47 @@ describe("readSnsAccount: 投稿画面のログイン中のアカウント(DOM�
     assert.equal(r.clicks, 0);
   });
 
+  // 動画のページで読む(location.pathname を見るので、ページの URL を決めて開く)
+  async function readAt(service: SnsService, url: string, body: string): Promise<{ account: SnsAccount | null; clicks: number }> {
+    await page.route(url, (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><html><body>${body}</body></html>` }));
+    await page.goto(url);
+    await page.unroute(url);
+    return page.evaluate(
+      ({ src, spec }) => {
+        let clicks = 0;
+        document.addEventListener("click", () => clicks++, true);
+        const account = (new Function(`return (${src})`)() as (s: unknown) => SnsAccount | null)(spec);
+        return { account, clicks };
+      },
+      { src, spec: service.account },
+    );
+  }
+
+  const TITLE = "声だけで ゴールまで いける？ #shorts";
+  const topbar = `<ytd-topbar-menu-button-renderer><button id="avatar-btn"><yt-img-shadow><img id="img" src="${ICON}"></yt-img-shadow></button></ytd-topbar-menu-button-renderer>`;
+  // 動画のページの左の欄: チャンネルではなく動画の欄(サムネイルと動画のタイトル)
+  const videoDrawer = `<ytcp-navigation-drawer><img src="https://example.com/thumb.jpg"><div id="entity-name" class="entity-name"> ${TITLE} </div></ytcp-navigation-drawer>`;
+
+  it("YouTube Studio: 動画のページ(/video/…)では、左の欄の動画のタイトルを名前にしない。右上のアイコンだけを出す", async () => {
+    const r = await readAt(YOUTUBE_SERVICE, "https://studio.youtube.com/video/abc123/edit", `${topbar}${videoDrawer}`);
+    assert.deepEqual(r.account, { iconUrl: ICON });
+    assert.equal(r.clicks, 0);
+    // 右上のアイコンが無くても、左の欄の動画のサムネイルをアイコンにしない
+    assert.equal((await readAt(YOUTUBE_SERVICE, "https://studio.youtube.com/video/abc123/edit", videoDrawer)).account, null);
+  });
+
+  it("YouTube Studio: チャンネルのページでは、これまでどおり左の欄のチャンネル名を読む", async () => {
+    const drawer = `<ytcp-navigation-drawer><img src="https://example.com/channel.jpg"><div id="entity-name" class="entity-name"> 見本の書き手【公式】 </div></ytcp-navigation-drawer>`;
+    const r = await readAt(YOUTUBE_SERVICE, "https://studio.youtube.com/channel/UCsample/videos/upload", `${topbar}${drawer}`);
+    assert.deepEqual(r.account, { name: "見本の書き手【公式】", iconUrl: ICON });
+  });
+
+  it("YouTube Studio: 左の欄の名前が「詳細」のタイトルの欄と同じなら、名前にしない(ページの道筋が変わっていても)", async () => {
+    const dialog = `<ytcp-social-suggestions-textbox id="title-textarea"><div id="textbox" contenteditable="true">${TITLE}</div></ytcp-social-suggestions-textbox>`;
+    const r = await readAt(YOUTUBE_SERVICE, "https://studio.youtube.com/channel/UCsample/videos/upload", `${topbar}${videoDrawer}${dialog}`);
+    assert.deepEqual(r.account, { iconUrl: ICON });
+  });
+
   it("Instagram: 「作成」の画面(dialog)の中のアイコンの alt(「<ユーザー名>のプロフィール写真」)から @ユーザー名", async () => {
     const r = await read(INSTAGRAM_SERVICE, `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article><div role="dialog"><img alt="sample_writerのプロフィール写真" src="${ICON}"></div>`);
     assert.deepEqual(r.account, { name: "@sample_writer", iconUrl: ICON });
