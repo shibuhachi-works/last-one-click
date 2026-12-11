@@ -107,6 +107,27 @@ describe("readSnsAccount: 投稿画面のログイン中のアカウント(DOM�
     assert.deepEqual(r.account, { iconUrl: ICON });
   });
 
+  // 2026-12-11 にメンテナーが保存した動画のページ(言語)の HTML の作りに合わせた: ytcfg に開いているチャンネルの ID、
+  // chunkedPrefetchResolvers[…].resolve({…}) に開いているチャンネルの情報(channelId・title など)
+  const channelScripts = (cfgId: string, dataId: string) =>
+    `<script>window.ytcfg = { set() {} }; window.chunkedPrefetchResolvers = { "id-0": { resolve() {} } };</script>` +
+    `<script>ytcfg.set({"CHANNEL_ID":"${cfgId}","DELEGATION_CONTEXT":{"externalChannelId":"${cfgId}"}});</script>` +
+    `<script>window.chunkedPrefetchResolvers['id-0'].resolve({"channelId":"${dataId}","title":"見本の書き手【公式】","thumbnailDetails":{"thumbnails":[]},"features":{}});</script>`;
+
+  it("YouTube Studio: 動画のページでも、ページに埋め込まれた、開いているチャンネルの情報からチャンネル名を読む", async () => {
+    const r = await readAt(YOUTUBE_SERVICE, "https://studio.youtube.com/video/abc123/translations", `${topbar}${videoDrawer}${channelScripts("UCsample", "UCsample")}`);
+    assert.deepEqual(r.account, { name: "見本の書き手【公式】", iconUrl: ICON });
+    assert.equal(r.clicks, 0);
+  });
+
+  it("YouTube Studio: 埋め込まれた情報のチャンネルの ID が、開いているチャンネルの ID と違えば、名前にしない", async () => {
+    const r = await readAt(YOUTUBE_SERVICE, "https://studio.youtube.com/video/abc123/edit", `${topbar}${videoDrawer}${channelScripts("UCsample", "UCother")}`);
+    assert.deepEqual(r.account, { iconUrl: ICON });
+    // 開いているチャンネルの ID が無いときも、名前にしない
+    const noCfg = `<script>window.chunkedPrefetchResolvers = { "id-0": { resolve() {} } };</script><script>window.chunkedPrefetchResolvers['id-0'].resolve({"channelId":"UCsample","title":"見本の書き手【公式】"});</script>`;
+    assert.deepEqual((await readAt(YOUTUBE_SERVICE, "https://studio.youtube.com/video/abc123/edit", `${topbar}${videoDrawer}${noCfg}`)).account, { iconUrl: ICON });
+  });
+
   it("Instagram: 「作成」の画面(dialog)の中のアイコンの alt(「<ユーザー名>のプロフィール写真」)から @ユーザー名", async () => {
     const r = await read(INSTAGRAM_SERVICE, `<article><img alt="otherのプロフィール写真" src="https://example.com/other.jpg"></article><div role="dialog"><img alt="sample_writerのプロフィール写真" src="${ICON}"></div>`);
     assert.deepEqual(r.account, { name: "@sample_writer", iconUrl: ICON });
