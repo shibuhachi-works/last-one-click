@@ -88,15 +88,15 @@ describe("pickPullArticles", () => {
   it("article.md・post.md が無ければ、ほかの .md を選ぶ(README などのリポジトリの説明・消したものは選ばない)", () => {
     const files: PullFile[] = [
       { filename: "README.md", status: "modified" },
-      { filename: "games/a/social/intro-05.md", status: "added" },
-      { filename: "games/a/tools/intro-05/README.md", status: "added" },
+      { filename: "content/a/posts/clip-05.md", status: "added" },
+      { filename: "content/a/tools/clip-05/README.md", status: "added" },
       { filename: "docs/CHANGELOG.md", status: "modified" },
       { filename: "AGENTS.md", status: "modified" },
-      { filename: "games/a/social/old.md", status: "removed" },
-      { filename: "games/a/social/run.mjs", status: "added" },
-      { filename: "games/a/social/Note.MD", status: "added" },
+      { filename: "content/a/posts/old.md", status: "removed" },
+      { filename: "content/a/posts/run.mjs", status: "added" },
+      { filename: "content/a/posts/Note.MD", status: "added" },
     ];
-    assert.deepEqual(pickPullArticles(files), ["games/a/social/intro-05.md", "games/a/social/Note.MD"]);
+    assert.deepEqual(pickPullArticles(files), ["content/a/posts/clip-05.md", "content/a/posts/Note.MD"]);
   });
 });
 
@@ -124,7 +124,7 @@ describe("pullHead・pullArticleUrl", () => {
     assert.equal(pullArticleLabel("article.md"), "article.md");
     // article.md でなければ、同じフォルダのほかのファイルと見分けられるよう、ファイルのパスで出す
     assert.equal(pullArticleLabel("sns/x/post.md"), "sns/x/post.md");
-    assert.equal(pullArticleLabel("games/a/social/intro-05.md"), "games/a/social/intro-05.md");
+    assert.equal(pullArticleLabel("content/a/posts/clip-05.md"), "content/a/posts/clip-05.md");
   });
 });
 

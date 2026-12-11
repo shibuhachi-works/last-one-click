@@ -243,7 +243,7 @@ async function fillTags(req: Extract<SnsSettingRequest, { kind: "tags" }>): Prom
   if (found.length === 0) return "notFound";
   if (found.length > 1) return "many";
   const input = found[0] as HTMLInputElement;
-  // 入ったタグは、欄の外側のチップ(ytcp-chip)1 つずつに出る。タグ単位の完全一致で見る(「開発」が「ゲーム開発」に含まれても、入ったことにしない)
+  // 入ったタグは、欄の外側のチップ(ytcp-chip)1 つずつに出る。タグ単位の完全一致で見る(「開発」が「アプリ開発」に含まれても、入ったことにしない)
   const bar = (input.closest("ytcp-chip-bar, ytcp-free-text-chip-bar, ytcp-form-input-container") as HTMLElement | null) ?? input.parentElement ?? input;
   const key = (s: string) => s.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
   const chips = () =>

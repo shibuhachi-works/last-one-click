@@ -95,7 +95,7 @@ const studio = (opts: { noUpload?: boolean; withoutTimingChecked?: boolean; late
 
 // 字幕ファイル(SRT。1 行だけ)
 const SRT = "1\n00:00:00,000 --> 00:00:01,000\nمرحبا\n";
-const srt: SnsImageFile = { name: "intro.ar.srt", mimeType: "application/x-subrip", base64: Buffer.from(SRT).toString("base64") };
+const srt: SnsImageFile = { name: "clip.ar.srt", mimeType: "application/x-subrip", base64: Buffer.from(SRT).toString("base64") };
 
 describe("fillYoutubeSubtitle: YouTube の字幕ファイル(DOM。#258)", () => {
   let browser: Browser;
@@ -114,7 +114,7 @@ describe("fillYoutubeSubtitle: YouTube の字幕ファイル(DOM。#258)", () =>
   async function run(html: string, file: SnsImageFile | undefined) {
     await page.setContent(html);
     await page.addScriptTag({ content: script });
-    const request: YoutubeSubtitleRequest = { language: "アラビア語", path: "./intro.ar.srt", file };
+    const request: YoutubeSubtitleRequest = { language: "アラビア語", path: "./clip.ar.srt", file };
     return page.evaluate(async (request) => {
       const w = window as unknown as { __lastOneClickYoutubeSubtitle: (r: unknown) => Promise<string>; pressed: string[]; got: unknown[]; pickerOpened: number };
       const result = await w.__lastOneClickYoutubeSubtitle(request);
@@ -126,7 +126,7 @@ describe("fillYoutubeSubtitle: YouTube の字幕ファイル(DOM。#258)", () =>
     const r = await run(studio(), srt);
     assert.equal(r.result, "filled");
     assert.deepEqual(r.pressed, ["ファイルをアップロード"]);
-    assert.deepEqual(r.got, [{ name: "intro.ar.srt", type: "application/x-subrip", size: Buffer.byteLength(SRT), timing: "true" }]);
+    assert.deepEqual(r.got, [{ name: "clip.ar.srt", type: "application/x-subrip", size: Buffer.byteLength(SRT), timing: "true" }]);
     assert.equal(r.pickerOpened, 0);
   });
 

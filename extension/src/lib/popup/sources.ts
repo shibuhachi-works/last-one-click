@@ -84,7 +84,7 @@ export async function loadLooseFiles(files: File[]) {
   const snsPaths = snsFilePaths(markdownEl.value);
   const sns = [...imgs, ...subs].filter((f) => snsPaths.some((p) => imageBaseName(p) === f.name.toLowerCase()));
   for (const f of sns) for (const p of snsPaths) if (imageBaseName(p) === f.name.toLowerCase()) state.snsFiles.set(p, f);
-  // md に書いていない字幕ファイルも、名前に言語コードがあれば(intro.ar.srt)、その言語の字幕ファイルとして受け取る
+  // md に書いていない字幕ファイルも、名前に言語コードがあれば(clip.ar.srt)、その言語の字幕ファイルとして受け取る
   for (const f of subs) {
     if (sns.includes(f) || !subtitleLanguageCode(f.name)) continue;
     addAutoSubtitle(f.name, f);
@@ -151,7 +151,7 @@ export async function loadBundle(items: Array<{ path: string; file: File }>, lab
     const hit = findRelative(others, md.path, p);
     if (hit) state.snsFiles.set(p, hit.file);
   }
-  // md に書いていない字幕ファイルも、md と同じフォルダにあって名前に言語コードがあれば(intro.ar.srt)、その言語の字幕ファイルとして受け取る
+  // md に書いていない字幕ファイルも、md と同じフォルダにあって名前に言語コードがあれば(clip.ar.srt)、その言語の字幕ファイルとして受け取る
   const mdDir = md.path.slice(0, md.path.lastIndexOf("/") + 1);
   for (const i of others) {
     const name = i.path.slice(i.path.lastIndexOf("/") + 1);
