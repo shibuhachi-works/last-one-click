@@ -195,12 +195,12 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
       subtitles: { 英語: "./clip.en.srt", アラビア語: "./clip.ar.srt" },
       files: { "./clip.en.srt": en, "./clip.ar.srt": srt },
     });
-    const tab = fakeTab({ subtitleList: { page: true, videoLanguage: "日本語", done: [], opened: { language: "英語", result: "filled" }, rest: ["アラビア語"] } });
+    const tab = fakeTab({ subtitleList: { page: true, videoLanguage: "日本語", done: [], opened: { language: "英語", result: "filled" }, rest: [{ language: "アラビア語", subtitle: true }] } });
     const out = await runSnsFill(p, tab.exec);
     assert.equal(out.kind, "ok");
     assert.match(out.text, /「英語」の字幕の画面を開いて/);
     assert.match(out.text, /自分で「公開」/);
-    assert.match(out.text, /次の「アラビア語」に入れます/);
+    assert.match(out.text, /次は「アラビア語」の字幕を入れます\(残り: 「アラビア語」の字幕\)。/);
     const list = tab.calls.find((c) => c.what === "subtitleList");
     assert.deepEqual(
       (list?.args[0] as Array<{ language: string; file?: SnsImageFile }>).map((r) => [r.language, r.file?.name]),
@@ -212,14 +212,14 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     assert.ok(!tab.calls.some((c) => c.what === "fill" || c.what === "settings"));
 
     // 動画の言語は「手動でアップロード」で入れ、「続行」は自分で押すよう知らせる
-    const video = fakeTab({ subtitleList: { page: true, videoLanguage: "English", done: [], opened: { language: "英語", result: "filled", video: true }, rest: ["アラビア語"] } });
+    const video = fakeTab({ subtitleList: { page: true, videoLanguage: "English", done: [], opened: { language: "英語", result: "filled", video: true }, rest: [{ language: "アラビア語", subtitle: true }] } });
     const v = await runSnsFill(p, video.exec);
     assert.equal(v.kind, "ok");
     assert.match(v.text, /動画の言語\(「英語」\)の「手動でアップロード」を開いて/);
     assert.match(v.text, /「続行」を自分で押し/);
 
     // 動画の言語は、もう一度押すと入れることを知らせる
-    const ask = fakeTab({ subtitleList: { page: true, videoLanguage: "日本語", done: ["英語"], rest: ["日本語"], askVideo: "日本語" } });
+    const ask = fakeTab({ subtitleList: { page: true, videoLanguage: "日本語", done: ["英語"], rest: [{ language: "日本語", subtitle: true, video: true }], askVideo: "日本語" } });
     const a = await runSnsFill(p, ask.exec);
     assert.equal(a.kind, "ok");
     assert.match(a.text, /動画の言語\(「日本語」\)です。アップロードのときに「動画の要素」で入れていれば要りません/);
@@ -235,12 +235,12 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     assert.equal(all.kind, "ok");
     assert.match(all.text, /「英語」「アラビア語」\)は、どれも字幕を入れました/);
 
-    const menu = fakeTab({ subtitleList: { page: true, done: [], stuck: { language: "クリンゴン語", at: "menu" }, rest: ["クリンゴン語"] } });
+    const menu = fakeTab({ subtitleList: { page: true, done: [], stuck: { language: "クリンゴン語", at: "menu" }, rest: [{ language: "クリンゴン語", subtitle: true }] } });
     const ng = await runSnsFill(p, menu.exec);
     assert.equal(ng.kind, "error");
     assert.match(ng.text, /「クリンゴン語」を「言語を追加」の一覧で見つけられず/);
 
-    const busy = fakeTab({ subtitleList: { page: true, done: [], busy: true, rest: ["英語"] } });
+    const busy = fakeTab({ subtitleList: { page: true, done: [], busy: true, rest: [{ language: "英語", subtitle: true }] } });
     const b = await runSnsFill(p, busy.exec);
     assert.equal(b.kind, "error");
     assert.match(b.text, /ほかのダイアログか字幕の画面が開いています/);
@@ -283,7 +283,7 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     assert.equal(out.kind, "ok");
     assert.match(out.text, /「アラビア語」の言語のダイアログを開いて、「タイトル」に入れました/);
 
-    const busy = await runSnsFill(plan("youtube", { translations }), fakeTab({ languageDialog: already, subtitleList: { page: true, done: [], rest: ["アラビア語"], busy: true } }).exec);
+    const busy = await runSnsFill(plan("youtube", { translations }), fakeTab({ languageDialog: already, subtitleList: { page: true, done: [], rest: [{ language: "アラビア語", subtitle: true }], busy: true } }).exec);
     assert.equal(busy.kind, "ok");
     assert.match(busy.text, /YouTube の「英語」の「タイトル」には、もう文字が入っています\(消さずにそのままにしました\)。「更新」が押せるときは/);
   });
@@ -295,7 +295,7 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
         page: true,
         videoLanguage: "日本語",
         done: [],
-        rest: ["英語"],
+        rest: [{ language: "英語", titles: true }],
         translated: { language: "アラビア語", fields: [{ label: "タイトル", result: "filled" }, { label: "説明", result: "filled" }] },
       },
     });
@@ -303,12 +303,36 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     const list = tab.calls.find((c) => c.what === "subtitleList");
     assert.deepEqual(list?.args, [[], translations]);
     assert.equal(out.kind, "ok");
-    assert.match(out.text, /「アラビア語」の言語のダイアログを開いて、「タイトル」・「説明」に入れました。中身を確かめてから、自分で「更新」を押してください。「更新」を押したあと、もう一度押すと、次の「英語」に入れます/);
+    assert.match(out.text, /「アラビア語」の言語のダイアログを開いて、「タイトル」・「説明」に入れました。中身を確かめてから、自分で「更新」を押してください。「更新」を押したあと、もう一度押すと、次は「英語」のタイトルと説明を入れます\(残り: 「英語」のタイトルと説明\)。/);
+
+    // タイトルと説明を入れたばかりの言語は、字幕だけが残ることを知らせる(同じ言語を「次」に出しても、何を入れるかが分かるように。2026-12-11 の実機)
+    const sameNext = await runSnsFill(
+      plan("youtube", { translations }),
+      fakeTab({
+        subtitleList: {
+          page: true,
+          videoLanguage: "日本語",
+          done: [],
+          rest: [
+            { language: "英語", subtitle: true },
+            { language: "アラビア語", subtitle: true, titles: true },
+            { language: "日本語", subtitle: true, video: true },
+          ],
+          translated: { language: "英語", fields: [{ label: "タイトル", result: "filled" }, { label: "説明", result: "filled" }] },
+        },
+      }).exec,
+    );
+    assert.equal(sameNext.kind, "ok");
+    assert.match(
+      sameNext.text,
+      /もう一度押すと、次は「英語」の字幕を入れます\(残り: 「英語」の字幕、「アラビア語」のタイトルと説明・字幕、「日本語」の字幕\(動画の言語\)\)。/,
+    );
+    assert.doesNotMatch(sameNext.text, /次の「英語」に入れます/);
 
     const titled = await runSnsFill(plan("youtube", { translations }), fakeTab({ subtitleList: { page: true, done: [], rest: [], titled: ["アラビア語", "英語"] } }).exec);
     assert.equal(titled.kind, "ok");
     assert.match(titled.text, /タイトルと説明の言語\(「アラビア語」「英語」\)は、どれもタイトルと説明が入っています/);
-    const fields = await runSnsFill(plan("youtube", { translations }), fakeTab({ subtitleList: { page: true, done: [], rest: ["アラビア語"], stuck: { language: "アラビア語", at: "fields" } } }).exec);
+    const fields = await runSnsFill(plan("youtube", { translations }), fakeTab({ subtitleList: { page: true, done: [], rest: [{ language: "アラビア語", subtitle: true }], stuck: { language: "アラビア語", at: "fields" } } }).exec);
     assert.equal(fields.kind, "error");
     assert.match(fields.text, /「アラビア語」の言語のダイアログで、「タイトルと説明」の「タイトル」「説明」の欄が見つかりませんでした/);
   });
