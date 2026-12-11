@@ -1,5 +1,5 @@
 // 申請ヘルパー(#240)の fill の流れ。tools/store.ts から呼ぶ(テストで、Enter の待ちと出力を差し替えられるように分けた)
-import type { Page } from "playwright";
+import type { Page, Request } from "playwright";
 import { BANNER_TEXT, showBanner } from "./store-banner.js";
 import { editUrl } from "./store-chrome.js";
 import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, hasUnsaved, markFields, saveDraft, waitSaved } from "./store-fill.js";
@@ -115,10 +115,23 @@ export async function finish(page: Page, allDone: boolean, run: RunOptions): Pro
   // 画面の帯: 全部入れられたら「終わりました」、そうでなければ「止まりました」
   await showBanner(page, allDone ? "done" : "stopped", allDone ? BANNER_TEXT.done : BANNER_TEXT.stopped);
   if (run.save && allDone) {
+    // 押したあとに始まった通信を数える。ダッシュボードは、保存を送っている最中にもボタンを押せなくするので、
+    // ボタンだけを見て画面を移ると、送っている途中の保存が打ち切られる(説明だけが前のままに戻っていた)。
+    // 数えるのは、ダッシュボードと同じ場所への、読むだけではない(GET でない)通信。計測などのほかの通信で待ち続けないため
+    const pending = new Set<Request>();
+    const origin = new URL(page.url()).origin;
+    const onRequest = (r: Request) => {
+      if (r.method() !== "GET" && new URL(r.url()).origin === origin) pending.add(r);
+    };
+    const onDone = (r: Request) => void pending.delete(r);
     try {
+      page.on("request", onRequest);
+      page.on("requestfinished", onDone);
+      page.on("requestfailed", onDone);
       await saveDraft(page);
       // 保存できると、ダッシュボードの「下書きとして保存する」は押せなくなる(保存するものが無い)。押せるままなら、保存できたと見なさない
-      if (!(await waitSaved(page, run.saveWaitMs ?? 15_000))) {
+      const waitMs = run.saveWaitMs ?? 15_000;
+      if (!(await waitSaved(page, waitMs)) || !(await waitIdle(page, pending, waitMs))) {
         await showBanner(page, "stopped", BANNER_TEXT.stopped);
         run.log(`「${SAVE_DRAFT_TEXT}」を押しましたが、保存できたかを確かめられませんでした(ボタンが押せるままです)。画面のメッセージを見てください。`);
         run.log("画面で中身を確かめてから、自分で「下書きとして保存する」を押してください(審査のため送信も、自分で)。");
@@ -129,6 +142,10 @@ export async function finish(page: Page, allDone: boolean, run: RunOptions): Pro
       return true;
     } catch (e) {
       run.log(`「${SAVE_DRAFT_TEXT}」は押しませんでした(${(e as Error).message})。`);
+    } finally {
+      page.off("request", onRequest);
+      page.off("requestfinished", onDone);
+      page.off("requestfailed", onDone);
     }
   } else if (run.save) {
     run.log(`入れられなかったもの(入れないと決めた欄も含む)があるので、「${SAVE_DRAFT_TEXT}」は押しませんでした。`);
@@ -137,3 +154,16 @@ export async function finish(page: Page, allDone: boolean, run: RunOptions): Pro
   return false;
 }
 
+
+/** 押したあとに始まった通信が、すべて終わって quietMs のあいだ新しく始まらなくなるのを待つ。ms のうちにそうならなければ false */
+export async function waitIdle(page: Page, pending: Set<Request>, ms: number, quietMs = 1000): Promise<boolean> {
+  const deadline = Date.now() + ms;
+  let quietSince = pending.size === 0 ? Date.now() : 0;
+  for (;;) {
+    if (pending.size > 0) quietSince = 0;
+    else if (!quietSince) quietSince = Date.now();
+    if (quietSince && Date.now() - quietSince >= quietMs) return true;
+    if (Date.now() > deadline) return false;
+    await page.waitForTimeout(100);
+  }
+}
