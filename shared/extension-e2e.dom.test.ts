@@ -229,11 +229,11 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     assert.equal(await popup.locator("#submit").isVisible(), false);
     // md を入れる前は押せない
     assert.equal(await popup.locator("#sns-fill").isDisabled(), true);
-    const md = ["---", "title: テスト", 'youtube_title: "声で跳ぶゲーム #Shorts"', "youtube: 説明の文", "youtube_ai: いいえ", 'x: "X の文"', "---", "", "本文"].join("\n");
+    const md = ["---", "title: テスト", 'youtube_title: "最後の1クリックは自分で #Shorts"', "youtube: 説明の文", "youtube_ai: いいえ", 'x: "X の文"', "---", "", "本文"].join("\n");
     await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
     await popup.locator("#fields").waitFor({ state: "visible" });
     const summary = (await popup.locator("#fields-summary").textContent()) ?? "";
-    assert.match(summary, /声で跳ぶゲーム #Shorts/);
+    assert.match(summary, /最後の1クリックは自分で #Shorts/);
     assert.match(summary, /説明の文/);
     assert.doesNotMatch(summary, /X の文/);
     assert.equal(await popup.locator("#fields-edit").isVisible(), false);
@@ -424,7 +424,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     }
   });
 
-  it("YouTube の字幕ファイルは、md に書かなくても、名前の言語コード(intro.ja.srt)で言語を決めて受け取る", async () => {
+  it("YouTube の字幕ファイルは、md に書かなくても、名前の言語コード(clip.ja.srt)で言語を決めて受け取る", async () => {
     const popup = await context.newPage();
     await popup.addInitScript(() => {
       type Tab = { id?: number; url?: string };
@@ -437,17 +437,17 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     const md = ["---", "title: テスト", "youtube_title: 動画のタイトル", "---", ""].join("\n");
     await popup.evaluate((text) => {
       const dt = new DataTransfer();
-      dt.items.add(new File([text], "intro-09.md", { type: "text/markdown" }));
-      for (const code of ["ar", "en", "ja"]) dt.items.add(new File([`1\n00:00:00,000 --> 00:00:01,000\n${code}\n`], `intro-09.${code}.srt`, { type: "" }));
-      dt.items.add(new File(["x"], "intro-09.srt", { type: "" }));
+      dt.items.add(new File([text], "clip-09.md", { type: "text/markdown" }));
+      for (const code of ["ar", "en", "ja"]) dt.items.add(new File([`1\n00:00:00,000 --> 00:00:01,000\n${code}\n`], `clip-09.${code}.srt`, { type: "" }));
+      dt.items.add(new File(["x"], "clip-09.srt", { type: "" }));
       document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
     }, md);
     await popup.waitForFunction(() => /字幕ファイル/.test(document.getElementById("fields-summary")?.textContent ?? ""), null, { timeout: 5_000 });
     const summary = (await popup.locator("#fields-summary").textContent()) ?? "";
-    assert.match(summary, /アラビア語: \.\/intro-09\.ar\.srt・英語: \.\/intro-09\.en\.srt・日本語: \.\/intro-09\.ja\.srt/);
+    assert.match(summary, /アラビア語: \.\/clip-09\.ar\.srt・英語: \.\/clip-09\.en\.srt・日本語: \.\/clip-09\.ja\.srt/);
     const picked = (await popup.locator("#picked").textContent()) ?? "";
-    assert.match(picked, /字幕: intro-09\.ar\.srt/);
-    assert.doesNotMatch(picked, /字幕: intro-09\.srt/, "言語コードの無い字幕ファイルは受け取らない");
+    assert.match(picked, /字幕: clip-09\.ar\.srt/);
+    assert.doesNotMatch(picked, /字幕: clip-09\.srt/, "言語コードの無い字幕ファイルは受け取らない");
     assert.equal(await popup.locator("#sns-fill").isDisabled(), false);
     await popup.close();
   });
