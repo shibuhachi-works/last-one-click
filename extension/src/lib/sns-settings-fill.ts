@@ -22,8 +22,22 @@ const norm = (s: string) => s.normalize("NFKC").replace(/\s+/g, "");
 const normName = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim();
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** 画面に出ているか(たたまれた所の中など、表示されていない要素は押しても、サービスの値に入らないことがある) */
-const shown = (el: Element) => el.getClientRects().length > 0;
+/**
+ * 外側の画面が隠れているか(外側のどれかが表示されていない・透明、すぐ外側が見えない)。要素そのものは見ない(ファイルの欄や、
+ * 透明にして飾りの部品を重ねたチェックボックスは、それ自体が隠れていてもよい)。YouTube Studio は 1 つのページの中で画面を切り替え、
+ * 「詳細」から「字幕」に移っても「詳細」の欄が隠れたまま残り、そこに入れていた(2026-12-09)。shared/sns.ts の fillSnsFields にも同じものがある
+ */
+function hiddenPage(el: Element): boolean {
+  for (let p: Element | null = el.parentElement; p; p = p.parentElement ?? ((p.getRootNode() as ShadowRoot).host ?? null)) {
+    const cs = getComputedStyle(p);
+    if (cs.display === "none" || cs.opacity === "0") return true;
+  }
+  const v = el.parentElement ? getComputedStyle(el.parentElement).visibility : "visible";
+  return v === "hidden" || v === "collapse";
+}
+
+/** 画面に出ているか(たたまれた所の中・隠れた画面の中など、表示されていない要素は押しても、サービスの値に入らないことがある) */
+const shown = (el: Element) => el.getClientRects().length > 0 && !hiddenPage(el);
 
 /** セレクタを上から試し、当たって画面に出ている要素(重ねて当たったものは 1 つに数える) */
 function findAll(selectors: string[]): HTMLElement[] {
@@ -154,7 +168,8 @@ async function fillImage(req: Extract<SnsSettingRequest, { kind: "image" }>): Pr
   let found: HTMLInputElement[] = [];
   for (const selector of req.selectors) {
     try {
-      found = Array.from(document.querySelectorAll<HTMLInputElement>(selector)).filter((el) => el instanceof HTMLInputElement && el.type === "file");
+      // ファイルの欄はそれ自体が隠れているので、外側の画面が出ているかだけを見る(隠れた「詳細」に残った欄には入れない)
+      found = Array.from(document.querySelectorAll<HTMLInputElement>(selector)).filter((el) => el instanceof HTMLInputElement && el.type === "file" && !hiddenPage(el));
     } catch {
       continue;
     }

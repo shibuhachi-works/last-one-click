@@ -487,6 +487,18 @@ export type SnsFillRequest = { selectors: string[]; text: string; replace: boole
 export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFieldResult[]> {
   const results: SnsFieldResult[] = [];
   const norm = (s: string) => s.replace(/\s+/g, "");
+  // 隠れた画面の中の欄(表示されていない・外側が透明か見えない)は、無いことにする。YouTube Studio は 1 つのページの中で画面を切り替え、
+  // 「詳細」から「字幕」に移っても「詳細」の欄が隠れたまま残り、そこに入れていた(2026-12-09)。関数の外は使えないので、ここに書く
+  // (extension/src/lib/sns-settings-fill.ts の hiddenPage と同じ)
+  const hiddenPage = (el: Element) => {
+    if (el.getClientRects().length === 0) return true;
+    for (let p: Element | null = el.parentElement; p; p = p.parentElement ?? ((p.getRootNode() as ShadowRoot).host ?? null)) {
+      const cs = getComputedStyle(p);
+      if (cs.display === "none" || cs.opacity === "0") return true;
+    }
+    const v = el.parentElement ? getComputedStyle(el.parentElement).visibility : "visible";
+    return v === "hidden" || v === "collapse";
+  };
   for (const req of requests) {
     let target: HTMLElement | null = null;
     let many = false;
@@ -504,7 +516,8 @@ export async function fillSnsFields(requests: SnsFillRequest[]): Promise<SnsFiel
             ? el
             : el.querySelector('[contenteditable="true"], textarea, input[type="text"]'),
         )
-        .filter((el, i, all): el is HTMLElement => el !== null && all.indexOf(el) === i);
+        .filter((el, i, all): el is HTMLElement => el !== null && all.indexOf(el) === i)
+        .filter((el) => !hiddenPage(el));
       // 2 つ以上あっても、前に開いているダイアログ(X の「ポストする」で開く画面など。後ろにホームの上の欄が残る)の中の欄が
       // 1 つだけなら、それに入れる。それでも決まらなければ、どれか分からないので止める
       if (editors.length > 1) {

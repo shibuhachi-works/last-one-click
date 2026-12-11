@@ -11,6 +11,7 @@ import {
   isForbiddenClickTextWith,
   normalizeLabel,
 } from "./forbidden-click.js";
+import { SNS_SERVICES } from "./sns-services.js";
 
 describe("isForbiddenClickText", () => {
   const forbidden = [
@@ -31,6 +32,19 @@ describe("isForbiddenClickText", () => {
     "投稿する！",
     "投　稿　す　る", // 全角スペース入り
     "公開する →",
+    // SNS の投稿のボタン(#306)
+    "ポストする",
+    "ポスト",
+    "すべてポスト",
+    "シェア",
+    " ポスト する ",
+    "ポ　ス　ト", // 全角スペース入り
+    "シェア！",
+    "ﾎﾟｽﾄする", // 半角カナ
+    "Post all",
+    "POST ALL",
+    "Tweet all",
+    "Share",
   ];
   for (const t of forbidden) {
     it(`禁止: ${JSON.stringify(t)}`, () => assert.equal(isForbiddenClickText(t), true));
@@ -54,6 +68,8 @@ describe("isForbiddenClickText", () => {
     "キャンセル",
     "有料エリア設定", // 有料の記事の、ラインを引く画面を開くボタン(押してよい)
     "ラインをこの場所に変更",
+    "ポストを予約", // 完全一致だけで止めるので、派生は止めない(押すコードも無い)
+    "シェア先",
     "",
     null,
     undefined,
@@ -138,4 +154,14 @@ describe("note の書き換えのあいだだけ押さない文字(#193)", () =>
       assert.ok(!FORBIDDEN_CLICK_SUBSTRINGS.includes(t), t);
     }
   });
+});
+
+describe("SNS の投稿のボタン(#306)", () => {
+  // サービスを足したときに、投稿のボタンの文字を一覧に足し忘れると落ちる
+  for (const service of SNS_SERVICES) {
+    it(`${service.name} の「${service.postLabel}」は押さない`, () => {
+      assert.equal(isForbiddenClickText(service.postLabel), true);
+      assert.throws(() => assertClickAllowed([service.postLabel], service.name), ForbiddenClickError);
+    });
+  }
 });
