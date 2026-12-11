@@ -75,7 +75,10 @@ export function localImageSrcs(markdown: string): string[] {
 export async function buildArticle(input: BuildInput): Promise<Omit<ArticlePayload, "tabId" | "skipBodyReview" | "insertToc" | "embedUrls">> {
   // 本文の画像を入れるときは、相対パスの画像を目印の文字にして、どの画像をどこに入れるかを集める
   const refs: BodyImageRef[] = [];
-  const parser = input.insertImages || input.tablesAsList ? bodyParser(refs, input.markdown, input) : marked;
+  // marked 18.4 から、Marked と marked の型が別になり、どちらかを 1 つの変数に入れると呼べなくなったため、分けて持つ
+  const custom = input.insertImages || input.tablesAsList ? bodyParser(refs, input.markdown, input) : undefined;
+  const lex = (body: string) => (custom ? custom.lexer(body, { gfm: true, breaks: true }) : marked.lexer(body, { gfm: true, breaks: true }));
+  const parse = (body: string) => (custom ? custom.parse(body, { gfm: true, breaks: true }) : marked.parse(body, { gfm: true, breaks: true })) as string;
   // 書き換えた表の数(#227)。本文(front matter を外したもの)を、変換と同じ設定で読んで数える
   let tableLists = 0;
   // 印がコードの中かを確かめる変換(probe)は、本文の画像を集めない marked にする(bodyParser は呼ぶたびに refs に足すため)
@@ -83,8 +86,8 @@ export async function buildArticle(input: BuildInput): Promise<Omit<ArticlePaylo
     input.markdown,
     {
       markdown: (body) => {
-        if (input.tablesAsList) tableLists = countTables(parser.lexer(body, { gfm: true, breaks: true }));
-        return parser.parse(body, { gfm: true, breaks: true }) as string;
+        if (input.tablesAsList) tableLists = countTables(lex(body));
+        return parse(body);
       },
       probe: (body) => marked.parse(body, { gfm: true, breaks: true }) as string,
       yaml: parseYaml,
