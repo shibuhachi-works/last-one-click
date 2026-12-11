@@ -7,6 +7,12 @@ import type { SnsService } from "./sns.js";
 
 const radio = (name: string) => [`tp-yt-paper-radio-button[name="${name}"]`];
 
+/** 「詳細」のタイトルの欄 */
+const YOUTUBE_TITLE_SELECTORS = ["#title-textarea #textbox", 'ytcp-social-suggestions-textbox#title-textarea [contenteditable="true"]'];
+/** 左の欄のチャンネル名と画像(動画のページでは、動画のタイトルとサムネイルになる) */
+const YOUTUBE_DRAWER_NAME = "ytcp-navigation-drawer #entity-name";
+const YOUTUBE_DRAWER_IMG = "ytcp-navigation-drawer img";
+
 // 文字数の上限は欄ごとに違う(タイトル 100・説明 5000)。今の SnsService は上限をサービスに 1 つしか持てないので、まだ出さない(maxWeight を書かない)
 export const YOUTUBE_SERVICE: SnsService = {
   id: "youtube",
@@ -18,7 +24,7 @@ export const YOUTUBE_SERVICE: SnsService = {
       key: "youtube_title",
       label: "タイトル",
       // Studio は動画のファイル名を先にタイトルへ入れるので、入れ替える
-      selectors: ["#title-textarea #textbox", 'ytcp-social-suggestions-textbox#title-textarea [contenteditable="true"]'],
+      selectors: YOUTUBE_TITLE_SELECTORS,
       replace: true,
     },
     {
@@ -92,8 +98,15 @@ export const YOUTUBE_SERVICE: SnsService = {
   // 有料プロモーション・AI の使用・タグなどは「すべて表示」の中にある。たたまれていると、押しても YouTube の値に入らなかった(2026-12-02 に実機で)。
   // ボタンは保存した HTML の ytcp-video-metadata-editor の #toggle-button(開いているときの文字は「折りたたむ」)
   expand: { label: "すべて表示", selectors: ["ytcp-video-metadata-editor #toggle-button", "#toggle-button"], collapsedText: ["すべて表示", "Show more", "Showmore"] },
-  // ログイン中のチャンネル(左の欄のチャンネル名と、右上のアイコン)。保存した画面の HTML から取った
-  account: { name: ["ytcp-navigation-drawer #entity-name"], icon: ["#avatar-btn img", "ytcp-navigation-drawer img"] },
+  // ログイン中のチャンネル(左の欄のチャンネル名と、右上のアイコン)。保存した画面の HTML から取った。
+  // 動画のページ(/video/<ID>/…)では、左の欄が動画の欄になり、#entity-name に動画のタイトルが出る(2026-12-11 に実機で、ポップアップのアイコンの横に動画のタイトルが出た)。
+  // そのページでは左の欄から読まない(名前は出さず、右上のアイコンだけを出す)。念のため、タイトルの欄と同じ文字も名前にしない
+  account: {
+    name: [YOUTUBE_DRAWER_NAME],
+    icon: ["#avatar-btn img", YOUTUBE_DRAWER_IMG],
+    skipOnPaths: { paths: ["^/video/"], selectors: [YOUTUBE_DRAWER_NAME, YOUTUBE_DRAWER_IMG] },
+    nameNotSameAs: YOUTUBE_TITLE_SELECTORS,
+  },
   postLabel: "公開",
   openHint: "YouTube Studio で動画を選び、アップロードの画面の「詳細」を開いてから、もう一度押してください。",
 };
