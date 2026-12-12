@@ -255,5 +255,5 @@ async function images(dashboards: import("playwright").Page[]) {
   console.log("画像の並び順も、画面で確かめてください。");
   if (failed && replace) console.log("途中で止まったときは、消した画像は戻りません。画面を見て、足りない画像は npm run store -- images で入れ直してください。");
   // 最初の見分けで入れないと決めた種類(見つからない・空きが足りないなど)があるときも、保存は人に任せる
-  await finish(page, !failed && plans.every((p) => !("skip" in p)), run);
+  await finish(page, !failed && plans.every((p) => !("skip" in p)), run, true);
 }

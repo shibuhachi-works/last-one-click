@@ -176,10 +176,14 @@ async function nothingToSave(page: Page): Promise<boolean> {
   return !(await hasUnsaved(page));
 }
 
-export async function finish(page: Page, allDone: boolean, run: RunOptions): Promise<boolean> {
+/**
+ * autoSaved: 入れたものをダッシュボードが入れた時点で保存する(画像。2026-12)とき true。このときだけ、ボタンが押せない状態を
+ * 「保存するものが無い」と見なす。文字の欄では、保存の通信中にもボタンが押せなくなるので、この見なしをしない(保存を打ち切らないため)
+ */
+export async function finish(page: Page, allDone: boolean, run: RunOptions, autoSaved = false): Promise<boolean> {
   // 画面の帯: 全部入れられたら「終わりました」、そうでなければ「止まりました」
   await showBanner(page, allDone ? "done" : "stopped", allDone ? BANNER_TEXT.done : BANNER_TEXT.stopped);
-  if (run.save && allDone && (await nothingToSave(page))) {
+  if (run.save && allDone && autoSaved && (await nothingToSave(page))) {
     // 画像は、入れた時点でダッシュボードが保存する(2026-12)。保存するものが無いとボタンは押せないので、押さずに済ませる
     await showBanner(page, "done", BANNER_TEXT.saved);
     run.log(`「${SAVE_DRAFT_TEXT}」が押せない状態(保存するものが無い)なので、押しませんでした。画像は入れた時点で保存されています。審査のため送信は、自分で。`);

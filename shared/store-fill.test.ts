@@ -512,12 +512,20 @@ describe("--save で、保存するものが無いとき(画像は入れた時�
     await browser?.close();
   });
 
-  it("「下書きとして保存する」が押せない状態なら、押さずに済ませて true", async () => {
+  it("画像(autoSaved)で「下書きとして保存する」が押せない状態なら、押さずに済ませて true", async () => {
     const p = await browser.newPage();
     await p.setContent(`<button disabled onclick="window.saved = true">下書きとして保存する</button>`);
     const logs: string[] = [];
-    assert.equal(await finish(p, true, { save: true, confirm: async () => {}, log: (s) => logs.push(s) }), true);
+    assert.equal(await finish(p, true, { save: true, confirm: async () => {}, log: (s) => logs.push(s) }, true), true);
     assert.equal(await p.evaluate("window.saved ?? false"), false);
     assert.match(logs.join("\n"), /保存するものが無い/);
+  });
+
+  it("文字の欄(autoSaved でない)では、押せない状態を保存済みと見なさない(保存の通信中のことがあるため)", async () => {
+    const p = await browser.newPage();
+    await p.setContent(`<button disabled onclick="window.saved = true">下書きとして保存する</button>`);
+    const logs: string[] = [];
+    assert.equal(await finish(p, true, { save: true, confirm: async () => {}, log: (s) => logs.push(s) }), false);
+    assert.doesNotMatch(logs.join("\n"), /保存するものが無い/);
   });
 });
