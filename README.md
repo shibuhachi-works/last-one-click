@@ -11,6 +11,21 @@
 - **入れ方**: [Chrome ウェブストアで入手](https://chromewebstore.google.com/detail/last-one-click/jomapffkhcdpnodaffobmpfofnnaihnd)。Chrome や Edge などの Chromium 系ブラウザで使えます。ZIP から手で入れる方法は [extension/README.md](extension/README.md) にあります
 - **使い方の記事**: [AIが書いた記事から 3ステップでnoteの下書きを作る方法(note)](https://note.com/shibuhachi/n/n9c41926f2a3a)。md の型・AI への頼み方・GitHub から読み込む手順などを詳しく書いています
 
+## しくみ
+
+```mermaid
+flowchart LR
+  md["md ファイル<br/>note の記事<br/>SNS ごとの文と設定"]
+  popup["ポップアップ<br/>入れる先は、開いている<br/>タブから自動で選ぶ"]
+  md -- ドロップ --> popup
+  popup -- 下書きを入れる --> note["note<br/>タイトル・本文<br/>見出し画像・タグ"]
+  popup -- 下書きを入れる --> sns["X・Threads・YouTube<br/>Instagram・TikTok<br/>キャプション・投稿の設定"]
+  note -. 人が押す .-> pub["投稿する・公開する"]
+  sns -. 人が押す .-> pub
+```
+
+1 本の md を拡張のポップアップにドロップすると、開いている投稿画面に下書きを入れて止まります。投稿・公開のボタンを押すのは人です(X・Threads・YouTube・Instagram・TikTok は v0.2.1 から)。
+
 ## 使い方(note)
 
 1. **note.com にログインしておく**
