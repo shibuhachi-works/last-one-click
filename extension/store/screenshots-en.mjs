@@ -3,8 +3,7 @@
 //   store/en/screenshot-2.png  1280x800  見出し + SNS の投稿画面(1 つの md から 5 つの SNS へ)
 //   store/en/screenshot-3.png  1280x800  見出し + 画面(公開ボタンは押さない)
 //   store/en/screenshot-4..5.png 1280x800 図(しくみ / 触るもの・触らないもの。store/en/diagram-*.svg から)
-//   store/en/promo-small.png    440x280  小さなプロモタイル(任意)
-//   store/en/marquee.png       1400x560  マーキー(任意)
+// 小さなプロモタイル・マーキーは作らない。ストアではタイルを言語ごとに分けられず、日本語のもの(screenshots.mjs)が全言語で出る
 // 英語のユーザーは note を知らないことが多いので、SNS を先に見せ、note は「日本のブログのサイト」と短く添える。
 // 文言にサービス名を並べない(ストアの審査でキーワードの詰め込みとみなされる。listing.md の注意)
 // リポジトリ直下の Playwright を使う(先に直下で npm ci && npx playwright install chromium)。
@@ -106,27 +105,7 @@ function popupHtml() {
   await page.close();
 }
 
-// 2) 文字なしの SVG に掲載用の文言を重ねる。SVG 自体には文字を入れない。
-for (const [name, width, height, copy] of [
-  ["promo-small", 440, 280, '<h1>Last One Click</h1><p>One Markdown file,<br>post drafts filled in</p><small>It never presses Post</small>'],
-  ["marquee", 1400, 560, '<small class="eyebrow">The last one click is yours.</small><h1>Turn Markdown into<br>post drafts</h1><p>It fills in captions, titles and settings<br>on post screens, then stops.</p><small>The last click is always yours.</small>'],
-]) {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-  const artwork = readFileSync(path.join(storeDir, name + ".svg"), "utf8");
-  await page.setContent(`<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
-    *{box-sizing:border-box}body{margin:0;color:white;font-family:"Noto Sans CJK JP",sans-serif}
-    svg{position:absolute;inset:0} .copy{position:absolute;left:50%;right:4%;top:50%;transform:translateY(-50%)}
-    h1{font-size:38px;line-height:1.5;margin:24px 0;font-weight:800;overflow-wrap:anywhere}
-    p{font-size:21px;line-height:1.8;margin:0 0 30px}small{font-size:20px;opacity:.8}
-    .eyebrow{font-size:16px;letter-spacing:.18em;opacity:1}
-    .promo-small .copy{left:34%;right:4%}.promo-small h1{font-size:20px;line-height:1.35;margin:0 0 16px;white-space:nowrap;letter-spacing:-.7px}
-    .promo-small p{font-size:14px;line-height:1.9;margin:0 0 14px}.promo-small small{font-size:11px;opacity:.9}
-  </style></head><body class="${name}">${artwork}<div class="copy">${copy}</div></body></html>`);
-  await page.evaluate(() => document.fonts.ready);
-  writeFileSync(path.join(dir, name + ".png"), await page.screenshot({ type: "png" }));
-  console.log(`store/en/${name}.png (${width}x${height})`);
-  await page.close();
-}
+// 2) 3) と番号をそろえるため欠番(小さなプロモタイル・マーキーは日本語のものを全言語で使う)
 // 3) 追加のスクリーンショット(1280x800、最大 5 枚)。Shazam のストア掲載のように「大きな見出し + 画面」で魅力を伝える。
 //    note の画面そのものは撮れないので、拡張の実際の部品(バナー・ポップアップ)と文字なしの SVG 素材を組み合わせる。
 const FONT = '"Noto Sans CJK JP","Hiragino Sans",system-ui,sans-serif';

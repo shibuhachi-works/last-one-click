@@ -9,7 +9,7 @@
 |---|---|
 | 名前 | Last One Click - Markdown to post drafts(英語の `_locales/en/messages.json` の `extName`。ブラウザが日本語以外のときに出る) |
 | 概要 | ZIP の `_locales/en/messages.json` の `extDescription` が出る(ダッシュボードでは直せない)。今は「Turn one Markdown file into drafts for social posts and note, a Japanese blog site. It never presses Post. The last click is yours.」 |
-| 画像 | `en/screenshot-1〜5.png`(1280x800)、`en/promo-small.png`(440x280)、`en/marquee.png`(1400x560)。`npm run screenshots:en` で作る |
+| 画像 | `en/screenshot-1〜5.png`(1280x800)。`npm run screenshots:en` で作る。小さなプロモタイル・マーキーは言語ごとに分けられない(全言語で同じ画像が出る)ので、日本語の `promo-small.png`・`marquee.png` のままにする |
 
 ## 詳細な説明
 
