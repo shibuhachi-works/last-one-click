@@ -24,6 +24,7 @@ import { SNS_FORBID, fillYoutubeSubtitle } from "./sns-settings-fill";
 import { t } from "./i18n";
 import { getUiLang } from "../../../shared/messages";
 import { quotedList, shownLabel } from "../../../shared/sns";
+import { readPageLang, snsUiLanguageSupported } from "../../../shared/sns-ui-language";
 
 export type { YoutubeStepPlan } from "../../../shared/sns-youtube-steps";
 
@@ -440,6 +441,11 @@ function report(flow: Flow, where: string, lines: string[]) {
 
 /** 知らせの「次へ」。画面の「次へ」を押し、進んだ段に合わせて入れる・知らせる */
 async function goNext(flow: Flow) {
+  // 表示言語が日本語・英語以外に変わっていたら、画面の「次へ」も押さずに止める(#351。sns-run.ts の確かめと同じ)
+  if (!snsUiLanguageSupported(readPageLang())) {
+    show(flow, `${t("sns_ui_lang_unsupported")}${t("sns_ui_lang_youtube_hint")}`, "error", actionsFor(flow));
+    return;
+  }
   const open = subtitleUiOpen();
   if (open) {
     show(flow, t("yt_open_then_next", [open]), "warn", actionsFor(flow));

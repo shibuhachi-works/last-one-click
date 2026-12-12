@@ -1914,6 +1914,12 @@
   "sns_service_unknown": {
     "message": "入れる先のサービスが分かりませんでした。ポップアップを開き直してください。"
   },
+  "sns_ui_lang_unsupported": {
+    "message": "画面の表示言語を日本語か英語にしてから、もう一度押してください。"
+  },
+  "sns_ui_lang_youtube_hint": {
+    "message": "YouTube Studio の表示言語は、右上のアカウントのメニューの「言語」で変えられます。"
+  },
   "sns_continue": {
     "message": "続ける"
   },

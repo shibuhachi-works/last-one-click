@@ -35,6 +35,7 @@ import { YOUTUBE_STEP_SPEC, readYoutubeStepsBusy, readYoutubeUploadStep, type Yo
 import type { YoutubeSubtitleListResult, YoutubeSubtitleListRest } from "./youtube-subtitle-list";
 import type { DialogFieldResult, YoutubeLanguageDialogResult } from "./youtube-language-dialog";
 import { getUiLang, listSep, t } from "../../../shared/messages";
+import { readPageLang, snsUiLanguageSupported } from "../../../shared/sns-ui-language";
 
 /** ポップアップから受け取る、入れるもの一式(関数を含まない。メッセージで渡せる形) */
 export type SnsPlan = {
@@ -78,12 +79,31 @@ export async function snsPageBusyError(serviceId: string, exec: SnsExec): Promis
 }
 
 /**
+ * 開いている画面の表示言語が日本語・英語以外だと分かったら、断る文を返す(#351)。
+ * ボタン・欄を探す文字と押さない文字の一覧が日本語・英語だけなので、ほかの言語の画面では何も入れず・何も押さない。
+ * lang が空・読めないときは null(今までどおり進める)
+ */
+export async function snsUiLanguageError(serviceId: string, exec: SnsExec): Promise<string | null> {
+  let lang: unknown;
+  try {
+    lang = await exec({ func: readPageLang });
+  } catch {
+    return null;
+  }
+  if (typeof lang !== "string" || snsUiLanguageSupported(lang)) return null;
+  return serviceId === "youtube" ? `${t("sns_ui_lang_unsupported")}${t("sns_ui_lang_youtube_hint")}` : t("sns_ui_lang_unsupported");
+}
+
+/**
  * md の文・設定を、開いているそのサービスの画面に入れる。投げずに、知らせる文を返す。
  * null は、ページの側が知らせをもう出した(段に分かれた投稿の画面。知らせの「次へ」で続ける)
  */
 export async function runSnsFill(plan: SnsPlan, exec: SnsExec): Promise<SnsOutcome | null> {
   const service = snsServiceById(plan.serviceId);
   if (!service) return fail(t("sns_service_unknown"));
+  // 表示言語が日本語・英語以外の画面なら、欄に入れる・押す前に止める
+  const lang = await snsUiLanguageError(service.id, exec);
+  if (lang) return fail(lang);
   try {
     if (service.steps) return await runSteps(service, plan, exec);
     return await run(service, plan, exec);
