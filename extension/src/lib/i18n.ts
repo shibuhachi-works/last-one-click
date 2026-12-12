@@ -31,10 +31,11 @@ const ATTRS = [
   ["data-i18n-title", "title"],
   ["data-i18n-placeholder", "placeholder"],
   ["data-i18n-aria-label", "aria-label"],
+  ["data-i18n-href", "href"], // 言語で行き先を変えるリンク(「使い方」→ 日本語・英語の紹介ページ)
 ] as const;
 
 /**
- * data-i18n(中身の文字)・data-i18n-title・data-i18n-placeholder・data-i18n-aria-label の付いた要素に、今の言語の言葉を入れる。
+ * data-i18n(中身の文字)・data-i18n-title・data-i18n-placeholder・data-i18n-aria-label・data-i18n-href の付いた要素に、今の言語の言葉を入れる。
  * popup.html には日本語の文字をそのまま書いておく(chrome.* の無いところで開いても、ストアの画像を作るときも日本語で出る)
  */
 export function localizePage(root: ParentNode = document) {
