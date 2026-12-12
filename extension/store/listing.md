@@ -7,8 +7,8 @@
 
 | 項目 | 値 |
 |---|---|
-| 名前 | Last One Click - note と SNS の投稿の下書き(manifest の `name`。v0.2.0 までは「Last One Click - note の下書きツール」。ツールバーなど狭い所は `short_name` の「Last One Click」) |
-| 概要 | ダッシュボードでは直せない。ZIP の `manifest.json` の `description`(132 字以内)が「パッケージの概要」として出る。今は「Markdown を選ぶだけで、note の記事と SNS の投稿の下書きを組み立てます。投稿・公開のボタンは押しません。最後のワンクリックは、あなたの手で。」(v0.2.2 から)。サービス名を並べて書くと、ストアの審査でキーワードの詰め込み(Yellow Argon)とみなされるので、概要と詳細な説明ではサービス名を並べない(v0.2.1 で差し戻し。下の「詳細な説明」の注意) |
+| 名前 | Last One Click - note と SNS の投稿の下書き(`_locales/ja/messages.json` の `extName`。v0.2.2 までは manifest の `name`。v0.2.0 までは「Last One Click - note の下書きツール」。ツールバーなど狭い所は `short_name` の「Last One Click」) |
+| 概要 | ダッシュボードでは直せない。ZIP の `_locales/ja/messages.json` の `extDescription`(132 字以内。v0.2.3 から。v0.2.2 までは `manifest.json` の `description`)が「パッケージの概要」として出る。今は「Markdown を選ぶだけで、note の記事と SNS の投稿の下書きを組み立てます。投稿・公開のボタンは押しません。最後のワンクリックは、あなたの手で。」(v0.2.2 から)。サービス名を並べて書くと、ストアの審査でキーワードの詰め込み(Yellow Argon)とみなされるので、概要と詳細な説明ではサービス名を並べない(v0.2.1 で差し戻し。下の「詳細な説明」の注意) |
 | カテゴリ | ツール(「仕事効率化」の分類の中) |
 | 言語 | 日本語 |
 | 成人向けコンテンツ | いいえ |
