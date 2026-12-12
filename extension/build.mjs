@@ -29,6 +29,8 @@ const options = {
 
 const copyStatic = async () => {
   await cp("manifest.json", `${outdir}/manifest.json`);
+  // manifest の名前・説明(__MSG_…__)と画面の言葉(日本語・英語)。画面の言葉は popup.js にも同梱する(src/lib/i18n.ts)
+  await cp("_locales", `${outdir}/_locales`, { recursive: true });
   await cp("src/popup.html", `${outdir}/popup.html`);
   await cp("src/popup.css", `${outdir}/popup.css`);
   // アイコンは PNG だけ(icon.svg と render.mjs は元データなので ZIP に入れない)

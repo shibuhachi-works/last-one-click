@@ -1,0 +1,509 @@
+{
+  "extName": {
+    "message": "Last One Click - note と SNS の投稿の下書き"
+  },
+  "extDescription": {
+    "message": "Markdown を選ぶだけで、note の記事と SNS の投稿の下書きを組み立てます。投稿・公開のボタンは押しません。最後のワンクリックは、あなたの手で。"
+  },
+  "popup_subtitle": {
+    "message": "下書き作成ツール"
+  },
+  "popup_usage": {
+    "message": "使い方"
+  },
+  "popup_open_window": {
+    "message": "ウィンドウで開く"
+  },
+  "popup_open_window_title": {
+    "message": "この画面を別のウィンドウで開きます。入力途中の内容も引き継ぎます。"
+  },
+  "popup_extra_offer_editor": {
+    "message": "このページにも、下書きを入れられます。"
+  },
+  "popup_extra_offer_site": {
+    "message": "このサイトでも、下書きを入れられるようにできます。"
+  },
+  "popup_extra_enable": {
+    "message": "使えるようにする"
+  },
+  "popup_dest_head": {
+    "message": "入れる先"
+  },
+  "popup_dest_auto": {
+    "message": "(今開いているタブから選びました)"
+  },
+  "popup_step_source": {
+    "message": "① ファイルを入れる"
+  },
+  "popup_step_source_github": {
+    "message": "① 記事を読み込む"
+  },
+  "popup_github_summary": {
+    "message": "GitHub から読み込む"
+  },
+  "popup_load": {
+    "message": "読み込む"
+  },
+  "popup_github_token_choice": {
+    "message": "使うトークン"
+  },
+  "popup_github_hint": {
+    "message": "記事のフォルダの URL か、PR の URL(…/pull/123)を貼ります。"
+  },
+  "popup_github_article": {
+    "message": "読み込む記事"
+  },
+  "popup_github_pick_load": {
+    "message": "この記事を読み込む"
+  },
+  "popup_file_source_open": {
+    "message": "ファイル・貼り付けで入れる"
+  },
+  "popup_file_source_close": {
+    "message": "ファイル・貼り付けをたたむ"
+  },
+  "popup_drop_title": {
+    "message": "md ファイルと画像(フォルダ・ZIP も可)をドロップ"
+  },
+  "popup_drop_or": {
+    "message": "または"
+  },
+  "popup_pick_md": {
+    "message": "md ファイルを選ぶ"
+  },
+  "popup_pick_image": {
+    "message": "画像を選ぶ"
+  },
+  "popup_paste_summary": {
+    "message": "md を貼り付ける"
+  },
+  "popup_paste_aria": {
+    "message": "貼り付ける md"
+  },
+  "popup_paste_placeholder": {
+    "message": "---\ntitle: 記事タイトル\nhashtags: [AI, 個人開発]\n---\n\n## 本文はここから"
+  },
+  "popup_paste_hint": {
+    "message": "md ファイルを選んだときと同じく読みます。本文の画像は「画像を選ぶ」で足してください。\n貼った文字はこの拡張の中にだけ置き、どこにも送りません。"
+  },
+  "popup_step_check": {
+    "message": "② 内容を確認する"
+  },
+  "popup_step_check_empty": {
+    "message": "md ファイルを入れると、ここに内容が出ます。"
+  },
+  "popup_step_check_empty_github": {
+    "message": "GitHub の URL を読み込むと、ここに内容が出ます。"
+  },
+  "popup_fields_head": {
+    "message": "入れる内容"
+  },
+  "popup_fields_from_md": {
+    "message": "(md ファイルから)"
+  },
+  "popup_fields_from_md_title": {
+    "message": "md ファイルから読んだ値です。「直す」で直せます。"
+  },
+  "popup_fields_edit": {
+    "message": "直す"
+  },
+  "popup_field_title": {
+    "message": "タイトル"
+  },
+  "popup_field_hashtags": {
+    "message": "ハッシュタグ"
+  },
+  "popup_field_magazine": {
+    "message": "マガジン"
+  },
+  "popup_field_price_paid": {
+    "message": "価格(有料)"
+  },
+  "popup_field_price": {
+    "message": "価格"
+  },
+  "popup_field_none": {
+    "message": "なし"
+  },
+  "popup_field_title_missing": {
+    "message": "(ありません。「直す」で入れてください)"
+  },
+  "popup_price_yen": {
+    "message": "$PRICE$ 円",
+    "placeholders": {
+      "price": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_ph_title": {
+    "message": "(タイトルを入れてください)"
+  },
+  "popup_ph_hashtags": {
+    "message": "(なし。カンマ区切り)"
+  },
+  "popup_ph_magazine": {
+    "message": "(なし)"
+  },
+  "popup_ph_price": {
+    "message": "(なし。有料にするときは円で)"
+  },
+  "popup_picked_md": {
+    "message": "md ファイル: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked_header_image": {
+    "message": "見出し画像: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked_body_images": {
+    "message": "本文の画像: $COUNT$ 枚",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked": {
+    "message": "受け取り済み: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_markdown_summary": {
+    "message": "読み込んだ md を見る"
+  },
+  "popup_markdown_label": {
+    "message": "読み込んだ内容"
+  },
+  "popup_markdown_note_view": {
+    "message": "(確認用)"
+  },
+  "popup_markdown_note_edit": {
+    "message": "(編集・貼り付け可)"
+  },
+  "popup_markdown_note_title": {
+    "message": "確認用です。"
+  },
+  "popup_markdown_placeholder": {
+    "message": "---\ntitle: 記事タイトル\nhashtags: [AI, 個人開発]\nmagazine: マガジン名\n---\n\n## 本文はここから"
+  },
+  "popup_step_make": {
+    "message": "③ 下書きを作成"
+  },
+  "popup_rewrite_hint": {
+    "message": "タイトル・本文・見出し画像を置き換えます。"
+  },
+  "popup_rewrite_target": {
+    "message": "今開いている記事:『$TITLE$』",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_untitled": {
+    "message": "(タイトルなし)"
+  },
+  "popup_submit_note": {
+    "message": "note の下書きを作成"
+  },
+  "popup_submit_rewrite": {
+    "message": "この記事を書き換える"
+  },
+  "popup_submit_new": {
+    "message": "新しい下書きとして作る"
+  },
+  "popup_submit_hint_new_tab": {
+    "message": "note を新しいタブで開いて、下書きを入れます。"
+  },
+  "popup_submit_hint_rewrite": {
+    "message": "今開いているタブに入れます。"
+  },
+  "popup_submit_hint_this_page": {
+    "message": "今開いているページに下書きを入れます。"
+  },
+  "popup_submit_hint_extra_new": {
+    "message": "新規記事を新しいタブで開いて、下書きを入れます。"
+  },
+  "popup_unavailable_here": {
+    "message": "(このページでは使えません)"
+  },
+  "popup_unavailable_rewrite": {
+    "message": "(書き換えでは使えません)"
+  },
+  "popup_sns_fill": {
+    "message": "下書きを作成"
+  },
+  "popup_sns_fill_service": {
+    "message": "$SERVICE$ の下書きを作成",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_credit_label": {
+    "message": "記事の最後に「Last One Click で下書きしました」と #LastOneClick を入れる"
+  },
+  "popup_credit_title": {
+    "message": "本文の最後に「この記事は、Last One Click で下書きしました。」(ストアへのリンク)を入れ、ハッシュタグに #LastOneClick を足します。"
+  },
+  "popup_article_options": {
+    "message": "記事の設定"
+  },
+  "popup_opt_toc": {
+    "message": "目次"
+  },
+  "popup_opt_tables": {
+    "message": "表を箇条書き"
+  },
+  "popup_opt_embed": {
+    "message": "埋め込み"
+  },
+  "popup_opt_images": {
+    "message": "画像"
+  },
+  "popup_opt_skip_review": {
+    "message": "公開設定まで進む"
+  },
+  "popup_opt_none": {
+    "message": "なし"
+  },
+  "popup_opt_sep": {
+    "message": "・"
+  },
+  "popup_token_default": {
+    "message": "トークン $N$",
+    "placeholders": {
+      "N": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_toc_label": {
+    "message": "記事の先頭に目次を入れる"
+  },
+  "popup_toc_title": {
+    "message": "見出し(## と ###)から目次を作ります。見出しが無い記事には入れません。"
+  },
+  "popup_tables_label": {
+    "message": "表を箇条書きにして入れる"
+  },
+  "popup_tables_title": {
+    "message": "note は表に対応していないので、表の 1 行を 1 つの箇条書きにして入れます(1 列目を太字、残りの列を「見出し: 値」でつなぎます)。切ると、表はそのまま入りません。"
+  },
+  "popup_skip_review_label": {
+    "message": "本文の確認を飛ばして、公開設定まで進む"
+  },
+  "popup_skip_review_title": {
+    "message": "ハッシュタグとマガジンまで続けて入れます。"
+  },
+  "popup_extra_toggle_label": {
+    "message": "追加の対応先"
+  },
+  "popup_extra_toggle_title": {
+    "message": "切ると、このサイトへの許可を外します。"
+  },
+  "popup_ext_settings": {
+    "message": "拡張機能の設定"
+  },
+  "popup_advanced_label": {
+    "message": "上級者向けの設定を表示する"
+  },
+  "popup_advanced_title": {
+    "message": "① を「GitHub から読み込む」前提にし(ファイル・貼り付けはたたみます)、selectors の URL・GitHub トークンの欄を出します。"
+  },
+  "popup_github_tokens_label": {
+    "message": "GitHub トークン(非公開のリポジトリだけ)"
+  },
+  "popup_token_add": {
+    "message": "+ トークンを足す"
+  },
+  "popup_save": {
+    "message": "保存"
+  },
+  "popup_token_hint": {
+    "message": "呼び名は見分けるためのものです(空なら「トークン 1」など)。読み込むときに、URL の下の「使うトークン」で選びます。\n要る権限は「Contents: Read」と「Pull requests: Read」です。\nトークンはこの拡張の中にだけ保存し、選んだものを GitHub にだけ送ります。"
+  },
+  "popup_token_name": {
+    "message": "呼び名"
+  },
+  "popup_token_name_aria": {
+    "message": "トークンの呼び名"
+  },
+  "popup_token_aria": {
+    "message": "GitHub トークン"
+  },
+  "popup_token_delete": {
+    "message": "削除"
+  },
+  "popup_token_none": {
+    "message": "なし(公開のリポジトリ)"
+  },
+  "popup_selectors_summary": {
+    "message": "selectors/note.json の URL"
+  },
+  "popup_selectors_ph": {
+    "message": "(既定値を使う)"
+  },
+  "popup_selectors_hint": {
+    "message": "普段は空のままにしてください(記事の URL ではありません)。"
+  },
+  "popup_diagnose_summary": {
+    "message": "診断(動かないとき)"
+  },
+  "popup_diagnose_hint": {
+    "message": "note のエディタのタブで押すと、画面の部品の一覧をコピーします。\n記事の本文やログイン情報は含みません。"
+  },
+  "popup_diagnose_button": {
+    "message": "DOM 情報を取得"
+  },
+  "popup_copy": {
+    "message": "コピー"
+  },
+  "popup_copied": {
+    "message": "コピーしました ✓"
+  },
+  "popup_diagnose_ph": {
+    "message": "(ここに結果が出ます)"
+  },
+  "popup_version_title": {
+    "message": "Last One Click の版"
+  },
+  "popup_account_note_title": {
+    "message": "note でログイン中のアカウントです。"
+  },
+  "popup_account_site_title": {
+    "message": "$HOST$ でログイン中のアカウントです。",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_sns_title": {
+    "message": "$SERVICE$ でログイン中のアカウントです(今のタブの画面から読みました)。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_target": {
+    "message": "記事の設定: $WANT$",
+    "placeholders": {
+      "want": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_mismatch": {
+    "message": "⚠️ ログイン中のアカウント($ID$)が、記事の設定($WANT$)と違います。",
+    "placeholders": {
+      "id": {
+        "content": "$1"
+      },
+      "want": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_row_translations": {
+    "message": "ほかの言語のタイトルと説明"
+  },
+  "popup_sns_row_subtitles": {
+    "message": "字幕ファイル"
+  },
+  "popup_sns_row_related": {
+    "message": "関連動画"
+  },
+  "popup_sns_missing": {
+    "message": "md に $SERVICE$ の文がありません($KEYS$)",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "keys": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_window": {
+    "message": "$SERVICE$ には、別ウィンドウからは入れられません。$SERVICE$ の投稿画面のタブで、ツールバーのアイコンからポップアップを開いてください。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_open_tab": {
+    "message": "$SERVICE$ の投稿画面のタブを開いて、ツールバーのアイコンからポップアップを開き直してください(今のタブには入れられません)。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_need_md": {
+    "message": "md ファイルを入れると、押せるようになります。"
+  },
+  "popup_sns_hint_no_text": {
+    "message": "md に $SERVICE$ の文が無いので、入れるものがありません。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_ready": {
+    "message": "今開いている $SERVICE$ の投稿画面に入れます。動画は $SERVICE$ の画面で選んでください。「$POST$」は押しません。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "post": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_settings": {
+    "message": " 設定は、md で選んだ値のボタン・スイッチだけを押します(今と同じなら押しません)。"
+  },
+  "popup_sns_hint_image": {
+    "message": " 画像(サムネイルなど)は、md と一緒に受け取った画像をアップロードの欄に入れます。"
+  },
+  "popup_sns_hint_translations": {
+    "message": " 「字幕」で言語の「タイトルと説明」のダイアログを開いていれば、その言語のタイトルと説明を入れます(「公開」は押しません)。"
+  },
+  "popup_sns_hint_subtitles": {
+    "message": " 言語の字幕の画面を開いていれば、その言語の字幕ファイルをアップロードさせます(「ファイルをアップロード」と「タイムコードあり」だけを押し、「公開」「ドラフトを保存」は押しません)。"
+  },
+  "popup_sns_hint_related": {
+    "message": " アップロードの画面では、入れ終えたら知らせに「次へ」を出し、押すと「動画の要素」に進んで関連動画・字幕を入れます。"
+  },
+  "popup_sns_hint_weight": {
+    "message": " 文字数は約 $W$/$MAX$ です。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_over": {
+    "message": "上限を超えているので、そのままでは投稿できないかもしれません。"
+  }
+}

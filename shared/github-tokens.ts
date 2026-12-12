@@ -23,9 +23,9 @@ export function isGitHubTokenFormat(token: string): boolean {
   return /^(github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,})$/.test(token);
 }
 
-/** 欄に出す呼び名(空なら「トークン 1」のように番号で) */
-export function githubTokenLabel(t: GitHubToken, index: number): string {
-  return t.label.trim() || `トークン ${index + 1}`;
+/** 欄に出す呼び名(空なら「トークン 1」のように番号で。番号の付け方はポップアップの表示言語で渡せる) */
+export function githubTokenLabel(t: GitHubToken, index: number, numbered: (n: number) => string = (n) => `トークン ${n}`): string {
+  return t.label.trim() || numbered(index + 1);
 }
 
 /**

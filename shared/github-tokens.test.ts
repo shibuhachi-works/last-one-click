@@ -102,6 +102,8 @@ describe("normalizeGitHubTokens・isGitHubTokenFormat(登録するとき)", () =
   it("呼び名が空なら番号で出す", () => {
     assert.equal(githubTokenLabel(A, 0), "仕事用");
     assert.equal(githubTokenLabel(B, 1), "トークン 2");
+    assert.equal(githubTokenLabel(B, 1, (n) => `Token ${n}`), "Token 2");
+    assert.equal(githubTokenLabel(A, 0, (n) => `Token ${n}`), "仕事用");
   });
 });
 

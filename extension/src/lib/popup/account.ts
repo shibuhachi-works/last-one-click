@@ -9,6 +9,7 @@ import { $, accountRow } from "./dom";
 import { state } from "./state";
 import { isWindow, extraSiteOfferEl, extraSiteRowEl, extraSiteToggleEl } from "./elements";
 import { destination, applyDestination, accountSite } from "./destination";
+import { t } from "../i18n";
 
 /**
  * 追加の対応先のログイン中のアカウントを、「(ドメイン): [アイコン] 名前」と出す。
@@ -29,7 +30,7 @@ export async function showExtraSiteAccount(): Promise<void> {
   if (!account || (!account.name && !account.iconUrl) || !state.extraSiteGranted) return;
   const el = $<HTMLParagraphElement>("extra-site-account");
   el.replaceChildren(...accountRow(EXTRA_SITE_HOST, account.iconUrl, account.name));
-  el.title = `${EXTRA_SITE_HOST} でログイン中のアカウントです。`;
+  el.title = t("popup_account_site_title", [EXTRA_SITE_HOST]);
   state.extraSiteAccountShown = true;
   applyDestination();
 }
@@ -89,7 +90,7 @@ export async function showAccount(): Promise<void> {
   renderAccountTarget();
   const el = $<HTMLParagraphElement>("account");
   el.replaceChildren(...accountRow("note.com", account.iconUrl, account.name, account.id && account.id !== account.name ? `(@${account.id})` : undefined));
-  el.title = "note でログイン中のアカウントです。";
+  el.title = t("popup_account_note_title");
   // 入れる先のサイトのアカウントだけを出す(読み終わる前に入れる先が決まっていることがあるので、ここでも合わせる。#191)
   el.hidden = accountSite() === "extra-site";
 }
@@ -118,6 +119,6 @@ export function renderAccountTarget(): void {
   el.textContent = !want
     ? ""
     : mismatch
-      ? `⚠️ ログイン中のアカウント(${id})が、記事の設定(${want})と違います。`
-      : `記事の設定: ${want}`;
+      ? t("popup_account_mismatch", [id!, want!])
+      : t("popup_account_target", [want]);
 }

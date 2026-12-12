@@ -3,6 +3,7 @@ import { articleOptionsLabel } from "../../../../shared/article-options";
 import { $ } from "./dom";
 import { state } from "./state";
 import { markdownEl, markdownBoxEl, skipReviewEl, insertTocEl, tablesAsListEl, advancedToggle } from "./elements";
+import { t } from "../i18n";
 
 // 「記事の設定」はたたんでおき、見出しの横にオンになっているものを出す
 export function showArticleOptions() {
@@ -10,6 +11,14 @@ export function showArticleOptions() {
     toc: insertTocEl.checked,
     tablesAsList: tablesAsListEl.checked,
     skipReview: skipReviewEl.checked,
+  }, {
+    toc: t("popup_opt_toc"),
+    tablesAsList: t("popup_opt_tables"),
+    embed: t("popup_opt_embed"),
+    images: t("popup_opt_images"),
+    skipReview: t("popup_opt_skip_review"),
+    none: t("popup_opt_none"),
+    sep: t("popup_opt_sep"),
   });
 }
 
@@ -26,10 +35,10 @@ function applySource(on: boolean) {
   $("dropzone").hidden = !filesShown;
   $("paste-fold").hidden = !filesShown;
   const toggle = $<HTMLButtonElement>("file-source-toggle");
-  toggle.textContent = fileSourceOpen ? "ファイル・貼り付けをたたむ" : "ファイル・貼り付けで入れる";
+  toggle.textContent = fileSourceOpen ? t("popup_file_source_close") : t("popup_file_source_open");
   toggle.setAttribute("aria-expanded", String(fileSourceOpen));
-  $("step-source").textContent = on ? "① 記事を読み込む" : "① ファイルを入れる";
-  $("step-check-empty").textContent = on ? "GitHub の URL を読み込むと、ここに内容が出ます。" : "md ファイルを入れると、ここに内容が出ます。";
+  $("step-source").textContent = on ? t("popup_step_source_github") : t("popup_step_source");
+  $("step-check-empty").textContent = on ? t("popup_step_check_empty_github") : t("popup_step_check_empty");
 }
 
 export function setupFileSourceToggle() {
@@ -51,7 +60,7 @@ export function applyAdvanced(on: boolean) {
   markdownBoxEl.hidden = !on && !markdownEl.value;
   // 上級者向けでは貼り付けに使うので、「読み込んだ md を見る」を開いておく。普段はたたむ(確認のためだけの欄なので)
   $<HTMLDetailsElement>("markdown-fold").open = on;
-  $("markdown-note").textContent = on ? "(編集・貼り付け可)" : "(確認用)";
+  $("markdown-note").textContent = on ? t("popup_markdown_note_edit") : t("popup_markdown_note_view");
 }
 
 /**
@@ -61,10 +70,10 @@ export function applyAdvanced(on: boolean) {
 export function showCopied() {
   const button = $<HTMLButtonElement>("diagnose-copy");
   clearTimeout(state.copiedTimer);
-  button.textContent = "コピーしました ✓";
+  button.textContent = t("popup_copied");
   button.classList.add("copied");
   state.copiedTimer = setTimeout(() => {
-    button.textContent = "コピー";
+    button.textContent = t("popup_copy");
     button.classList.remove("copied");
   }, 2000);
 }

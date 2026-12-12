@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Last One Click - note と SNS の投稿の下書き",
+  "name": "__MSG_extName__",
   "short_name": "Last One Click",
   "version": "0.2.2",
-  "description": "Markdown を選ぶだけで、note の記事と SNS の投稿の下書きを組み立てます。投稿・公開のボタンは押しません。最後のワンクリックは、あなたの手で。",
+  "description": "__MSG_extDescription__",
+  "default_locale": "ja",
   "homepage_url": "https://shibuhachi.works/last-one-click/",
   "minimum_chrome_version": "120",
   "icons": {

@@ -1,0 +1,509 @@
+{
+  "extName": {
+    "message": "Last One Click - Markdown to post drafts"
+  },
+  "extDescription": {
+    "message": "Turn one Markdown file into drafts for social posts and note, a Japanese blog site. It never presses Post. The last click is yours."
+  },
+  "popup_subtitle": {
+    "message": "Draft builder"
+  },
+  "popup_usage": {
+    "message": "How to use"
+  },
+  "popup_open_window": {
+    "message": "Open in window"
+  },
+  "popup_open_window_title": {
+    "message": "Opens this panel in its own window. What you have entered so far comes along."
+  },
+  "popup_extra_offer_editor": {
+    "message": "This page can take a draft too."
+  },
+  "popup_extra_offer_site": {
+    "message": "You can let this site take drafts too."
+  },
+  "popup_extra_enable": {
+    "message": "Turn on"
+  },
+  "popup_dest_head": {
+    "message": "Fill into"
+  },
+  "popup_dest_auto": {
+    "message": "(picked from the tab you have open)"
+  },
+  "popup_step_source": {
+    "message": "① Add a file"
+  },
+  "popup_step_source_github": {
+    "message": "① Load an article"
+  },
+  "popup_github_summary": {
+    "message": "Load from GitHub"
+  },
+  "popup_load": {
+    "message": "Load"
+  },
+  "popup_github_token_choice": {
+    "message": "Token to use"
+  },
+  "popup_github_hint": {
+    "message": "Paste the URL of an article folder or of a pull request (…/pull/123)."
+  },
+  "popup_github_article": {
+    "message": "Article to load"
+  },
+  "popup_github_pick_load": {
+    "message": "Load this article"
+  },
+  "popup_file_source_open": {
+    "message": "Add from a file or by pasting"
+  },
+  "popup_file_source_close": {
+    "message": "Hide file and paste"
+  },
+  "popup_drop_title": {
+    "message": "Drop an md file and images (folders and ZIPs work too)"
+  },
+  "popup_drop_or": {
+    "message": "or"
+  },
+  "popup_pick_md": {
+    "message": "Choose md file"
+  },
+  "popup_pick_image": {
+    "message": "Choose images"
+  },
+  "popup_paste_summary": {
+    "message": "Paste md"
+  },
+  "popup_paste_aria": {
+    "message": "md to paste"
+  },
+  "popup_paste_placeholder": {
+    "message": "---\ntitle: Post title\nhashtags: [AI, indiedev]\n---\n\n## The body starts here"
+  },
+  "popup_paste_hint": {
+    "message": "It is read the same way as a chosen md file. Add body images with \"Choose images\".\nWhat you paste stays inside this extension and is never sent anywhere."
+  },
+  "popup_step_check": {
+    "message": "② Check the contents"
+  },
+  "popup_step_check_empty": {
+    "message": "Add an md file to see its contents here."
+  },
+  "popup_step_check_empty_github": {
+    "message": "Load a GitHub URL to see its contents here."
+  },
+  "popup_fields_head": {
+    "message": "What goes in"
+  },
+  "popup_fields_from_md": {
+    "message": "(from the md file)"
+  },
+  "popup_fields_from_md_title": {
+    "message": "Values read from the md file. You can change them under \"Edit\"."
+  },
+  "popup_fields_edit": {
+    "message": "Edit"
+  },
+  "popup_field_title": {
+    "message": "Title"
+  },
+  "popup_field_hashtags": {
+    "message": "Hashtags"
+  },
+  "popup_field_magazine": {
+    "message": "Magazine"
+  },
+  "popup_field_price_paid": {
+    "message": "Price (paid)"
+  },
+  "popup_field_price": {
+    "message": "Price"
+  },
+  "popup_field_none": {
+    "message": "None"
+  },
+  "popup_field_title_missing": {
+    "message": "(missing; add one under \"Edit\")"
+  },
+  "popup_price_yen": {
+    "message": "¥$PRICE$",
+    "placeholders": {
+      "price": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_ph_title": {
+    "message": "(enter a title)"
+  },
+  "popup_ph_hashtags": {
+    "message": "(none; separate with commas)"
+  },
+  "popup_ph_magazine": {
+    "message": "(none)"
+  },
+  "popup_ph_price": {
+    "message": "(none; in yen for a paid post)"
+  },
+  "popup_picked_md": {
+    "message": "md file: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked_header_image": {
+    "message": "Header image: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked_body_images": {
+    "message": "Body images: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked": {
+    "message": "Received: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_markdown_summary": {
+    "message": "View the loaded md"
+  },
+  "popup_markdown_label": {
+    "message": "Loaded contents"
+  },
+  "popup_markdown_note_view": {
+    "message": "(read only)"
+  },
+  "popup_markdown_note_edit": {
+    "message": "(you can edit or paste)"
+  },
+  "popup_markdown_note_title": {
+    "message": "For checking only."
+  },
+  "popup_markdown_placeholder": {
+    "message": "---\ntitle: Post title\nhashtags: [AI, indiedev]\nmagazine: Magazine name\n---\n\n## The body starts here"
+  },
+  "popup_step_make": {
+    "message": "③ Create the draft"
+  },
+  "popup_rewrite_hint": {
+    "message": "Replaces the title, body, and header image."
+  },
+  "popup_rewrite_target": {
+    "message": "Article open now: \"$TITLE$\"",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_untitled": {
+    "message": "(untitled)"
+  },
+  "popup_submit_note": {
+    "message": "Create note draft"
+  },
+  "popup_submit_rewrite": {
+    "message": "Rewrite this article"
+  },
+  "popup_submit_new": {
+    "message": "Create as a new draft"
+  },
+  "popup_submit_hint_new_tab": {
+    "message": "Opens note in a new tab and fills in the draft."
+  },
+  "popup_submit_hint_rewrite": {
+    "message": "Fills in the tab you have open."
+  },
+  "popup_submit_hint_this_page": {
+    "message": "Fills the draft into the page you have open."
+  },
+  "popup_submit_hint_extra_new": {
+    "message": "Opens a new article in a new tab and fills in the draft."
+  },
+  "popup_unavailable_here": {
+    "message": "(not available on this page)"
+  },
+  "popup_unavailable_rewrite": {
+    "message": "(not available when rewriting)"
+  },
+  "popup_sns_fill": {
+    "message": "Create draft"
+  },
+  "popup_sns_fill_service": {
+    "message": "Create $SERVICE$ draft",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_credit_label": {
+    "message": "Add a \"Drafted with Last One Click\" line (in Japanese) and #LastOneClick at the end of the article"
+  },
+  "popup_credit_title": {
+    "message": "Adds the Japanese line \"この記事は、Last One Click で下書きしました。\" (\"Drafted with Last One Click\", linked to the store) at the end of the body, and adds #LastOneClick to the hashtags."
+  },
+  "popup_article_options": {
+    "message": "Article settings"
+  },
+  "popup_opt_toc": {
+    "message": "contents"
+  },
+  "popup_opt_tables": {
+    "message": "tables as lists"
+  },
+  "popup_opt_embed": {
+    "message": "embeds"
+  },
+  "popup_opt_images": {
+    "message": "images"
+  },
+  "popup_opt_skip_review": {
+    "message": "go on to publish settings"
+  },
+  "popup_opt_none": {
+    "message": "none"
+  },
+  "popup_opt_sep": {
+    "message": ", "
+  },
+  "popup_token_default": {
+    "message": "Token $N$",
+    "placeholders": {
+      "N": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_toc_label": {
+    "message": "Add a table of contents at the top"
+  },
+  "popup_toc_title": {
+    "message": "Builds a table of contents from the headings (## and ###). Articles without headings get none."
+  },
+  "popup_tables_label": {
+    "message": "Turn tables into bullet lists"
+  },
+  "popup_tables_title": {
+    "message": "note has no tables, so each table row becomes one bullet (the first column in bold, the rest joined as \"header: value\"). When this is off, tables are not filled in as they are."
+  },
+  "popup_skip_review_label": {
+    "message": "Skip the body check and go on to the publish settings"
+  },
+  "popup_skip_review_title": {
+    "message": "Goes on to fill in the hashtags and magazine as well."
+  },
+  "popup_extra_toggle_label": {
+    "message": "Extra site"
+  },
+  "popup_extra_toggle_title": {
+    "message": "Turning this off removes the permission for this site."
+  },
+  "popup_ext_settings": {
+    "message": "Extension settings"
+  },
+  "popup_advanced_label": {
+    "message": "Show advanced settings"
+  },
+  "popup_advanced_title": {
+    "message": "Makes ① start with \"Load from GitHub\" (file and paste are folded away) and shows the selectors URL and GitHub token fields."
+  },
+  "popup_github_tokens_label": {
+    "message": "GitHub tokens (private repositories only)"
+  },
+  "popup_token_add": {
+    "message": "+ Add token"
+  },
+  "popup_save": {
+    "message": "Save"
+  },
+  "popup_token_hint": {
+    "message": "The name is only for telling tokens apart (empty means \"Token 1\" and so on). When loading, pick one under \"Token to use\" below the URL.\nIt needs \"Contents: Read\" and \"Pull requests: Read\".\nTokens are saved only inside this extension, and the one you pick is sent only to GitHub."
+  },
+  "popup_token_name": {
+    "message": "Name"
+  },
+  "popup_token_name_aria": {
+    "message": "Token name"
+  },
+  "popup_token_aria": {
+    "message": "GitHub token"
+  },
+  "popup_token_delete": {
+    "message": "Delete"
+  },
+  "popup_token_none": {
+    "message": "None (public repository)"
+  },
+  "popup_selectors_summary": {
+    "message": "URL of selectors/note.json"
+  },
+  "popup_selectors_ph": {
+    "message": "(use the default)"
+  },
+  "popup_selectors_hint": {
+    "message": "Leave this empty normally (it is not an article URL)."
+  },
+  "popup_diagnose_summary": {
+    "message": "Diagnostics (when it doesn't work)"
+  },
+  "popup_diagnose_hint": {
+    "message": "Press it on a note editor tab to copy a list of the page's parts.\nIt leaves out the article body and sign-in details."
+  },
+  "popup_diagnose_button": {
+    "message": "Get DOM info"
+  },
+  "popup_copy": {
+    "message": "Copy"
+  },
+  "popup_copied": {
+    "message": "Copied ✓"
+  },
+  "popup_diagnose_ph": {
+    "message": "(the result shows here)"
+  },
+  "popup_version_title": {
+    "message": "Last One Click version"
+  },
+  "popup_account_note_title": {
+    "message": "The account signed in to note."
+  },
+  "popup_account_site_title": {
+    "message": "The account signed in to $HOST$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_sns_title": {
+    "message": "The account signed in to $SERVICE$ (read from the tab you have open).",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_target": {
+    "message": "Article setting: $WANT$",
+    "placeholders": {
+      "want": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_mismatch": {
+    "message": "⚠️ The signed-in account ($ID$) differs from the article setting ($WANT$).",
+    "placeholders": {
+      "id": {
+        "content": "$1"
+      },
+      "want": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_row_translations": {
+    "message": "Titles and descriptions in other languages"
+  },
+  "popup_sns_row_subtitles": {
+    "message": "Subtitle files"
+  },
+  "popup_sns_row_related": {
+    "message": "Related video"
+  },
+  "popup_sns_missing": {
+    "message": "The md has no text for $SERVICE$ ($KEYS$)",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "keys": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_window": {
+    "message": "$SERVICE$ can't be filled from a separate window. Open the popup from the toolbar icon on the $SERVICE$ post tab.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_open_tab": {
+    "message": "Open the $SERVICE$ post tab and open the popup again from the toolbar icon (this tab can't be filled).",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_need_md": {
+    "message": "Add an md file to turn this on."
+  },
+  "popup_sns_hint_no_text": {
+    "message": "The md has no text for $SERVICE$, so there is nothing to fill in.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_ready": {
+    "message": "Fills the $SERVICE$ post screen you have open. Choose the video on $SERVICE$ yourself. It never presses the post button.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "post": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_settings": {
+    "message": " For settings, it presses only the buttons and switches for the values chosen in the md (none if they already match)."
+  },
+  "popup_sns_hint_image": {
+    "message": " Images such as thumbnails go into the upload fields from the images received with the md."
+  },
+  "popup_sns_hint_translations": {
+    "message": " If a language's title and description dialog is open under Subtitles, it fills in that language's title and description (it never presses Publish)."
+  },
+  "popup_sns_hint_subtitles": {
+    "message": " If a language's subtitle screen is open, it has you upload that language's subtitle file (it presses only Upload file and With timing, never Publish or Save draft)."
+  },
+  "popup_sns_hint_related": {
+    "message": " On the upload screen, when filling is done a Next button shows in the notice; pressing it goes on to Video elements to fill in the related video and subtitles."
+  },
+  "popup_sns_hint_weight": {
+    "message": " About $W$/$MAX$ characters.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_over": {
+    "message": " That is over the limit, so it may not post as it is."
+  }
+}

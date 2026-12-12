@@ -12,6 +12,7 @@ import {
 import { clearGitHubTokenPins, loadGitHubTokens, pinGitHubTokenChoice, rememberGitHubTokenChoice, saveGitHubTokens } from "../github-token";
 import { $, setStatus } from "./dom";
 import { githubUrlEl } from "./elements";
+import { t } from "../i18n";
 
 const listEl = () => $<HTMLDivElement>("github-tokens");
 const addEl = () => $<HTMLButtonElement>("github-token-add");
@@ -21,26 +22,26 @@ function newId(): string {
   return `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function tokenRow(t: GitHubToken): HTMLDivElement {
+function tokenRow(item: GitHubToken): HTMLDivElement {
   const row = document.createElement("div");
   row.className = "row token-row";
-  row.dataset.id = t.id;
+  row.dataset.id = item.id;
   const label = document.createElement("input");
   label.className = "token-label";
   label.type = "text";
-  label.placeholder = "呼び名";
-  label.setAttribute("aria-label", "トークンの呼び名");
-  label.value = t.label;
+  label.placeholder = t("popup_token_name");
+  label.setAttribute("aria-label", t("popup_token_name_aria"));
+  label.value = item.label;
   const token = document.createElement("input");
   token.className = "token-value";
   token.type = "password";
   token.autocomplete = "off";
   token.placeholder = "github_pat_…";
-  token.setAttribute("aria-label", "GitHub トークン");
-  token.value = t.token;
+  token.setAttribute("aria-label", t("popup_token_aria"));
+  token.value = item.token;
   const del = document.createElement("button");
   del.type = "button";
-  del.textContent = "削除";
+  del.textContent = t("popup_token_delete");
   del.addEventListener("click", () => {
     row.remove();
     if (listEl().children.length === 0) listEl().append(tokenRow({ id: newId(), label: "", token: "" }));
@@ -80,7 +81,7 @@ export async function refreshGitHubTokenChoice(): Promise<void> {
   const pick = $("github-token-pick");
   pick.hidden = tokens.length === 0;
   const select = choiceEl();
-  const options = [new Option("なし(公開のリポジトリ)", NO_TOKEN), ...tokens.map((t, i) => new Option(githubTokenLabel(t, i), t.id))];
+  const options = [new Option(t("popup_token_none"), NO_TOKEN), ...tokens.map((tk, i) => new Option(githubTokenLabel(tk, i, (n) => t("popup_token_default", [String(n)])), tk.id))];
   select.replaceChildren(...options);
   select.value = chooseGitHubToken(tokens, choices, choiceAccount);
 }
