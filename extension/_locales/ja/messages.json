@@ -1764,5 +1764,1107 @@
         "content": "$1"
       }
     }
+  },
+  "sns_quote": {
+    "message": "「$L$」",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_not_found": {
+    "message": "「$L$」の欄が見つかりませんでした",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_many": {
+    "message": "「$L$」の欄が 2 つ以上あり、どれに入れるか分かりませんでした",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_invalid": {
+    "message": "「$L$」の値が分かりませんでした($C$ のどれかで書いてください)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "c": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_field_not_empty": {
+    "message": "「$L$」の欄にもう文字があるので、消さずに止めました",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_missing_item": {
+    "message": "「$L$」に、md に書いた名前の項目が見つかりませんでした(YouTube の画面に出る名前と同じか確かめてください。見つかったものにはチェックを入れました)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_missing_file": {
+    "message": "「$L$」の画像が見つかりませんでした(md に書いた画像を、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_wrong_type": {
+    "message": "「$L$」に、この種類の画像は入れられません(JPG か PNG にしてください)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_press_done": {
+    "message": "「$L$」にチェックを入れました。開いているダイアログの「完了」を自分で押してください",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_failed": {
+    "message": "「$L$」の欄に入れられませんでした",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_filled": {
+    "message": "「$L$」に入れました",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_fill_failed_hint": {
+    "message": "$S$ の投稿画面に入れられませんでした。$HINT$",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_items_count": {
+    "message": "$N$ 項目",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_filled_check_post": {
+    "message": "$S$ の$W$に入れました。動画を選んで、中身を確かめてから、自分で「$P$」を押してください。",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      },
+      "p": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_filled_some": {
+    "message": "$W$には入れました。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_empty_then_retry": {
+    "message": "欄を空にしてから、もう一度押してください。"
+  },
+  "sns_items_failed_count": {
+    "message": "$N$ 項目に入れられませんでした(「詳細」で確かめてください)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_service_unknown": {
+    "message": "入れる先のサービスが分かりませんでした。ポップアップを開き直してください。"
+  },
+  "sns_continue": {
+    "message": "続ける"
+  },
+  "sns_next": {
+    "message": "次へ"
+  },
+  "sns_steps_no_screen": {
+    "message": "$S$ の「作成」の画面が見つかりませんでした。$HINT$\n\n✗ $W$の画面のどれも見つかりませんでした(見出し: $H$)",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      },
+      "w": {
+        "content": "$3"
+      },
+      "h": {
+        "content": "$4"
+      }
+    }
+  },
+  "sns_steps_stuck": {
+    "message": "画面の「次へ」を押しましたが、「$A$」の画面のままでした。$S$ の画面を確かめて、次の画面に進んだら、この知らせの「続ける」を押してください(次の画面の項目を入れます)。\n\n✗ 「$A$」の次の画面に進みませんでした",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_filling": {
+    "message": "「$A$」の画面に入れています。",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_skipped": {
+    "message": "– 「$L$」は md($K$:)に無いので、そのままにしました",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "k": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_head_empty": {
+    "message": "「$A$」の画面です。md に入れるものが無いので、そのままにしました。",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_head_ok": {
+    "message": "「$A$」の画面の$W$に入れました。",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_head_ng": {
+    "message": "「$A$」の画面で、入れられなかったものがあります(「詳細」で確かめてください)。",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_last": {
+    "message": "確かめてから「$P$」を押してください(拡張は押しません)。",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_go_next": {
+    "message": "確かめてから、この知らせの「次へ」を押してください($S$ の画面の「次へ」を押して、次の画面の項目を入れます)。",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_next_many": {
+    "message": "「$F$」の画面の「次へ」が2 つ以上あり、どれか分かりませんでした。$S$ の画面で自分で「次へ」を押してから、この知らせの「続ける」を押してください(次の画面の項目を入れます)。\n\n✗ 画面の「次へ」($T$)が2 つ以上あり、どれか分かりませんでした",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_steps_next_missing": {
+    "message": "「$F$」の画面の「次へ」が見つかりませんでした。$S$ の画面で自分で「次へ」を押してから、この知らせの「続ける」を押してください(次の画面の項目を入れます)。\n\n✗ 画面の「次へ」($T$)が見つかりませんでした",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_steps_next_failed": {
+    "message": "「$F$」の画面の「次へ」を押せませんでした($E$)。自分で「次へ」を押してから、この知らせの「続ける」を押してください。",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_wait": {
+    "message": "入れています。投稿画面は操作せずにお待ちください。"
+  },
+  "sns_tab_unknown": {
+    "message": "入れる先のタブが分かりませんでした。ポップアップを開き直してください。"
+  },
+  "sns_tab_busy": {
+    "message": "$S$ のタブに入れている途中です。右下の知らせを確かめてください。",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_filling_post": {
+    "message": "$S$ の投稿画面に入れています。",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_screen_busy": {
+    "message": "$S$ の画面に入れている途中です。右下の知らせを確かめてください。",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_screen_failed": {
+    "message": "$S$ の画面に入れられませんでした。$S$ のタブでツールバーのアイコンを押して、ポップアップを開き直してください。",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_busy": {
+    "message": "YouTube の画面に入れている途中です。右下の知らせを確かめてから、もう一度押してください。"
+  },
+  "yt_sub_ambiguous": {
+    "message": "YouTube の字幕の画面が 2 つ以上出ていて($L$)、どの言語に入れるか分かりませんでした。入れたい言語の字幕の画面だけを開いてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_ambiguous": {
+    "message": "YouTube の「タイトルと説明」のダイアログが 2 つ以上出ていて($L$)、どの言語に入れるか分かりませんでした。ほかのダイアログを閉じて、入れたい言語のダイアログだけを開いてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_no_md": {
+    "message": "YouTube の「$L$」の「タイトルと説明」のダイアログが開いていますが、md にほかの言語のタイトルと説明がありません。md の youtube_translations:(か youtube_title_en:・youtube_en: のような言語コードの形)に書いてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_details_nothing": {
+    "message": "YouTube の「詳細」には、md に入れるものがありません。"
+  },
+  "yt_related_needs_upload": {
+    "message": "関連動画(youtube_related)は、YouTube Studio のアップロードのダイアログの「動画の要素」で入れます。動画を選んでアップロードのダイアログを開いてから、もう一度押してください。"
+  },
+  "yt_sub_screen_missing": {
+    "message": "YouTube の字幕の画面が見つかりませんでした。YouTube Studio で、動画の「字幕」の言語の「追加」(か、アップロードの「動画の要素」の「字幕」の「追加」)を押して字幕の画面を開いてから、もう一度押してください。"
+  },
+  "yt_tr_dialog_missing": {
+    "message": "YouTube の「タイトルと説明」のダイアログが見つかりませんでした。YouTube Studio の動画の「字幕」で、言語の「タイトルと説明」の「追加」(か「編集」)を押してダイアログを開いてから、もう一度押してください。"
+  },
+  "yt_sub_has": {
+    "message": "(書いてある言語: $L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_no_file_for_lang": {
+    "message": "YouTube の「$L$」の字幕の画面が開いていますが、md にその言語の字幕ファイルがありません$H$。字幕ファイルの名前に言語コードを付けて(例: clip.ar.srt)md と一緒に入れるか、md の youtube_subtitles_<言語コード>:(例: youtube_subtitles_ar: ./clip.ar.srt)・youtube_subtitles: に書いてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_file_missing": {
+    "message": "字幕ファイル($P$)が見つかりませんでした。md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください。",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_uploaded": {
+    "message": "YouTube の「$L$」の字幕に、$N$ をアップロードさせました。字幕の中身とタイミングを確かめてから、自分で「公開」(か「ドラフトを保存」)を押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_no_upload": {
+    "message": "YouTube の「$L$」の字幕の画面に「ファイルをアップロード」が見つかりませんでした。字幕がまだ無い言語の字幕の画面を開いて、「字幕を追加」の方法を選ぶ画面が出ているときに、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_many": {
+    "message": "YouTube の字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした。ほかの画面を閉じてから、もう一度押してください。"
+  },
+  "yt_sub_failed": {
+    "message": "YouTube の「$L$」の字幕に、$N$ を入れられませんでした。字幕の画面を開き直してから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_titles": {
+    "message": "タイトルと説明"
+  },
+  "yt_rest_subtitle": {
+    "message": "字幕"
+  },
+  "yt_rest_item": {
+    "message": "「$L$」の$W$",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_item_video": {
+    "message": "「$L$」の$W$(動画の言語)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_text": {
+    "message": "次は$F$を入れます(残り: $R$)。",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "r": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_list_busy": {
+    "message": "ほかのダイアログか字幕の画面が開いています。字幕の画面で「公開」を押すか、ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。"
+  },
+  "yt_list_next_publish": {
+    "message": "「公開」(か「更新」)を押したあと、もう一度押すと、$R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_next_update": {
+    "message": "「更新」を押したあと、もう一度押すと、$R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_no_file": {
+    "message": "$L$は字幕ファイルが見つからず、入れませんでした(md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_translated": {
+    "message": "「$L$」の言語のダイアログを開いて、$F$に入れました。中身を確かめてから、自分で「更新」を押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_list_done_subs": {
+    "message": "$L$は字幕を入れました。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_ask_video": {
+    "message": "あとは動画の言語(「$L$」)です。アップロードのときに「動画の要素」で入れていれば要りません。まだなら、もう一度押すと「手動でアップロード」を開いて入れます。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_video_filled": {
+    "message": "動画の言語(「$L$」)の「手動でアップロード」を開いて、字幕ファイルを入れました。アップロードのダイアログの「続行」を自分で押し、字幕の中身とタイミングを確かめてから「公開」を押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_sub_filled": {
+    "message": "「$L$」の字幕の画面を開いて、字幕ファイルをアップロードさせました。字幕の中身とタイミングを確かめてから、自分で「公開」(か「ドラフトを保存」)を押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_missing_file": {
+    "message": "「$L$」の字幕ファイルが見つかりませんでした。md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_many": {
+    "message": "字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした。ほかの画面を閉じてから、もう一度押してください。"
+  },
+  "yt_list_sub_failed": {
+    "message": "「$L$」の字幕の画面を開きましたが、字幕ファイルを入れられませんでした。字幕の画面で「ファイルをアップロード」を選べる状態で、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_menu": {
+    "message": "「$L$」を「言語を追加」の一覧で見つけられず、足せませんでした。言語の名前を Studio の一覧に出る名前で md に書くか、自分で足してから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_dialog": {
+    "message": "「$L$」の言語のダイアログで、「手動字幕起こし」の「追加」が見つかりませんでした。ダイアログで字幕を入れてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_editor": {
+    "message": "「$L$」の「手動字幕起こし」の「追加」を押しましたが、字幕の画面が開きませんでした。字幕の画面を開いてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_upload": {
+    "message": "動画の言語(「$L$」)の「手動でアップロード」を開けませんでした。「手動でアップロード」を押してから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_close": {
+    "message": "「$L$」はもう字幕(やタイトルと説明)が入っているので、言語のダイアログを閉じようとしましたが、閉じられませんでした。「更新」が押せるときは中身を確かめて「更新」を押し、ダイアログを閉じてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_fields": {
+    "message": "「$L$」の言語のダイアログで、「タイトルと説明」の「タイトル」「説明」の欄が見つかりませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_titled": {
+    "message": "md のタイトルと説明の言語($L$)は、どれもタイトルと説明が入っています。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_all_done": {
+    "message": "md の字幕ファイルの言語$D$は、どれも字幕を入れました。",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_done_paren": {
+    "message": "($L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_head_some": {
+    "message": "「$L$」の$F$には入れましたが、",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_dlg_head": {
+    "message": "「$L$」の",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_not_empty": {
+    "message": "$F$はもう文字があるので、消さずにそのままにしました",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_not_found": {
+    "message": "$F$の欄が見つかりませんでした",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_many": {
+    "message": "$F$の欄が 2 つ以上あり、どれに入れるか分かりませんでした",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_failed": {
+    "message": "$F$に入れられませんでした",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_tail_ok": {
+    "message": "中身を確かめてから、自分で「更新」を押してください。"
+  },
+  "yt_dlg_tail_retry": {
+    "message": "言語のダイアログを開き直してから、もう一度押してください。"
+  },
+  "yt_dlg_error": {
+    "message": "YouTube の$H$$W$。$T$",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_dlg_subs": {
+    "message": "字幕を入れるときは、ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。"
+  },
+  "yt_dlg_ambiguous": {
+    "message": "YouTube の言語のダイアログが 2 つ以上開いていて、どれに入れるか分かりませんでした。ダイアログを閉じて、入れたい言語のダイアログだけを開いてから、もう一度押してください。"
+  },
+  "yt_dlg_languages": {
+    "message": "YouTube の言語のダイアログに言語が 2 つ以上出ていて($L$)、どの言語に入れるか分かりませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_no_language": {
+    "message": "YouTube の言語のダイアログの言語が読めませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください(一覧から開いて入れます)。"
+  },
+  "yt_dlg_missing": {
+    "message": "YouTube の「$L$」の言語のダイアログが開いていますが、md に「$L$」のタイトルと説明がありません(書いてある言語: $H$)。$S$",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      },
+      "s": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_dlg_no_fields": {
+    "message": "YouTube の「$L$」の言語のダイアログに、「タイトルと説明」の「タイトル」「説明」の欄が見つかりませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_already": {
+    "message": "YouTube の「$L$」の$F$には、もう文字が入っています(消さずにそのままにしました)。「更新」が押せるときは中身を確かめて「更新」を押し、ダイアログを閉じてから、もう一度押すと、次の言語に入れます。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_dlg_filled": {
+    "message": "YouTube の「$L$」の$F$に入れました。中身を確かめてから、自分で「更新」を押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_tr_not_in_md": {
+    "message": "md の youtube_translations に「$L$」がありません(書いてある言語: $H$)。言語の名前は、ダイアログの右上に出る名前で書いてください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_tr_service": {
+    "message": "YouTube の「$L$」",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_hint": {
+    "message": "「タイトルと説明」のダイアログを開き直してから、もう一度押してください。"
+  },
+  "yt_tr_filled": {
+    "message": "YouTube の「$L$」の$F$に入れました。中身を確かめてから、自分で「$P$」を押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      },
+      "p": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_open_captions": {
+    "message": "字幕の画面が開いたままです。中身を確かめて「完了」で閉じてから"
+  },
+  "yt_open_picker": {
+    "message": "字幕の言語を選ぶダイアログが開いたままです。閉じてから"
+  },
+  "yt_open_then_next": {
+    "message": "$O$、もう一度「次へ」を押してください。",
+    "placeholders": {
+      "o": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_no_dialog": {
+    "message": "YouTube Studio のアップロードのダイアログが見つかりませんでした(探したもの: ytcp-uploads-dialog)"
+  },
+  "yt_next_missing": {
+    "message": "画面の「次へ」が見つかりませんでした(探したもの: #next-button)"
+  },
+  "yt_next_many": {
+    "message": "画面の「次へ」が 2 つ以上あり、どれを押すか分かりませんでした"
+  },
+  "yt_next_not_next": {
+    "message": "画面の右下のボタンが「次へ」ではありませんでした(「$T$」)。押していません",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_next_disabled": {
+    "message": "画面の「次へ」が押せない状態でした。画面に出ている必須の欄・エラーを確かめてください"
+  },
+  "yt_next_failed": {
+    "message": "画面の「次へ」を押せませんでした($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_next_stuck": {
+    "message": "画面の「次へ」を押しましたが、次の画面に進みませんでした。画面に出ている必須の欄・エラーを確かめてください"
+  },
+  "yt_related_label": {
+    "message": "「関連動画」($V$)",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_no_button": {
+    "message": "「関連動画」の追加のボタンが見つかりませんでした(探したもの: #related-video-button・「関連動画」の行のボタン)"
+  },
+  "yt_related_many": {
+    "message": "「関連動画」のボタンが 2 つ以上あり、どれを押すか分かりませんでした"
+  },
+  "yt_related_press_failed": {
+    "message": "「関連動画」のボタンを押せませんでした($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_no_dialog": {
+    "message": "関連動画を選ぶダイアログ(検索の欄のあるもの)が開きませんでした"
+  },
+  "yt_related_no_search": {
+    "message": "ダイアログに検索の欄が見つかりませんでした"
+  },
+  "yt_related_no_results": {
+    "message": "「$Q$」で検索しましたが、候補が出ませんでした",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_not_updated": {
+    "message": "「$Q$」で検索しましたが、候補が検索の結果に変わりませんでした。自分で選んでください",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_pick_failed": {
+    "message": "候補「$T$」を押せませんでした($E$)",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_related_first": {
+    "message": "(同じものが見つからなかったので、最初の候補です。違えば選び直してください)"
+  },
+  "yt_related_open": {
+    "message": "候補「$T$」を選びました$N$。ダイアログが開いたままなので、選べているか確かめて閉じてください",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_related_chosen": {
+    "message": "「$T$」を選びました$N$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_label": {
+    "message": "「字幕」($L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_label_bare": {
+    "message": "「字幕」"
+  },
+  "yt_sub_add_missing": {
+    "message": "「字幕」の「追加」が見つかりませんでした(探したもの: #subtitles-button・「字幕」の行の「追加」)"
+  },
+  "yt_sub_add_many": {
+    "message": "「字幕」の「追加」が 2 つ以上あり、どれを押すか分かりませんでした"
+  },
+  "yt_sub_add_failed": {
+    "message": "「字幕」の「追加」を押せませんでした($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_editor_missing": {
+    "message": "「追加」を押しましたが、字幕の画面が開きませんでした(探したもの: ytve-captions-editor-modal)"
+  },
+  "yt_sub_lang_unread": {
+    "message": "開いた字幕の画面の言語が読めなかったので、入れていません。字幕の画面の言語を確かめて、違えば閉じてください"
+  },
+  "yt_sub_lang_other": {
+    "message": "開いた字幕の画面の言語が「$S$」だったので、入れていません。字幕の画面を閉じて、言語を確かめてください",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_video_lang_no_file": {
+    "message": "字幕の画面が動画の言語の「$S$」で開きましたが、md にその言語の字幕ファイルがないので、入れていません(md にある言語: $H$)",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_line_filled": {
+    "message": "$N$ をアップロードさせました(中身とタイミングを確かめて、字幕の画面の「完了」を自分で押してください)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_line_no_upload": {
+    "message": "字幕の画面に「ファイルをアップロード」が見つかりませんでした"
+  },
+  "yt_sub_line_many": {
+    "message": "字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした"
+  },
+  "yt_sub_line_failed": {
+    "message": "$N$ を入れられませんでした",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_line_no_file": {
+    "message": "字幕ファイル($P$)が見つかりませんでした(md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_lang_not_in_list": {
+    "message": "言語を選ぶ一覧に「$L$」が見つかりませんでした",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_lang_press_failed": {
+    "message": "言語「$L$」を押せませんでした($E$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_lang_confirm_failed": {
+    "message": "言語を選んだあとのボタンを押せませんでした($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_elements_nothing": {
+    "message": "「動画の要素」の画面です。md に関連動画(youtube_related)も字幕ファイルも無いので、ここでは何も入れません。確かめてから「次へ」を押してください。"
+  },
+  "yt_elements_filling": {
+    "message": "「動画の要素」に入れています。"
+  },
+  "yt_elements_where": {
+    "message": "「動画の要素」"
+  },
+  "yt_related_error": {
+    "message": "「関連動画」"
+  },
+  "yt_report_ok": {
+    "message": "$W$に入れました。確かめてから「次へ」を押してください。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_report_warn": {
+    "message": "$W$に入れました。⚠ の行を確かめてください。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_report_error": {
+    "message": "$W$に入れられなかったものがあります(「詳細」で確かめてください)。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_pressing_next": {
+    "message": "画面の「次へ」を押しています。"
+  },
+  "yt_checks": {
+    "message": "「チェック」の画面です。拡張は何も入れません。チェックの結果を確かめてから「次へ」を押してください。"
+  },
+  "yt_visibility": {
+    "message": "「公開設定」の画面です。拡張は何も入れず、「公開」「保存」も押しません。公開範囲などを確かめてから「保存」(公開)を押してください。"
+  },
+  "yt_step_unknown": {
+    "message": "どの画面か分かりませんでした"
+  },
+  "yt_step_is": {
+    "message": "「$S$」の画面です",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_pressed_next": {
+    "message": "画面の「次へ」を押しました。"
+  },
+  "yt_check_screen": {
+    "message": "$W$。画面を確かめてください。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_what_related": {
+    "message": "関連動画"
+  },
+  "yt_what_subtitles": {
+    "message": "字幕"
+  },
+  "yt_hint_go_elements": {
+    "message": "知らせの「次へ」を押すと、画面の「次へ」を押して「動画の要素」に進み、$W$を入れます。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_hint_go_next": {
+    "message": "知らせの「次へ」を押すと、画面の「次へ」を押して次の画面に進みます(md に関連動画・字幕が無いので、「動画の要素」では何も入れません)。"
   }
 }

@@ -23,6 +23,7 @@ export const YOUTUBE_SERVICE: SnsService = {
     {
       key: "youtube_title",
       label: "タイトル",
+      labelEn: "Title",
       // Studio は動画のファイル名を先にタイトルへ入れるので、入れ替える
       selectors: YOUTUBE_TITLE_SELECTORS,
       replace: true,
@@ -30,21 +31,24 @@ export const YOUTUBE_SERVICE: SnsService = {
     {
       key: "youtube",
       label: "説明",
+      labelEn: "Description",
       selectors: ["#description-textarea #textbox", 'ytcp-social-suggestions-textbox#description-textarea [contenteditable="true"]'],
     },
   ],
   settings: [
     // 「すべて表示」の中のタグの欄(ytcp-chip-bar)。1 つずつ入れて Enter で確定する
-    { key: "youtube_tags", label: "タグ", kind: "tags", selectors: ["#tags-container input#text-input", "ytcp-free-text-chip-bar input#text-input"] },
+    { key: "youtube_tags", label: "タグ", labelEn: "Tags", kind: "tags", selectors: ["#tags-container input#text-input", "ytcp-free-text-chip-bar input#text-input"] },
     {
       key: "youtube_kids",
       label: "子ども向けか",
+      labelEn: "Made for kids",
       kind: "choice",
       choices: { はい: radio("VIDEO_MADE_FOR_KIDS_MFK"), いいえ: radio("VIDEO_MADE_FOR_KIDS_NOT_MFK") },
     },
     {
       key: "youtube_age_restriction",
       label: "年齢制限",
+      labelEn: "Age restriction",
       kind: "choice",
       choices: { はい: radio("VIDEO_AGE_RESTRICTION_SELF"), いいえ: radio("VIDEO_AGE_RESTRICTION_NONE") },
       // ラジオボタンは「年齢制限(詳細設定)」の枠にたたまれていて、そのままでは見えない(2026-12-09 に実機で)。
@@ -54,18 +58,21 @@ export const YOUTUBE_SERVICE: SnsService = {
     {
       key: "youtube_paid_promotion",
       label: "有料プロモーション",
+      labelEn: "Paid promotion",
       kind: "choice",
       choices: { はい: radio("VIDEO_PAID_PRODUCT_PLACEMENT_NOTIFY"), いいえ: radio("VIDEO_PAID_PRODUCT_PLACEMENT_NO") },
     },
     {
       key: "youtube_ai",
       label: "AI の使用",
+      labelEn: "Altered content",
       kind: "choice",
       choices: { はい: radio("VIDEO_HAS_ALTERED_CONTENT_YES"), いいえ: radio("VIDEO_HAS_ALTERED_CONTENT_NO") },
     },
     {
       key: "youtube_remix",
       label: "ショート リミックス",
+      labelEn: "Shorts remixing",
       kind: "choice",
       choices: {
         動画と音声: radio("REMIX_SOURCE_OPTION_OPT_IN"),
@@ -80,6 +87,7 @@ export const YOUTUBE_SERVICE: SnsService = {
     {
       key: "youtube_thumbnail",
       label: "サムネイル",
+      labelEn: "Thumbnail",
       kind: "image",
       selectors: ['ytcp-thumbnail-uploader input#file-loader[type="file"]', 'ytcp-video-thumbnail-editor input[type="file"]'],
     },
@@ -89,6 +97,7 @@ export const YOUTUBE_SERVICE: SnsService = {
     {
       key: "youtube_playlists",
       label: "再生リスト",
+      labelEn: "Playlists",
       kind: "checklist",
       trigger: ["ytcp-video-metadata-playlists ytcp-dropdown-trigger"],
       dialog: ["ytcp-playlist-dialog tp-yt-paper-dialog#dialog"],
@@ -97,7 +106,7 @@ export const YOUTUBE_SERVICE: SnsService = {
   ],
   // 有料プロモーション・AI の使用・タグなどは「すべて表示」の中にある。たたまれていると、押しても YouTube の値に入らなかった(2026-12-02 に実機で)。
   // ボタンは保存した HTML の ytcp-video-metadata-editor の #toggle-button(開いているときの文字は「折りたたむ」)
-  expand: { label: "すべて表示", selectors: ["ytcp-video-metadata-editor #toggle-button", "#toggle-button"], collapsedText: ["すべて表示", "Show more", "Showmore"] },
+  expand: { label: "すべて表示", labelEn: "Show more", selectors: ["ytcp-video-metadata-editor #toggle-button", "#toggle-button"], collapsedText: ["すべて表示", "Show more", "Showmore"] },
   // ログイン中のチャンネル(左の欄のチャンネル名と、右上のアイコン)。保存した画面の HTML から取った。
   // 動画のページ(/video/<ID>/…)では、左の欄が動画の欄になり、#entity-name に動画のタイトルが出る(2026-12-11 に実機で、ポップアップのアイコンの横に動画のタイトルが出た)。
   // そのページでは左の欄から読まない(名前は出さず、右上のアイコンだけを出す)。念のため、タイトルの欄と同じ文字も名前にしない
@@ -110,5 +119,7 @@ export const YOUTUBE_SERVICE: SnsService = {
     fromCallArg: { selector: "script", marker: "chunkedPrefetchResolvers", nameKey: "title", idKey: "channelId", sameIdAs: "CHANNEL_ID" },
   },
   postLabel: "公開",
+  postLabelEn: "Publish",
   openHint: "YouTube Studio で動画を選び、アップロードの画面の「詳細」を開いてから、もう一度押してください。",
+  openHintEn: "In YouTube Studio, choose the video and open \"Details\" on the upload screen, then try again.",
 };

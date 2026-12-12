@@ -2052,4 +2052,61 @@ describe("ブラウザの表示言語が英語のとき、ポップアップと 
     await editor.close();
     await popup.close();
   });
+  it("SNS の投稿画面の右下の知らせ(入れています・結果)も英語になる", async () => {
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker", { timeout: 15_000 }));
+    // 上の日本語の E2E と同じく、タブに入れる操作を差し替えて、知らせに渡した文だけを見る
+    await worker.evaluate(() => {
+      type Inject = { target: { tabId: number }; files?: string[]; args?: unknown[]; world?: string };
+      const g = globalThis as unknown as {
+        chrome: { scripting: { executeScript: (i: Inject) => Promise<unknown[]> } };
+        __origExec?: (i: Inject) => Promise<unknown[]>;
+        __snsCalls: Array<{ args: unknown[] }>;
+      };
+      g.__origExec ??= g.chrome.scripting.executeScript.bind(g.chrome.scripting);
+      g.__snsCalls = [];
+      g.chrome.scripting.executeScript = async (i) => {
+        g.__snsCalls.push({ args: i.args ?? [] });
+        const first = i.args?.[0];
+        if (Array.isArray(first) && first.length && typeof first[0] === "object") return [{ result: first.map(() => (i.world === "MAIN" ? "none" : "filled")) }];
+        return [{ result: null }];
+      };
+    });
+    try {
+      const popup = await context.newPage();
+      await popup.addInitScript(() => {
+        type Tab = { id?: number; url?: string };
+        const g = globalThis as unknown as { chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<Tab[]> } }; __closed: boolean };
+        const query = g.chrome.tabs.query.bind(g.chrome.tabs);
+        g.chrome.tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987656, url: "https://x.com/compose/post" }] : query(q));
+        g.__closed = false;
+        window.close = () => {
+          g.__closed = true;
+        };
+      });
+      await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+      await popup.locator("#sns-fill").waitFor({ state: "visible" });
+      const md = ["---", "title: test", 'x: "Post for X #tag"', "---", ""].join("\n");
+      await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+      await popup.locator("#fields").waitFor({ state: "visible" });
+      await safeClickLike(popup, "#sns-fill");
+      await popup.waitForFunction(() => (globalThis as unknown as { __closed: boolean }).__closed);
+      await worker.evaluate(async () => {
+        const g = globalThis as unknown as { __snsCalls: Array<{ args: unknown[] }> };
+        for (let i = 0; i < 50 && !g.__snsCalls.some((c) => c.args[1] === "ok" || c.args[1] === "error"); i++) await new Promise((r) => setTimeout(r, 100));
+      });
+      const shown = (await worker.evaluate(() => (globalThis as unknown as { __snsCalls: Array<{ args: unknown[] }> }).__snsCalls))
+        .filter((c) => c.args.length === 5 && typeof c.args[0] === "string" && typeof c.args[4] === "boolean")
+        .map((c) => c.args as [string, string]);
+      assert.deepEqual(shown.map(([, kind]) => kind), ["info", "ok"]);
+      assert.match(shown[0]![0], /^Filling the X post screen/);
+      assert.match(shown[1]![0], /^Filled "Post text" on X\./);
+      for (const [text] of shown) assert.deepEqual(text.match(/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]+/gu) ?? [], [], text);
+      await popup.close();
+    } finally {
+      await worker.evaluate(() => {
+        const g = globalThis as unknown as { chrome: { scripting: { executeScript: unknown } }; __origExec?: unknown };
+        if (g.__origExec) g.chrome.scripting.executeScript = g.__origExec;
+      });
+    }
+  });
 });

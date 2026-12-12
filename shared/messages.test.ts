@@ -8,6 +8,9 @@ import { getUiLang, listSep, sentences, setUiLang, t } from "./messages.js";
 import { checkNoteUrl, noteUrlProblem, rewriteSkippedLines } from "./note-rewrite.js";
 import { gifUploadHint } from "./upload-hint.js";
 import { paywallFailureMessage } from "./paywall.js";
+import { openHintOf, postLabelOf, quotedList, snsFillMessage } from "./sns.js";
+import { X_SERVICE } from "./sns-x.js";
+import { YOUTUBE_SERVICE } from "./sns-youtube.js";
 import { tableAsListNote } from "./table-list.js";
 
 describe("画面の言語に合わせた文", () => {
@@ -55,5 +58,22 @@ describe("画面の言語に合わせた文", () => {
     assert.deepEqual(rewriteSkippedLines({ hashtags: ["a"], price: 300 }), ["md hashtags: #a", "md price: ¥300"]);
     assert.equal(gifUploadHint([{ name: "x.gif" }]), "Make gifs 620px wide or less");
     assert.equal(paywallFailureMessage({ status: "no-button", count: 1 }), "Couldn't find 「ラインをこの場所に変更」 (Move the line here).\nDraw the line by hand.");
+  });
+  it("SNS の投稿画面の知らせ(入れた・止めた・項目ごと)も英語になり、欄の名前は英語の名前で出す", () => {
+    setUiLang("en");
+    const ok = snsFillMessage(X_SERVICE, X_SERVICE.fields, ["filled"]);
+    assert.equal(ok.error, false);
+    assert.equal(ok.text, 'Filled "Post text" on X. Choose the video and check everything, then press "Post" yourself.\n\n✓ Filled "Post text"');
+    assert.match(snsFillMessage(X_SERVICE, X_SERVICE.fields, ["notEmpty"]).text, /^The "Post text" field already has text, so it stopped without erasing it\. Empty the field, then try again\./);
+    assert.match(snsFillMessage(X_SERVICE, X_SERVICE.fields, ["notFound"]).text, /^Couldn't find the "Post text" field\./);
+    const yt = YOUTUBE_SERVICE.fields;
+    const m = snsFillMessage(YOUTUBE_SERVICE, yt.slice(0, 2), ["filled", "notEmpty"]);
+    assert.equal(m.error, true);
+    assert.match(m.text, /^Filled "Title"\. The "Description" field already has text/);
+    assert.equal(postLabelOf(YOUTUBE_SERVICE), "Publish");
+    assert.match(openHintOf(YOUTUBE_SERVICE), /^In YouTube Studio, /);
+    assert.equal(quotedList(["Title", "Tags"]), '"Title", "Tags"');
+    // 英語の知らせに日本語(ひらがな・カタカナ・漢字)が残っていない
+    for (const text of [ok.text, m.text, openHintOf(YOUTUBE_SERVICE)]) assert.deepEqual(text.match(/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]+/gu) ?? [], [], text);
   });
 });

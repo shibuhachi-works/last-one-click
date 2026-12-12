@@ -12,6 +12,7 @@
 //   6. ショート動画の投稿(#258): ポップアップに頼まれたら、SNS の投稿画面のタブ(activeTab)に md の文・設定を入れ、
 //      途中と結果をそのページの右下の知らせに出す(ポップアップは頼んだら閉じる。中身は lib/sns-run.ts)
 // 記事の中身には触らない。
+import { t } from "./lib/i18n";
 import { fetchCurrentUser } from "../../shared/current-user";
 import { EXTRA_SITE_ENABLED, EXTRA_SITE_NEW_ARTICLE_URL, fillProbe, isExtraSiteUrl, syncExtraSite, waitForNewEditor } from "../../shared/extra-site";
 import { chromeExtraSiteApi } from "./lib/extra-site";
@@ -124,8 +125,8 @@ const snsFilling = new Set<number>();
  */
 async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
   const service = snsServiceById(plan?.serviceId);
-  if (!service || typeof plan.tabId !== "number") return { ok: false, error: "入れる先のタブが分かりませんでした。ポップアップを開き直してください。" };
-  if (snsFilling.has(plan.tabId)) return { ok: false, error: `${service.name} のタブに入れている途中です。右下の知らせを確かめてください。` };
+  if (!service || typeof plan.tabId !== "number") return { ok: false, error: t("sns_tab_unknown") };
+  if (snsFilling.has(plan.tabId)) return { ok: false, error: t("sns_tab_busy", [service.name]) };
   const tabId = plan.tabId;
   const exec = async (i: SnsInject): Promise<unknown> => {
     const target = { tabId };
@@ -147,9 +148,9 @@ async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
     const busy = await snsPageBusyError(service.id, exec);
     if (busy) return { ok: false, error: busy };
     await exec({ files: [SNS_PAGE_SCRIPT] });
-    await banner(`${service.name} の投稿画面に入れています。`, "info");
+    await banner(t("sns_filling_post", [service.name]), "info");
   } catch (e) {
-    return { ok: false, error: `${service.name} のタブに入れられませんでした(${(e as Error).message})。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。` };
+    return { ok: false, error: t("msg_sns_fill_failed_why", [service.name, (e as Error).message]) };
   }
   snsFilling.add(tabId);
   // YouTube の「詳細」に入れたあとは、アップロードのダイアログなら知らせに「次へ」を付ける(押されたら、ページの中で画面を 1 段ずつ進める)

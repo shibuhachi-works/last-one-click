@@ -1764,5 +1764,1107 @@
         "content": "$1"
       }
     }
+  },
+  "sns_quote": {
+    "message": "\"$L$\"",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_not_found": {
+    "message": "Couldn't find the \"$L$\" field",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_many": {
+    "message": "There is more than one \"$L$\" field, so it couldn't tell which to fill",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_invalid": {
+    "message": "Didn't understand the value for \"$L$\" (write one of $C$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "c": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_field_not_empty": {
+    "message": "The \"$L$\" field already has text, so it stopped without erasing it",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_missing_item": {
+    "message": "Couldn't find some items named in the md under \"$L$\" (check that the names match what YouTube shows; the ones found were checked)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_missing_file": {
+    "message": "Couldn't find the image for \"$L$\" (drop the image named in the md together with the md, or add the whole article folder or ZIP)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_wrong_type": {
+    "message": "\"$L$\" can't take this kind of image (use JPG or PNG)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_press_done": {
+    "message": "Checked the items under \"$L$\". Press \"Done\" in the open dialog yourself",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_failed": {
+    "message": "Couldn't fill the \"$L$\" field",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_filled": {
+    "message": "Filled \"$L$\"",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_fill_failed_hint": {
+    "message": "Couldn't fill the $S$ post screen. $HINT$",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_items_count": {
+    "message": "$N$ fields",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_filled_check_post": {
+    "message": "Filled $W$ on $S$. Choose the video and check everything, then press \"$P$\" yourself.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      },
+      "p": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_filled_some": {
+    "message": "Filled $W$. ",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_empty_then_retry": {
+    "message": "Empty the field, then try again."
+  },
+  "sns_items_failed_count": {
+    "message": "Couldn't fill $N$ fields (see Details)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_service_unknown": {
+    "message": "Couldn't tell which service to fill. Open the popup again."
+  },
+  "sns_continue": {
+    "message": "Continue"
+  },
+  "sns_next": {
+    "message": "Next"
+  },
+  "sns_steps_no_screen": {
+    "message": "Couldn't find the $S$ create screen. $HINT$\n\n✗ None of the $W$ screens was found (headings: $H$)",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      },
+      "w": {
+        "content": "$3"
+      },
+      "h": {
+        "content": "$4"
+      }
+    }
+  },
+  "sns_steps_stuck": {
+    "message": "Pressed \"Next\" on the screen, but it stayed on the \"$A$\" screen. Check the $S$ screen, and once it moves on, press \"Continue\" in this notice (it fills the next screen).\n\n✗ Didn't move on from the \"$A$\" screen",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_filling": {
+    "message": "Filling the \"$A$\" screen.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_skipped": {
+    "message": "– \"$L$\" isn't in the md ($K$:), so it was left as is",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "k": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_head_empty": {
+    "message": "This is the \"$A$\" screen. The md has nothing for it, so it was left as is. ",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_head_ok": {
+    "message": "Filled $W$ on the \"$A$\" screen. ",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_head_ng": {
+    "message": "Some things on the \"$A$\" screen couldn't be filled (see Details). ",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_last": {
+    "message": "Check it, then press \"$P$\" (the extension never presses it).",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_go_next": {
+    "message": "Check it, then press \"Next\" in this notice (it presses \"Next\" on the $S$ screen and fills the next screen).",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_next_many": {
+    "message": "The \"$F$\" screen has more than one \"Next\", so it couldn't tell which to press. Press \"Next\" on the $S$ screen yourself, then press \"Continue\" in this notice (it fills the next screen).\n\n✗ More than one \"Next\" ($T$) on the screen",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_steps_next_missing": {
+    "message": "Couldn't find \"Next\" on the \"$F$\" screen. Press \"Next\" on the $S$ screen yourself, then press \"Continue\" in this notice (it fills the next screen).\n\n✗ No \"Next\" ($T$) on the screen",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_steps_next_failed": {
+    "message": "Couldn't press \"Next\" on the \"$F$\" screen ($E$). Press \"Next\" yourself, then press \"Continue\" in this notice.",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_wait": {
+    "message": "Filling in. Please don't touch the post screen until it finishes."
+  },
+  "sns_tab_unknown": {
+    "message": "Couldn't tell which tab to fill. Open the popup again."
+  },
+  "sns_tab_busy": {
+    "message": "Already filling the $S$ tab. Check the notice at the bottom right.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_filling_post": {
+    "message": "Filling the $S$ post screen.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_screen_busy": {
+    "message": "Already filling the $S$ screen. Check the notice at the bottom right.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_screen_failed": {
+    "message": "Couldn't fill the $S$ screen. Press the toolbar icon on the $S$ tab and open the popup again.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_busy": {
+    "message": "Already filling the YouTube screen. Check the notice at the bottom right, then try again."
+  },
+  "yt_sub_ambiguous": {
+    "message": "More than one YouTube subtitle screen is showing ($L$), so it couldn't tell which language to fill. Open only the subtitle screen for the language you want, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_ambiguous": {
+    "message": "More than one YouTube \"Title & description\" dialog is showing ($L$), so it couldn't tell which language to fill. Close the other dialogs so only the one for the language you want is open, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_no_md": {
+    "message": "The YouTube \"Title & description\" dialog for \"$L$\" is open, but the md has no titles or descriptions in other languages. Add them under youtube_translations: (or with language codes, like youtube_title_en: and youtube_en:) in the md, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_details_nothing": {
+    "message": "The md has nothing for YouTube \"Details\"."
+  },
+  "yt_related_needs_upload": {
+    "message": "The related video (youtube_related) goes in under \"Video elements\" in the YouTube Studio upload dialog. Choose the video to open the upload dialog, then try again."
+  },
+  "yt_sub_screen_missing": {
+    "message": "Couldn't find a YouTube subtitle screen. In YouTube Studio, press \"Add\" for a language under the video's \"Subtitles\" (or \"Add\" next to \"Subtitles\" under \"Video elements\" while uploading) to open the subtitle screen, then try again."
+  },
+  "yt_tr_dialog_missing": {
+    "message": "Couldn't find the YouTube \"Title & description\" dialog. Under the video's \"Subtitles\" in YouTube Studio, press \"Add\" (or \"Edit\") under \"Title & description\" for a language to open the dialog, then try again."
+  },
+  "yt_sub_has": {
+    "message": " (languages in the md: $L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_no_file_for_lang": {
+    "message": "The YouTube subtitle screen for \"$L$\" is open, but the md has no subtitle file for that language$H$. Add a language code to the subtitle file name (for example clip.ar.srt) and add it with the md, or write it under youtube_subtitles_<language code>: (for example youtube_subtitles_ar: ./clip.ar.srt) or youtube_subtitles: in the md, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_file_missing": {
+    "message": "Couldn't find the subtitle file ($P$). Drop the file named in the md together with the md, or add the whole article folder or ZIP.",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_uploaded": {
+    "message": "Started uploading $N$ to the \"$L$\" subtitles on YouTube. Check the text and timing, then press \"Publish\" (or \"Save draft\") yourself.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_no_upload": {
+    "message": "Couldn't find \"Upload file\" on the YouTube subtitle screen for \"$L$\". Open the subtitle screen for a language with no subtitles yet, and try again while the screen for choosing how to add subtitles is showing.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_many": {
+    "message": "There is more than one YouTube subtitle upload field, so it couldn't tell which to use. Close the other screens, then try again."
+  },
+  "yt_sub_failed": {
+    "message": "Couldn't add $N$ to the \"$L$\" subtitles on YouTube. Open the subtitle screen again, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_titles": {
+    "message": "title and description"
+  },
+  "yt_rest_subtitle": {
+    "message": "subtitles"
+  },
+  "yt_rest_item": {
+    "message": "$W$ for \"$L$\"",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_item_video": {
+    "message": "$W$ for \"$L$\" (the video's language)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_text": {
+    "message": "Next it fills $F$ (left: $R$).",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "r": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_list_busy": {
+    "message": "Another dialog or a subtitle screen is open. Press \"Publish\" on the subtitle screen, or close the dialog and go back to the \"Languages\" list, then try again."
+  },
+  "yt_list_next_publish": {
+    "message": "After you press \"Publish\" (or \"Update\"), try again. $R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_next_update": {
+    "message": "After you press \"Update\", try again. $R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_no_file": {
+    "message": "No subtitle file was found for $L$, so nothing was added (drop the files named in the md together with the md, or add the whole article folder or ZIP).",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_translated": {
+    "message": "Opened the language dialog for \"$L$\" and filled $F$. Check them, then press \"Update\" yourself. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_list_done_subs": {
+    "message": "Added subtitles for $L$. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_ask_video": {
+    "message": "What's left is the video's language (\"$L$\"). If you added it under \"Video elements\" while uploading, you don't need this. If not, try again and it opens the manual upload and adds it. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_video_filled": {
+    "message": "Opened the manual upload for the video's language (\"$L$\") and added the subtitle file. Press \"Continue\" in the upload dialog yourself, check the text and timing, then press \"Publish\". ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_sub_filled": {
+    "message": "Opened the subtitle screen for \"$L$\" and started uploading the subtitle file. Check the text and timing, then press \"Publish\" (or \"Save draft\") yourself. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_missing_file": {
+    "message": "Couldn't find the subtitle file for \"$L$\". Drop the file named in the md together with the md, or add the whole article folder or ZIP.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_many": {
+    "message": "There is more than one subtitle upload field, so it couldn't tell which to use. Close the other screens, then try again."
+  },
+  "yt_list_sub_failed": {
+    "message": "Opened the subtitle screen for \"$L$\" but couldn't add the subtitle file. Try again while \"Upload file\" can be chosen on the subtitle screen.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_menu": {
+    "message": "Couldn't find \"$L$\" in the \"Add language\" list, so it wasn't added. Write the language name in the md as Studio lists it, or add it yourself, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_dialog": {
+    "message": "Couldn't find \"Add\" for manual subtitles in the language dialog for \"$L$\". Add the subtitles in the dialog, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_editor": {
+    "message": "Pressed \"Add\" for manual subtitles for \"$L$\", but the subtitle screen didn't open. Open the subtitle screen, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_upload": {
+    "message": "Couldn't open the manual upload for the video's language (\"$L$\"). Open the manual upload yourself, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_close": {
+    "message": "\"$L$\" already has subtitles (or a title and description), so it tried to close the language dialog but couldn't. If \"Update\" can be pressed, check the contents and press it, close the dialog, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_fields": {
+    "message": "Couldn't find the title and description fields in the language dialog for \"$L$\". Close the dialog and go back to the \"Languages\" list, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_titled": {
+    "message": "Every title and description language in the md ($L$) already has a title and description.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_all_done": {
+    "message": "Added subtitles for every subtitle file language in the md$D$. ",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_done_paren": {
+    "message": " ($L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_head_some": {
+    "message": "Filled $F$ for \"$L$\", but ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_dlg_head": {
+    "message": "for \"$L$\": ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_not_empty": {
+    "message": "$F$ already had text, so it was left as is",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_not_found": {
+    "message": "couldn't find the $F$ field",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_many": {
+    "message": "there is more than one $F$ field, so it couldn't tell which to fill",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_failed": {
+    "message": "couldn't fill $F$",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_tail_ok": {
+    "message": "Check the contents, then press \"Update\" yourself."
+  },
+  "yt_dlg_tail_retry": {
+    "message": "Open the language dialog again, then try again."
+  },
+  "yt_dlg_error": {
+    "message": "YouTube: $H$$W$. $T$",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_dlg_subs": {
+    "message": "To add subtitles, close the dialog and go back to the \"Languages\" list, then try again."
+  },
+  "yt_dlg_ambiguous": {
+    "message": "More than one YouTube language dialog is open, so it couldn't tell which to fill. Close the dialogs so only the one for the language you want is open, then try again."
+  },
+  "yt_dlg_languages": {
+    "message": "The YouTube language dialog shows more than one language ($L$), so it couldn't tell which to fill. Close the dialog and go back to the \"Languages\" list, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_no_language": {
+    "message": "Couldn't read the language of the YouTube language dialog. Close the dialog and go back to the \"Languages\" list, then try again (it opens the dialog from the list and fills it)."
+  },
+  "yt_dlg_missing": {
+    "message": "The YouTube language dialog for \"$L$\" is open, but the md has no title and description for \"$L$\" (languages in the md: $H$). $S$",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      },
+      "s": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_dlg_no_fields": {
+    "message": "Couldn't find the title and description fields in the YouTube language dialog for \"$L$\". Close the dialog and go back to the \"Languages\" list, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_already": {
+    "message": "$F$ for \"$L$\" on YouTube already have text (left as is). If \"Update\" can be pressed, check the contents and press it, close the dialog, then try again to fill the next language.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_dlg_filled": {
+    "message": "Filled $F$ for \"$L$\" on YouTube. Check them, then press \"Update\" yourself.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_tr_not_in_md": {
+    "message": "youtube_translations in the md has no \"$L$\" (languages in the md: $H$). Write the language name as it appears at the top right of the dialog.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_tr_service": {
+    "message": "YouTube \"$L$\"",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_hint": {
+    "message": "Open the \"Title & description\" dialog again, then try again."
+  },
+  "yt_tr_filled": {
+    "message": "Filled $F$ for \"$L$\" on YouTube. Check them, then press \"$P$\" yourself.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      },
+      "p": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_open_captions": {
+    "message": "The subtitle screen is still open. Check it and close it with \"Done\", then"
+  },
+  "yt_open_picker": {
+    "message": "The dialog for choosing the subtitle language is still open. Close it, then"
+  },
+  "yt_open_then_next": {
+    "message": "$O$ press \"Next\" again.",
+    "placeholders": {
+      "o": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_no_dialog": {
+    "message": "Couldn't find the YouTube Studio upload dialog (looked for: ytcp-uploads-dialog)"
+  },
+  "yt_next_missing": {
+    "message": "Couldn't find \"Next\" on the screen (looked for: #next-button)"
+  },
+  "yt_next_many": {
+    "message": "There is more than one \"Next\" on the screen, so it couldn't tell which to press"
+  },
+  "yt_next_not_next": {
+    "message": "The button at the bottom right of the screen wasn't \"Next\" (\"$T$\"). It wasn't pressed",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_next_disabled": {
+    "message": "\"Next\" on the screen couldn't be pressed. Check the required fields and errors on the screen"
+  },
+  "yt_next_failed": {
+    "message": "Couldn't press \"Next\" on the screen ($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_next_stuck": {
+    "message": "Pressed \"Next\" on the screen, but it didn't move on. Check the required fields and errors on the screen"
+  },
+  "yt_related_label": {
+    "message": "\"Related video\" ($V$)",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_no_button": {
+    "message": "couldn't find the button for adding a related video (looked for: #related-video-button and the button on the \"Related video\" row)"
+  },
+  "yt_related_many": {
+    "message": "there is more than one \"Related video\" button, so it couldn't tell which to press"
+  },
+  "yt_related_press_failed": {
+    "message": "couldn't press the \"Related video\" button ($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_no_dialog": {
+    "message": "the dialog for choosing a related video (the one with a search field) didn't open"
+  },
+  "yt_related_no_search": {
+    "message": "couldn't find the search field in the dialog"
+  },
+  "yt_related_no_results": {
+    "message": "searched for \"$Q$\", but nothing came up",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_not_updated": {
+    "message": "searched for \"$Q$\", but the list didn't change to the search results. Choose one yourself",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_pick_failed": {
+    "message": "couldn't press \"$T$\" ($E$)",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_related_first": {
+    "message": " (no exact match, so this is the first result; choose again if it's wrong)"
+  },
+  "yt_related_open": {
+    "message": "chose \"$T$\"$N$. The dialog is still open, so check the choice and close it",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_related_chosen": {
+    "message": "chose \"$T$\"$N$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_label": {
+    "message": "\"Subtitles\" ($L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_label_bare": {
+    "message": "\"Subtitles\""
+  },
+  "yt_sub_add_missing": {
+    "message": "couldn't find \"Add\" for subtitles (looked for: #subtitles-button and \"Add\" on the \"Subtitles\" row)"
+  },
+  "yt_sub_add_many": {
+    "message": "there is more than one \"Add\" for subtitles, so it couldn't tell which to press"
+  },
+  "yt_sub_add_failed": {
+    "message": "couldn't press \"Add\" for subtitles ($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_editor_missing": {
+    "message": "pressed \"Add\", but the subtitle screen didn't open (looked for: ytve-captions-editor-modal)"
+  },
+  "yt_sub_lang_unread": {
+    "message": "couldn't read the language of the subtitle screen that opened, so nothing was added. Check its language and close it if it's wrong"
+  },
+  "yt_sub_lang_other": {
+    "message": "the subtitle screen that opened was for \"$S$\", so nothing was added. Close it and check the language",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_video_lang_no_file": {
+    "message": "the subtitle screen opened in the video's language, \"$S$\", but the md has no subtitle file for it, so nothing was added (languages in the md: $H$)",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_line_filled": {
+    "message": "started uploading $N$ (check the text and timing, then press \"Done\" on the subtitle screen yourself)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_line_no_upload": {
+    "message": "couldn't find \"Upload file\" on the subtitle screen"
+  },
+  "yt_sub_line_many": {
+    "message": "there is more than one subtitle upload field, so it couldn't tell which to use"
+  },
+  "yt_sub_line_failed": {
+    "message": "couldn't add $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_line_no_file": {
+    "message": "couldn't find the subtitle file ($P$) (drop it together with the md, or add the whole article folder or ZIP)",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_lang_not_in_list": {
+    "message": "couldn't find \"$L$\" in the language list",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_lang_press_failed": {
+    "message": "couldn't press the language \"$L$\" ($E$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_lang_confirm_failed": {
+    "message": "couldn't press the button after choosing the language ($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_elements_nothing": {
+    "message": "This is the \"Video elements\" screen. The md has no related video (youtube_related) or subtitle file, so nothing goes in here. Check it, then press \"Next\"."
+  },
+  "yt_elements_filling": {
+    "message": "Filling \"Video elements\"."
+  },
+  "yt_elements_where": {
+    "message": "\"Video elements\""
+  },
+  "yt_related_error": {
+    "message": "\"Related video\""
+  },
+  "yt_report_ok": {
+    "message": "Filled $W$. Check it, then press \"Next\".",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_report_warn": {
+    "message": "Filled $W$. Check the lines marked ⚠.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_report_error": {
+    "message": "Some things in $W$ couldn't be filled (see Details).",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_pressing_next": {
+    "message": "Pressing \"Next\" on the screen."
+  },
+  "yt_checks": {
+    "message": "This is the \"Checks\" screen. The extension fills nothing here. Check the results, then press \"Next\"."
+  },
+  "yt_visibility": {
+    "message": "This is the \"Visibility\" screen. The extension fills nothing here and never presses \"Publish\" or \"Save\". Check who can see it and the other settings, then press \"Save\" (or \"Publish\")."
+  },
+  "yt_step_unknown": {
+    "message": "Couldn't tell which screen this is"
+  },
+  "yt_step_is": {
+    "message": "This is the \"$S$\" screen",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_pressed_next": {
+    "message": "Pressed \"Next\" on the screen. "
+  },
+  "yt_check_screen": {
+    "message": "$W$. Check the screen.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_what_related": {
+    "message": "the related video"
+  },
+  "yt_what_subtitles": {
+    "message": "subtitles"
+  },
+  "yt_hint_go_elements": {
+    "message": "Press \"Next\" in this notice to press \"Next\" on the screen, go on to \"Video elements\", and fill in $W$.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_hint_go_next": {
+    "message": "Press \"Next\" in this notice to press \"Next\" on the screen and go on (the md has no related video or subtitles, so nothing goes into \"Video elements\")."
   }
 }

@@ -6,6 +6,7 @@
 //   - 右下に知らせ(バナー)を出す。ポップアップは入れ始めたら閉じるので、途中と結果はここに出す(note・追加の対応先と同じ)
 //   - YouTube のアップロードのダイアログでは、知らせに「次へ」を出し、押されたら画面を 1 段ずつ進める(lib/youtube-steps.ts)
 //   - 段に分かれた投稿の画面(Instagram)は、今の段の項目を入れ、知らせの「次へ」で次の段に進める(lib/sns-steps-run.ts)
+import { t } from "./lib/i18n";
 import { showBanner, showBannerStatus, type BannerKind } from "./lib/extra-site-banner";
 import { showPageBanner, type BannerAction } from "./lib/page-banner";
 import { fillSnsSettings, fillYoutubeSubtitle } from "./lib/sns-settings-fill";
@@ -17,7 +18,7 @@ import { runSnsStep, type SnsStepsInput } from "./lib/sns-steps-run";
 /** SNS の画面に出す知らせの要素の id(追加の対応先の知らせとは分ける) */
 export const SNS_BANNER_ID = "last-one-click-sns-banner";
 
-const SNS_WAIT = "入れています。投稿画面は操作せずにお待ちください。";
+const SNS_WAIT = t("sns_wait");
 
 /** collapsed: 最初からたたんで出す(入れ終えた知らせが投稿のボタンに重なるサービス。SnsService.resultCollapsed) */
 function snsBanner(text: string, kind: BannerKind, title: string, accent?: string, collapsed = false) {
