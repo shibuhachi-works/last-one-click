@@ -6,12 +6,13 @@ import { readFileSync } from "node:fs";
 import { after, before, describe, it } from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
 import { canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft } from "../tools/lib/store-fill.js";
-import { CERTIFICATIONS, DATA_TYPES, parseListing, type StoreItem } from "../tools/lib/store-listing.js";
+import { CERTIFICATIONS, DATA_TYPES, parseListing, parseListingEn, type StoreItem } from "../tools/lib/store-listing.js";
 import { STORE_FORBIDDEN_CLICK_SUBSTRINGS, isForbiddenClickTextWith } from "../shared/forbidden-click.js";
 import { PassThrough } from "node:stream";
-import { fillAll, waitEnter } from "../tools/lib/store-run.js";
+import { fillAll, fillPage, waitEnter } from "../tools/lib/store-run.js";
 
 const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
+const LISTING_EN_MD = readFileSync(new URL("../extension/store/en/listing.md", import.meta.url), "utf8");
 
 // 本物のダッシュボードと同じく、欄の見出しは aria-labelledby の先の要素(見出しが 3 回重なる)と、字数の表示を含む label
 const field = (id: string, label: string, tag = "textarea", extra = "") =>
@@ -82,6 +83,77 @@ describe("listing.md から入れる内容を取り出す", () => {
   });
   it("収集するデータが「なし」でなくなったら、黙って進めず止める", () => {
     assert.throws(() => parseListing(LISTING_MD.replace("収集するデータ: **なし**", "収集するデータ: 位置情報")), /なし/);
+  });
+});
+
+describe("en/listing.md から、英語の掲載情報に入れる内容を取り出す(#383)", () => {
+  const data = parseListingEn(LISTING_EN_MD);
+  it("入れるのは「ストアの掲載情報」の「説明」だけ(プライバシーの画面は言語ごとでない)", () => {
+    assert.deepEqual(data.pages.listing.map((i) => i.label), ["説明"]);
+    assert.deepEqual(data.pages.privacy, []);
+  });
+  it("説明は ``` の囲みの中身(英語)だけ", () => {
+    const v = data.pages.listing[0].value as string;
+    assert.match(v, /^Write once in Markdown/);
+    assert.doesNotMatch(v, /```|[\u3040-\u30ff]/);
+  });
+  it("説明に日本語(かな)が入っていたら、黙って進めず止める", () => {
+    assert.throws(() => parseListingEn(LISTING_EN_MD.replace("Write once in Markdown", "マークダウンで Write once")), /日本語/);
+  });
+});
+
+describe("fill --lang=en: 英語の説明を入れる(#383)", () => {
+  let browser: Browser;
+  const data = parseListingEn(LISTING_EN_MD);
+  before(async () => {
+    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
+  });
+  after(async () => {
+    await browser?.close();
+  });
+  const open = async (now: string) => {
+    const page = await browser.newPage();
+    await page.setContent(LISTING_HTML);
+    await page.fill("#desc", now);
+    return page;
+  };
+  const run = (logs: string[], force = false) => ({ save: false, confirm: async () => {}, log: (t: string) => logs.push(t), lang: "en" as const, force });
+
+  it("説明が空か英語なら、英語の説明を入れる。ほかの欄には触らない", async () => {
+    for (const now of ["", "Old English description."]) {
+      const page = await open(now);
+      const logs: string[] = [];
+      assert.equal(await fillPage(page, "listing", data, "en/listing.md", run(logs)), "unsaved");
+      assert.equal(await page.inputValue("#desc"), data.pages.listing[0].value);
+      assert.equal(await page.inputValue("#home"), "");
+      assert.equal(await page.evaluate("window.sent"), undefined);
+      await page.close();
+    }
+  });
+
+  it("説明が日本語のままなら、言語の切り替え忘れと見て、何も入れずに止める", async () => {
+    const page = await open("Markdown の記事から、note の下書きを作ります。");
+    const logs: string[] = [];
+    assert.equal(await fillPage(page, "listing", data, "en/listing.md", run(logs)), "refused");
+    assert.equal(await page.inputValue("#desc"), "Markdown の記事から、note の下書きを作ります。");
+    assert.match(logs.join("\n"), /日本語のまま[\s\S]*English/);
+    await page.close();
+  });
+
+  it("--force なら、日本語のままでも入れる(English の欄が日本語の写しから始まったとき)", async () => {
+    const page = await open("Markdown の記事から、note の下書きを作ります。");
+    assert.equal(await fillPage(page, "listing", data, "en/listing.md", run([], true)), "unsaved");
+    assert.equal(await page.inputValue("#desc"), data.pages.listing[0].value);
+    await page.close();
+  });
+
+  it("日本語のとき(lang を付けないとき)は、今の説明が日本語でも止めない", async () => {
+    const page = await open("古い説明です。");
+    const ja = parseListing(LISTING_MD);
+    const only = { pages: { listing: ja.pages.listing.slice(0, 1), privacy: [] } };
+    assert.equal(await fillPage(page, "listing", only, "listing.md", { save: false, confirm: async () => {}, log: () => {} }), "unsaved");
+    assert.match(await page.inputValue("#desc"), /^Markdown の記事から/);
+    await page.close();
   });
 });
 

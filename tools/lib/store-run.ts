@@ -2,8 +2,8 @@
 import type { Page, Request } from "playwright";
 import { BANNER_TEXT, showBanner } from "./store-banner.js";
 import { editUrl } from "./store-chrome.js";
-import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, hasUnsaved, markFields, saveDraft, waitSaved } from "./store-fill.js";
-import type { StoreListing, StorePage } from "./store-listing.js";
+import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, hasUnsaved, markFields, readMarkedText, saveDraft, waitSaved } from "./store-fill.js";
+import { KANA, type ListingLang, type StoreListing, type StorePage } from "./store-listing.js";
 
 /**
  * Enter(1 行)を待つ。待ち終わったら止める(Ctrl+C でやめられる)。
@@ -19,15 +19,32 @@ export function waitEnter(input: NodeJS.ReadableStream): Promise<void> {
 /**
  * save: 全部入れられたら「下書きとして保存する」を押す。confirm: 入れる前の Enter の待ち。log: 出力。
  * saveWaitMs: 押したあと、保存できた(ボタンが押せなくなった)のを待つ長さ(既定 15 秒)
+ * lang: 入れる掲載内容の言語(既定 ja)。en のときは、画面の文字の欄に日本語(かな)が入っていれば入れずに止める
+ *   (ダッシュボードの言語を English にし忘れて、日本語の説明を英語で上書きしないため。#383)。force で、それでも入れる
  */
-export type RunOptions = { save: boolean; confirm: () => Promise<void>; log: (s: string) => void; saveWaitMs?: number };
+export type RunOptions = { save: boolean; confirm: () => Promise<void>; log: (s: string) => void; saveWaitMs?: number; lang?: ListingLang; force?: boolean };
 
 export const PAGE_NAMES: Record<StorePage, string> = { listing: "ストアの掲載情報", privacy: "プライバシー" };
 
-/** 1 つの画面に入れる。入れるものが無ければ "none"、入れて保存したら "saved"、入れたが保存していなければ "unsaved" */
-export async function fillPage(page: Page, kind: StorePage, listing: StoreListing, source: string, run: RunOptions): Promise<"none" | "saved" | "unsaved"> {
+/**
+ * 1 つの画面に入れる。入れるものが無ければ "none"、入れて保存したら "saved"、入れたが保存していなければ "unsaved"、
+ * 英語のときに画面の欄が日本語のままで、何も入れずに止めたら "refused"
+ */
+export async function fillPage(page: Page, kind: StorePage, listing: StoreListing, source: string, run: RunOptions): Promise<"none" | "saved" | "unsaved" | "refused"> {
   const items = listing.pages[kind];
   const statuses = await markFields(page, items);
+  if (run.lang === "en" && !run.force) {
+    for (const [i, item] of items.entries()) {
+      if (item.type !== "text" || statuses[i].state !== "diff") continue;
+      if (KANA.test((await readMarkedText(page, i)) ?? "")) {
+        run.log(`画面: ${PAGE_NAMES[kind]}(${source} から)`);
+        run.log(`「${item.label}」が日本語のままなので、入れずに止めました。ダッシュボードの言語の欄が English になっているかを確かめてください。`);
+        run.log("English の欄が、日本語の写しから始まっているときだけ、--force を付けてもう一度実行してください。");
+        await showBanner(page, "stopped", BANNER_TEXT.stopped);
+        return "refused";
+      }
+    }
+  }
   run.log(`画面: ${PAGE_NAMES[kind]}(${source} から)`);
   items.forEach((item, i) => run.log(`- ${item.label}: ${describeStatus(item, statuses[i])}`));
   const diffs = statuses.filter((s) => s.state === "diff").length;
@@ -101,7 +118,7 @@ export async function fillAll(
       run.log(`欄は listing.md と同じですが、保存していない変更があるので、保存します。`);
       r = (await finish(page, true, run)) ? "saved" : "unsaved";
     }
-    if (r === "unsaved") {
+    if (r === "unsaved" || r === "refused") {
       if (i < kinds.length - 1) run.log(`保存していないので、「${PAGE_NAMES[kinds[i + 1]]}」の画面には移らずに止めました。`);
       return false;
     }

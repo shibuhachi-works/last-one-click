@@ -133,3 +133,21 @@ export function parseListing(md: string): StoreListing {
   ];
   return { pages: { listing, privacy } };
 }
+
+/** 掲載内容の言語。ja は extension/store/listing.md、en は extension/store/en/listing.md(#383) */
+export type ListingLang = "ja" | "en";
+
+/** かな(ひらがな・カタカナ)が入っているか。英語の欄に日本語の説明が残っていないかを見る */
+export const KANA = /[\u3040-\u30ff]/;
+
+/**
+ * extension/store/en/listing.md(英語の掲載内容)から、英語の「ストアの掲載情報」に入れる内容を取り出す(#383)。
+ * 言語ごとに入れる文字は「説明」だけ(概要は manifest の説明でダッシュボードでは直せない。カテゴリ・URL・プライバシーの画面は言語ごとでない)。
+ * 説明に日本語(かな)が残っていたら止める(貼り間違いを入れないため)
+ */
+export function parseListingEn(md: string): StoreListing {
+  const value = codeBlock(section(sections(md), "詳細な説明"));
+  if (!value.trim()) throw new Error("en/listing.md の「詳細な説明」が空です");
+  if (KANA.test(value)) throw new Error("en/listing.md の「詳細な説明」に日本語(かな)が入っています");
+  return { pages: { listing: [{ label: "説明", type: "text" as const, value }], privacy: [] } };
+}

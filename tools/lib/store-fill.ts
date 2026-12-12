@@ -103,6 +103,17 @@ export function markFields(page: Page, items: StoreItem[]): Promise<FieldStatus[
   );
 }
 
+/** markFields で印を付けた i 番目の文字の欄の、今の文字。印が無ければ null(読むだけ) */
+export function readMarkedText(page: Page, i: number): Promise<string | null> {
+  return page.evaluate(
+    ([attr, i]) => {
+      const el = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[${attr}="${i}"]`);
+      return el && "value" in el ? el.value : null;
+    },
+    [FIELD_ATTR, i] as const,
+  );
+}
+
 /** 押してよい下書き保存のボタンの文字(完全一致)。「審査のため送信」など、ほかのボタンは押さない */
 export const SAVE_DRAFT_TEXT = "下書きとして保存する";
 

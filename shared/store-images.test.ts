@@ -62,6 +62,14 @@ describe("画像の欄に画像を入れる", () => {
     assert.match(files.marquee[0], /marquee\.png$/);
   });
 
+  it("英語(lang = en)のときは、スクリーンショットだけが extension/store/en/ のものになる(#383)", () => {
+    const en = storeImageFiles(EXT, "en");
+    assert.deepEqual(en.screenshot.map((f) => path.relative(EXT, f).replace(/\\/g, "/")), [1, 2, 3, 4, 5].map((n) => `store/en/screenshot-${n}.png`));
+    assert.deepEqual(en.icon, files.icon);
+    assert.deepEqual(en.promoSmall, files.promoSmall);
+    assert.deepEqual(en.marquee, files.marquee);
+  });
+
   it("accept は拡張子・MIME 型・image/* のどれで書かれていても判定する", () => {
     for (const a of [".png,.jpg,.jpeg", "image/png", "image/*", "IMAGE/PNG, .jpg", ""]) assert.equal(acceptsFile(a, "/x/screenshot-1.png"), true, a);
     for (const a of [".jpg,.jpeg", "image/jpeg", "video/*"]) assert.equal(acceptsFile(a, "/x/screenshot-1.png"), false, a);
