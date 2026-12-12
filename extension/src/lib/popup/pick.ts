@@ -6,6 +6,7 @@ import { SNS_SERVICES } from "../../../../shared/sns-services";
 import type { SnsService } from "../../../../shared/sns";
 import { $ } from "./dom";
 import { state } from "./state";
+import { t } from "../i18n";
 
 /** 入れる先の名前。note・追加の対応先のほかは、SNS のサービスの id */
 export type PickId = "note" | "extra-site" | string;
@@ -54,5 +55,5 @@ export function renderPicker(articleDestination: () => "note" | "extra-site", on
   });
   row.replaceChildren(...buttons);
   const autoNote = $("dest-auto");
-  autoNote.textContent = state.picked === undefined ? "(今開いているタブから選びました)" : "";
+  autoNote.textContent = state.picked === undefined ? t("popup_dest_auto") : "";
 }

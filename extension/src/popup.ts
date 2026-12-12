@@ -2,6 +2,8 @@
 // note のエディタを新しいタブで開く。実際の入力は content.ts が行う。
 // このファイルには、ボタンなどへの登録と、開いたときに 1 回だけ行うことを、動く順番のまま置く。
 // 中身の関数は lib/popup/ にある(状態は lib/popup/state.ts、画面の要素は lib/popup/elements.ts)。
+// 画面の言葉(日本語・英語)は、ほかより先に入れ替える(lib/popup/localize.ts)。
+import "./lib/popup/localize";
 import { checkSelectorsUrl } from "../../shared/selectors-url";
 import { VERSION_TAPS, nextTapCount, versionTapMessage } from "../../shared/version-egg";
 import { parsePullUrl } from "../../shared/github-pr";

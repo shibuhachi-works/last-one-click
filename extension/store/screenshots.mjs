@@ -21,7 +21,7 @@ mkdirSync(dir, { recursive: true });
 
 // 「入れる先」の並び(popup.js が作る。ここでは同じ並びを直接入れる。note を選んだ状態。並びは shared/sns-services.ts と同じ)
 const DESTS = ["note", "X", "Threads", "YouTube", "Instagram", "TikTok"];
-const PICKER = '<div id="dest-picker" class="dest-picker" role="group" aria-label="入れる先"></div>';
+const PICKER = '<div id="dest-picker" class="dest-picker" role="group" aria-label="入れる先" data-i18n-aria-label="popup_dest_head"></div>';
 function popupHtml() {
   const html = readFileSync(path.join(dist, "popup.html"), "utf8").replace('<script src="popup.js"></script>', "").replace(">v</button>", `>v${VERSION}</button>`);
   if (!html.includes(PICKER)) throw new Error("popup.html に「入れる先」の並び(#dest-picker)が見つかりません");

@@ -1,5 +1,6 @@
 // ポップアップの画面の要素と、決まった値(popup.ts から分けた。動きは変えていない)。
 import { $ } from "./dom";
+import { t } from "../i18n";
 
 /**
  * 「note の下書きを作成」ボタンの名前。案内の文には、この関数でボタンの文字をそのまま入れる
@@ -53,7 +54,7 @@ export const extraSiteToggleEl = $<HTMLInputElement>("extra-site-toggle");
 
 export const noteSubmitText = submitEl.textContent ?? "";
 
-export const REWRITE_SUBMIT_LABEL = "この記事を書き換える";
+export const REWRITE_SUBMIT_LABEL = t("popup_submit_rewrite");
 
 export const submitNewEl = $<HTMLButtonElement>("submit-new");
 
@@ -69,7 +70,7 @@ export const noteSubmitHint = submitHintEl.innerHTML;
 // 追加の対応先は記事の設定も 1 回で入れて止まるので、使わない(値も渡していない)
 export const NOTE_ONLY_CONTROLS = [insertTocEl, tablesAsListEl, creditLinkEl, magazineEl, priceEl, skipReviewEl];
 
-export const UNAVAILABLE_NOTE = "(このページでは使えません)";
+export const UNAVAILABLE_NOTE = t("popup_unavailable_here");
 
 export const advancedToggle = $<HTMLInputElement>("advanced-toggle");
 

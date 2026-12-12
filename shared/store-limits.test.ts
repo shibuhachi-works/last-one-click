@@ -6,7 +6,14 @@ import { describe, it } from "node:test";
 import { parseListing, type StoreItem } from "../tools/lib/store-listing.js";
 
 const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
-const MANIFEST = JSON.parse(readFileSync(new URL("../extension/manifest.json", import.meta.url), "utf8")) as { description: string };
+const MANIFEST_RAW = JSON.parse(readFileSync(new URL("../extension/manifest.json", import.meta.url), "utf8")) as { description: string };
+// manifest の description は「__MSG_extDescription__」で、中身は _locales の各言語にある。言語ごとに上限を確かめる
+const LOCALE_DESCRIPTIONS = ["ja", "en"].map((lang) => {
+  const messages = JSON.parse(readFileSync(new URL(`../extension/_locales/${lang}/messages.json`, import.meta.url), "utf8")) as Record<string, { message: string }>;
+  const key = /^__MSG_(\w+)__$/.exec(MANIFEST_RAW.description)?.[1];
+  return { lang, description: key ? messages[key]?.message ?? "" : MANIFEST_RAW.description };
+});
+const MANIFEST = { description: LOCALE_DESCRIPTIONS.find((d) => d.lang === "ja")!.description };
 
 // 上限(Chrome ウェブストアのダッシュボードと manifest の決まり)
 const LIMITS = {
@@ -49,6 +56,13 @@ function overLimits(md: string, manifestDescription: string): string[] {
 describe("ストアの欄と manifest の description が字数の上限に収まる", () => {
   it("今の listing.md と manifest.json で、どの欄も上限を超えない", () => {
     assert.deepEqual(overLimits(LISTING_MD, MANIFEST.description), []);
+  });
+
+  it("manifest の description(日本語・英語)が、どちらも 132 字に収まり、空でない", () => {
+    for (const { lang, description } of LOCALE_DESCRIPTIONS) {
+      assert.ok(description.length > 0, `${lang} の description が空です`);
+      assert.equal(check(`manifest の description(${lang})`, description, LIMITS.manifestDescription, countCodePoints), null);
+    }
   });
 
   it("確かめる欄が、詳細な説明・単一の目的・権限の理由(storage・clipboardWrite・activeTab・scripting・ホスト権限)を含む", () => {

@@ -19,6 +19,13 @@ import { EXTRA_SITE_HOST, EXTRA_SITE_NEW_SUBMIT_LABEL } from "./extra-site.js";
 
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../extension/dist");
 
+/**
+ * ブラウザの表示言語を決める起動の設定。拡張の chrome.i18n.getUILanguage() は、Linux では --lang と環境変数 LANGUAGE で決まる
+ * (Playwright の locale はページの navigator.language だけ)。CI の既定は英語なので、日本語の画面を確かめるときは指定する
+ */
+const uiLangLaunch = (lang: string) => ({ locale: lang, env: { ...process.env, LANGUAGE: lang.replace("-", "_"), LANG: `${lang.replace("-", "_")}.UTF-8` }, args: [`--lang=${lang}`] });
+const JA_UI = uiLangLaunch("ja");
+
 // note の記事編集ページを模したもの。タイトル欄と本文(ProseMirror)だけを持ち、貼り付けは text/html をそのまま入れる
 const EDITOR = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>note</title></head><body>
   <textarea id="title" placeholder="記事タイトル"></textarea>
@@ -166,7 +173,10 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     context = await chromium.launchPersistentContext(userDataDir, {
       ...(executablePath ? { executablePath } : { channel: "chromium" }),
       headless: true,
+      // 拡張の画面はブラウザの表示言語で日本語・英語が変わる(extension/src/lib/i18n.ts)。このテストは日本語の画面で確かめる
+      ...JA_UI,
       args: [
+        ...JA_UI.args,
         `--disable-extensions-except=${DIST}`,
         `--load-extension=${DIST}`,
         // 差し替えが間に合わなかったときの保険。note と GitHub の名前を手元に向け、本物には届かないようにする
@@ -1883,5 +1893,76 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.deepEqual(errors, []);
       await editor.close();
     });
+  });
+});
+
+// ブラウザの表示言語が英語なら、ポップアップの言葉が英語になる(manifest の名前・説明も英語の messages.json から)。
+// 日本語の画面の通しの確かめは上のテスト。ここでは、英語で開いて言葉が入れ替わり、エラーが出ないことだけを見る
+describe("ブラウザの表示言語が英語のとき、ポップアップが英語で出る(E2E)", () => {
+  let context: BrowserContext;
+  let userDataDir: string;
+  let extensionId: string;
+
+  before(async () => {
+    assert.ok(existsSync(path.join(DIST, "manifest.json")), "extension/dist がありません。先に extension で npm run build をしてください");
+    userDataDir = mkdtempSync(path.join(tmpdir(), "pigeon-e2e-en-"));
+    const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined;
+    const en = uiLangLaunch("en-US");
+    context = await chromium.launchPersistentContext(userDataDir, {
+      ...(executablePath ? { executablePath } : { channel: "chromium" }),
+      headless: true,
+      ...en,
+      args: [
+        ...en.args,
+        `--disable-extensions-except=${DIST}`,
+        `--load-extension=${DIST}`,
+        "--host-resolver-rules=MAP note.com 127.0.0.1, MAP editor.note.com 127.0.0.1, MAP raw.githubusercontent.com 127.0.0.1, MAP api.github.com 127.0.0.1",
+      ],
+    });
+    await context.route(/^https?:\/\//, (route) => route.abort());
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker", { timeout: 15_000 }));
+    extensionId = new URL(worker.url()).host;
+  });
+  after(async () => {
+    await context?.close();
+    if (userDataDir) rmSync(userDataDir, { recursive: true, force: true });
+  });
+
+  it("ボタン・見出し・案内が英語になり、日本語が残らない(md を入れる前の画面)", async () => {
+    const popup = await context.newPage();
+    const errors: string[] = [];
+    popup.on("pageerror", (e) => errors.push(e.message));
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.waitForTimeout(500);
+    assert.equal(await popup.evaluate(() => document.documentElement.lang), "en");
+    assert.equal((await popup.locator("#submit").textContent())?.trim(), "Create note draft");
+    assert.equal((await popup.locator("#step-source").textContent())?.trim(), "① Add a file");
+    assert.equal((await popup.locator("#pick-md").textContent())?.trim(), "Choose md file");
+    assert.equal(await popup.locator("#paste-md").getAttribute("placeholder"), "---\ntitle: Post title\nhashtags: [AI, indiedev]\n---\n\n## The body starts here");
+    // 見えている文字に、日本語(ひらがな・カタカナ・漢字)が残っていない。
+    // 追加の対応先(日本語のサイト)の欄と、ステータスの欄(次の PR で英語にする)は、この確かめから外す
+    const leftover = await popup.evaluate(() => {
+      // 関数を名前つきで置くと、tsx が入れる __name がページに無くて落ちるので、条件はその場に書く
+      const SKIP = "#extra-site-offer, #extra-site-row, .status";
+      const out: string[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const el = n.parentElement;
+        if (!el || el.closest(SKIP) || el.closest("script, style")) continue;
+        if (/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(n.textContent ?? "")) out.push(n.textContent!.trim());
+      }
+      for (const el of document.querySelectorAll("[title], [placeholder], [aria-label]")) {
+        if (el.closest(SKIP)) continue;
+        for (const attr of ["title", "placeholder", "aria-label"]) {
+          const v = el.getAttribute(attr) ?? "";
+          if (/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(v)) out.push(`${attr}=${v}`);
+        }
+      }
+      return out;
+    });
+    // 「Drafted with Last One Click」の説明には、記事に入る日本語の一文をそのまま見せている(note の記事に入るのは日本語のため)
+    assert.deepEqual(leftover.filter((x) => !x.includes("この記事は、Last One Click で下書きしました。")), []);
+    assert.deepEqual(errors, []);
+    await popup.close();
   });
 });

@@ -8,6 +8,7 @@ import { type Message, type NoteArticleResponse } from "../types";
 import { $, STATUS_IDS, setStatus } from "./dom";
 import { state } from "./state";
 import { isWindow, markdownEl, submitEl, skipReviewEl, noteSubmitText, REWRITE_SUBMIT_LABEL, submitNewEl, submitHintEl, noteSubmitHint, NOTE_ONLY_CONTROLS, UNAVAILABLE_NOTE } from "./elements";
+import { t } from "../i18n";
 import { renderAccountTarget } from "./account";
 import { renderFieldsSummary } from "./fields";
 import { pickedSnsService, renderPicker } from "./pick";
@@ -73,12 +74,12 @@ export function renderRewrite() {
   $("rewrite-box").hidden = !on;
   submitNewEl.hidden = !on;
   if (on) {
-    $("rewrite-target").textContent = `今開いている記事:『${state.rewriteTarget!.title || "(タイトルなし)"}』`;
-    submitHintEl.textContent = "今開いているタブに入れます。";
+    $("rewrite-target").textContent = t("popup_rewrite_target", [state.rewriteTarget!.title || t("popup_untitled")]);
+    submitHintEl.textContent = t("popup_submit_hint_rewrite");
   } else if (state.extraSiteFillTabId !== undefined && destination() === "extra-site") {
-    submitHintEl.textContent = "今開いているページに下書きを入れます。";
+    submitHintEl.textContent = t("popup_submit_hint_this_page");
   } else if (extraSiteNewMode()) {
-    submitHintEl.textContent = "新規記事を新しいタブで開いて、下書きを入れます。";
+    submitHintEl.textContent = t("popup_submit_hint_extra_new");
   } else {
     submitHintEl.innerHTML = noteSubmitHint;
   }
@@ -186,7 +187,7 @@ export function applyDestinationControls() {
       if (rewriting && !note) {
         note = document.createElement("span");
         note.className = "unavailable-note rewrite-note";
-        note.textContent = "(書き換えでは使えません)";
+        note.textContent = t("popup_unavailable_rewrite");
         label.append(note);
       }
       if (note) note.hidden = !rewriting;
