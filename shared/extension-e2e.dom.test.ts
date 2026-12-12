@@ -1528,6 +1528,8 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       await popup.locator("#github-tokens .token-label").nth(1).fill("別プロジェクト用");
       await popup.locator("#github-tokens .token-value").nth(1).fill(tokB);
       await safeClickLike(popup, "#save-settings");
+      // 保存は storage に書いてから知らせるので、前の「形ではありません」が消えるまで待つ(押してすぐ読むと前の知らせが残っていることがある)
+      await popup.waitForFunction(() => /保存しました/.test(document.getElementById("status-settings")?.textContent ?? ""), null, { timeout: 5_000 }).catch(() => undefined);
       assert.match((await popup.locator("#status-settings").textContent()) ?? "", /保存しました/);
       assert.deepEqual(await popup.locator("#github-token-choice option").allTextContents(), ["なし(公開のリポジトリ)", "仕事用", "別プロジェクト用"]);
 
