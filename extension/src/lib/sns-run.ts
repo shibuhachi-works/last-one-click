@@ -5,7 +5,10 @@
 // chrome.scripting には直接触らず、exec(タブに 1 回入れて、最初のフレームの答えを返す)を通す(テストで差し替えるため)
 import {
   fillSnsFields,
+  postLabelOf,
+  quotedList,
   settingChoices,
+  shownLabel,
   snsFillMessage,
   snsRequests,
   snsSettingRequests,
@@ -20,6 +23,7 @@ import {
 import type { SnsFrontMatterKey } from "../../../shared/sns";
 import { SNS_SERVICES } from "../../../shared/sns-services";
 import {
+  YOUTUBE_TRANSLATION_FIELDS,
   YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS,
   pickYoutubeTranslation,
   readYoutubeTranslationLanguage,
@@ -30,6 +34,7 @@ import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, pickYoutubeSubtitle, type YoutubeS
 import { YOUTUBE_STEP_SPEC, readYoutubeStepsBusy, readYoutubeUploadStep, type YoutubeStepPlan } from "../../../shared/sns-youtube-steps";
 import type { YoutubeSubtitleListResult, YoutubeSubtitleListRest } from "./youtube-subtitle-list";
 import type { DialogFieldResult, YoutubeLanguageDialogResult } from "./youtube-language-dialog";
+import { getUiLang, listSep, t } from "../../../shared/messages";
 
 /** ポップアップから受け取る、入れるもの一式(関数を含まない。メッセージで渡せる形) */
 export type SnsPlan = {
@@ -69,7 +74,7 @@ const fail = (text: string): SnsOutcome => ({ text, kind: "error" });
 export async function snsPageBusyError(serviceId: string, exec: SnsExec): Promise<string | null> {
   if (serviceId !== "youtube") return null;
   if ((await exec({ func: readYoutubeStepsBusy })) !== true) return null;
-  return "YouTube の画面に入れている途中です。右下の知らせを確かめてから、もう一度押してください。";
+  return t("yt_busy");
 }
 
 /**
@@ -78,12 +83,12 @@ export async function snsPageBusyError(serviceId: string, exec: SnsExec): Promis
  */
 export async function runSnsFill(plan: SnsPlan, exec: SnsExec): Promise<SnsOutcome | null> {
   const service = snsServiceById(plan.serviceId);
-  if (!service) return fail("入れる先のサービスが分かりませんでした。ポップアップを開き直してください。");
+  if (!service) return fail(t("sns_service_unknown"));
   try {
     if (service.steps) return await runSteps(service, plan, exec);
     return await run(service, plan, exec);
   } catch (e) {
-    return fail(`${service.name} のタブに入れられませんでした(${(e as Error).message})。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`);
+    return fail(t("msg_sns_fill_failed_why", [service.name, (e as Error).message]));
   }
 }
 
@@ -98,8 +103,8 @@ async function runSteps(service: SnsService, plan: SnsPlan, exec: SnsExec): Prom
     args: [input],
   });
   if (r === "done") return null;
-  if (r === "busy") return fail(`${service.name} の画面に入れている途中です。右下の知らせを確かめてください。`);
-  return fail(`${service.name} の画面に入れられませんでした。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`);
+  if (r === "busy") return fail(t("sns_screen_busy", [service.name]));
+  return fail(t("sns_screen_failed", [service.name]));
 }
 
 async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<SnsOutcome> {
@@ -111,7 +116,7 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
     // 閉じた字幕の画面が見えないまま残っていても、開いていることにしない(「詳細」や「タイトルと説明」に入れられなくなるため)
     const read = (await exec({ func: readYoutubeTranslationLanguage, args: [YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true] })) as ReturnType<typeof readYoutubeTranslationLanguage> | undefined;
     if (read && typeof read === "object" && Array.isArray(read.ambiguous)) {
-      return fail(`YouTube の字幕の画面が 2 つ以上出ていて(${read.ambiguous.join("・")})、どの言語に入れるか分かりませんでした。入れたい言語の字幕の画面だけを開いてから、もう一度押してください。`);
+      return fail(t("yt_sub_ambiguous", [read.ambiguous.join(listSep())]));
     }
     if (typeof read === "string" && read) return fillSubtitle(plan, subtitles, read, exec);
   }
@@ -121,15 +126,11 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
     const read = (await exec({ func: readYoutubeTranslationLanguage, args: [YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS] })) as ReturnType<typeof readYoutubeTranslationLanguage> | undefined;
     if (read && typeof read === "object" && Array.isArray(read.ambiguous)) {
       // 言語のダイアログが 2 つ以上出ていて、どの言語か決まらない。開いていないのとは違うので、「詳細」の欄や設定にも入れずに止める
-      return fail(
-        `YouTube の「タイトルと説明」のダイアログが 2 つ以上出ていて(${read.ambiguous.join("・")})、どの言語に入れるか分かりませんでした。ほかのダイアログを閉じて、入れたい言語のダイアログだけを開いてから、もう一度押してください。`,
-      );
+      return fail(t("yt_tr_ambiguous", [read.ambiguous.join(listSep())]));
     }
     const language = typeof read === "string" ? read : null;
     if (language && !translations) {
-      return fail(
-        `YouTube の「${language}」の「タイトルと説明」のダイアログが開いていますが、md にほかの言語のタイトルと説明がありません。md の youtube_translations:(か youtube_title_en:・youtube_en: のような言語コードの形)に書いてから、もう一度押してください。`,
-      );
+      return fail(t("yt_tr_no_md", [language]));
     }
     if (language && translations) return fillTranslation(translations, language, exec);
     // 新しい「言語」の画面で、言語のダイアログ(タイトルと説明・音声・手動字幕起こし)が開いていれば、その言語のタイトルと説明を入れる
@@ -160,21 +161,17 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
       // 「詳細」に入れるものは無いが、アップロードのダイアログなら「次へ」で「動画の要素」に進んで関連動画・字幕を入れる
       const step = await exec({ func: readYoutubeUploadStep, args: [YOUTUBE_STEP_SPEC] });
       if (step === "details" || step === "elements" || step === "checks" || step === "unknown") {
-        return { text: "YouTube の「詳細」には、md に入れるものがありません。", kind: "ok", youtubeSteps: youtubeStepPlan(plan) };
+        return { text: t("yt_details_nothing"), kind: "ok", youtubeSteps: youtubeStepPlan(plan) };
       }
       if (!subtitles && !translations) {
-        return fail("関連動画(youtube_related)は、YouTube Studio のアップロードのダイアログの「動画の要素」で入れます。動画を選んでアップロードのダイアログを開いてから、もう一度押してください。");
+        return fail(t("yt_related_needs_upload"));
       }
     }
     if (subtitles && !translations && reqs.length + settings.length === 0) {
-      return fail(
-        `YouTube の字幕の画面が見つかりませんでした。YouTube Studio で、動画の「字幕」の言語の「追加」(か、アップロードの「動画の要素」の「字幕」の「追加」)を押して字幕の画面を開いてから、もう一度押してください。`,
-      );
+      return fail(t("yt_sub_screen_missing"));
     }
     if (translations && reqs.length + settings.length === 0) {
-      return fail(
-        `YouTube の「タイトルと説明」のダイアログが見つかりませんでした。YouTube Studio の動画の「字幕」で、言語の「タイトルと説明」の「追加」(か「編集」)を押してダイアログを開いてから、もう一度押してください。`,
-      );
+      return fail(t("yt_tr_dialog_missing"));
     }
   }
   let results: SnsFieldResult[] | undefined = [];
@@ -214,7 +211,7 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
     })) as SnsFieldResult[] | undefined;
     results = got && got.length === settings.length ? [...results, ...got] : undefined;
   }
-  const items = [...reqs.map((x) => x.field), ...settings.map((x) => ({ label: x.setting.label, choices: settingChoices(x.setting) }))];
+  const items = [...reqs.map((x) => x.field), ...settings.map((x) => ({ label: x.setting.label, labelEn: x.setting.labelEn, choices: settingChoices(x.setting) }))];
   const m = snsFillMessage(service, items, results);
   const out: SnsOutcome = { text: m.text, kind: m.error ? "error" : "ok" };
   // YouTube の「詳細」に入れたら、アップロードのダイアログなら知らせに「次へ」を出す(ページで、ダイアログかを見て決める)
@@ -250,13 +247,11 @@ export function attachFiles(requests: SnsSettingRequest[], files: Record<string,
 async function fillSubtitle(plan: SnsPlan, subtitles: YoutubeSubtitles | undefined, language: string, exec: SnsExec): Promise<SnsOutcome> {
   const hit = subtitles ? pickYoutubeSubtitle(subtitles, language) : undefined;
   if (!hit) {
-    const has = subtitles ? `(書いてある言語: ${Object.keys(subtitles).join("・")})` : "";
-    return fail(
-      `YouTube の「${language}」の字幕の画面が開いていますが、md にその言語の字幕ファイルがありません${has}。字幕ファイルの名前に言語コードを付けて(例: clip.ar.srt)md と一緒に入れるか、md の youtube_subtitles_<言語コード>:(例: youtube_subtitles_ar: ./clip.ar.srt)・youtube_subtitles: に書いてから、もう一度押してください。`,
-    );
+    const has = subtitles ? t("yt_sub_has", [Object.keys(subtitles).join(listSep())]) : "";
+    return fail(t("yt_sub_no_file_for_lang", [language, has]));
   }
   const file = fileFor(plan.files, hit.path);
-  if (!file) return fail(`字幕ファイル(${hit.path})が見つかりませんでした。md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください。`);
+  if (!file) return fail(t("yt_sub_file_missing", [hit.path]));
   const req: YoutubeSubtitleRequest = { language: hit.language, path: hit.path, file };
   const result = (await exec({
     func: (request: YoutubeSubtitleRequest) =>
@@ -265,13 +260,13 @@ async function fillSubtitle(plan: SnsPlan, subtitles: YoutubeSubtitles | undefin
   })) as SnsFieldResult | undefined;
   const name = file.name;
   if (result === "filled") {
-    return { text: `YouTube の「${language}」の字幕に、${name} をアップロードさせました。字幕の中身とタイミングを確かめてから、自分で「公開」(か「ドラフトを保存」)を押してください。`, kind: "ok" };
+    return { text: t("yt_sub_uploaded", [language, name]), kind: "ok" };
   }
   if (result === "notFound") {
-    return fail(`YouTube の「${language}」の字幕の画面に「ファイルをアップロード」が見つかりませんでした。字幕がまだ無い言語の字幕の画面を開いて、「字幕を追加」の方法を選ぶ画面が出ているときに、もう一度押してください。`);
+    return fail(t("yt_sub_no_upload", [language]));
   }
-  if (result === "many") return fail(`YouTube の字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした。ほかの画面を閉じてから、もう一度押してください。`);
-  return fail(`YouTube の「${language}」の字幕に、${name} を入れられませんでした。字幕の画面を開き直してから、もう一度押してください。`);
+  if (result === "many") return fail(t("yt_sub_many"));
+  return fail(t("yt_sub_failed", [language, name]));
 }
 
 /** 動画の「言語」の画面(一覧)で、まだ入れていない言語を 1 つ開いて、字幕・タイトルと説明を入れる(ページの関数を呼ぶ) */
@@ -289,38 +284,38 @@ async function youtubeSubtitleList(exec: SnsExec, plan: SnsPlan, translations: Y
 
 /** まだ入れていない 1 つの言語で、残っているもの(「英語」の字幕、「アラビア語」のタイトルと説明・字幕 など) */
 function restItemText(item: YoutubeSubtitleListRest): string {
-  const what = [item.titles ? "タイトルと説明" : "", item.subtitle ? "字幕" : ""].filter(Boolean).join("・") || "字幕";
-  return `「${item.language}」の${what}${item.video ? "(動画の言語)" : ""}`;
+  const what = [item.titles ? t("yt_rest_titles") : "", item.subtitle ? t("yt_rest_subtitle") : ""].filter(Boolean).join(getUiLang() === "ja" ? "・" : " and ") || t("yt_rest_subtitle");
+  return t(item.video ? "yt_rest_item_video" : "yt_rest_item", [item.language, what]);
 }
 
 /** 次に押したときに入れるものと、残り(入れる順) */
 export function restText(rest: YoutubeSubtitleListRest[]): string {
-  return `次は${restItemText(rest[0]!)}を入れます(残り: ${rest.map(restItemText).join("、")})。`;
+  return t("yt_rest_text", [restItemText(rest[0]!), rest.map(restItemText).join(getUiLang() === "ja" ? "、" : ", ")]);
 }
 
 /** 「字幕」の画面(言語の一覧)でまとめて入れた結果の知らせ */
 export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page: true }>): SnsOutcome {
-  const q = (list: string[]) => list.map((x) => `「${x}」`).join("");
+  const q = (list: string[]) => list.map((x) => t("sns_quote", [x])).join(getUiLang() === "ja" ? "" : ", ");
   if (r.busy) {
-    return fail("ほかのダイアログか字幕の画面が開いています。字幕の画面で「公開」を押すか、ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。");
+    return fail(t("yt_list_busy"));
   }
-  const next = r.rest.length ? `「公開」(か「更新」)を押したあと、もう一度押すと、${restText(r.rest)}` : "";
+  const next = r.rest.length ? t("yt_list_next_publish", [restText(r.rest)]) : "";
   const noFile = r.noFile?.length
-    ? `${q(r.noFile)}は字幕ファイルが見つからず、入れませんでした(md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)。`
+    ? t("yt_list_no_file", [q(r.noFile)])
     : "";
   if (r.translated) {
     const { language, fields } = r.translated;
     const failed = dialogFieldsError(language, fields);
     if (failed) return fail(failed);
-    const after = r.rest.length ? `「更新」を押したあと、もう一度押すと、${restText(r.rest)}` : "";
+    const after = r.rest.length ? t("yt_list_next_update", [restText(r.rest)]) : "";
     return {
-      text: `「${language}」の言語のダイアログを開いて、${labels(fields)}に入れました。中身を確かめてから、自分で「更新」を押してください。${after}${noFile}`,
+      text: `${t("yt_list_translated", [language, labels(fields)])}${after}${noFile}`,
       kind: "ok",
     };
   }
   if (r.askVideo) {
     return {
-      text: `${r.done.length ? `${q(r.done)}は字幕を入れました。` : ""}あとは動画の言語(「${r.askVideo}」)です。アップロードのときに「動画の要素」で入れていれば要りません。まだなら、もう一度押すと「手動でアップロード」を開いて入れます。${noFile}`,
+      text: `${r.done.length ? t("yt_list_done_subs", [q(r.done)]) : ""}${t("yt_list_ask_video", [r.askVideo])}${noFile}`,
       kind: "ok",
     };
   }
@@ -329,93 +324,90 @@ export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page
     const isVideo = !!r.opened.video;
     if (result === "filled") {
       const where = isVideo
-        ? `動画の言語(「${language}」)の「手動でアップロード」を開いて、字幕ファイルを入れました。アップロードのダイアログの「続行」を自分で押し、字幕の中身とタイミングを確かめてから「公開」を押してください。`
-        : `「${language}」の字幕の画面を開いて、字幕ファイルをアップロードさせました。字幕の中身とタイミングを確かめてから、自分で「公開」(か「ドラフトを保存」)を押してください。`;
+        ? t("yt_list_video_filled", [language])
+        : t("yt_list_sub_filled", [language]);
       return { text: `${where}${next}${noFile}`, kind: "ok" };
     }
     if (result === "missingFile") {
-      return fail(`「${language}」の字幕ファイルが見つかりませんでした。md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください。`);
+      return fail(t("yt_list_missing_file", [language]));
     }
-    if (result === "many") return fail("字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした。ほかの画面を閉じてから、もう一度押してください。");
-    return fail(`「${language}」の字幕の画面を開きましたが、字幕ファイルを入れられませんでした。字幕の画面で「ファイルをアップロード」を選べる状態で、もう一度押してください。`);
+    if (result === "many") return fail(t("yt_list_many"));
+    return fail(t("yt_list_sub_failed", [language]));
   }
   if (r.stuck) {
     const { language, at } = r.stuck;
-    const why = {
-      menu: `「${language}」を「言語を追加」の一覧で見つけられず、足せませんでした。言語の名前を Studio の一覧に出る名前で md に書くか、自分で足してから、もう一度押してください。`,
-      dialog: `「${language}」の言語のダイアログで、「手動字幕起こし」の「追加」が見つかりませんでした。ダイアログで字幕を入れてから、もう一度押してください。`,
-      editor: `「${language}」の「手動字幕起こし」の「追加」を押しましたが、字幕の画面が開きませんでした。字幕の画面を開いてから、もう一度押してください。`,
-      upload: `動画の言語(「${language}」)の「手動でアップロード」を開けませんでした。「手動でアップロード」を押してから、もう一度押してください。`,
-      close: `「${language}」はもう字幕(やタイトルと説明)が入っているので、言語のダイアログを閉じようとしましたが、閉じられませんでした。「更新」が押せるときは中身を確かめて「更新」を押し、ダイアログを閉じてから、もう一度押してください。`,
-      fields: `「${language}」の言語のダイアログで、「タイトルと説明」の「タイトル」「説明」の欄が見つかりませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。`,
-    }[at];
-    return fail(why);
+    const key = ({ menu: "yt_stuck_menu", dialog: "yt_stuck_dialog", editor: "yt_stuck_editor", upload: "yt_stuck_upload", close: "yt_stuck_close", fields: "yt_stuck_fields" } as const)[at];
+    return fail(t(key, [language]));
   }
-  if (noFile) return fail(`${r.done.length ? `${q(r.done)}は字幕を入れました。` : ""}${noFile}`);
-  const done = r.done.length ? `(${q(r.done)})` : "";
-  const titled = r.titled?.length ? `md のタイトルと説明の言語(${q(r.titled)})は、どれもタイトルと説明が入っています。` : "";
+  if (noFile) return fail(`${r.done.length ? t("yt_list_done_subs", [q(r.done)]) : ""}${noFile}`);
+  const done = r.done.length ? t("yt_list_done_paren", [q(r.done)]) : "";
+  const titled = r.titled?.length ? t("yt_list_titled", [q(r.titled)]) : "";
   if (!r.done.length && titled) return { text: titled, kind: "ok" };
-  return { text: `md の字幕ファイルの言語${done}は、どれも字幕を入れました。${titled}`, kind: "ok" };
+  return { text: `${t("yt_list_all_done", [done])}${titled}`, kind: "ok" };
 }
 
+/** 訳の欄の、知らせに出す名前(英語の名前があれば、表示言語に合わせる) */
+const trLabel = (label: string) => shownLabel(YOUTUBE_TRANSLATION_FIELDS.find((f) => f.label === label) ?? { label });
+
 /** 欄の名前を「「タイトル」・「説明」」の形にする */
-const labels = (fields: DialogFieldResult[]) => fields.map((f) => `「${f.label}」`).join("・");
+const labels = (fields: ReadonlyArray<{ label: string }>) => quotedList(fields.map((f) => trLabel(f.label)));
 
 /** 言語のダイアログの欄に入れた結果のうち、入らなかったものの知らせ(どれも入れば null) */
 function dialogFieldsError(language: string, fields: DialogFieldResult[]): string | null {
   const bad = fields.filter((f) => f.result !== "filled");
   if (bad.length === 0) return null;
   const ok = fields.filter((f) => f.result === "filled");
-  const head = ok.length ? `「${language}」の${labels(ok)}には入れましたが、` : `「${language}」の`;
+  const head = ok.length ? t("yt_dlg_head_some", [language, labels(ok)]) : t("yt_dlg_head", [language]);
   const why = (f: DialogFieldResult) =>
     f.result === "notEmpty"
-      ? `${labels([f])}はもう文字があるので、消さずにそのままにしました`
+      ? t("yt_dlg_not_empty", [labels([f])])
       : f.result === "notFound"
-        ? `${labels([f])}の欄が見つかりませんでした`
+        ? t("yt_dlg_not_found", [labels([f])])
         : f.result === "many"
-          ? `${labels([f])}の欄が 2 つ以上あり、どれに入れるか分かりませんでした`
-          : `${labels([f])}に入れられませんでした`;
-  const tail = ok.length ? "中身を確かめてから、自分で「更新」を押してください。" : "言語のダイアログを開き直してから、もう一度押してください。";
-  return `YouTube の${head}${bad.map(why).join("。")}。${tail}`;
+          ? t("yt_dlg_many", [labels([f])])
+          : t("yt_dlg_failed", [labels([f])]);
+  const tail = ok.length ? t("yt_dlg_tail_ok") : t("yt_dlg_tail_retry");
+  return t("yt_dlg_error", [head, bad.map(why).join(t("sentence_sep")), tail]);
 }
 
 /** 開いている言語のダイアログ(新しい「言語」の画面)にタイトルと説明を入れた結果の知らせ */
 export function languageDialogOutcome(d: Extract<YoutubeLanguageDialogResult, { open: true }>, translations: YoutubeTranslations, hasSubtitles: boolean): SnsOutcome {
-  const subs = hasSubtitles ? "字幕を入れるときは、ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。" : "";
-  if (d.ambiguous) return fail("YouTube の言語のダイアログが 2 つ以上開いていて、どれに入れるか分かりませんでした。ダイアログを閉じて、入れたい言語のダイアログだけを開いてから、もう一度押してください。");
+  const subs = hasSubtitles ? t("yt_dlg_subs") : "";
+  if (d.ambiguous) return fail(t("yt_dlg_ambiguous"));
   if (d.languages) {
-    return fail(`YouTube の言語のダイアログに言語が 2 つ以上出ていて(${d.languages.join("・")})、どの言語に入れるか分かりませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。`);
+    return fail(t("yt_dlg_languages", [d.languages.join(listSep())]));
   }
-  if (!d.language) return fail(`YouTube の言語のダイアログの言語が読めませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください(一覧から開いて入れます)。`);
+  if (!d.language) return fail(t("yt_dlg_no_language"));
   const language = d.language;
   if (d.missing) {
-    return fail(`YouTube の「${language}」の言語のダイアログが開いていますが、md に「${language}」のタイトルと説明がありません(書いてある言語: ${Object.keys(translations).join("・")})。${subs}`);
+    return fail(t("yt_dlg_missing", [language, Object.keys(translations).join(listSep()), subs]));
   }
   if (d.noFields || !d.fields) {
-    return fail(`YouTube の「${language}」の言語のダイアログに、「タイトルと説明」の「タイトル」「説明」の欄が見つかりませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。`);
+    return fail(t("yt_dlg_no_fields", [language]));
   }
   if (d.fields.length && d.fields.every((f) => f.result === "notEmpty")) {
     return {
-      text: `YouTube の「${language}」の${labels(d.fields)}には、もう文字が入っています(消さずにそのままにしました)。「更新」が押せるときは中身を確かめて「更新」を押し、ダイアログを閉じてから、もう一度押すと、次の言語に入れます。`,
+      text: t("yt_dlg_already", [language, labels(d.fields)]),
       kind: "ok",
     };
   }
   const failed = dialogFieldsError(language, d.fields);
   if (failed) return fail(failed);
-  return { text: `YouTube の「${language}」の${labels(d.fields)}に入れました。中身を確かめてから、自分で「更新」を押してください。`, kind: "ok" };
+  return { text: t("yt_dlg_filled", [language, labels(d.fields)]), kind: "ok" };
 }
 
 /** 開いている「タイトルと説明」のダイアログに、その言語(language)のタイトルと説明を入れる。「公開」は押さない */
 async function fillTranslation(translations: YoutubeTranslations, language: string, exec: SnsExec): Promise<SnsOutcome> {
   const hit = pickYoutubeTranslation(translations, language);
   if (!hit) {
-    return fail(`md の youtube_translations に「${language}」がありません(書いてある言語: ${Object.keys(translations).join("・")})。言語の名前は、ダイアログの右上に出る名前で書いてください。`);
+    return fail(t("yt_tr_not_in_md", [language, Object.keys(translations).join(listSep())]));
   }
   const reqs = youtubeTranslationRequests(hit.translation);
   const got = (await exec({ func: fillSnsFields, args: [reqs.map((x) => x.request)] })) as SnsFieldResult[] | undefined;
-  const service = { name: `YouTube の「${language}」`, postLabel: "公開", openHint: "「タイトルと説明」のダイアログを開き直してから、もう一度押してください。" } as SnsService;
-  const m = snsFillMessage(service, reqs, got && got.length === reqs.length ? got : undefined);
+  const service = { name: t("yt_tr_service", [language]), postLabel: "公開", postLabelEn: "Publish", openHint: t("yt_tr_hint") } as SnsService;
+  const items = reqs.map((x) => ({ label: trLabel(x.label) }));
+  const m = snsFillMessage(service, items, got && got.length === reqs.length ? got : undefined);
   // 文字の欄だけなので、「動画を選んで」は出さない
   if (m.error) return fail(m.text);
-  return { text: `YouTube の「${language}」の${reqs.map((x) => `「${x.label}」`).join("・")}に入れました。中身を確かめてから、自分で「${service.postLabel}」を押してください。`, kind: "ok" };
+  return { text: t("yt_tr_filled", [language, labels(reqs), postLabelOf(service)]), kind: "ok" };
 }

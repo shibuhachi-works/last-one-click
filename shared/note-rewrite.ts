@@ -4,6 +4,7 @@
 // - note は自動では保存しない(保存・更新は人が押したときだけ)。拡張は「公開に進む」「更新する」「下書き保存」を押さないので、
 //   保存せずに閉じれば記事は変わらない。拡張は前の本文を保存しない
 // - 公開設定の画面に移ると記事が保存される可能性があるので、書き換えでは公開設定(ハッシュタグ・マガジン・価格・有料ライン)を入れない
+import { t as msg } from "./messages";
 
 const NOTE_HOSTS = new Set(["note.com", "editor.note.com"]);
 const KEY = /^[A-Za-z0-9_-]+$/;
@@ -60,10 +61,10 @@ export function checkNoteUrl(noteUrl: string | undefined, openKey: string): Note
 /** 書き換えない理由(比べた結果が合わないとき)。合えば null */
 export function noteUrlProblem(check: NoteUrlCheck): string | null {
   if (check.kind === "mismatch") {
-    return `md の note_url(${check.want})と、開いている記事(${check.open})が違います。\nnote_url の記事を開いて、もう一度お試しください。`;
+    return msg("msg_note_url_mismatch", [check.want, check.open]);
   }
   if (check.kind === "invalid") {
-    return `md の note_url(${check.raw})が読めません。\nhttps://note.com/<アカウントの ID>/n/<記事の ID> の形で書いてください。`;
+    return msg("msg_note_url_bad", [check.raw]);
   }
   return null;
 }
@@ -71,10 +72,10 @@ export function noteUrlProblem(check: NoteUrlCheck): string | null {
 /** 書き換えでは入れないもの(公開設定で入れるもの)を、バナーに並べる行にする。何も無ければ空 */
 export function rewriteSkippedLines(a: { hashtags: readonly string[]; magazine?: string; price?: number; paywallAnchor?: string }): string[] {
   const out: string[] = [];
-  if (a.hashtags.length) out.push(`md のハッシュタグ: ${a.hashtags.map((t) => `#${t}`).join(" ")}`);
-  if (a.magazine) out.push(`md のマガジン: ${a.magazine}`);
-  if (a.price) out.push(`md の価格: ${a.price} 円`);
-  if (a.paywallAnchor !== undefined) out.push("md の有料ライン(「ここから有料」の印)");
+  if (a.hashtags.length) out.push(msg("page_skip_hashtags", [a.hashtags.map((t) => `#${t}`).join(" ")]));
+  if (a.magazine) out.push(msg("page_skip_magazine", [a.magazine]));
+  if (a.price) out.push(msg("page_skip_price", [a.price]));
+  if (a.paywallAnchor !== undefined) out.push(msg("page_skip_paywall"));
   return out;
 }
 

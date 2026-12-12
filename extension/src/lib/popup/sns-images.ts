@@ -9,6 +9,7 @@ import { SNS_SERVICES } from "../../../../shared/sns-services";
 import { SUBTITLE_FILE, subtitleMimeType } from "../../../../shared/sns-youtube-subtitles";
 import { fetchGitHub, fileToPayload } from "../article";
 import { state } from "./state";
+import { t } from "../i18n";
 
 /** md に書いてある、画像の設定(youtube_thumbnail など)と字幕ファイル(youtube_subtitles_<コード> など)の場所。無い・読めなければ空 */
 export function snsFilePaths(markdown: string): string[] {
@@ -27,7 +28,7 @@ export function snsFilePaths(markdown: string): string[] {
 
 /** 受け取った SNS のファイルの呼び名(字幕ファイルか、画像か) */
 export function snsFileLabel(f: File): string {
-  return SUBTITLE_FILE.test(f.name) ? "字幕" : "SNS の画像";
+  return SUBTITLE_FILE.test(f.name) ? t("msg_sns_file_subtitle") : t("msg_sns_file_image");
 }
 
 /** 場所の最後の名前(小文字)。ばらばらにドロップした画像は、名前で当てる */

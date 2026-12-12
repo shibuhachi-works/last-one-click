@@ -16,6 +16,11 @@ describe("articleOptionsLabel", () => {
     assert.equal(articleOptionsLabel({ toc: true, tablesAsList: true }), "(目次・表を箇条書き)");
     assert.equal(articleOptionsLabel({ toc: false, tablesAsList: true, skipReview: true }), "(表を箇条書き・公開設定まで進む)");
   });
+  it("言葉を渡すと、その言葉で並べる(英語の表示)", () => {
+    const en = { toc: "contents", tablesAsList: "tables as lists", embed: "embeds", images: "images", skipReview: "go on to publish settings", none: "none", sep: ", " };
+    assert.equal(articleOptionsLabel({ toc: true, tablesAsList: true }, en), "(contents, tables as lists)");
+    assert.equal(articleOptionsLabel({ toc: false }, en), "(none)");
+  });
   it("全部オフなら「なし」", () => {
     assert.equal(articleOptionsLabel({ toc: false, embed: false }), "(なし)");
   });

@@ -1,0 +1,2870 @@
+{
+  "extName": {
+    "message": "Last One Click - note と SNS の投稿の下書き"
+  },
+  "extDescription": {
+    "message": "Markdown を選ぶだけで、note の記事と SNS の投稿の下書きを組み立てます。投稿・公開のボタンは押しません。最後のワンクリックは、あなたの手で。"
+  },
+  "popup_subtitle": {
+    "message": "下書き作成ツール"
+  },
+  "popup_usage": {
+    "message": "使い方"
+  },
+  "popup_open_window": {
+    "message": "ウィンドウで開く"
+  },
+  "popup_open_window_title": {
+    "message": "この画面を別のウィンドウで開きます。入力途中の内容も引き継ぎます。"
+  },
+  "popup_extra_offer_editor": {
+    "message": "このページにも、下書きを入れられます。"
+  },
+  "popup_extra_offer_site": {
+    "message": "このサイトでも、下書きを入れられるようにできます。"
+  },
+  "popup_extra_enable": {
+    "message": "使えるようにする"
+  },
+  "popup_dest_head": {
+    "message": "入れる先"
+  },
+  "popup_dest_auto": {
+    "message": "(今開いているタブから選びました)"
+  },
+  "popup_step_source": {
+    "message": "① ファイルを入れる"
+  },
+  "popup_step_source_github": {
+    "message": "① 記事を読み込む"
+  },
+  "popup_github_summary": {
+    "message": "GitHub から読み込む"
+  },
+  "popup_load": {
+    "message": "読み込む"
+  },
+  "popup_github_token_choice": {
+    "message": "使うトークン"
+  },
+  "popup_github_hint": {
+    "message": "記事のフォルダの URL か、PR の URL(…/pull/123)を貼ります。"
+  },
+  "popup_github_article": {
+    "message": "読み込む記事"
+  },
+  "popup_github_pick_load": {
+    "message": "この記事を読み込む"
+  },
+  "popup_file_source_open": {
+    "message": "ファイル・貼り付けで入れる"
+  },
+  "popup_file_source_close": {
+    "message": "ファイル・貼り付けをたたむ"
+  },
+  "popup_drop_title": {
+    "message": "md ファイルと画像(フォルダ・ZIP も可)をドロップ"
+  },
+  "popup_drop_or": {
+    "message": "または"
+  },
+  "popup_pick_md": {
+    "message": "md ファイルを選ぶ"
+  },
+  "popup_pick_image": {
+    "message": "画像を選ぶ"
+  },
+  "popup_paste_summary": {
+    "message": "md を貼り付ける"
+  },
+  "popup_paste_aria": {
+    "message": "貼り付ける md"
+  },
+  "popup_paste_placeholder": {
+    "message": "---\ntitle: 記事タイトル\nhashtags: [AI, 個人開発]\n---\n\n## 本文はここから"
+  },
+  "popup_paste_hint": {
+    "message": "md ファイルを選んだときと同じく読みます。本文の画像は「画像を選ぶ」で足してください。\n貼った文字はこの拡張の中にだけ置き、どこにも送りません。"
+  },
+  "popup_step_check": {
+    "message": "② 内容を確認する"
+  },
+  "popup_step_check_empty": {
+    "message": "md ファイルを入れると、ここに内容が出ます。"
+  },
+  "popup_step_check_empty_github": {
+    "message": "GitHub の URL を読み込むと、ここに内容が出ます。"
+  },
+  "popup_fields_head": {
+    "message": "入れる内容"
+  },
+  "popup_fields_from_md": {
+    "message": "(md ファイルから)"
+  },
+  "popup_fields_from_md_title": {
+    "message": "md ファイルから読んだ値です。「直す」で直せます。"
+  },
+  "popup_fields_edit": {
+    "message": "直す"
+  },
+  "popup_field_title": {
+    "message": "タイトル"
+  },
+  "popup_field_hashtags": {
+    "message": "ハッシュタグ"
+  },
+  "popup_field_magazine": {
+    "message": "マガジン"
+  },
+  "popup_field_price_paid": {
+    "message": "価格(有料)"
+  },
+  "popup_field_price": {
+    "message": "価格"
+  },
+  "popup_field_none": {
+    "message": "なし"
+  },
+  "popup_field_title_missing": {
+    "message": "(ありません。「直す」で入れてください)"
+  },
+  "popup_price_yen": {
+    "message": "$PRICE$ 円",
+    "placeholders": {
+      "price": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_ph_title": {
+    "message": "(タイトルを入れてください)"
+  },
+  "popup_ph_hashtags": {
+    "message": "(なし。カンマ区切り)"
+  },
+  "popup_ph_magazine": {
+    "message": "(なし)"
+  },
+  "popup_ph_price": {
+    "message": "(なし。有料にするときは円で)"
+  },
+  "popup_picked_md": {
+    "message": "md ファイル: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked_header_image": {
+    "message": "見出し画像: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked_body_images": {
+    "message": "本文の画像: $COUNT$ 枚",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked": {
+    "message": "受け取り済み: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_markdown_summary": {
+    "message": "読み込んだ md を見る"
+  },
+  "popup_markdown_label": {
+    "message": "読み込んだ内容"
+  },
+  "popup_markdown_note_view": {
+    "message": "(確認用)"
+  },
+  "popup_markdown_note_edit": {
+    "message": "(編集・貼り付け可)"
+  },
+  "popup_markdown_note_title": {
+    "message": "確認用です。"
+  },
+  "popup_markdown_placeholder": {
+    "message": "---\ntitle: 記事タイトル\nhashtags: [AI, 個人開発]\nmagazine: マガジン名\n---\n\n## 本文はここから"
+  },
+  "popup_step_make": {
+    "message": "③ 下書きを作成"
+  },
+  "popup_rewrite_hint": {
+    "message": "タイトル・本文・見出し画像を置き換えます。"
+  },
+  "popup_rewrite_target": {
+    "message": "今開いている記事:『$TITLE$』",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_untitled": {
+    "message": "(タイトルなし)"
+  },
+  "popup_submit_note": {
+    "message": "note の下書きを作成"
+  },
+  "popup_submit_rewrite": {
+    "message": "この記事を書き換える"
+  },
+  "popup_submit_new": {
+    "message": "新しい下書きとして作る"
+  },
+  "popup_submit_hint_new_tab": {
+    "message": "note を新しいタブで開いて、下書きを入れます。"
+  },
+  "popup_submit_hint_rewrite": {
+    "message": "今開いているタブに入れます。"
+  },
+  "popup_submit_hint_this_page": {
+    "message": "今開いているページに下書きを入れます。"
+  },
+  "popup_submit_hint_extra_new": {
+    "message": "新規記事を新しいタブで開いて、下書きを入れます。"
+  },
+  "popup_unavailable_here": {
+    "message": "(このページでは使えません)"
+  },
+  "popup_unavailable_rewrite": {
+    "message": "(書き換えでは使えません)"
+  },
+  "popup_sns_fill": {
+    "message": "下書きを作成"
+  },
+  "popup_sns_fill_service": {
+    "message": "$SERVICE$ の下書きを作成",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_credit_label": {
+    "message": "記事の最後に「Last One Click で下書きしました」と #LastOneClick を入れる"
+  },
+  "popup_credit_title": {
+    "message": "本文の最後に「この記事は、Last One Click で下書きしました。」(ストアへのリンク)を入れ、ハッシュタグに #LastOneClick を足します。"
+  },
+  "popup_article_options": {
+    "message": "記事の設定"
+  },
+  "popup_opt_toc": {
+    "message": "目次"
+  },
+  "popup_opt_tables": {
+    "message": "表を箇条書き"
+  },
+  "popup_opt_embed": {
+    "message": "埋め込み"
+  },
+  "popup_opt_images": {
+    "message": "画像"
+  },
+  "popup_opt_skip_review": {
+    "message": "公開設定まで進む"
+  },
+  "popup_opt_none": {
+    "message": "なし"
+  },
+  "popup_opt_sep": {
+    "message": "・"
+  },
+  "popup_token_default": {
+    "message": "トークン $N$",
+    "placeholders": {
+      "N": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_toc_label": {
+    "message": "記事の先頭に目次を入れる"
+  },
+  "popup_toc_title": {
+    "message": "見出し(## と ###)から目次を作ります。見出しが無い記事には入れません。"
+  },
+  "popup_tables_label": {
+    "message": "表を箇条書きにして入れる"
+  },
+  "popup_tables_title": {
+    "message": "note は表に対応していないので、表の 1 行を 1 つの箇条書きにして入れます(1 列目を太字、残りの列を「見出し: 値」でつなぎます)。切ると、表はそのまま入りません。"
+  },
+  "popup_skip_review_label": {
+    "message": "本文の確認を飛ばして、公開設定まで進む"
+  },
+  "popup_skip_review_title": {
+    "message": "ハッシュタグとマガジンまで続けて入れます。"
+  },
+  "popup_extra_toggle_label": {
+    "message": "追加の対応先"
+  },
+  "popup_extra_toggle_title": {
+    "message": "切ると、このサイトへの許可を外します。"
+  },
+  "popup_ext_settings": {
+    "message": "拡張機能の設定"
+  },
+  "popup_advanced_label": {
+    "message": "上級者向けの設定を表示する"
+  },
+  "popup_advanced_title": {
+    "message": "① を「GitHub から読み込む」前提にし(ファイル・貼り付けはたたみます)、selectors の URL・GitHub トークンの欄を出します。"
+  },
+  "popup_github_tokens_label": {
+    "message": "GitHub トークン(非公開のリポジトリだけ)"
+  },
+  "popup_token_add": {
+    "message": "+ トークンを足す"
+  },
+  "popup_save": {
+    "message": "保存"
+  },
+  "popup_token_hint": {
+    "message": "呼び名は見分けるためのものです(空なら「トークン 1」など)。読み込むときに、URL の下の「使うトークン」で選びます。\n要る権限は「Contents: Read」と「Pull requests: Read」です。\nトークンはこの拡張の中にだけ保存し、選んだものを GitHub にだけ送ります。"
+  },
+  "popup_token_name": {
+    "message": "呼び名"
+  },
+  "popup_token_name_aria": {
+    "message": "トークンの呼び名"
+  },
+  "popup_token_aria": {
+    "message": "GitHub トークン"
+  },
+  "popup_token_delete": {
+    "message": "削除"
+  },
+  "popup_token_none": {
+    "message": "なし(公開のリポジトリ)"
+  },
+  "popup_selectors_summary": {
+    "message": "selectors/note.json の URL"
+  },
+  "popup_selectors_ph": {
+    "message": "(既定値を使う)"
+  },
+  "popup_selectors_hint": {
+    "message": "普段は空のままにしてください(記事の URL ではありません)。"
+  },
+  "popup_diagnose_summary": {
+    "message": "診断(動かないとき)"
+  },
+  "popup_diagnose_hint": {
+    "message": "note のエディタのタブで押すと、画面の部品の一覧をコピーします。\n記事の本文やログイン情報は含みません。"
+  },
+  "popup_diagnose_button": {
+    "message": "DOM 情報を取得"
+  },
+  "popup_copy": {
+    "message": "コピー"
+  },
+  "popup_copied": {
+    "message": "コピーしました ✓"
+  },
+  "popup_diagnose_ph": {
+    "message": "(ここに結果が出ます)"
+  },
+  "popup_version_title": {
+    "message": "Last One Click の版"
+  },
+  "popup_account_note_title": {
+    "message": "note でログイン中のアカウントです。"
+  },
+  "popup_account_site_title": {
+    "message": "$HOST$ でログイン中のアカウントです。",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_sns_title": {
+    "message": "$SERVICE$ でログイン中のアカウントです(今のタブの画面から読みました)。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_target": {
+    "message": "記事の設定: $WANT$",
+    "placeholders": {
+      "want": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_mismatch": {
+    "message": "⚠️ ログイン中のアカウント($ID$)が、記事の設定($WANT$)と違います。",
+    "placeholders": {
+      "id": {
+        "content": "$1"
+      },
+      "want": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_row_translations": {
+    "message": "ほかの言語のタイトルと説明"
+  },
+  "popup_sns_row_subtitles": {
+    "message": "字幕ファイル"
+  },
+  "popup_sns_row_related": {
+    "message": "関連動画"
+  },
+  "popup_sns_missing": {
+    "message": "md に $SERVICE$ の文がありません($KEYS$)",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "keys": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_window": {
+    "message": "$SERVICE$ には、別ウィンドウからは入れられません。$SERVICE$ の投稿画面のタブで、ツールバーのアイコンからポップアップを開いてください。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_open_tab": {
+    "message": "$SERVICE$ の投稿画面のタブを開いて、ツールバーのアイコンからポップアップを開き直してください(今のタブには入れられません)。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_need_md": {
+    "message": "md ファイルを入れると、押せるようになります。"
+  },
+  "popup_sns_hint_no_text": {
+    "message": "md に $SERVICE$ の文が無いので、入れるものがありません。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_ready": {
+    "message": "今開いている $SERVICE$ の投稿画面に入れます。動画は $SERVICE$ の画面で選んでください。「$POST$」は押しません。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "post": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_settings": {
+    "message": " 設定は、md で選んだ値のボタン・スイッチだけを押します(今と同じなら押しません)。"
+  },
+  "popup_sns_hint_image": {
+    "message": " 画像(サムネイルなど)は、md と一緒に受け取った画像をアップロードの欄に入れます。"
+  },
+  "popup_sns_hint_translations": {
+    "message": " 「字幕」で言語の「タイトルと説明」のダイアログを開いていれば、その言語のタイトルと説明を入れます(「公開」は押しません)。"
+  },
+  "popup_sns_hint_subtitles": {
+    "message": " 言語の字幕の画面を開いていれば、その言語の字幕ファイルをアップロードさせます(「ファイルをアップロード」と「タイムコードあり」だけを押し、「公開」「ドラフトを保存」は押しません)。"
+  },
+  "popup_sns_hint_related": {
+    "message": " アップロードの画面では、入れ終えたら知らせに「次へ」を出し、押すと「動画の要素」に進んで関連動画・字幕を入れます。"
+  },
+  "popup_sns_hint_weight": {
+    "message": " 文字数は約 $W$/$MAX$ です。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_over": {
+    "message": "上限を超えているので、そのままでは投稿できないかもしれません。"
+  },
+  "msg_thumb_not_carried": {
+    "message": "見出し画像「$NAME$」は大きいので引き継げませんでした。もう一度選んでください。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_carried_over": {
+    "message": "入力途中の内容を引き継ぎました。"
+  },
+  "msg_shown": {
+    "message": "表示しました。"
+  },
+  "msg_hidden": {
+    "message": "隠しました。"
+  },
+  "msg_saved": {
+    "message": "保存しました。"
+  },
+  "msg_open_note_editor_first": {
+    "message": "note のエディタを開いてから押してください。"
+  },
+  "msg_reload_note_tab": {
+    "message": "note のタブを再読み込みしてから、もう一度押してください。"
+  },
+  "msg_copied": {
+    "message": "コピーしました。"
+  },
+  "msg_fetched_press_copy": {
+    "message": "取得しました。「コピー」を押してください。"
+  },
+  "msg_copy_failed": {
+    "message": "コピーできませんでした。選んだ所を Cmd+C でコピーしてください。"
+  },
+  "msg_github_fetching": {
+    "message": "GitHub から取得中..."
+  },
+  "msg_pr_finding": {
+    "message": "PR の記事を探しています..."
+  },
+  "msg_pr_pick": {
+    "message": "記事が $N$ 本あります。読み込む記事を選んでください。",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_folder_label": {
+    "message": "$NAMES$ フォルダ",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_loaded_named": {
+    "message": "「$LABEL$」を読み込みました。",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_loaded": {
+    "message": "読み込みました。"
+  },
+  "msg_md_too_big": {
+    "message": "ファイルが大きすぎます($KB$ KB。2 MB まで)。",
+    "placeholders": {
+      "kb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_md_not_text": {
+    "message": "テキストのファイル(.md)を選んでください。"
+  },
+  "msg_md_loaded": {
+    "message": "$NAME$ を読み込みました。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_enter_title": {
+    "message": "タイトルを入れてください。"
+  },
+  "msg_pick_thumb_too": {
+    "message": "見出し画像も選んでください。"
+  },
+  "msg_pasted_md_name": {
+    "message": "貼り付けた md"
+  },
+  "msg_got_md": {
+    "message": "md ファイル: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_thumb": {
+    "message": "見出し画像: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_body_images": {
+    "message": "本文の画像: $N$ 枚",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_ignored": {
+    "message": "(ほか $N$ 個は使いません)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_received": {
+    "message": "$LIST$ を受け取りました。",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_received_from": {
+    "message": "$LABEL$ から $LIST$ を受け取りました。",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_thumb_missing_pick": {
+    "message": "\n見出し画像($NAME$)が見つかりません。選んでください。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_file_subtitle": {
+    "message": "字幕"
+  },
+  "msg_sns_file_image": {
+    "message": "SNS の画像"
+  },
+  "msg_pick_md_first": {
+    "message": "md ファイルを選んでください。"
+  },
+  "msg_building": {
+    "message": "記事を組み立て中..."
+  },
+  "msg_tab_open_failed": {
+    "message": "タブを開けませんでした。"
+  },
+  "msg_note_opened": {
+    "message": "note を開きました。続きは右下のバナーで案内します。"
+  },
+  "msg_bundled_selectors": {
+    "message": "\n注意: 同梱の selectors を使っています($WHY$)",
+    "placeholders": {
+      "why": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_moved_page": {
+    "message": "別のページに移っています。記事の編集画面で開き直してください。"
+  },
+  "msg_reload_page": {
+    "message": "ページを再読み込みしてから、もう一度押してください。"
+  },
+  "msg_rewrite_started": {
+    "message": "書き換えを始めました。続きは右下のバナーで案内します。"
+  },
+  "msg_sns_fill_failed": {
+    "message": "$SERVICE$ のタブに入れられませんでした。$SERVICE$ のタブでツールバーのアイコンを押して、ポップアップを開き直してください。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_fill_started": {
+    "message": "$SERVICE$ に入れ始めました。続きは $SERVICE$ の画面の右下の知らせで案内します。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_fill_failed_why": {
+    "message": "$SERVICE$ のタブに入れられませんでした($WHY$)。$SERVICE$ のタブでツールバーのアイコンを押して、ポップアップを開き直してください。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "why": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_too_big": {
+    "message": "ZIP ファイルが大きすぎます($MB$MB まで)。",
+    "placeholders": {
+      "mb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_unreadable": {
+    "message": "ZIP ファイルとして読めません。"
+  },
+  "msg_zip_unsupported": {
+    "message": "この ZIP は読めません。フォルダのままドロップしてください。"
+  },
+  "msg_zip_too_many": {
+    "message": "ZIP の中のファイルが多すぎます($N$ 個。$MAX$ 個まで)。",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_broken": {
+    "message": "ZIP ファイルが壊れています。"
+  },
+  "msg_zip_password": {
+    "message": "パスワード付きの ZIP は読めません。"
+  },
+  "msg_zip_entry_too_big": {
+    "message": "ZIP の中の $NAME$ が大きすぎます($MB$MB まで)。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "mb": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_total_too_big": {
+    "message": "ZIP の中身が大きすぎます(md と画像の合計で $MB$MB まで)。",
+    "placeholders": {
+      "mb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_entry_unreadable": {
+    "message": "ZIP の中の $NAME$ を読めません。フォルダのままドロップしてください。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_broken_entry": {
+    "message": "ZIP ファイルが壊れています($NAME$)。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_bundle_no_md": {
+    "message": "記事の md ファイルが入っていません。"
+  },
+  "msg_bundle_many_md": {
+    "message": "md ファイルが $N$ 個あります($LIST$$MORE$)。記事の md を article.md にしてください。",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      },
+      "more": {
+        "content": "$3"
+      }
+    }
+  },
+  "msg_bundle_more": {
+    "message": " ほか"
+  },
+  "msg_bundle_too_many": {
+    "message": "ファイルが多すぎます($MAX$ 個まで)。記事のフォルダだけをドロップしてください。",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_pr_no_repo": {
+    "message": "この PR のリポジトリが見つかりません。"
+  },
+  "msg_pr_no_sha": {
+    "message": "この PR の最新のコミットが読めませんでした。"
+  },
+  "msg_pr_no_files": {
+    "message": "この PR の変わったファイルが読めませんでした。"
+  },
+  "msg_pr_no_articles": {
+    "message": "この PR には記事(.md)がありません: $REF$",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_rate_limited": {
+    "message": "GitHub の回数の上限です。\nしばらく待つか、GitHub トークンを入れてください。"
+  },
+  "msg_pr_not_found": {
+    "message": "PR が見つかりません: $REF$。\n非公開のリポジトリなら、GitHub トークンを入れてください。",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_token_invalid": {
+    "message": "GitHub トークンが使えません。"
+  },
+  "msg_pr_forbidden": {
+    "message": "この PR を読めません: $REF$。\nGitHub トークンに「Pull requests: Read」の権限を付けてください。",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_pr_read_failed": {
+    "message": "PR を読めませんでした($STATUS$): $REF$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      },
+      "ref": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_tokens_max": {
+    "message": "トークンは $MAX$ 本までです。",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_token_bad_format": {
+    "message": "「$NAME$」は GitHub のトークンの形ではありません(github_pat_… か ghp_… で始まるもの)。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_selurl_not_url": {
+    "message": "URL の形になっていません。空にすると既定値を使います。"
+  },
+  "msg_selurl_https": {
+    "message": "https:// で始まる URL を入れてください。"
+  },
+  "msg_selurl_raw": {
+    "message": "raw.githubusercontent.com の URL(「Raw」を開いた URL)を入れてください。"
+  },
+  "msg_check_no_headings": {
+    "message": "見出し(## と ###)が 1 つもありません"
+  },
+  "msg_check_h3_first": {
+    "message": "最初の大見出し(##)より前に、小見出し(###)があります"
+  },
+  "msg_check_too_many_images": {
+    "message": "手元の画像が $N$ 枚あります。本文に入るのは $MAX$ 枚までです",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_missing_images": {
+    "message": "md に書いたのに受け取っていない画像が $N$ 枚あります: $LIST$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_tables": {
+    "message": "表が $N$ 個あります(note に入りません。箇条書きにしてください)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_italics": {
+    "message": "斜体(*文字*)が $N$ か所あります(note に斜体が無いため、文字だけ残ります)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_html": {
+    "message": "HTML の書き方が $N$ か所あります(文字のまま出ます)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_footnotes": {
+    "message": "脚注([^1])が $N$ か所あります(文字のまま残ります)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_tasks": {
+    "message": "チェックボックス(- [ ])が $N$ 個あります(文字のまま残ります)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_counts": {
+    "message": "$CHARS$ 字・約 $MIN$ 分・見出し $H$・画像 $IMG$",
+    "placeholders": {
+      "chars": {
+        "content": "$1"
+      },
+      "min": {
+        "content": "$2"
+      },
+      "h": {
+        "content": "$3"
+      },
+      "img": {
+        "content": "$4"
+      }
+    }
+  },
+  "msg_check_problems": {
+    "message": "⚠ 点検: 気をつけること $N$ 件($COUNTS$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "counts": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_ok": {
+    "message": "✓ 点検: $COUNTS$",
+    "placeholders": {
+      "counts": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_list_sep": {
+    "message": "、"
+  },
+  "msg_tables_listed": {
+    "message": "表を箇条書きにしました($N$ つ)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_url_bad": {
+    "message": "GitHub の tree/blob URL として解釈できません: $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_url_unsupported": {
+    "message": "対応していない URL です: $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_folder_no_article": {
+    "message": "このフォルダに記事($NAMES$)がありません(404): $DIR$",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "dir": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_no_md_to_read": {
+    "message": "読む md がありません"
+  },
+  "msg_folder_missing": {
+    "message": "このフォルダに記事がありません(404)。非公開リポジトリの場合、トークンの参照権限が無い場合も同様です。「使うトークン」を確かめてください。"
+  },
+  "msg_folder_list_failed": {
+    "message": "$MSG$(フォルダの中の一覧も読めませんでした: $WHY$)",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      },
+      "why": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_fm_yaml": {
+    "message": "front matter が YAML として読めません: $WHY$",
+    "placeholders": {
+      "why": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_price_bad": {
+    "message": "price は 1 以上の整数(円)で書いてください(例: price: 300)。いまの値: $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_target_not_note": {
+    "message": "この記事は front matter に「target: $TARGET$」と書いてあるので、note の下書きは作りません。入れる先のエディタを開いてから、ツールバーのアイコンを押してください。note に入れるときは、target の行を消すか「target: note」にしてください。",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_target_is_note": {
+    "message": "この記事は front matter に「target: note」と書いてあるので、今開いているページには入れません。note の下書きを作るときは、note か、ほかのサイトのタブでツールバーのアイコンを押してください。入れるときは、target の行を消すか、note 以外の値にしてください。"
+  },
+  "msg_no_title": {
+    "message": "タイトルがありません。front matter の title に書いてください。"
+  },
+  "msg_paywall_no_price": {
+    "message": "本文に「$MARKER$」がありますが、price がありません。価格を入れるか、印の行を消してください。",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_paywall_many": {
+    "message": "本文に「$MARKER$」の行が $N$ つあります(本文の $LINES$ 行目)。有料の境目は 1 か所だけにしてください。",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "lines": {
+        "content": "$3"
+      }
+    }
+  },
+  "msg_paywall_not_found": {
+    "message": "「$MARKER$」の位置を本文の中で見つけられませんでした。印は、ほかの行と空行で分けて書いてください。",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_paywall_nothing_before": {
+    "message": "「$MARKER$」の前に本文がありません。印は、無料で読める部分のあとに書いてください。",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "sentence_sep": {
+    "message": "。"
+  },
+  "page_chip_working": {
+    "message": "入力中"
+  },
+  "page_chip_ok": {
+    "message": "入れました"
+  },
+  "page_chip_warn": {
+    "message": "確認してください"
+  },
+  "page_chip_error": {
+    "message": "エラー"
+  },
+  "page_chip_info": {
+    "message": "お知らせ"
+  },
+  "page_fold": {
+    "message": "たたむ"
+  },
+  "page_fold_aria": {
+    "message": "知らせをたたむ"
+  },
+  "page_close": {
+    "message": "閉じる"
+  },
+  "page_close_aria": {
+    "message": "知らせを閉じる"
+  },
+  "page_details": {
+    "message": "詳細"
+  },
+  "page_details_close": {
+    "message": "詳細を閉じる"
+  },
+  "page_error": {
+    "message": "エラー: $MSG$",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_open_aria": {
+    "message": "$TITLE$ の知らせを開く",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_step_running": {
+    "message": "$NAME$を入れています…",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_note_wait": {
+    "message": "処理中です。編集画面は操作せずにお待ちください。\nダイアログが出たら「OK」を押してください。"
+  },
+  "page_note_account_heading": {
+    "message": "作成に使った note のアカウント:"
+  },
+  "page_step_account": {
+    "message": "アカウント"
+  },
+  "page_step_title": {
+    "message": "タイトル"
+  },
+  "page_step_toc": {
+    "message": "目次"
+  },
+  "page_step_body": {
+    "message": "本文"
+  },
+  "page_step_body_images": {
+    "message": "本文の画像"
+  },
+  "page_step_embeds": {
+    "message": "埋め込み"
+  },
+  "page_step_thumb": {
+    "message": "見出し画像"
+  },
+  "page_step_clear": {
+    "message": "今の本文を消す"
+  },
+  "page_step_leftover": {
+    "message": "前の本文が残っていないか"
+  },
+  "page_step_publish": {
+    "message": "公開設定"
+  },
+  "page_step_magazine": {
+    "message": "マガジン"
+  },
+  "page_step_price": {
+    "message": "有料・価格"
+  },
+  "page_step_paywall": {
+    "message": "有料エリア"
+  },
+  "page_busy": {
+    "message": "入力中です。終わるまでお待ちください。"
+  },
+  "page_not_logged_in": {
+    "message": "note にログインしていません。\nログインしてから、もう一度お試しください。"
+  },
+  "page_checking_account": {
+    "message": "ログイン中のアカウントを確認しています..."
+  },
+  "page_entering": {
+    "message": "入力中... (selectors: $SOURCE$)",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_skipped": {
+    "message": "目次 —(見出しが無いので入れていません)"
+  },
+  "page_proceed": {
+    "message": "公開設定を入れる"
+  },
+  "page_thumb_unconfirmed": {
+    "message": "⚠️ 見出し画像を確認できませんでした。\n画面で確認して「公開設定を入れる」を押してください。"
+  },
+  "page_partial": {
+    "message": "⚠️ 一部は入れられませんでした。\n足りないものを入れて「公開設定を入れる」を押してください。"
+  },
+  "page_draft_done": {
+    "message": "✅ 下書きを入れました。\n確認して「公開設定を入れる」を押してください。"
+  },
+  "page_rw_other_article": {
+    "message": "⚠️ 別の記事が開いています。\n書き換える記事の編集画面で、もう一度お試しください。"
+  },
+  "page_rewriting": {
+    "message": "書き換え中... (selectors: $SOURCE$)",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_leftover_none": {
+    "message": "残っていません"
+  },
+  "page_body_skipped": {
+    "message": "本文 —(今の本文を消せなかったので、入れていません)"
+  },
+  "page_rw_leftover": {
+    "message": "⚠️ 前の本文が残っています。保存せずに閉じてください。\n「更新する」「下書き保存」を押すと、前の本文も一緒に保存されます。"
+  },
+  "page_rw_moved": {
+    "message": "⚠️ 途中で別の記事に移りました。\n書き換えた記事を開いて確認してください。"
+  },
+  "page_rw_partial": {
+    "message": "⚠️ 一部は書き換えられませんでした。\n足りないものを直して、保存してください。"
+  },
+  "page_rw_done": {
+    "message": "✅ 書き換えました。\n確認して問題がなければ、保存してください。"
+  },
+  "page_rw_skipped_head": {
+    "message": "公開設定は入れていません:"
+  },
+  "page_other_article_back": {
+    "message": "⚠️ 別の記事が開いています。\n元の記事に戻って、もう一度押してください。"
+  },
+  "page_retry": {
+    "message": "もう一度入れる"
+  },
+  "page_publish_entering": {
+    "message": "公開設定を入力中..."
+  },
+  "page_publish_paywall_screen": {
+    "message": "公開設定 —(有料エリア設定の画面なので、入れ直していません)"
+  },
+  "page_line": {
+    "message": "有料ラインを引く"
+  },
+  "page_fix_then_line": {
+    "message": "足りないものを入れてから「有料ラインを引く」を押してください。"
+  },
+  "page_publish_done_line": {
+    "message": "✅ 公開設定を入れました。\nハッシュタグ・マガジン・価格を確かめて「有料ラインを引く」を押してください。"
+  },
+  "page_fix_then_post": {
+    "message": "足りないものを入れて「投稿する」を押してください。"
+  },
+  "page_publish_done": {
+    "message": "✅ 公開設定を入れました。\n確認して「投稿する」を押してください。"
+  },
+  "page_other_article_retry": {
+    "message": "⚠️ 別の記事が開いています。\n元の記事に戻って、「もう一度入れる」を押してください。"
+  },
+  "page_drawing_line": {
+    "message": "有料エリアのラインを引いています..."
+  },
+  "page_no_response": {
+    "message": "拡張から応答がありません。\nchrome://extensions で拡張を再読み込みしてください。"
+  },
+  "page_selectors_failed": {
+    "message": "selectors を読めませんでした: $ERR$",
+    "placeholders": {
+      "err": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_clear_failed": {
+    "message": "今の本文を消せませんでした($MSG$)",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_cleared": {
+    "message": "消しました"
+  },
+  "page_cleared_n": {
+    "message": "消しました($N$ 回目)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_clear_reverted": {
+    "message": "今の本文を消せませんでした(消しても前の本文が戻りました)。本文は入れていません"
+  },
+  "page_toc_manual": {
+    "message": "本文の先頭で「+」→「目次」を押してください"
+  },
+  "page_toc_no_focus": {
+    "message": "このタブにフォーカスが無いので、「+」(メニューを開く)のボタンが出ませんでした。$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_no_plus": {
+    "message": "「+」(メニューを開く)のボタンが見つかりません。$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_no_item": {
+    "message": "メニューに「目次」が見つかりません。$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_unconfirmed": {
+    "message": "目次が入ったか確認できませんでした。$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_at_top": {
+    "message": "本文の先頭"
+  },
+  "page_embed_manual": {
+    "message": "URL の行の末尾で Enter を押すと埋め込みになります"
+  },
+  "page_embed_none": {
+    "message": "URL だけの行はなし"
+  },
+  "page_embed_failed": {
+    "message": "埋め込みにできなかった URL があります($URLS$)",
+    "placeholders": {
+      "urls": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_embed_over": {
+    "message": "上限の $MAX$ 件を超えた $N$ 件は埋め込みにしていません",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_embed_count": {
+    "message": "$N$ 件",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_manual": {
+    "message": "本文の目印(［画像1・…］)の位置に、画像を入れてください"
+  },
+  "page_image_inserting": {
+    "message": "本文の画像を挿入中($I$/$N$ 枚目)… $SEC$ 秒(最大 $MAX$)",
+    "placeholders": {
+      "i": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "sec": {
+        "content": "$3"
+      },
+      "max": {
+        "content": "$4"
+      }
+    }
+  },
+  "page_image_waiting": {
+    "message": "画像の挿入を待っています($N$ 枚)… $SEC$ 秒(最大 $MAX$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "sec": {
+        "content": "$2"
+      },
+      "max": {
+        "content": "$3"
+      }
+    }
+  },
+  "page_caption_failed": {
+    "message": "キャプションを入れられなかった画像があります($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_failed": {
+    "message": "入れられなかった画像があります($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_partial_ok": {
+    "message": "$N$ 枚は入れました。",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_count": {
+    "message": "$N$ 枚",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_not_found": {
+    "message": "要素が見つかりません: $SEL$",
+    "placeholders": {
+      "sel": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_paused": {
+    "message": "(止まっていた $SEC$ 秒は数えていません)",
+    "placeholders": {
+      "sec": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_wait_min": {
+    "message": "$N$ 分",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_wait_sec": {
+    "message": "$N$ 秒",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_none": {
+    "message": "なし"
+  },
+  "page_thumb_no_button_replace": {
+    "message": "見出し画像のボタンが見つかりません。画面で差し替えてください。"
+  },
+  "page_thumb_no_button": {
+    "message": "見出し画像のボタンが見つかりません。画面で入れてください。"
+  },
+  "page_thumb_replace_failed": {
+    "message": "見出し画像を差し替えられませんでした。元の画像のままです。画面で差し替えてください。"
+  },
+  "page_crop_no_save": {
+    "message": "トリミングの「保存」が見つかりません。出ていれば押してください"
+  },
+  "page_crop_no_image": {
+    "message": "トリミング画面に画像が出ません。出ていれば「保存」を押してください"
+  },
+  "page_thumb_unshown": {
+    "message": "見出し画像の表示を確認できませんでした"
+  },
+  "page_thumb_shown": {
+    "message": "表示されました"
+  },
+  "page_thumb_no_picker": {
+    "message": "画像を選ぶ欄が出ませんでした。画面で入れてください。"
+  },
+  "page_no_proceed_button": {
+    "message": "「公開に進む」ボタンが見つかりません。"
+  },
+  "page_proceed_blocked": {
+    "message": "「公開に進む」で進めませんでした(「タイトル、本文を入力してください」)。"
+  },
+  "page_no_publish_button": {
+    "message": "公開ボタンが見つかりません。"
+  },
+  "page_no_paid": {
+    "message": "「有料」が見つかりません。\n「有料」を選んで、価格を入れてください。"
+  },
+  "page_no_price_field": {
+    "message": "価格の欄が見つかりません。\n価格を入れてください。"
+  },
+  "page_price_failed": {
+    "message": "価格($V$)を入れられませんでした。\n価格を入れてください。",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_yen": {
+    "message": "$V$ 円",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_no_paywall_button": {
+    "message": "「有料エリア設定」が見つかりません。\n手でラインを引いてください。"
+  },
+  "page_line_unconfirmed": {
+    "message": "ラインが動いたか確認できませんでした。\nラインの位置を確認してください。"
+  },
+  "page_line_drawn": {
+    "message": "ラインを引きました"
+  },
+  "page_no_magazine": {
+    "message": "マガジン「$M$」が見つかりません。\nマガジン名を確認してください。",
+    "placeholders": {
+      "m": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_magazine_added": {
+    "message": "追加済み"
+  },
+  "page_account_mismatch": {
+    "message": "ログイン中のアカウント($CUR$)が、記事の設定($EXP$)と違います。\nアカウントを切り替えて、もう一度お試しください。",
+    "placeholders": {
+      "cur": {
+        "content": "$1"
+      },
+      "exp": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_account_unknown": {
+    "message": "アカウントを確認できませんでした(記事の設定: $EXP$)。投稿の前に確認してください。",
+    "placeholders": {
+      "exp": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_note_url_mismatch": {
+    "message": "md の note_url($WANT$)と、開いている記事($OPEN$)が違います。\nnote_url の記事を開いて、もう一度お試しください。",
+    "placeholders": {
+      "want": {
+        "content": "$1"
+      },
+      "open": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_note_url_bad": {
+    "message": "md の note_url($RAW$)が読めません。\nhttps://note.com/<アカウントの ID>/n/<記事の ID> の形で書いてください。",
+    "placeholders": {
+      "raw": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_hashtags": {
+    "message": "md のハッシュタグ: $TAGS$",
+    "placeholders": {
+      "tags": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_magazine": {
+    "message": "md のマガジン: $M$",
+    "placeholders": {
+      "m": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_price": {
+    "message": "md の価格: $P$ 円",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_paywall": {
+    "message": "md の有料ライン(「ここから有料」の印)"
+  },
+  "page_leftover": {
+    "message": "前の本文が残っています(「$HEAD$」など $N$ 行)。保存せずに閉じてから、手で直してください",
+    "placeholders": {
+      "head": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_gif_hint": {
+    "message": "gif は横幅を 620px 以下にしてください"
+  },
+  "msg_images_over": {
+    "message": "上限の $MAX$ 枚を超えた $N$ 枚は入れていません",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_images_missing": {
+    "message": "見つからなかった画像があります($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_images_too_big": {
+    "message": "大きすぎて入れていない画像があります($NAMES$。合計 約 $MB$MB まで)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "mb": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_line_manual": {
+    "message": "手でラインを引いてください。"
+  },
+  "page_pw_no_screen": {
+    "message": "有料エリア設定の画面が出ませんでした。\n$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_pw_no_anchor": {
+    "message": "「$MARK$」の直前が文字の段落ではありません。\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "manual": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_pw_not_found": {
+    "message": "「$MARK$」の直前の段落が見つかりません。\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "manual": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_pw_many": {
+    "message": "「$MARK$」の直前の段落と同じ段落が $N$ つあります。\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "manual": {
+        "content": "$3"
+      }
+    }
+  },
+  "page_pw_no_button": {
+    "message": "「ラインをこの場所に変更」が見つかりません。\n$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_quote": {
+    "message": "「$L$」",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_not_found": {
+    "message": "「$L$」の欄が見つかりませんでした",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_many": {
+    "message": "「$L$」の欄が 2 つ以上あり、どれに入れるか分かりませんでした",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_invalid": {
+    "message": "「$L$」の値が分かりませんでした($C$ のどれかで書いてください)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "c": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_field_not_empty": {
+    "message": "「$L$」の欄にもう文字があるので、消さずに止めました",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_missing_item": {
+    "message": "「$L$」に、md に書いた名前の項目が見つかりませんでした(YouTube の画面に出る名前と同じか確かめてください。見つかったものにはチェックを入れました)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_missing_file": {
+    "message": "「$L$」の画像が見つかりませんでした(md に書いた画像を、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_wrong_type": {
+    "message": "「$L$」に、この種類の画像は入れられません(JPG か PNG にしてください)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_press_done": {
+    "message": "「$L$」にチェックを入れました。開いているダイアログの「完了」を自分で押してください",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_failed": {
+    "message": "「$L$」の欄に入れられませんでした",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_filled": {
+    "message": "「$L$」に入れました",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_fill_failed_hint": {
+    "message": "$S$ の投稿画面に入れられませんでした。$HINT$",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_items_count": {
+    "message": "$N$ 項目",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_filled_check_post": {
+    "message": "$S$ の$W$に入れました。動画を選んで、中身を確かめてから、自分で「$P$」を押してください。",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      },
+      "p": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_filled_some": {
+    "message": "$W$には入れました。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_empty_then_retry": {
+    "message": "欄を空にしてから、もう一度押してください。"
+  },
+  "sns_items_failed_count": {
+    "message": "$N$ 項目に入れられませんでした(「詳細」で確かめてください)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_service_unknown": {
+    "message": "入れる先のサービスが分かりませんでした。ポップアップを開き直してください。"
+  },
+  "sns_continue": {
+    "message": "続ける"
+  },
+  "sns_next": {
+    "message": "次へ"
+  },
+  "sns_steps_no_screen": {
+    "message": "$S$ の「作成」の画面が見つかりませんでした。$HINT$\n\n✗ $W$の画面のどれも見つかりませんでした(見出し: $H$)",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      },
+      "w": {
+        "content": "$3"
+      },
+      "h": {
+        "content": "$4"
+      }
+    }
+  },
+  "sns_steps_stuck": {
+    "message": "画面の「次へ」を押しましたが、「$A$」の画面のままでした。$S$ の画面を確かめて、次の画面に進んだら、この知らせの「続ける」を押してください(次の画面の項目を入れます)。\n\n✗ 「$A$」の次の画面に進みませんでした",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_filling": {
+    "message": "「$A$」の画面に入れています。",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_skipped": {
+    "message": "– 「$L$」は md($K$:)に無いので、そのままにしました",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "k": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_head_empty": {
+    "message": "「$A$」の画面です。md に入れるものが無いので、そのままにしました。",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_head_ok": {
+    "message": "「$A$」の画面の$W$に入れました。",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_head_ng": {
+    "message": "「$A$」の画面で、入れられなかったものがあります(「詳細」で確かめてください)。",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_last": {
+    "message": "確かめてから「$P$」を押してください(拡張は押しません)。",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_go_next": {
+    "message": "確かめてから、この知らせの「次へ」を押してください($S$ の画面の「次へ」を押して、次の画面の項目を入れます)。",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_next_many": {
+    "message": "「$F$」の画面の「次へ」が2 つ以上あり、どれか分かりませんでした。$S$ の画面で自分で「次へ」を押してから、この知らせの「続ける」を押してください(次の画面の項目を入れます)。\n\n✗ 画面の「次へ」($T$)が2 つ以上あり、どれか分かりませんでした",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_steps_next_missing": {
+    "message": "「$F$」の画面の「次へ」が見つかりませんでした。$S$ の画面で自分で「次へ」を押してから、この知らせの「続ける」を押してください(次の画面の項目を入れます)。\n\n✗ 画面の「次へ」($T$)が見つかりませんでした",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_steps_next_failed": {
+    "message": "「$F$」の画面の「次へ」を押せませんでした($E$)。自分で「次へ」を押してから、この知らせの「続ける」を押してください。",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_wait": {
+    "message": "入れています。投稿画面は操作せずにお待ちください。"
+  },
+  "sns_tab_unknown": {
+    "message": "入れる先のタブが分かりませんでした。ポップアップを開き直してください。"
+  },
+  "sns_tab_busy": {
+    "message": "$S$ のタブに入れている途中です。右下の知らせを確かめてください。",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_filling_post": {
+    "message": "$S$ の投稿画面に入れています。",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_screen_busy": {
+    "message": "$S$ の画面に入れている途中です。右下の知らせを確かめてください。",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_screen_failed": {
+    "message": "$S$ の画面に入れられませんでした。$S$ のタブでツールバーのアイコンを押して、ポップアップを開き直してください。",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_busy": {
+    "message": "YouTube の画面に入れている途中です。右下の知らせを確かめてから、もう一度押してください。"
+  },
+  "yt_sub_ambiguous": {
+    "message": "YouTube の字幕の画面が 2 つ以上出ていて($L$)、どの言語に入れるか分かりませんでした。入れたい言語の字幕の画面だけを開いてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_ambiguous": {
+    "message": "YouTube の「タイトルと説明」のダイアログが 2 つ以上出ていて($L$)、どの言語に入れるか分かりませんでした。ほかのダイアログを閉じて、入れたい言語のダイアログだけを開いてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_no_md": {
+    "message": "YouTube の「$L$」の「タイトルと説明」のダイアログが開いていますが、md にほかの言語のタイトルと説明がありません。md の youtube_translations:(か youtube_title_en:・youtube_en: のような言語コードの形)に書いてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_details_nothing": {
+    "message": "YouTube の「詳細」には、md に入れるものがありません。"
+  },
+  "yt_related_needs_upload": {
+    "message": "関連動画(youtube_related)は、YouTube Studio のアップロードのダイアログの「動画の要素」で入れます。動画を選んでアップロードのダイアログを開いてから、もう一度押してください。"
+  },
+  "yt_sub_screen_missing": {
+    "message": "YouTube の字幕の画面が見つかりませんでした。YouTube Studio で、動画の「字幕」の言語の「追加」(か、アップロードの「動画の要素」の「字幕」の「追加」)を押して字幕の画面を開いてから、もう一度押してください。"
+  },
+  "yt_tr_dialog_missing": {
+    "message": "YouTube の「タイトルと説明」のダイアログが見つかりませんでした。YouTube Studio の動画の「字幕」で、言語の「タイトルと説明」の「追加」(か「編集」)を押してダイアログを開いてから、もう一度押してください。"
+  },
+  "yt_sub_has": {
+    "message": "(書いてある言語: $L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_no_file_for_lang": {
+    "message": "YouTube の「$L$」の字幕の画面が開いていますが、md にその言語の字幕ファイルがありません$H$。字幕ファイルの名前に言語コードを付けて(例: clip.ar.srt)md と一緒に入れるか、md の youtube_subtitles_<言語コード>:(例: youtube_subtitles_ar: ./clip.ar.srt)・youtube_subtitles: に書いてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_file_missing": {
+    "message": "字幕ファイル($P$)が見つかりませんでした。md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください。",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_uploaded": {
+    "message": "YouTube の「$L$」の字幕に、$N$ をアップロードさせました。字幕の中身とタイミングを確かめてから、自分で「公開」(か「ドラフトを保存」)を押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_no_upload": {
+    "message": "YouTube の「$L$」の字幕の画面に「ファイルをアップロード」が見つかりませんでした。字幕がまだ無い言語の字幕の画面を開いて、「字幕を追加」の方法を選ぶ画面が出ているときに、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_many": {
+    "message": "YouTube の字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした。ほかの画面を閉じてから、もう一度押してください。"
+  },
+  "yt_sub_failed": {
+    "message": "YouTube の「$L$」の字幕に、$N$ を入れられませんでした。字幕の画面を開き直してから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_titles": {
+    "message": "タイトルと説明"
+  },
+  "yt_rest_subtitle": {
+    "message": "字幕"
+  },
+  "yt_rest_item": {
+    "message": "「$L$」の$W$",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_item_video": {
+    "message": "「$L$」の$W$(動画の言語)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_text": {
+    "message": "次は$F$を入れます(残り: $R$)。",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "r": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_list_busy": {
+    "message": "ほかのダイアログか字幕の画面が開いています。字幕の画面で「公開」を押すか、ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。"
+  },
+  "yt_list_next_publish": {
+    "message": "「公開」(か「更新」)を押したあと、もう一度押すと、$R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_next_update": {
+    "message": "「更新」を押したあと、もう一度押すと、$R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_no_file": {
+    "message": "$L$は字幕ファイルが見つからず、入れませんでした(md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_translated": {
+    "message": "「$L$」の言語のダイアログを開いて、$F$に入れました。中身を確かめてから、自分で「更新」を押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_list_done_subs": {
+    "message": "$L$は字幕を入れました。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_ask_video": {
+    "message": "あとは動画の言語(「$L$」)です。アップロードのときに「動画の要素」で入れていれば要りません。まだなら、もう一度押すと「手動でアップロード」を開いて入れます。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_video_filled": {
+    "message": "動画の言語(「$L$」)の「手動でアップロード」を開いて、字幕ファイルを入れました。アップロードのダイアログの「続行」を自分で押し、字幕の中身とタイミングを確かめてから「公開」を押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_sub_filled": {
+    "message": "「$L$」の字幕の画面を開いて、字幕ファイルをアップロードさせました。字幕の中身とタイミングを確かめてから、自分で「公開」(か「ドラフトを保存」)を押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_missing_file": {
+    "message": "「$L$」の字幕ファイルが見つかりませんでした。md に書いたファイルを、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_many": {
+    "message": "字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした。ほかの画面を閉じてから、もう一度押してください。"
+  },
+  "yt_list_sub_failed": {
+    "message": "「$L$」の字幕の画面を開きましたが、字幕ファイルを入れられませんでした。字幕の画面で「ファイルをアップロード」を選べる状態で、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_menu": {
+    "message": "「$L$」を「言語を追加」の一覧で見つけられず、足せませんでした。言語の名前を Studio の一覧に出る名前で md に書くか、自分で足してから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_dialog": {
+    "message": "「$L$」の言語のダイアログで、「手動字幕起こし」の「追加」が見つかりませんでした。ダイアログで字幕を入れてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_editor": {
+    "message": "「$L$」の「手動字幕起こし」の「追加」を押しましたが、字幕の画面が開きませんでした。字幕の画面を開いてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_upload": {
+    "message": "動画の言語(「$L$」)の「手動でアップロード」を開けませんでした。「手動でアップロード」を押してから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_close": {
+    "message": "「$L$」はもう字幕(やタイトルと説明)が入っているので、言語のダイアログを閉じようとしましたが、閉じられませんでした。「更新」が押せるときは中身を確かめて「更新」を押し、ダイアログを閉じてから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_fields": {
+    "message": "「$L$」の言語のダイアログで、「タイトルと説明」の「タイトル」「説明」の欄が見つかりませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_titled": {
+    "message": "md のタイトルと説明の言語($L$)は、どれもタイトルと説明が入っています。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_all_done": {
+    "message": "md の字幕ファイルの言語$D$は、どれも字幕を入れました。",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_done_paren": {
+    "message": "($L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_head_some": {
+    "message": "「$L$」の$F$には入れましたが、",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_dlg_head": {
+    "message": "「$L$」の",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_not_empty": {
+    "message": "$F$はもう文字があるので、消さずにそのままにしました",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_not_found": {
+    "message": "$F$の欄が見つかりませんでした",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_many": {
+    "message": "$F$の欄が 2 つ以上あり、どれに入れるか分かりませんでした",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_failed": {
+    "message": "$F$に入れられませんでした",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_tail_ok": {
+    "message": "中身を確かめてから、自分で「更新」を押してください。"
+  },
+  "yt_dlg_tail_retry": {
+    "message": "言語のダイアログを開き直してから、もう一度押してください。"
+  },
+  "yt_dlg_error": {
+    "message": "YouTube の$H$$W$。$T$",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_dlg_subs": {
+    "message": "字幕を入れるときは、ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。"
+  },
+  "yt_dlg_ambiguous": {
+    "message": "YouTube の言語のダイアログが 2 つ以上開いていて、どれに入れるか分かりませんでした。ダイアログを閉じて、入れたい言語のダイアログだけを開いてから、もう一度押してください。"
+  },
+  "yt_dlg_languages": {
+    "message": "YouTube の言語のダイアログに言語が 2 つ以上出ていて($L$)、どの言語に入れるか分かりませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_no_language": {
+    "message": "YouTube の言語のダイアログの言語が読めませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください(一覧から開いて入れます)。"
+  },
+  "yt_dlg_missing": {
+    "message": "YouTube の「$L$」の言語のダイアログが開いていますが、md に「$L$」のタイトルと説明がありません(書いてある言語: $H$)。$S$",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      },
+      "s": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_dlg_no_fields": {
+    "message": "YouTube の「$L$」の言語のダイアログに、「タイトルと説明」の「タイトル」「説明」の欄が見つかりませんでした。ダイアログを閉じて「言語」の一覧に戻ってから、もう一度押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_already": {
+    "message": "YouTube の「$L$」の$F$には、もう文字が入っています(消さずにそのままにしました)。「更新」が押せるときは中身を確かめて「更新」を押し、ダイアログを閉じてから、もう一度押すと、次の言語に入れます。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_dlg_filled": {
+    "message": "YouTube の「$L$」の$F$に入れました。中身を確かめてから、自分で「更新」を押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_tr_not_in_md": {
+    "message": "md の youtube_translations に「$L$」がありません(書いてある言語: $H$)。言語の名前は、ダイアログの右上に出る名前で書いてください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_tr_service": {
+    "message": "YouTube の「$L$」",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_hint": {
+    "message": "「タイトルと説明」のダイアログを開き直してから、もう一度押してください。"
+  },
+  "yt_tr_filled": {
+    "message": "YouTube の「$L$」の$F$に入れました。中身を確かめてから、自分で「$P$」を押してください。",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      },
+      "p": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_open_captions": {
+    "message": "字幕の画面が開いたままです。中身を確かめて「完了」で閉じてから"
+  },
+  "yt_open_picker": {
+    "message": "字幕の言語を選ぶダイアログが開いたままです。閉じてから"
+  },
+  "yt_open_then_next": {
+    "message": "$O$、もう一度「次へ」を押してください。",
+    "placeholders": {
+      "o": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_no_dialog": {
+    "message": "YouTube Studio のアップロードのダイアログが見つかりませんでした(探したもの: ytcp-uploads-dialog)"
+  },
+  "yt_next_missing": {
+    "message": "画面の「次へ」が見つかりませんでした(探したもの: #next-button)"
+  },
+  "yt_next_many": {
+    "message": "画面の「次へ」が 2 つ以上あり、どれを押すか分かりませんでした"
+  },
+  "yt_next_not_next": {
+    "message": "画面の右下のボタンが「次へ」ではありませんでした(「$T$」)。押していません",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_next_disabled": {
+    "message": "画面の「次へ」が押せない状態でした。画面に出ている必須の欄・エラーを確かめてください"
+  },
+  "yt_next_failed": {
+    "message": "画面の「次へ」を押せませんでした($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_next_stuck": {
+    "message": "画面の「次へ」を押しましたが、次の画面に進みませんでした。画面に出ている必須の欄・エラーを確かめてください"
+  },
+  "yt_related_label": {
+    "message": "「関連動画」($V$)",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_no_button": {
+    "message": "「関連動画」の追加のボタンが見つかりませんでした(探したもの: #related-video-button・「関連動画」の行のボタン)"
+  },
+  "yt_related_many": {
+    "message": "「関連動画」のボタンが 2 つ以上あり、どれを押すか分かりませんでした"
+  },
+  "yt_related_press_failed": {
+    "message": "「関連動画」のボタンを押せませんでした($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_no_dialog": {
+    "message": "関連動画を選ぶダイアログ(検索の欄のあるもの)が開きませんでした"
+  },
+  "yt_related_no_search": {
+    "message": "ダイアログに検索の欄が見つかりませんでした"
+  },
+  "yt_related_no_results": {
+    "message": "「$Q$」で検索しましたが、候補が出ませんでした",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_not_updated": {
+    "message": "「$Q$」で検索しましたが、候補が検索の結果に変わりませんでした。自分で選んでください",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_pick_failed": {
+    "message": "候補「$T$」を押せませんでした($E$)",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_related_first": {
+    "message": "(同じものが見つからなかったので、最初の候補です。違えば選び直してください)"
+  },
+  "yt_related_open": {
+    "message": "候補「$T$」を選びました$N$。ダイアログが開いたままなので、選べているか確かめて閉じてください",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_related_chosen": {
+    "message": "「$T$」を選びました$N$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_label": {
+    "message": "「字幕」($L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_label_bare": {
+    "message": "「字幕」"
+  },
+  "yt_sub_add_missing": {
+    "message": "「字幕」の「追加」が見つかりませんでした(探したもの: #subtitles-button・「字幕」の行の「追加」)"
+  },
+  "yt_sub_add_many": {
+    "message": "「字幕」の「追加」が 2 つ以上あり、どれを押すか分かりませんでした"
+  },
+  "yt_sub_add_failed": {
+    "message": "「字幕」の「追加」を押せませんでした($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_editor_missing": {
+    "message": "「追加」を押しましたが、字幕の画面が開きませんでした(探したもの: ytve-captions-editor-modal)"
+  },
+  "yt_sub_lang_unread": {
+    "message": "開いた字幕の画面の言語が読めなかったので、入れていません。字幕の画面の言語を確かめて、違えば閉じてください"
+  },
+  "yt_sub_lang_other": {
+    "message": "開いた字幕の画面の言語が「$S$」だったので、入れていません。字幕の画面を閉じて、言語を確かめてください",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_video_lang_no_file": {
+    "message": "字幕の画面が動画の言語の「$S$」で開きましたが、md にその言語の字幕ファイルがないので、入れていません(md にある言語: $H$)",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_line_filled": {
+    "message": "$N$ をアップロードさせました(中身とタイミングを確かめて、字幕の画面の「完了」を自分で押してください)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_line_no_upload": {
+    "message": "字幕の画面に「ファイルをアップロード」が見つかりませんでした"
+  },
+  "yt_sub_line_many": {
+    "message": "字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした"
+  },
+  "yt_sub_line_failed": {
+    "message": "$N$ を入れられませんでした",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_line_no_file": {
+    "message": "字幕ファイル($P$)が見つかりませんでした(md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_lang_not_in_list": {
+    "message": "言語を選ぶ一覧に「$L$」が見つかりませんでした",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_lang_press_failed": {
+    "message": "言語「$L$」を押せませんでした($E$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_lang_confirm_failed": {
+    "message": "言語を選んだあとのボタンを押せませんでした($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_elements_nothing": {
+    "message": "「動画の要素」の画面です。md に関連動画(youtube_related)も字幕ファイルも無いので、ここでは何も入れません。確かめてから「次へ」を押してください。"
+  },
+  "yt_elements_filling": {
+    "message": "「動画の要素」に入れています。"
+  },
+  "yt_elements_where": {
+    "message": "「動画の要素」"
+  },
+  "yt_related_error": {
+    "message": "「関連動画」"
+  },
+  "yt_report_ok": {
+    "message": "$W$に入れました。確かめてから「次へ」を押してください。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_report_warn": {
+    "message": "$W$に入れました。⚠ の行を確かめてください。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_report_error": {
+    "message": "$W$に入れられなかったものがあります(「詳細」で確かめてください)。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_pressing_next": {
+    "message": "画面の「次へ」を押しています。"
+  },
+  "yt_checks": {
+    "message": "「チェック」の画面です。拡張は何も入れません。チェックの結果を確かめてから「次へ」を押してください。"
+  },
+  "yt_visibility": {
+    "message": "「公開設定」の画面です。拡張は何も入れず、「公開」「保存」も押しません。公開範囲などを確かめてから「保存」(公開)を押してください。"
+  },
+  "yt_step_unknown": {
+    "message": "どの画面か分かりませんでした"
+  },
+  "yt_step_is": {
+    "message": "「$S$」の画面です",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_pressed_next": {
+    "message": "画面の「次へ」を押しました。"
+  },
+  "yt_check_screen": {
+    "message": "$W$。画面を確かめてください。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_what_related": {
+    "message": "関連動画"
+  },
+  "yt_what_subtitles": {
+    "message": "字幕"
+  },
+  "yt_hint_go_elements": {
+    "message": "知らせの「次へ」を押すと、画面の「次へ」を押して「動画の要素」に進み、$W$を入れます。",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_hint_go_next": {
+    "message": "知らせの「次へ」を押すと、画面の「次へ」を押して次の画面に進みます(md に関連動画・字幕が無いので、「動画の要素」では何も入れません)。"
+  }
+}

@@ -25,8 +25,8 @@ export const YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS = [`${DIALOG} #language-name
 
 /** 訳のタイトルと説明の欄(左の元の言語の欄は書けない。触らない) */
 export const YOUTUBE_TRANSLATION_FIELDS = [
-  { key: "title", label: "タイトル", selectors: [`${DIALOG} #translated-title textarea`] },
-  { key: "description", label: "説明", selectors: [`${DIALOG} #translated-description textarea`] },
+  { key: "title", label: "タイトル", labelEn: "Title", selectors: [`${DIALOG} #translated-title textarea`] },
+  { key: "description", label: "説明", labelEn: "Description", selectors: [`${DIALOG} #translated-description textarea`] },
 ] as const;
 
 const scalar = (v: unknown): string | undefined =>

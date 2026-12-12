@@ -4,7 +4,7 @@
 // 動画は人が選ぶ。投稿のボタンは押さない。設定(タグ・ラジオボタンなど)は sns-settings.js の中で safeClick を通して押す
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
-import { readSnsAccount, snsRequests, snsSettingRequests, type SnsAccount, type SnsService } from "../../../../shared/sns";
+import { postLabelOf, readSnsAccount, shownLabel, snsRequests, snsSettingRequests, type SnsAccount, type SnsService } from "../../../../shared/sns";
 import { snsServiceForUrl } from "../../../../shared/sns-services";
 import type { YoutubeTranslations } from "../../../../shared/sns-youtube-translations";
 import { $, accountRow, setStatus } from "./dom";
@@ -16,6 +16,7 @@ import { collectSnsFiles } from "./sns-images";
 import { autoYoutubeSubtitles, mergeYoutubeSubtitles, type YoutubeSubtitles } from "../../../../shared/sns-youtube-subtitles";
 import type { SnsPlan } from "../sns-run";
 import type { Message, SnsFillResponse } from "../types";
+import { t } from "../i18n";
 
 /** md のサービスごとの文(無い・読めなければ空) */
 function snsTexts() {
@@ -94,16 +95,16 @@ let filling = false;
 export function snsSummaryNodes(service: SnsService): Node[] {
   const texts = snsTexts();
   const rows: [string, string][] = [
-    ...snsRequests(service, texts).map((r): [string, string] => [r.field.label, r.request.text]),
-    ...snsSettingRequests(service, texts).map((r): [string, string] => [r.setting.label, texts[r.setting.key] ?? ""]),
+    ...snsRequests(service, texts).map((r): [string, string] => [shownLabel(r.field), r.request.text]),
+    ...snsSettingRequests(service, texts).map((r): [string, string] => [shownLabel(r.setting), texts[r.setting.key] ?? ""]),
   ];
   // YouTube の、ほかの言語のタイトルと説明は、言語の名前だけを並べる(「字幕」で開いたダイアログに、その言語のものを入れる)
   const translations = translationsFor(service);
-  if (translations) rows.push(["ほかの言語のタイトルと説明", Object.keys(translations).join("・")]);
+  if (translations) rows.push([t("popup_sns_row_translations"), Object.keys(translations).join("・")]);
   const subtitles = subtitlesFor(service);
-  if (subtitles) rows.push(["字幕ファイル", Object.entries(subtitles).map(([l, p]) => `${l}: ${p}`).join("・")]);
+  if (subtitles) rows.push([t("popup_sns_row_subtitles"), Object.entries(subtitles).map(([l, p]) => `${l}: ${p}`).join("・")]);
   const related = relatedFor(service, texts);
-  if (related) rows.push(["関連動画", related]);
+  if (related) rows.push([t("popup_sns_row_related"), related]);
   const nodes: Node[] = [];
   if (rows.length === 0) {
     const keys = [...service.fields, ...(service.settings ?? [])].map((f) => `${f.key}:`).join("・");
@@ -111,7 +112,7 @@ export function snsSummaryNodes(service: SnsService): Node[] {
     dt.textContent = service.name;
     const dd = document.createElement("dd");
     dd.className = "missing";
-    dd.textContent = `md に ${service.name} の文がありません(${keys})`;
+    dd.textContent = t("popup_sns_missing", [service.name, keys]);
     return [dt, dd];
   }
   for (const [label, value] of rows) {
@@ -130,7 +131,7 @@ export function renderSns() {
   $("sns-box").hidden = !service;
   if (!service) return;
   const button = $<HTMLButtonElement>("sns-fill");
-  button.textContent = `${service.name} の下書きを作成`;
+  button.textContent = t("popup_sns_fill_service", [service.name]);
   const texts = snsTexts();
   const reqs = snsRequests(service, texts);
   const settings = snsSettingRequests(service, texts);
@@ -141,25 +142,25 @@ export function renderSns() {
   let ready = false;
   let hint: string;
   if (isWindow) {
-    hint = `${service.name} には、別ウィンドウからは入れられません。${service.name} の投稿画面のタブで、ツールバーのアイコンからポップアップを開いてください。`;
+    hint = t("popup_sns_hint_window", [service.name]);
   } else if (!onTab) {
-    hint = `${service.name} の投稿画面のタブを開いて、ツールバーのアイコンからポップアップを開き直してください(今のタブには入れられません)。`;
+    hint = t("popup_sns_hint_open_tab", [service.name]);
   } else if (!markdownEl.value.trim()) {
-    hint = "md ファイルを入れると、押せるようになります。";
+    hint = t("popup_sns_hint_need_md");
   } else if (reqs.length + settings.length === 0 && !translations && !subtitles && !related) {
-    hint = `md に ${service.name} の文が無いので、入れるものがありません。`;
+    hint = t("popup_sns_hint_no_text", [service.name]);
   } else {
     ready = true;
-    hint = `今開いている ${service.name} の投稿画面に入れます。動画は ${service.name} の画面で選んでください。「${service.postLabel}」は押しません。`;
-    if (settings.some((r) => r.setting.kind !== "tags" && r.setting.kind !== "image")) hint += " 設定は、md で選んだ値のボタン・スイッチだけを押します(今と同じなら押しません)。";
-    if (settings.some((r) => r.setting.kind === "image")) hint += " 画像(サムネイルなど)は、md と一緒に受け取った画像をアップロードの欄に入れます。";
-    if (translations) hint += " 「字幕」で言語の「タイトルと説明」のダイアログを開いていれば、その言語のタイトルと説明を入れます(「公開」は押しません)。";
-    if (subtitles) hint += " 言語の字幕の画面を開いていれば、その言語の字幕ファイルをアップロードさせます(「ファイルをアップロード」と「タイムコードあり」だけを押し、「公開」「ドラフトを保存」は押しません)。";
-    if (related || subtitles) hint += " アップロードの画面では、入れ終えたら知らせに「次へ」を出し、押すと「動画の要素」に進んで関連動画・字幕を入れます。";
+    hint = t("popup_sns_hint_ready", [service.name, postLabelOf(service)]);
+    if (settings.some((r) => r.setting.kind !== "tags" && r.setting.kind !== "image")) hint += t("popup_sns_hint_settings");
+    if (settings.some((r) => r.setting.kind === "image")) hint += t("popup_sns_hint_image");
+    if (translations) hint += t("popup_sns_hint_translations");
+    if (subtitles) hint += t("popup_sns_hint_subtitles");
+    if (related || subtitles) hint += t("popup_sns_hint_related");
     if (service.maxWeight && reqs.length) {
       const w = Math.max(...reqs.map((r) => (service.weight ?? ((t: string) => [...t].length))(r.request.text)));
-      hint += ` 文字数は約 ${w}/${service.maxWeight} です。`;
-      if (w > service.maxWeight) hint += "上限を超えているので、そのままでは投稿できないかもしれません。";
+      hint += t("popup_sns_hint_weight", [w, service.maxWeight]);
+      if (w > service.maxWeight) hint += t("popup_sns_hint_over");
     }
   }
   button.disabled = !ready || filling;
@@ -169,7 +170,7 @@ export function renderSns() {
   accountEl.hidden = !account;
   if (account) {
     accountEl.replaceChildren(...accountRow(service.name, account.iconUrl, account.name));
-    accountEl.title = `${service.name} でログイン中のアカウントです(今のタブの画面から読みました)。`;
+    accountEl.title = t("popup_account_sns_title", [service.name]);
   }
   $("sns-hint").textContent = hint;
 }
@@ -198,14 +199,14 @@ export async function fillSns() {
     const plan: SnsPlan = { tabId: target.tabId, serviceId: service.id, texts, translations, subtitles, files: await collectSnsFiles(paths) };
     const res = (await chrome.runtime.sendMessage({ type: "snsFill", plan } satisfies Message).catch((e: unknown) => ({ ok: false, error: (e as Error).message }))) as SnsFillResponse | undefined;
     if (!res?.ok) {
-      setStatus(res?.error ?? `${service.name} のタブに入れられませんでした。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`, { error: true, near: "sns" });
+      setStatus(res?.error ?? t("msg_sns_fill_failed", [service.name]), { error: true, near: "sns" });
       return;
     }
-    setStatus(`${service.name} に入れ始めました。続きは ${service.name} の画面の右下の知らせで案内します。`, { near: "sns" });
+    setStatus(t("msg_sns_fill_started", [service.name]), { near: "sns" });
     // ツールバーのポップアップは閉じる(閉じるとタブに戻る)。SNS はツールバーのポップアップからだけ入れる(isWindow では押せない)
     window.close();
   } catch (e) {
-    setStatus(`${service.name} のタブに入れられませんでした(${(e as Error).message})。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`, { error: true, near: "sns" });
+    setStatus(t("msg_sns_fill_failed_why", [service.name, (e as Error).message]), { error: true, near: "sns" });
   } finally {
     filling = false;
     renderSns();

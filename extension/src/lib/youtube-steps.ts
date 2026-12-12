@@ -21,6 +21,9 @@ import { isSameYoutubeLanguage, pickYoutubeTranslation, readYoutubeTranslationLa
 import { showPageBanner, type BannerAction, type BannerKind, type PageBannerOptions } from "./page-banner";
 import { safeClick, safeKey, withForbid } from "./safe-click";
 import { SNS_FORBID, fillYoutubeSubtitle } from "./sns-settings-fill";
+import { t } from "./i18n";
+import { getUiLang } from "../../../shared/messages";
+import { quotedList, shownLabel } from "../../../shared/sns";
 
 export type { YoutubeStepPlan } from "../../../shared/sns-youtube-steps";
 
@@ -54,7 +57,10 @@ const disabled = (el: HTMLElement) =>
   el.getAttribute("aria-disabled") === "true" || el.hasAttribute("disabled") || (pressTarget(el) as HTMLButtonElement).disabled === true;
 
 /** 段の名前(知らせに出す) */
-const stepLabel = (step: YoutubeUploadStep) => YOUTUBE_UPLOAD_STEPS.find((s) => s.step === step)?.label ?? step;
+const stepLabel = (step: YoutubeUploadStep) => {
+  const s = YOUTUBE_UPLOAD_STEPS.find((x) => x.step === step);
+  return s ? shownLabel(s) : step;
+};
 
 /**
  * 行の中のボタンを、ボタンの近く(4 つ上の親まで)にある文字(labels)で探す。いちばん近いものを返す。
@@ -108,8 +114,8 @@ const languagePickerOpen = () => openDialogs(YOUTUBE_ELEMENTS.languageDialog).so
 
 /** 字幕の画面か、言語を選ぶダイアログが開いたままなら、閉じてほしいことの説明を返す */
 function subtitleUiOpen(): string | null {
-  if (captionsOpen()) return "字幕の画面が開いたままです。中身を確かめて「完了」で閉じてから";
-  if (languagePickerOpen()) return "字幕の言語を選ぶダイアログが開いたままです。閉じてから";
+  if (captionsOpen()) return t("yt_open_captions");
+  if (languagePickerOpen()) return t("yt_open_picker");
   return null;
 }
 
@@ -123,18 +129,18 @@ function setValue(input: HTMLInputElement, v: string) {
 /** 画面の「次へ」を 1 回押し、段が変わるのを待つ。押せなければ、知らせる文を返す */
 export async function pressYoutubeNext(): Promise<{ step: YoutubeUploadStep | "unknown" } | { error: string }> {
   const before = readYoutubeUploadStep(YOUTUBE_STEP_SPEC);
-  if (before === null) return { error: "YouTube Studio のアップロードのダイアログが見つかりませんでした(探したもの: ytcp-uploads-dialog)" };
+  if (before === null) return { error: t("yt_no_dialog") };
   const found = findAll(YOUTUBE_STEP_SPEC.next);
-  if (found.length === 0) return { error: "画面の「次へ」が見つかりませんでした(探したもの: #next-button)" };
-  if (found.length > 1) return { error: "画面の「次へ」が 2 つ以上あり、どれを押すか分かりませんでした" };
+  if (found.length === 0) return { error: t("yt_next_missing") };
+  if (found.length > 1) return { error: t("yt_next_many") };
   const button = found[0]!;
   const text = norm(`${button.textContent ?? ""} ${button.getAttribute("aria-label") ?? ""}`);
-  if (!text.includes(norm("次へ")) && !text.includes("next")) return { error: `画面の右下のボタンが「次へ」ではありませんでした(「${(button.textContent ?? "").trim().slice(0, 20)}」)。押していません` };
-  if (disabled(button)) return { error: "画面の「次へ」が押せない状態でした。画面に出ている必須の欄・エラーを確かめてください" };
+  if (!text.includes(norm("次へ")) && !text.includes("next")) return { error: t("yt_next_not_next", [(button.textContent ?? "").trim().slice(0, 20)]) };
+  if (disabled(button)) return { error: t("yt_next_disabled") };
   try {
     await withForbid(NEXT_FORBID, () => safeClick(pressTarget(button), "YouTube のアップロードの「次へ」"));
   } catch (e) {
-    return { error: `画面の「次へ」を押せませんでした(${(e as Error).message})` };
+    return { error: t("yt_next_failed", [(e as Error).message]) };
   }
   // 段の表示が入れ替わる途中は、どの段か分からない(unknown)ことがあるので、分かる段に変わるまで待つ
   let sawUnknown = false;
@@ -145,24 +151,24 @@ export async function pressYoutubeNext(): Promise<{ step: YoutubeUploadStep | "u
     else if (now !== before && now !== null) return { step: now };
   }
   if (sawUnknown) return { step: "unknown" };
-  return { error: "画面の「次へ」を押しましたが、次の画面に進みませんでした。画面に出ている必須の欄・エラーを確かめてください" };
+  return { error: t("yt_next_stuck") };
 }
 
 /** 関連動画を入れる。結果を詳細の 1 行で返す(✓・⚠・✗) */
 export async function fillYoutubeRelated(related: YoutubeRelated): Promise<string> {
-  const label = `「関連動画」(${related.value})`;
+  const label = t("yt_related_label", [related.value]);
   return withForbid(SNS_FORBID, async () => {
     const [root] = findAll(YOUTUBE_ELEMENTS.root);
     let triggers = findAll(YOUTUBE_ELEMENTS.relatedTrigger);
     if (triggers.length === 0 && root) triggers = buttonNear(root, YOUTUBE_ELEMENTS.relatedLabel, [...YOUTUBE_ELEMENTS.addText, "動画", "video"]);
-    if (triggers.length === 0) return `✗ ${label}: 「関連動画」の追加のボタンが見つかりませんでした(探したもの: #related-video-button・「関連動画」の行のボタン)`;
-    if (triggers.length > 1) return `✗ ${label}: 「関連動画」のボタンが 2 つ以上あり、どれを押すか分かりませんでした`;
+    if (triggers.length === 0) return `✗ ${label}: ${t("yt_related_no_button")}`;
+    if (triggers.length > 1) return `✗ ${label}: ${t("yt_related_many")}`;
     const before = new Set(openDialogs(YOUTUBE_ELEMENTS.relatedDialog));
     try {
       triggers[0]!.scrollIntoView?.({ block: "center" });
       safeClick(pressTarget(triggers[0]!), "YouTube の「関連動画」");
     } catch (e) {
-      return `✗ ${label}: 「関連動画」のボタンを押せませんでした(${(e as Error).message})`;
+      return `✗ ${label}: ${t("yt_related_press_failed", [(e as Error).message])}`;
     }
     // 開いたダイアログ(前から開いていたものは除く)
     let dialog: HTMLElement | undefined;
@@ -170,9 +176,9 @@ export async function fillYoutubeRelated(related: YoutubeRelated): Promise<strin
       await wait(100);
       dialog = openDialogs(YOUTUBE_ELEMENTS.relatedDialog).find((d) => !before.has(d) && findAll(YOUTUBE_ELEMENTS.relatedSearch, d).length > 0);
     }
-    if (!dialog) return `✗ ${label}: 関連動画を選ぶダイアログ(検索の欄のあるもの)が開きませんでした`;
+    if (!dialog) return `✗ ${label}: ${t("yt_related_no_dialog")}`;
     const [search] = findAll(YOUTUBE_ELEMENTS.relatedSearch, dialog) as HTMLInputElement[];
-    if (!(search instanceof HTMLInputElement)) return `✗ ${label}: ダイアログに検索の欄が見つかりませんでした`;
+    if (!(search instanceof HTMLInputElement)) return `✗ ${label}: ${t("yt_related_no_search")}`;
     // 検索の前から出ている候補(最初の候補・前の検索の結果)。検索の結果に入れ替わるまで待つ(古い候補を選ばないように)
     const signature = (list: HTMLElement[]) => list.map((c) => c.textContent ?? "").join("\u0000");
     const stale = signature(findAll(YOUTUBE_ELEMENTS.relatedCandidates, dialog));
@@ -190,7 +196,7 @@ export async function fillYoutubeRelated(related: YoutubeRelated): Promise<strin
       cards = findAll(YOUTUBE_ELEMENTS.relatedCandidates, dialog);
       updated = cards.length > 0 && signature(cards) !== stale;
     }
-    if (cards.length === 0) return `✗ ${label}: 「${related.query}」で検索しましたが、候補が出ませんでした`;
+    if (cards.length === 0) return `✗ ${label}: ${t("yt_related_no_results", [related.query])}`;
     const candidates = cards.map((c) => ({
       title: (findAll(YOUTUBE_ELEMENTS.relatedCandidateTitle, c)[0]?.textContent ?? c.textContent ?? "").replace(/\s+/g, " ").trim(),
       text: `${c.innerHTML}`,
@@ -198,21 +204,21 @@ export async function fillYoutubeRelated(related: YoutubeRelated): Promise<strin
     const i = pickRelatedCandidate(candidates, related);
     const sameAsQuery = related.videoId ? candidates[i]!.text?.includes(related.videoId) : norm(candidates[i]!.title) === norm(related.query);
     // 候補が検索の前と同じまま(結果に入れ替わったか分からない)なら、md と同じものがあるときだけ選ぶ
-    if (!updated && !sameAsQuery) return `✗ ${label}: 「${related.query}」で検索しましたが、候補が検索の結果に変わりませんでした。自分で選んでください`;
+    if (!updated && !sameAsQuery) return `✗ ${label}: ${t("yt_related_not_updated", [related.query])}`;
     const card = cards[i]!;
     const title = candidates[i]!.title.slice(0, 60);
     try {
       card.scrollIntoView?.({ block: "center" });
       safeClick(pressTarget(card), "YouTube の「関連動画」の候補");
     } catch (e) {
-      return `✗ ${label}: 候補「${title}」を押せませんでした(${(e as Error).message})`;
+      return `✗ ${label}: ${t("yt_related_pick_failed", [title, (e as Error).message])}`;
     }
     for (let t = 0; t < 30 && shown(dialog) && dialog.getAttribute("aria-hidden") !== "true"; t++) await wait(100);
     const closed = !shown(dialog) || dialog.getAttribute("aria-hidden") === "true";
     const exact = sameAsQuery;
-    const note = exact ? "" : "(同じものが見つからなかったので、最初の候補です。違えば選び直してください)";
-    if (!closed) return `⚠ ${label}: 候補「${title}」を選びました${note}。ダイアログが開いたままなので、選べているか確かめて閉じてください`;
-    return `${exact ? "✓" : "⚠"} ${label}: 「${title}」を選びました${note}`;
+    const note = exact ? "" : t("yt_related_first");
+    if (!closed) return `⚠ ${label}: ${t("yt_related_open", [title, note])}`;
+    return `${exact ? "✓" : "⚠"} ${label}: ${t("yt_related_chosen", [title, note])}`;
   });
 }
 
@@ -223,19 +229,19 @@ export async function fillYoutubeRelated(related: YoutubeRelated): Promise<strin
  */
 export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]): Promise<{ line: string; opened: boolean }> {
   let req = reqs[0]!;
-  let label = `「字幕」(${req.language})`;
+  let label = t("yt_sub_label", [req.language]);
   const step = await withForbid(SNS_FORBID, async (): Promise<{ line: string; opened: boolean } | null> => {
     const [root] = findAll(YOUTUBE_ELEMENTS.root);
     let adds = findAll(YOUTUBE_ELEMENTS.subtitlesAdd);
     if (adds.length === 0 && root) adds = buttonNear(root, YOUTUBE_ELEMENTS.subtitlesLabel, YOUTUBE_ELEMENTS.addText);
-    if (adds.length === 0) return { line: `✗ ${label}: 「字幕」の「追加」が見つかりませんでした(探したもの: #subtitles-button・「字幕」の行の「追加」)`, opened: false };
-    if (adds.length > 1) return { line: `✗ ${label}: 「字幕」の「追加」が 2 つ以上あり、どれを押すか分かりませんでした`, opened: false };
+    if (adds.length === 0) return { line: `✗ ${label}: ${t("yt_sub_add_missing")}`, opened: false };
+    if (adds.length > 1) return { line: `✗ ${label}: ${t("yt_sub_add_many")}`, opened: false };
     const before = new Set(openDialogs(YOUTUBE_ELEMENTS.languageDialog));
     try {
       adds[0]!.scrollIntoView?.({ block: "center" });
       safeClick(pressTarget(adds[0]!), "YouTube の「字幕」の「追加」");
     } catch (e) {
-      return { line: `✗ ${label}: 「字幕」の「追加」を押せませんでした(${(e as Error).message})`, opened: false };
+      return { line: `✗ ${label}: ${t("yt_sub_add_failed", [(e as Error).message])}`, opened: false };
     }
     // 字幕の画面がすぐ開くか、言語を選ぶダイアログが出るのを待つ
     let picker: HTMLElement | undefined;
@@ -254,7 +260,7 @@ export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]
       if (r) return { line: `✗ ${label}: ${r}`, opened: languagePickerOpen() };
       for (let i = 0; i < 30 && !captionsOpen(); i++) await wait(100);
     }
-    if (!captionsOpen()) return { line: `✗ ${label}: 「追加」を押しましたが、字幕の画面が開きませんでした(探したもの: ytve-captions-editor-modal)`, opened: false };
+    if (!captionsOpen()) return { line: `✗ ${label}: ${t("yt_sub_editor_missing")}`, opened: false };
     // 開いた字幕の画面の言語が違えば入れない(違う言語に入れないように)
     // 見出しの言語は少し遅れて出ることがあるので、読めるまで待つ。読めなければ(空・2 つ以上)入れない
     let shownLanguage = readYoutubeTranslationLanguage(YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true);
@@ -263,12 +269,12 @@ export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]
       shownLanguage = readYoutubeTranslationLanguage(YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true);
     }
     if (typeof shownLanguage !== "string") {
-      return { line: `⚠ ${label}: 開いた字幕の画面の言語が読めなかったので、入れていません。字幕の画面の言語を確かめて、違えば閉じてください`, opened: true };
+      return { line: `⚠ ${label}: ${t("yt_sub_lang_unread")}`, opened: true };
     }
     // 一覧で選んだなら、その項目と同じ言語(地域も同じ)か
     if (chosen) {
       if (!isSameYoutubeLanguage(chosen, shownLanguage)) {
-        return { line: `⚠ ${label}: 開いた字幕の画面の言語が「${shownLanguage}」だったので、入れていません。字幕の画面を閉じて、言語を確かめてください`, opened: true };
+        return { line: `⚠ ${label}: ${t("yt_sub_lang_other", [shownLanguage])}`, opened: true };
       }
       return null;
     }
@@ -276,11 +282,11 @@ export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]
     const byLanguage = Object.fromEntries(reqs.map((r) => [r.language, r]));
     const hit = pickYoutubeTranslation(byLanguage, shownLanguage)?.translation;
     if (!hit) {
-      const has = reqs.map((r) => `「${r.language}」`).join("・");
-      return { line: `⚠ 「字幕」: 字幕の画面が動画の言語の「${shownLanguage}」で開きましたが、md にその言語の字幕ファイルがないので、入れていません(md にある言語: ${has})`, opened: true };
+      const has = quotedList(reqs.map((r) => r.language));
+      return { line: `⚠ ${t("yt_sub_label_bare")}: ${t("yt_sub_video_lang_no_file", [shownLanguage, has])}`, opened: true };
     }
     req = hit;
-    label = `「字幕」(${req.language})`;
+    label = t("yt_sub_label", [req.language]);
     if (!req.file) return { line: noFile(label, req), opened: true };
     return null;
   });
@@ -288,14 +294,14 @@ export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]
   if (!req.file) return { line: noFile(label, req), opened: true };
   const result: SnsFieldResult = await fillYoutubeSubtitle(req).catch(() => "failed" as const);
   const name = req.file.name;
-  if (result === "filled") return { line: `✓ ${label}: ${name} をアップロードさせました(中身とタイミングを確かめて、字幕の画面の「完了」を自分で押してください)`, opened: true };
-  if (result === "notFound") return { line: `✗ ${label}: 字幕の画面に「ファイルをアップロード」が見つかりませんでした`, opened: true };
-  if (result === "many") return { line: `✗ ${label}: 字幕のアップロードの欄が 2 つ以上あり、どれに入れるか分かりませんでした`, opened: true };
-  return { line: `✗ ${label}: ${name} を入れられませんでした`, opened: true };
+  if (result === "filled") return { line: `✓ ${label}: ${t("yt_sub_line_filled", [name])}`, opened: true };
+  if (result === "notFound") return { line: `✗ ${label}: ${t("yt_sub_line_no_upload")}`, opened: true };
+  if (result === "many") return { line: `✗ ${label}: ${t("yt_sub_line_many")}`, opened: true };
+  return { line: `✗ ${label}: ${t("yt_sub_line_failed", [name])}`, opened: true };
 }
 
 const noFile = (label: string, req: YoutubeSubtitleRequest) =>
-  `✗ ${label}: 字幕ファイル(${req.path})が見つかりませんでした(md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)`;
+  `✗ ${label}: ${t("yt_sub_line_no_file", [req.path])}`;
 
 /**
  * 言語を選ぶダイアログで、その言語の項目を押す。押せなければ理由(error)を、押せば項目の名前(chosen)を返す。
@@ -319,12 +325,12 @@ async function chooseLanguage(picker: HTMLElement, language: string): Promise<{ 
       }
     }
   }
-  if (items.length === 0) return { error: `言語を選ぶ一覧に「${language}」が見つかりませんでした` };
+  if (items.length === 0) return { error: t("yt_lang_not_in_list", [language]) };
   try {
     items[0]!.scrollIntoView?.({ block: "center" });
     safeClick(items[0]!, `YouTube の字幕の言語「${language}」`);
   } catch (e) {
-    return { error: `言語「${language}」を押せませんでした(${(e as Error).message})` };
+    return { error: t("yt_lang_press_failed", [language, (e as Error).message]) };
   }
   await wait(200);
   // 確かめのボタン(「確認」など)があれば押す。文字が当たるものだけ
@@ -338,7 +344,7 @@ async function chooseLanguage(picker: HTMLElement, language: string): Promise<{ 
       try {
         safeClick(pressTarget(confirm[0]!), `YouTube の字幕の言語の「${(confirm[0]!.textContent ?? "").trim()}」`);
       } catch (e) {
-        return { error: `言語を選んだあとのボタンを押せませんでした(${(e as Error).message})` };
+        return { error: t("yt_lang_confirm_failed", [(e as Error).message]) };
       }
     }
   }
@@ -381,7 +387,7 @@ async function exclusive(flow: Flow, fn: () => Promise<void>) {
   try {
     await fn();
   } catch (e) {
-    show(flow, `エラー: ${(e as Error).message}`, "error", actionsFor(flow));
+    show(flow, t("page_error", [(e as Error).message]), "error", actionsFor(flow));
   } finally {
     st.busy = false;
   }
@@ -395,7 +401,7 @@ const kindOf = (lines: string[]): BannerKind => (lines.some((l) => l.startsWith(
 
 /** その段で出すボタン */
 function actionsFor(flow: Flow): BannerAction[] {
-  return [{ label: "次へ", onClick: () => exclusive(flow, () => goNext(flow)) }];
+  return [{ label: t("sns_next"), onClick: () => exclusive(flow, () => goNext(flow)) }];
 }
 
 /** 字幕を入れる。入れるのは動画の言語の 1 つだけ(ほかの言語は Studio の「字幕」の画面で入れるので、ここでは知らせない) */
@@ -408,27 +414,27 @@ async function subtitleLines(flow: Flow): Promise<string[]> {
 /** 「動画の要素」に入れる */
 async function fillElements(flow: Flow) {
   if (!flow.related && flow.plan.subtitles.length === 0) {
-    show(flow, "「動画の要素」の画面です。md に関連動画(youtube_related)も字幕ファイルも無いので、ここでは何も入れません。確かめてから「次へ」を押してください。", "ok", actionsFor(flow));
+    show(flow, t("yt_elements_nothing"), "ok", actionsFor(flow));
     return;
   }
-  show(flow, "「動画の要素」に入れています。", "info");
+  show(flow, t("yt_elements_filling"), "info");
   const lines: string[] = [];
   if (flow.related && !flow.relatedDone) {
     flow.relatedDone = true;
-    lines.push(await fillYoutubeRelated(flow.related).catch((e) => `✗ 「関連動画」: ${(e as Error).message}`));
+    lines.push(await fillYoutubeRelated(flow.related).catch((e) => `✗ ${t("yt_related_error")}: ${(e as Error).message}`));
   }
   lines.push(...(await subtitleLines(flow)));
-  report(flow, "「動画の要素」", lines);
+  report(flow, t("yt_elements_where"), lines);
 }
 
 function report(flow: Flow, where: string, lines: string[]) {
   const kind = kindOf(lines);
   const head =
     kind === "ok"
-      ? `${where}に入れました。確かめてから「次へ」を押してください。`
+      ? t("yt_report_ok", [where])
       : kind === "warn"
-        ? `${where}に入れました。⚠ の行を確かめてください。`
-        : `${where}に入れられなかったものがあります(「詳細」で確かめてください)。`;
+        ? t("yt_report_warn", [where])
+        : t("yt_report_error", [where]);
   show(flow, `${head}\n\n${lines.join("\n")}`, kind, actionsFor(flow));
 }
 
@@ -436,16 +442,16 @@ function report(flow: Flow, where: string, lines: string[]) {
 async function goNext(flow: Flow) {
   const open = subtitleUiOpen();
   if (open) {
-    show(flow, `${open}、もう一度「次へ」を押してください。`, "warn", actionsFor(flow));
+    show(flow, t("yt_open_then_next", [open]), "warn", actionsFor(flow));
     return;
   }
   // 知らせを出したあと、人が画面の「次へ」で先に進めていれば、画面の「次へ」は押さずに今の段を扱う(段を飛ばさないように)
   const now = readYoutubeUploadStep(YOUTUBE_STEP_SPEC);
   if (now && now !== "unknown" && now !== flow.at) return arrive(flow, now, false);
-  show(flow, "画面の「次へ」を押しています。", "info");
+  show(flow, t("yt_pressing_next"), "info");
   const r = await pressYoutubeNext();
   if ("error" in r) {
-    show(flow, `${r.error}。`, "error", actionsFor(flow));
+    show(flow, `${r.error}${t("sentence_sep")}`, "error", actionsFor(flow));
     return;
   }
   return arrive(flow, r.step);
@@ -456,16 +462,16 @@ async function arrive(flow: Flow, step: YoutubeUploadStep | "unknown", pressed =
   flow.at = step;
   if (step === "elements") return fillElements(flow);
   if (step === "checks") {
-    show(flow, "「チェック」の画面です。拡張は何も入れません。チェックの結果を確かめてから「次へ」を押してください。", "ok", actionsFor(flow));
+    show(flow, t("yt_checks"), "ok", actionsFor(flow));
     return;
   }
   if (step === "visibility") {
     // 最後の段。「次へ」は出さず、「保存」「公開」は押さない。知らせが画面の「保存」に重なるので、最初からたたんで出す
-    show(flow, "「公開設定」の画面です。拡張は何も入れず、「公開」「保存」も押しません。公開範囲などを確かめてから「保存」(公開)を押してください。", "ok", [], true);
+    show(flow, t("yt_visibility"), "ok", [], true);
     return;
   }
-  const where = step === "unknown" ? "どの画面か分かりませんでした" : `「${stepLabel(step)}」の画面です`;
-  show(flow, `${pressed ? "画面の「次へ」を押しました。" : ""}${where}。画面を確かめてください。`, "warn", actionsFor(flow));
+  const where = step === "unknown" ? t("yt_step_unknown") : t("yt_step_is", [stepLabel(step)]);
+  show(flow, `${pressed ? t("yt_pressed_next") : ""}${t("yt_check_screen", [where])}`, "warn", actionsFor(flow));
 }
 
 /**
@@ -489,10 +495,10 @@ export function showYoutubeSteps(text: string, kind: BannerKind, opts: StepBanne
     void exclusive(flow, () => fillElements(flow));
     return;
   }
-  const what = [flow.related ? "関連動画" : "", plan.subtitles.length ? "字幕" : ""].filter(Boolean).join("・");
+  const what = [flow.related ? t("yt_what_related") : "", plan.subtitles.length ? t("yt_what_subtitles") : ""].filter(Boolean).join(getUiLang() === "ja" ? "・" : " and ");
   const hint = what
-    ? `知らせの「次へ」を押すと、画面の「次へ」を押して「動画の要素」に進み、${what}を入れます。`
-    : "知らせの「次へ」を押すと、画面の「次へ」を押して次の画面に進みます(md に関連動画・字幕が無いので、「動画の要素」では何も入れません)。";
+    ? t("yt_hint_go_elements", [what])
+    : t("yt_hint_go_next");
   const sep = text.indexOf("\n\n");
   const out = sep < 0 ? `${text}\n${hint}` : `${text.slice(0, sep)}\n${hint}${text.slice(sep)}`;
   show(flow, out, kind, actionsFor(flow));

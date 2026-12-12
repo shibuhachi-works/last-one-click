@@ -6,7 +6,11 @@
 // - 見つからないものは ✗ で知らせの「詳細」に出し、止まらない(「次へ」が見つからなければ、自分で押してから「続ける」を押してもらう)
 import {
   fillSnsFields,
+  openHintOf,
+  postLabelOf,
+  quotedList,
   settingChoices,
+  shownLabel,
   snsRequests,
   snsResultLine,
   snsSettingRequests,
@@ -22,6 +26,8 @@ import type { BannerAction, BannerKind } from "./page-banner";
 import { safeClick, withForbid } from "./safe-click";
 import { attachFiles } from "./sns-run";
 import { fillSnsSettings } from "./sns-settings-fill";
+import { t } from "./i18n";
+import { listSep } from "../../../shared/messages";
 
 /** service worker から受け取る、入れるもの一式(メッセージで渡せる形) */
 export type SnsStepsInput = {
@@ -77,7 +83,8 @@ export function findNextButtons(steps: SnsSteps): HTMLElement[] {
 
 /** その段の項目の名前(知らせに出す) */
 function labelOf(service: SnsService, key: SnsFrontMatterKey): string {
-  return [...service.fields, ...(service.settings ?? [])].find((f) => f.key === key)?.label ?? key;
+  const f = [...service.fields, ...(service.settings ?? [])].find((x) => x.key === key);
+  return f ? shownLabel(f) : key;
 }
 
 /**
@@ -112,7 +119,7 @@ export async function runSnsStep(
   try {
     await step(input, banner, after, timings, run);
   } catch (e) {
-    banner(`エラー: ${(e as Error).message}`, "error");
+    banner(t("page_error", [(e as Error).message]), "error");
   } finally {
     st.busy = false;
   }
@@ -123,10 +130,10 @@ async function step(input: SnsStepsInput, banner: StepBanner, after: SnsScreen |
   const service = SNS_SERVICES.find((s) => s.id === input.serviceId);
   const steps = service?.steps;
   if (!service || !steps) {
-    banner("入れる先のサービスが分かりませんでした。ポップアップを開き直してください。", "error");
+    banner(t("sns_service_unknown"), "error");
     return;
   }
-  const again: BannerAction = { label: "続ける", onClick: () => void runSnsStep(input, banner, undefined, timings, run) };
+  const again: BannerAction = { label: t("sns_continue"), onClick: () => void runSnsStep(input, banner, undefined, timings, run) };
   // 画面が出るまで(「次へ」のあとは、次の段に変わるまで)少し待つ
   const limit = after ? timings.advanceMs : timings.appearMs;
   let screen = detectSnsScreen(steps);
@@ -135,9 +142,9 @@ async function step(input: SnsStepsInput, banner: StepBanner, after: SnsScreen |
     screen = detectSnsScreen(steps);
   }
   if (!screen) {
-    const where = steps.screens.map((s) => `「${s.label}」`).join("・");
+    const where = quotedList(steps.screens.map(shownLabel));
     banner(
-      `${service.name} の「作成」の画面が見つかりませんでした。${service.openHint}\n\n✗ ${where}の画面のどれも見つかりませんでした(見出し: ${steps.screens.flatMap((s) => s.headings).join("・")})`,
+      t("sns_steps_no_screen", [service.name, openHintOf(service), where, steps.screens.flatMap((s) => s.headings).join(listSep())]),
       "error",
       after ? [again] : [],
     );
@@ -145,13 +152,13 @@ async function step(input: SnsStepsInput, banner: StepBanner, after: SnsScreen |
   }
   if (after && screen.id === after.id) {
     banner(
-      `画面の「次へ」を押しましたが、「${after.label}」の画面のままでした。${service.name} の画面を確かめて、次の画面に進んだら、この知らせの「続ける」を押してください(次の画面の項目を入れます)。\n\n✗ 「${after.label}」の次の画面に進みませんでした`,
+      t("sns_steps_stuck", [shownLabel(after), service.name]),
       "warn",
       [again],
     );
     return;
   }
-  banner(`「${screen.label}」の画面に入れています。`, "info");
+  banner(t("sns_steps_filling", [shownLabel(screen)]), "info");
   const keys = new Set(screen.keys);
   const fields = snsRequests(service, input.texts).filter((x) => keys.has(x.field.key));
   const settings = snsSettingRequests(service, input.texts).filter((x) => keys.has(x.setting.key));
@@ -159,30 +166,33 @@ async function step(input: SnsStepsInput, banner: StepBanner, after: SnsScreen |
     ...(fields.length ? await fillSnsFields(fields.map((x) => x.request)) : []),
     ...(settings.length ? await fillSnsSettings(attachFiles(settings.map((x) => x.request), input.files)) : []),
   ];
-  const items = [...fields.map((x) => ({ label: x.field.label })), ...settings.map((x) => ({ label: x.setting.label, choices: settingChoices(x.setting) }))];
+  const items = [
+    ...fields.map((x) => ({ label: x.field.label, labelEn: x.field.labelEn })),
+    ...settings.map((x) => ({ label: x.setting.label, labelEn: x.setting.labelEn, choices: settingChoices(x.setting) })),
+  ];
   const done = new Set([...fields.map((x) => x.field.key), ...settings.map((x) => x.setting.key)]);
   const skipped = screen.keys.filter((k) => !done.has(k));
   const ok = results.every((r) => r === "filled");
-  const filled = items.filter((_, i) => results[i] === "filled").map((f) => `「${f.label}」`);
+  const filled = items.filter((_, i) => results[i] === "filled").map(shownLabel);
   // 最後の段で md に書いていない設定(スイッチなど)は、知らせない(何も入れないときだけ知らせる)
   const lines = [
     ...items.map((f, i) => snsResultLine(f, results[i]!)),
-    ...(screen.last && items.length ? [] : skipped.map((k) => `– 「${labelOf(service, k)}」は md(${k}:)に無いので、そのままにしました`)),
+    ...(screen.last && items.length ? [] : skipped.map((k) => t("sns_steps_skipped", [labelOf(service, k), k]))),
   ];
   const details = lines.length ? `\n\n${lines.join("\n")}` : "";
   const head =
     items.length === 0
-      ? `「${screen.label}」の画面です。md に入れるものが無いので、そのままにしました。`
+      ? t("sns_steps_head_empty", [shownLabel(screen)])
       : ok
-        ? `「${screen.label}」の画面の${filled.join("・")}に入れました。`
-        : `「${screen.label}」の画面で、入れられなかったものがあります(「詳細」で確かめてください)。`;
+        ? t("sns_steps_head_ok", [shownLabel(screen), quotedList(filled)])
+        : t("sns_steps_head_ng", [shownLabel(screen)]);
   if (screen.last) {
-    banner(`${head}確かめてから「${service.postLabel}」を押してください(拡張は押しません)。${details}`, ok ? "ok" : "error");
+    banner(`${head}${t("sns_steps_last", [postLabelOf(service)])}${details}`, ok ? "ok" : "error");
     return;
   }
   const from = screen;
-  banner(`${head}確かめてから、この知らせの「次へ」を押してください(${service.name} の画面の「次へ」を押して、次の画面の項目を入れます)。${details}`, ok ? "ok" : "warn", [
-    { label: "次へ", onClick: () => goNext(input, banner, service, steps, from, timings, run) },
+  banner(`${head}${t("sns_steps_go_next", [service.name])}${details}`, ok ? "ok" : "warn", [
+    { label: t("sns_next"), onClick: () => goNext(input, banner, service, steps, from, timings, run) },
   ]);
 }
 
@@ -199,7 +209,7 @@ async function goNext(
   const st = state();
   // ポップアップから入れ始め直したあとの、古い知らせの「次へ」は何もしない
   if (run !== st.run || st.busy) return;
-  const again: BannerAction = { label: "続ける", onClick: () => void runSnsStep(input, banner, undefined, timings, run) };
+  const again: BannerAction = { label: t("sns_continue"), onClick: () => void runSnsStep(input, banner, undefined, timings, run) };
   // 人が画面の「次へ」で先に進めていたら、画面の「次へ」は押さず、今の段の項目を入れる(段を飛ばさないように)
   const now = detectSnsScreen(steps);
   if (now && now.id !== from.id) {
@@ -208,9 +218,8 @@ async function goNext(
   }
   const buttons = findNextButtons(steps);
   if (buttons.length !== 1) {
-    const why = buttons.length ? "2 つ以上あり、どれか分かりませんでした" : "見つかりませんでした";
     banner(
-      `「${from.label}」の画面の「次へ」が${why}。${service.name} の画面で自分で「次へ」を押してから、この知らせの「続ける」を押してください(次の画面の項目を入れます)。\n\n✗ 画面の「次へ」(${steps.next.text.join("・")})が${why}`,
+      t(buttons.length ? "sns_steps_next_many" : "sns_steps_next_missing", [shownLabel(from), service.name, steps.next.text.join(listSep())]),
       "warn",
       [again],
     );
@@ -220,7 +229,7 @@ async function goNext(
     // 「次へ」のほかは押さない。投稿のボタン(「シェア」など)は、文字が当たれば押さずに止まる
     await withForbid(steps.forbid, () => safeClick(buttons[0]!, `${service.name} の「${from.label}」の画面の「次へ」`));
   } catch (e) {
-    banner(`「${from.label}」の画面の「次へ」を押せませんでした(${(e as Error).message})。自分で「次へ」を押してから、この知らせの「続ける」を押してください。`, "error", [again]);
+    banner(t("sns_steps_next_failed", [shownLabel(from), (e as Error).message]), "error", [again]);
     return;
   }
   await runSnsStep(input, banner, from, timings, run);

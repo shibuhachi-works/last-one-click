@@ -20,11 +20,11 @@ export type YoutubeStepPlan = {
 export type YoutubeUploadStep = "details" | "elements" | "checks" | "visibility";
 
 /** 段ごとの、知らせに出す名前・ステッパーに出る文字(日本語・英語)・その段の中身の要素 */
-export const YOUTUBE_UPLOAD_STEPS: ReadonlyArray<{ step: YoutubeUploadStep; label: string; texts: string[]; content: string[] }> = [
-  { step: "details", label: "詳細", texts: ["詳細", "Details"], content: ["ytcp-uploads-details"] },
-  { step: "elements", label: "動画の要素", texts: ["動画の要素", "Video elements"], content: ["ytcp-uploads-video-elements"] },
-  { step: "checks", label: "チェック", texts: ["チェック", "Checks"], content: ["ytcp-uploads-checks"] },
-  { step: "visibility", label: "公開設定", texts: ["公開設定", "Visibility"], content: ["ytcp-uploads-review"] },
+export const YOUTUBE_UPLOAD_STEPS: ReadonlyArray<{ step: YoutubeUploadStep; label: string; labelEn: string; texts: string[]; content: string[] }> = [
+  { step: "details", label: "詳細", labelEn: "Details", texts: ["詳細", "Details"], content: ["ytcp-uploads-details"] },
+  { step: "elements", label: "動画の要素", labelEn: "Video elements", texts: ["動画の要素", "Video elements"], content: ["ytcp-uploads-video-elements"] },
+  { step: "checks", label: "チェック", labelEn: "Checks", texts: ["チェック", "Checks"], content: ["ytcp-uploads-checks"] },
+  { step: "visibility", label: "公開設定", labelEn: "Visibility", texts: ["公開設定", "Visibility"], content: ["ytcp-uploads-review"] },
 ];
 
 /** readYoutubeUploadStep に渡す、ダイアログの読み方 */

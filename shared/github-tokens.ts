@@ -6,6 +6,7 @@
 // - 送るのは、覚えた(選んだ)トークン 1 本だけ。合うか試すために、ほかのトークンを送ることはしない
 // - 選んだことが無いアカウント・組織では、トークンが 1 本だけならそれを、2 本以上なら「なし」(送らない)にする
 //   (ほかの用途のトークンを、知らないうちに送らないため)
+import { t as msg } from "./messages";
 
 /** 登録できるトークンの数の上限 */
 export const MAX_GITHUB_TOKENS = 10;
@@ -23,9 +24,9 @@ export function isGitHubTokenFormat(token: string): boolean {
   return /^(github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,})$/.test(token);
 }
 
-/** 欄に出す呼び名(空なら「トークン 1」のように番号で) */
-export function githubTokenLabel(t: GitHubToken, index: number): string {
-  return t.label.trim() || `トークン ${index + 1}`;
+/** 欄に出す呼び名(空なら「トークン 1」のように番号で。番号の付け方はポップアップの表示言語で渡せる) */
+export function githubTokenLabel(t: GitHubToken, index: number, numbered: (n: number) => string = (n) => `トークン ${n}`): string {
+  return t.label.trim() || numbered(index + 1);
 }
 
 /**
@@ -155,10 +156,10 @@ export function normalizeGitHubTokens(rows: readonly GitHubToken[]): { tokens: G
   const tokens = rows
     .map((r) => ({ id: r.id, label: r.label.trim(), token: r.token.trim() }))
     .filter((r) => r.token !== "");
-  if (tokens.length > MAX_GITHUB_TOKENS) return { error: `トークンは ${MAX_GITHUB_TOKENS} 本までです。` };
+  if (tokens.length > MAX_GITHUB_TOKENS) return { error: msg("msg_tokens_max", [MAX_GITHUB_TOKENS]) };
   for (const [i, t] of tokens.entries()) {
     if (!isGitHubTokenFormat(t.token)) {
-      return { error: `「${githubTokenLabel(t, i)}」は GitHub のトークンの形ではありません(github_pat_… か ghp_… で始まるもの)。` };
+      return { error: msg("msg_token_bad_format", [githubTokenLabel(t, i, (n) => msg("popup_token_default", [n]))]) };
     }
   }
   return { tokens };

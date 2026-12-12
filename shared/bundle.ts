@@ -1,5 +1,6 @@
 // 記事のフォルダ・ZIP をまとめてドロップしたときの振り分け(どれが記事の md で、どれが見出し画像か)。
 // 本文の画像の振り分けは body-images.ts の localImageNames(ファイル名で比べる)。
+import { t } from "./messages";
 
 export type BundleItem = { path: string };
 
@@ -11,7 +12,7 @@ const MD = /\.(md|markdown)$/i;
  */
 export function pickArticleMarkdown<T extends BundleItem>(items: T[]): T {
   const mds = items.filter((i) => MD.test(i.path));
-  if (mds.length === 0) throw new Error("記事の md ファイルが入っていません。");
+  if (mds.length === 0) throw new Error(t("msg_bundle_no_md"));
   if (mds.length === 1) return mds[0];
   const depth = (p: string) => p.split("/").length;
   const named = mds
@@ -19,7 +20,7 @@ export function pickArticleMarkdown<T extends BundleItem>(items: T[]): T {
     .sort((a, b) => depth(a.path) - depth(b.path));
   if (named.length && (named.length === 1 || depth(named[0].path) < depth(named[1].path))) return named[0];
   const list = mds.slice(0, 5).map((i) => i.path).join(", ");
-  throw new Error(`md ファイルが ${mds.length} 個あります(${list}${mds.length > 5 ? " ほか" : ""})。記事の md を article.md にしてください。`);
+  throw new Error(t("msg_bundle_many_md", [mds.length, list, mds.length > 5 ? t("msg_bundle_more") : ""]));
 }
 
 /**
@@ -97,7 +98,7 @@ export async function collectFolderFiles<F>(
   let seen = 0;
   async function walk(entry: FsFileEntry<F> | FsDirEntry<F>, prefix: string): Promise<void> {
     if (entry.name.startsWith(".") || entry.name === "__MACOSX") return;
-    if (++seen > maxEntries) throw new Error(`ファイルが多すぎます(${maxEntries} 個まで)。記事のフォルダだけをドロップしてください。`);
+    if (++seen > maxEntries) throw new Error(t("msg_bundle_too_many", [maxEntries]));
     const path = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isFile) {
       if (!keep(path)) return;

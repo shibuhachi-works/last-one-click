@@ -47,10 +47,11 @@ export const INSTAGRAM_STEPS: SnsSteps = {
   scope: [INSTAGRAM_DIALOG],
   headingSelectors: ["h1", "h2", '[role="heading"]'],
   screens: [
-    { id: "crop", label: "切り取る", headings: ["切り取る", "Crop"], selectors: INSTAGRAM_CROP_BUTTON_SELECTORS, keys: ["instagram_ratio"] },
+    { id: "crop", label: "切り取る", labelEn: "Crop", headings: ["切り取る", "Crop"], selectors: INSTAGRAM_CROP_BUTTON_SELECTORS, keys: ["instagram_ratio"] },
     {
       id: "edit",
       label: "編集",
+      labelEn: "Edit",
       headings: ["編集", "Edit"],
       // 「カバー写真」の段の、カバーの画像の欄
       selectors: INSTAGRAM_COVER_SELECTORS,
@@ -59,6 +60,7 @@ export const INSTAGRAM_STEPS: SnsSteps = {
     {
       id: "caption",
       label: "キャプション",
+      labelEn: "Caption",
       // 見出し(「新規投稿を作成」など)は動画を選ぶ前の画面と同じことがあるので使わず、キャプションの欄で見分ける
       headings: [],
       selectors: INSTAGRAM_CAPTION_SELECTORS,
@@ -82,16 +84,18 @@ export const INSTAGRAM_SERVICE: SnsService = {
     {
       key: "instagram",
       label: "キャプション",
+      labelEn: "Caption",
       // 「作成」の画面(dialog)の中の、Lexical の欄。当たらなければ、実機で確かめて足す(古いものは消さない)
       selectors: INSTAGRAM_CAPTION_SELECTORS,
     },
   ],
   settings: [
     // 「詳細設定」「アクセシビリティ」を開かなくても、スイッチは画面の中にある(保存した HTML で確かめた)
-    { key: "instagram_ai_label", label: "AI ラベル", kind: "switch", selectors: ['div[role="dialog"] input[role="switch"]'], rowText: ["AIラベルを追加", "Add AI label"] },
+    { key: "instagram_ai_label", label: "AI ラベル", labelEn: "AI label", kind: "switch", selectors: ['div[role="dialog"] input[role="switch"]'], rowText: ["AIラベルを追加", "Add AI label"] },
     {
       key: "instagram_hide_likes",
       label: "「いいね！」数と閲覧数を隠す",
+      labelEn: "Hide like and view counts",
       kind: "switch",
       selectors: ['div[role="dialog"] input[role="switch"]'],
       rowText: ["「いいね！」数と閲覧数を非表示にする", "Hide like and view counts"],
@@ -99,6 +103,7 @@ export const INSTAGRAM_SERVICE: SnsService = {
     {
       key: "instagram_comments_off",
       label: "コメントをオフ",
+      labelEn: "Turn off commenting",
       kind: "switch",
       selectors: ['div[role="dialog"] input[role="switch"]'],
       rowText: ["コメントをオフにする", "Turn off commenting"],
@@ -107,6 +112,7 @@ export const INSTAGRAM_SERVICE: SnsService = {
     {
       key: "instagram_ratio",
       label: "比率",
+      labelEn: "Aspect ratio",
       kind: "menu",
       trigger: INSTAGRAM_CROP_BUTTON_SELECTORS,
       scope: [INSTAGRAM_DIALOG],
@@ -114,7 +120,7 @@ export const INSTAGRAM_SERVICE: SnsService = {
       aliases: { original: "元の比率", オリジナル: "元の比率" },
     },
     // 「編集」の段のカバー(v0.2.1 から)。md からの相対パスの画像を、ファイルの欄に入れる(ファイルを選ぶ画面は開かない)
-    { key: "instagram_cover", label: "カバー", kind: "image", selectors: INSTAGRAM_COVER_SELECTORS },
+    { key: "instagram_cover", label: "カバー", labelEn: "Cover", kind: "image", selectors: INSTAGRAM_COVER_SELECTORS },
   ],
   // ログイン中のアカウント。アイコンの alt が「<ユーザー名>のプロフィール写真」。保存した画面の HTML では、「作成」の画面(dialog)の中に自分のアイコンがある。
   // フィードにはほかの人のアイコンもあるので、dialog の中だけを見る(無ければ出さない)
@@ -126,7 +132,9 @@ export const INSTAGRAM_SERVICE: SnsService = {
     namePrefix: "@",
   },
   postLabel: "シェア",
+  postLabelEn: "Share",
   openHint: "「作成」から動画を選び、「切り取る」・「編集」・キャプションの画面のどれかを開いてから、もう一度押してください。",
+  openHintEn: "Choose a video from \"Create\", open the crop, edit or caption screen, then try again.",
   maxWeight: INSTAGRAM_MAX_WEIGHT,
   steps: INSTAGRAM_STEPS,
 };

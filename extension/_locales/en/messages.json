@@ -1,0 +1,2870 @@
+{
+  "extName": {
+    "message": "Last One Click - Markdown to post drafts"
+  },
+  "extDescription": {
+    "message": "Turn one Markdown file into drafts for social posts and note, a Japanese blog site. It never presses Post. The last click is yours."
+  },
+  "popup_subtitle": {
+    "message": "Draft builder"
+  },
+  "popup_usage": {
+    "message": "How to use"
+  },
+  "popup_open_window": {
+    "message": "Open in window"
+  },
+  "popup_open_window_title": {
+    "message": "Opens this panel in its own window. What you have entered so far comes along."
+  },
+  "popup_extra_offer_editor": {
+    "message": "This page can take a draft too."
+  },
+  "popup_extra_offer_site": {
+    "message": "You can let this site take drafts too."
+  },
+  "popup_extra_enable": {
+    "message": "Turn on"
+  },
+  "popup_dest_head": {
+    "message": "Fill into"
+  },
+  "popup_dest_auto": {
+    "message": "(picked from the tab you have open)"
+  },
+  "popup_step_source": {
+    "message": "① Add a file"
+  },
+  "popup_step_source_github": {
+    "message": "① Load an article"
+  },
+  "popup_github_summary": {
+    "message": "Load from GitHub"
+  },
+  "popup_load": {
+    "message": "Load"
+  },
+  "popup_github_token_choice": {
+    "message": "Token to use"
+  },
+  "popup_github_hint": {
+    "message": "Paste the URL of an article folder or of a pull request (…/pull/123)."
+  },
+  "popup_github_article": {
+    "message": "Article to load"
+  },
+  "popup_github_pick_load": {
+    "message": "Load this article"
+  },
+  "popup_file_source_open": {
+    "message": "Add from a file or by pasting"
+  },
+  "popup_file_source_close": {
+    "message": "Hide file and paste"
+  },
+  "popup_drop_title": {
+    "message": "Drop an md file and images (folders and ZIPs work too)"
+  },
+  "popup_drop_or": {
+    "message": "or"
+  },
+  "popup_pick_md": {
+    "message": "Choose md file"
+  },
+  "popup_pick_image": {
+    "message": "Choose images"
+  },
+  "popup_paste_summary": {
+    "message": "Paste md"
+  },
+  "popup_paste_aria": {
+    "message": "md to paste"
+  },
+  "popup_paste_placeholder": {
+    "message": "---\ntitle: Post title\nhashtags: [AI, indiedev]\n---\n\n## The body starts here"
+  },
+  "popup_paste_hint": {
+    "message": "It is read the same way as a chosen md file. Add body images with \"Choose images\".\nWhat you paste stays inside this extension and is never sent anywhere."
+  },
+  "popup_step_check": {
+    "message": "② Check the contents"
+  },
+  "popup_step_check_empty": {
+    "message": "Add an md file to see its contents here."
+  },
+  "popup_step_check_empty_github": {
+    "message": "Load a GitHub URL to see its contents here."
+  },
+  "popup_fields_head": {
+    "message": "What goes in"
+  },
+  "popup_fields_from_md": {
+    "message": "(from the md file)"
+  },
+  "popup_fields_from_md_title": {
+    "message": "Values read from the md file. You can change them under \"Edit\"."
+  },
+  "popup_fields_edit": {
+    "message": "Edit"
+  },
+  "popup_field_title": {
+    "message": "Title"
+  },
+  "popup_field_hashtags": {
+    "message": "Hashtags"
+  },
+  "popup_field_magazine": {
+    "message": "Magazine"
+  },
+  "popup_field_price_paid": {
+    "message": "Price (paid)"
+  },
+  "popup_field_price": {
+    "message": "Price"
+  },
+  "popup_field_none": {
+    "message": "None"
+  },
+  "popup_field_title_missing": {
+    "message": "(missing; add one under \"Edit\")"
+  },
+  "popup_price_yen": {
+    "message": "¥$PRICE$",
+    "placeholders": {
+      "price": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_ph_title": {
+    "message": "(enter a title)"
+  },
+  "popup_ph_hashtags": {
+    "message": "(none; separate with commas)"
+  },
+  "popup_ph_magazine": {
+    "message": "(none)"
+  },
+  "popup_ph_price": {
+    "message": "(none; in yen for a paid post)"
+  },
+  "popup_picked_md": {
+    "message": "md file: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked_header_image": {
+    "message": "Header image: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked_body_images": {
+    "message": "Body images: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked": {
+    "message": "Received: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_markdown_summary": {
+    "message": "View the loaded md"
+  },
+  "popup_markdown_label": {
+    "message": "Loaded contents"
+  },
+  "popup_markdown_note_view": {
+    "message": "(read only)"
+  },
+  "popup_markdown_note_edit": {
+    "message": "(you can edit or paste)"
+  },
+  "popup_markdown_note_title": {
+    "message": "For checking only."
+  },
+  "popup_markdown_placeholder": {
+    "message": "---\ntitle: Post title\nhashtags: [AI, indiedev]\nmagazine: Magazine name\n---\n\n## The body starts here"
+  },
+  "popup_step_make": {
+    "message": "③ Create the draft"
+  },
+  "popup_rewrite_hint": {
+    "message": "Replaces the title, body, and header image."
+  },
+  "popup_rewrite_target": {
+    "message": "Article open now: \"$TITLE$\"",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_untitled": {
+    "message": "(untitled)"
+  },
+  "popup_submit_note": {
+    "message": "Create note draft"
+  },
+  "popup_submit_rewrite": {
+    "message": "Rewrite this article"
+  },
+  "popup_submit_new": {
+    "message": "Create as a new draft"
+  },
+  "popup_submit_hint_new_tab": {
+    "message": "Opens note in a new tab and fills in the draft."
+  },
+  "popup_submit_hint_rewrite": {
+    "message": "Fills in the tab you have open."
+  },
+  "popup_submit_hint_this_page": {
+    "message": "Fills the draft into the page you have open."
+  },
+  "popup_submit_hint_extra_new": {
+    "message": "Opens a new article in a new tab and fills in the draft."
+  },
+  "popup_unavailable_here": {
+    "message": "(not available on this page)"
+  },
+  "popup_unavailable_rewrite": {
+    "message": "(not available when rewriting)"
+  },
+  "popup_sns_fill": {
+    "message": "Create draft"
+  },
+  "popup_sns_fill_service": {
+    "message": "Create $SERVICE$ draft",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_credit_label": {
+    "message": "Add a \"Drafted with Last One Click\" line (in Japanese) and #LastOneClick at the end of the article"
+  },
+  "popup_credit_title": {
+    "message": "Adds the Japanese line \"この記事は、Last One Click で下書きしました。\" (\"Drafted with Last One Click\", linked to the store) at the end of the body, and adds #LastOneClick to the hashtags."
+  },
+  "popup_article_options": {
+    "message": "Article settings"
+  },
+  "popup_opt_toc": {
+    "message": "contents"
+  },
+  "popup_opt_tables": {
+    "message": "tables as lists"
+  },
+  "popup_opt_embed": {
+    "message": "embeds"
+  },
+  "popup_opt_images": {
+    "message": "images"
+  },
+  "popup_opt_skip_review": {
+    "message": "go on to publish settings"
+  },
+  "popup_opt_none": {
+    "message": "none"
+  },
+  "popup_opt_sep": {
+    "message": ", "
+  },
+  "popup_token_default": {
+    "message": "Token $N$",
+    "placeholders": {
+      "N": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_toc_label": {
+    "message": "Add a table of contents at the top"
+  },
+  "popup_toc_title": {
+    "message": "Builds a table of contents from the headings (## and ###). Articles without headings get none."
+  },
+  "popup_tables_label": {
+    "message": "Turn tables into bullet lists"
+  },
+  "popup_tables_title": {
+    "message": "note has no tables, so each table row becomes one bullet (the first column in bold, the rest joined as \"header: value\"). When this is off, tables are not filled in as they are."
+  },
+  "popup_skip_review_label": {
+    "message": "Skip the body check and go on to the publish settings"
+  },
+  "popup_skip_review_title": {
+    "message": "Goes on to fill in the hashtags and magazine as well."
+  },
+  "popup_extra_toggle_label": {
+    "message": "Extra site"
+  },
+  "popup_extra_toggle_title": {
+    "message": "Turning this off removes the permission for this site."
+  },
+  "popup_ext_settings": {
+    "message": "Extension settings"
+  },
+  "popup_advanced_label": {
+    "message": "Show advanced settings"
+  },
+  "popup_advanced_title": {
+    "message": "Makes ① start with \"Load from GitHub\" (file and paste are folded away) and shows the selectors URL and GitHub token fields."
+  },
+  "popup_github_tokens_label": {
+    "message": "GitHub tokens (private repositories only)"
+  },
+  "popup_token_add": {
+    "message": "+ Add token"
+  },
+  "popup_save": {
+    "message": "Save"
+  },
+  "popup_token_hint": {
+    "message": "The name is only for telling tokens apart (empty means \"Token 1\" and so on). When loading, pick one under \"Token to use\" below the URL.\nIt needs \"Contents: Read\" and \"Pull requests: Read\".\nTokens are saved only inside this extension, and the one you pick is sent only to GitHub."
+  },
+  "popup_token_name": {
+    "message": "Name"
+  },
+  "popup_token_name_aria": {
+    "message": "Token name"
+  },
+  "popup_token_aria": {
+    "message": "GitHub token"
+  },
+  "popup_token_delete": {
+    "message": "Delete"
+  },
+  "popup_token_none": {
+    "message": "None (public repository)"
+  },
+  "popup_selectors_summary": {
+    "message": "URL of selectors/note.json"
+  },
+  "popup_selectors_ph": {
+    "message": "(use the default)"
+  },
+  "popup_selectors_hint": {
+    "message": "Leave this empty normally (it is not an article URL)."
+  },
+  "popup_diagnose_summary": {
+    "message": "Diagnostics (when it doesn't work)"
+  },
+  "popup_diagnose_hint": {
+    "message": "Press it on a note editor tab to copy a list of the page's parts.\nIt leaves out the article body and sign-in details."
+  },
+  "popup_diagnose_button": {
+    "message": "Get DOM info"
+  },
+  "popup_copy": {
+    "message": "Copy"
+  },
+  "popup_copied": {
+    "message": "Copied ✓"
+  },
+  "popup_diagnose_ph": {
+    "message": "(the result shows here)"
+  },
+  "popup_version_title": {
+    "message": "Last One Click version"
+  },
+  "popup_account_note_title": {
+    "message": "The account signed in to note."
+  },
+  "popup_account_site_title": {
+    "message": "The account signed in to $HOST$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_sns_title": {
+    "message": "The account signed in to $SERVICE$ (read from the tab you have open).",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_target": {
+    "message": "Article setting: $WANT$",
+    "placeholders": {
+      "want": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_mismatch": {
+    "message": "⚠️ The signed-in account ($ID$) differs from the article setting ($WANT$).",
+    "placeholders": {
+      "id": {
+        "content": "$1"
+      },
+      "want": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_row_translations": {
+    "message": "Titles and descriptions in other languages"
+  },
+  "popup_sns_row_subtitles": {
+    "message": "Subtitle files"
+  },
+  "popup_sns_row_related": {
+    "message": "Related video"
+  },
+  "popup_sns_missing": {
+    "message": "The md has no text for $SERVICE$ ($KEYS$)",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "keys": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_window": {
+    "message": "$SERVICE$ can't be filled from a separate window. Open the popup from the toolbar icon on the $SERVICE$ post tab.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_open_tab": {
+    "message": "Open the $SERVICE$ post tab and open the popup again from the toolbar icon (this tab can't be filled).",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_need_md": {
+    "message": "Add an md file to turn this on."
+  },
+  "popup_sns_hint_no_text": {
+    "message": "The md has no text for $SERVICE$, so there is nothing to fill in.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_ready": {
+    "message": "Fills the $SERVICE$ post screen you have open. Choose the video on $SERVICE$ yourself. It never presses the post button.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "post": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_settings": {
+    "message": " For settings, it presses only the buttons and switches for the values chosen in the md (none if they already match)."
+  },
+  "popup_sns_hint_image": {
+    "message": " Images such as thumbnails go into the upload fields from the images received with the md."
+  },
+  "popup_sns_hint_translations": {
+    "message": " If a language's title and description dialog is open under Subtitles, it fills in that language's title and description (it never presses Publish)."
+  },
+  "popup_sns_hint_subtitles": {
+    "message": " If a language's subtitle screen is open, it has you upload that language's subtitle file (it presses only Upload file and With timing, never Publish or Save draft)."
+  },
+  "popup_sns_hint_related": {
+    "message": " On the upload screen, when filling is done a Next button shows in the notice; pressing it goes on to Video elements to fill in the related video and subtitles."
+  },
+  "popup_sns_hint_weight": {
+    "message": " About $W$/$MAX$ characters.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_over": {
+    "message": " That is over the limit, so it may not post as it is."
+  },
+  "msg_thumb_not_carried": {
+    "message": "The header image \"$NAME$\" was too large to carry over. Please choose it again.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_carried_over": {
+    "message": "Picked up where you left off."
+  },
+  "msg_shown": {
+    "message": "Shown."
+  },
+  "msg_hidden": {
+    "message": "Hidden."
+  },
+  "msg_saved": {
+    "message": "Saved."
+  },
+  "msg_open_note_editor_first": {
+    "message": "Open the note editor first, then press this."
+  },
+  "msg_reload_note_tab": {
+    "message": "Reload the note tab, then press this again."
+  },
+  "msg_copied": {
+    "message": "Copied."
+  },
+  "msg_fetched_press_copy": {
+    "message": "Got it. Press Copy."
+  },
+  "msg_copy_failed": {
+    "message": "Couldn't copy. Copy the selected text with Cmd+C (Ctrl+C)."
+  },
+  "msg_github_fetching": {
+    "message": "Getting it from GitHub..."
+  },
+  "msg_pr_finding": {
+    "message": "Looking for articles in the PR..."
+  },
+  "msg_pr_pick": {
+    "message": "This PR has $N$ articles. Choose one to load.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_folder_label": {
+    "message": "$NAMES$ folder",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_loaded_named": {
+    "message": "Loaded \"$LABEL$\".",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_loaded": {
+    "message": "Loaded."
+  },
+  "msg_md_too_big": {
+    "message": "The file is too large ($KB$ KB; up to 2 MB).",
+    "placeholders": {
+      "kb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_md_not_text": {
+    "message": "Please choose a text file (.md)."
+  },
+  "msg_md_loaded": {
+    "message": "Loaded $NAME$.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_enter_title": {
+    "message": " Please enter a title."
+  },
+  "msg_pick_thumb_too": {
+    "message": " Please choose the header image too."
+  },
+  "msg_pasted_md_name": {
+    "message": "pasted md"
+  },
+  "msg_got_md": {
+    "message": "md file: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_thumb": {
+    "message": "header image: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_body_images": {
+    "message": "body images: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_ignored": {
+    "message": "(not used: $N$ other files)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_received": {
+    "message": "Received $LIST$.",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_received_from": {
+    "message": "Received $LIST$ from $LABEL$.",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_thumb_missing_pick": {
+    "message": "\nThe header image ($NAME$) wasn't found. Please choose it.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_file_subtitle": {
+    "message": "subtitles"
+  },
+  "msg_sns_file_image": {
+    "message": "social image"
+  },
+  "msg_pick_md_first": {
+    "message": "Please choose an md file."
+  },
+  "msg_building": {
+    "message": "Putting the article together..."
+  },
+  "msg_tab_open_failed": {
+    "message": "Couldn't open a tab."
+  },
+  "msg_note_opened": {
+    "message": "Opened note. The banner at the bottom right guides you from here."
+  },
+  "msg_bundled_selectors": {
+    "message": "\nNote: using the built-in selectors ($WHY$)",
+    "placeholders": {
+      "why": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_moved_page": {
+    "message": "That tab has moved to another page. Open the popup again on the article's edit screen."
+  },
+  "msg_reload_page": {
+    "message": "Reload the page, then press this again."
+  },
+  "msg_rewrite_started": {
+    "message": "Started rewriting. The banner at the bottom right guides you from here."
+  },
+  "msg_sns_fill_failed": {
+    "message": "Couldn't fill the $SERVICE$ tab. Press the toolbar icon on the $SERVICE$ tab and open the popup again.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_fill_started": {
+    "message": "Started filling $SERVICE$. The notice at the bottom right of the $SERVICE$ screen guides you from here.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_fill_failed_why": {
+    "message": "Couldn't fill the $SERVICE$ tab ($WHY$). Press the toolbar icon on the $SERVICE$ tab and open the popup again.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "why": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_too_big": {
+    "message": "The ZIP file is too large (up to $MB$ MB).",
+    "placeholders": {
+      "mb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_unreadable": {
+    "message": "This can't be read as a ZIP file."
+  },
+  "msg_zip_unsupported": {
+    "message": "This ZIP can't be read. Drop the folder itself instead."
+  },
+  "msg_zip_too_many": {
+    "message": "The ZIP has too many files ($N$; up to $MAX$).",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_broken": {
+    "message": "The ZIP file is damaged."
+  },
+  "msg_zip_password": {
+    "message": "Password-protected ZIP files can't be read."
+  },
+  "msg_zip_entry_too_big": {
+    "message": "$NAME$ in the ZIP is too large (up to $MB$ MB).",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "mb": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_total_too_big": {
+    "message": "The ZIP contents are too large (up to $MB$ MB for the md and images together).",
+    "placeholders": {
+      "mb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_entry_unreadable": {
+    "message": "$NAME$ in the ZIP can't be read. Drop the folder itself instead.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_broken_entry": {
+    "message": "The ZIP file is damaged ($NAME$).",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_bundle_no_md": {
+    "message": "There is no md file for the article."
+  },
+  "msg_bundle_many_md": {
+    "message": "There are $N$ md files ($LIST$$MORE$). Name the article's md article.md.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      },
+      "more": {
+        "content": "$3"
+      }
+    }
+  },
+  "msg_bundle_more": {
+    "message": " and more"
+  },
+  "msg_bundle_too_many": {
+    "message": "Too many files (up to $MAX$). Drop just the article's folder.",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_pr_no_repo": {
+    "message": "This PR's repository wasn't found."
+  },
+  "msg_pr_no_sha": {
+    "message": "Couldn't read this PR's latest commit."
+  },
+  "msg_pr_no_files": {
+    "message": "Couldn't read the files changed in this PR."
+  },
+  "msg_pr_no_articles": {
+    "message": "This PR has no articles (.md): $REF$",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_rate_limited": {
+    "message": "GitHub's rate limit was reached.\nWait a while, or add a GitHub token."
+  },
+  "msg_pr_not_found": {
+    "message": "PR not found: $REF$.\nFor a private repository, add a GitHub token.",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_token_invalid": {
+    "message": "The GitHub token doesn't work."
+  },
+  "msg_pr_forbidden": {
+    "message": "Can't read this PR: $REF$.\nGive the GitHub token the \"Pull requests: Read\" permission.",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_pr_read_failed": {
+    "message": "Couldn't read the PR ($STATUS$): $REF$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      },
+      "ref": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_tokens_max": {
+    "message": "Up to $MAX$ tokens.",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_token_bad_format": {
+    "message": "\"$NAME$\" isn't a GitHub token (one that starts with github_pat_… or ghp_…).",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_selurl_not_url": {
+    "message": "That isn't a URL. Leave it empty to use the default."
+  },
+  "msg_selurl_https": {
+    "message": "Enter a URL that starts with https://."
+  },
+  "msg_selurl_raw": {
+    "message": "Enter a raw.githubusercontent.com URL (the URL you get by opening Raw)."
+  },
+  "msg_check_no_headings": {
+    "message": "There are no headings (## or ###)"
+  },
+  "msg_check_h3_first": {
+    "message": "There is a subheading (###) before the first heading (##)"
+  },
+  "msg_check_too_many_images": {
+    "message": "Local images: $N$. Up to $MAX$ go into the body",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_missing_images": {
+    "message": "Images named in the md but not received: $N$ ($LIST$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_tables": {
+    "message": "Tables: $N$ (note has no tables; turn them into lists)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_italics": {
+    "message": "Italics (*text*): $N$ (note has no italics, so only the text stays)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_html": {
+    "message": "HTML: $N$ (shown as plain text)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_footnotes": {
+    "message": "Footnotes ([^1]): $N$ (left as plain text)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_tasks": {
+    "message": "Checkboxes (- [ ]): $N$ (left as plain text)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_counts": {
+    "message": "$CHARS$ characters, about $MIN$ min, headings: $H$, images: $IMG$",
+    "placeholders": {
+      "chars": {
+        "content": "$1"
+      },
+      "min": {
+        "content": "$2"
+      },
+      "h": {
+        "content": "$3"
+      },
+      "img": {
+        "content": "$4"
+      }
+    }
+  },
+  "msg_check_problems": {
+    "message": "⚠ Check: to watch: $N$ ($COUNTS$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "counts": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_ok": {
+    "message": "✓ Check: $COUNTS$",
+    "placeholders": {
+      "counts": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_list_sep": {
+    "message": ", "
+  },
+  "msg_tables_listed": {
+    "message": "Turned tables into lists ($N$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_url_bad": {
+    "message": "This can't be read as a GitHub tree/blob URL: $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_url_unsupported": {
+    "message": "This URL isn't supported: $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_folder_no_article": {
+    "message": "This folder has no article ($NAMES$) (404): $DIR$",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "dir": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_no_md_to_read": {
+    "message": "There is no md to read"
+  },
+  "msg_folder_missing": {
+    "message": "This folder has no article (404). For a private repository, this also happens when the token can't read it. Check \"Token to use\"."
+  },
+  "msg_folder_list_failed": {
+    "message": "$MSG$ (couldn't read the folder's file list either: $WHY$)",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      },
+      "why": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_fm_yaml": {
+    "message": "The front matter can't be read as YAML: $WHY$",
+    "placeholders": {
+      "why": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_price_bad": {
+    "message": "Write price as a whole number of yen, 1 or more (e.g. price: 300). Current value: $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_target_not_note": {
+    "message": "This article's front matter says \"target: $TARGET$\", so no note draft is made. Open the editor it should go to, then press the toolbar icon. To put it in note, remove the target line or make it \"target: note\".",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_target_is_note": {
+    "message": "This article's front matter says \"target: note\", so it won't go into the page you have open. To make a note draft, press the toolbar icon on a note tab or another site's tab. To put it here, remove the target line or use a value other than note."
+  },
+  "msg_no_title": {
+    "message": "There is no title. Write it as title in the front matter."
+  },
+  "msg_paywall_no_price": {
+    "message": "The body has \"$MARKER$\" but no price. Add a price, or remove the marker line.",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_paywall_many": {
+    "message": "The body has $N$ \"$MARKER$\" lines (lines $LINES$). Use only one paywall line.",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "lines": {
+        "content": "$3"
+      }
+    }
+  },
+  "msg_paywall_not_found": {
+    "message": "Couldn't find where \"$MARKER$\" is in the body. Put blank lines around the marker.",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_paywall_nothing_before": {
+    "message": "There is no text before \"$MARKER$\". Put the marker after the free part.",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "sentence_sep": {
+    "message": ". "
+  },
+  "page_chip_working": {
+    "message": "Entering"
+  },
+  "page_chip_ok": {
+    "message": "Done"
+  },
+  "page_chip_warn": {
+    "message": "Please check"
+  },
+  "page_chip_error": {
+    "message": "Error"
+  },
+  "page_chip_info": {
+    "message": "Notice"
+  },
+  "page_fold": {
+    "message": "Minimize"
+  },
+  "page_fold_aria": {
+    "message": "Minimize the notice"
+  },
+  "page_close": {
+    "message": "Close"
+  },
+  "page_close_aria": {
+    "message": "Close the notice"
+  },
+  "page_details": {
+    "message": "Details"
+  },
+  "page_details_close": {
+    "message": "Hide details"
+  },
+  "page_error": {
+    "message": "Error: $MSG$",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_open_aria": {
+    "message": "Open the $TITLE$ notice",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_step_running": {
+    "message": "Working on: $NAME$…",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_note_wait": {
+    "message": "Working. Please don't touch the editor until it finishes.\nIf a dialog appears, press \"OK\"."
+  },
+  "page_note_account_heading": {
+    "message": "note account used:"
+  },
+  "page_step_account": {
+    "message": "Account"
+  },
+  "page_step_title": {
+    "message": "Title"
+  },
+  "page_step_toc": {
+    "message": "Table of contents"
+  },
+  "page_step_body": {
+    "message": "Body"
+  },
+  "page_step_body_images": {
+    "message": "Body images"
+  },
+  "page_step_embeds": {
+    "message": "Embeds"
+  },
+  "page_step_thumb": {
+    "message": "Header image"
+  },
+  "page_step_clear": {
+    "message": "Clear the current body"
+  },
+  "page_step_leftover": {
+    "message": "Old body left over"
+  },
+  "page_step_publish": {
+    "message": "Publish settings"
+  },
+  "page_step_magazine": {
+    "message": "Magazine"
+  },
+  "page_step_price": {
+    "message": "Paid & price"
+  },
+  "page_step_paywall": {
+    "message": "Paid area"
+  },
+  "page_busy": {
+    "message": "Still entering. Please wait until it finishes."
+  },
+  "page_not_logged_in": {
+    "message": "You're not signed in to note.\nSign in, then try again."
+  },
+  "page_checking_account": {
+    "message": "Checking the signed-in account..."
+  },
+  "page_entering": {
+    "message": "Entering... (selectors: $SOURCE$)",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_skipped": {
+    "message": "Table of contents — (not added: no headings)"
+  },
+  "page_proceed": {
+    "message": "Enter publish settings"
+  },
+  "page_thumb_unconfirmed": {
+    "message": "⚠️ Couldn't confirm the header image.\nCheck it on the page, then press \"Enter publish settings\"."
+  },
+  "page_partial": {
+    "message": "⚠️ Some parts couldn't be entered.\nAdd what's missing, then press \"Enter publish settings\"."
+  },
+  "page_draft_done": {
+    "message": "✅ The draft is in.\nCheck it, then press \"Enter publish settings\"."
+  },
+  "page_rw_other_article": {
+    "message": "⚠️ A different article is open.\nOpen the editor of the article to rewrite, then try again."
+  },
+  "page_rewriting": {
+    "message": "Rewriting... (selectors: $SOURCE$)",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_leftover_none": {
+    "message": "none left"
+  },
+  "page_body_skipped": {
+    "message": "Body — (not added: the current body couldn't be cleared)"
+  },
+  "page_rw_leftover": {
+    "message": "⚠️ Some of the old body is still there. Close without saving.\nPressing 「更新する」 (Update) or 「下書き保存」 (Save draft) would save the old body too."
+  },
+  "page_rw_moved": {
+    "message": "⚠️ A different article was opened partway through.\nOpen the rewritten article and check it."
+  },
+  "page_rw_partial": {
+    "message": "⚠️ Some parts couldn't be rewritten.\nFix what's missing, then save."
+  },
+  "page_rw_done": {
+    "message": "✅ Rewritten.\nCheck it, and save if it looks right."
+  },
+  "page_rw_skipped_head": {
+    "message": "Publish settings were not entered:"
+  },
+  "page_other_article_back": {
+    "message": "⚠️ A different article is open.\nGo back to the original article and press it again."
+  },
+  "page_retry": {
+    "message": "Enter again"
+  },
+  "page_publish_entering": {
+    "message": "Entering publish settings..."
+  },
+  "page_publish_paywall_screen": {
+    "message": "Publish settings — (not entered again: this is the paid area screen)"
+  },
+  "page_line": {
+    "message": "Draw the paid line"
+  },
+  "page_fix_then_line": {
+    "message": "Add what's missing, then press \"Draw the paid line\"."
+  },
+  "page_publish_done_line": {
+    "message": "✅ Publish settings are in.\nCheck the hashtags, magazine and price, then press \"Draw the paid line\"."
+  },
+  "page_fix_then_post": {
+    "message": "Add what's missing, then press 「投稿する」 (Publish)."
+  },
+  "page_publish_done": {
+    "message": "✅ Publish settings are in.\nCheck them, then press 「投稿する」 (Publish)."
+  },
+  "page_other_article_retry": {
+    "message": "⚠️ A different article is open.\nGo back to the original article, then press \"Enter again\"."
+  },
+  "page_drawing_line": {
+    "message": "Drawing the paid area line..."
+  },
+  "page_no_response": {
+    "message": "No response from the extension.\nReload it at chrome://extensions."
+  },
+  "page_selectors_failed": {
+    "message": "Couldn't read the selectors: $ERR$",
+    "placeholders": {
+      "err": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_clear_failed": {
+    "message": "Couldn't clear the current body ($MSG$)",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_cleared": {
+    "message": "cleared"
+  },
+  "page_cleared_n": {
+    "message": "cleared (try $N$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_clear_reverted": {
+    "message": "Couldn't clear the current body (the old body came back after clearing). The body was not added"
+  },
+  "page_toc_manual": {
+    "message": "At the top of the body, press \"+\" → 「目次」 (Table of contents)"
+  },
+  "page_toc_no_focus": {
+    "message": "The \"+\" (open menu) button didn't appear because this tab isn't focused. $MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_no_plus": {
+    "message": "Couldn't find the \"+\" (open menu) button. $MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_no_item": {
+    "message": "Couldn't find 「目次」 (Table of contents) in the menu. $MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_unconfirmed": {
+    "message": "Couldn't confirm the table of contents was added. $MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_at_top": {
+    "message": "top of the body"
+  },
+  "page_embed_manual": {
+    "message": "Press Enter at the end of a URL line to embed it"
+  },
+  "page_embed_none": {
+    "message": "no URL-only lines"
+  },
+  "page_embed_failed": {
+    "message": "Some URLs couldn't be embedded ($URLS$)",
+    "placeholders": {
+      "urls": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_embed_over": {
+    "message": "Not embedded (over the limit of $MAX$): $N$",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_embed_count": {
+    "message": "$N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_manual": {
+    "message": "Insert the images where the markers (［画像1・…］) are in the body"
+  },
+  "page_image_inserting": {
+    "message": "Inserting body image $I$/$N$… $SEC$ s (up to $MAX$)",
+    "placeholders": {
+      "i": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "sec": {
+        "content": "$3"
+      },
+      "max": {
+        "content": "$4"
+      }
+    }
+  },
+  "page_image_waiting": {
+    "message": "Waiting for images to go in (left: $N$)… $SEC$ s (up to $MAX$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "sec": {
+        "content": "$2"
+      },
+      "max": {
+        "content": "$3"
+      }
+    }
+  },
+  "page_caption_failed": {
+    "message": "Some images didn't get captions ($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_failed": {
+    "message": "Some images couldn't be inserted ($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_partial_ok": {
+    "message": "Inserted: $N$. ",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_count": {
+    "message": "$N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_not_found": {
+    "message": "Element not found: $SEL$",
+    "placeholders": {
+      "sel": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_paused": {
+    "message": " (not counting $SEC$ s while the page was paused)",
+    "placeholders": {
+      "sec": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_wait_min": {
+    "message": "$N$ min",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_wait_sec": {
+    "message": "$N$ s",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_none": {
+    "message": "none"
+  },
+  "page_thumb_no_button_replace": {
+    "message": "Couldn't find the header image button. Replace it on the page."
+  },
+  "page_thumb_no_button": {
+    "message": "Couldn't find the header image button. Add it on the page."
+  },
+  "page_thumb_replace_failed": {
+    "message": "Couldn't replace the header image. The old image is still there. Replace it on the page."
+  },
+  "page_crop_no_save": {
+    "message": "Couldn't find 「保存」 (Save) in the crop dialog. If it's showing, press it"
+  },
+  "page_crop_no_image": {
+    "message": "The image doesn't show in the crop dialog. If it does, press 「保存」 (Save)"
+  },
+  "page_thumb_unshown": {
+    "message": "Couldn't confirm the header image is showing"
+  },
+  "page_thumb_shown": {
+    "message": "showing"
+  },
+  "page_thumb_no_picker": {
+    "message": "The image picker didn't appear. Add it on the page."
+  },
+  "page_no_proceed_button": {
+    "message": "Couldn't find the 「公開に進む」 (Proceed to publish) button."
+  },
+  "page_proceed_blocked": {
+    "message": "「公開に進む」 (Proceed to publish) didn't go on (note asks for a title and body)."
+  },
+  "page_no_publish_button": {
+    "message": "Couldn't find the publish button."
+  },
+  "page_no_paid": {
+    "message": "Couldn't find 「有料」 (Paid).\nChoose 「有料」 and enter the price."
+  },
+  "page_no_price_field": {
+    "message": "Couldn't find the price field.\nPlease enter the price."
+  },
+  "page_price_failed": {
+    "message": "Couldn't enter the price ($V$).\nPlease enter the price.",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_yen": {
+    "message": "¥$V$",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_no_paywall_button": {
+    "message": "Couldn't find 「有料エリア設定」 (Paid area settings).\nDraw the line by hand."
+  },
+  "page_line_unconfirmed": {
+    "message": "Couldn't confirm the line moved.\nCheck where the line is."
+  },
+  "page_line_drawn": {
+    "message": "line drawn"
+  },
+  "page_no_magazine": {
+    "message": "Couldn't find the magazine \"$M$\".\nCheck the magazine name.",
+    "placeholders": {
+      "m": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_magazine_added": {
+    "message": "added"
+  },
+  "page_account_mismatch": {
+    "message": "The signed-in account ($CUR$) isn't the one set in the article ($EXP$).\nSwitch accounts, then try again.",
+    "placeholders": {
+      "cur": {
+        "content": "$1"
+      },
+      "exp": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_account_unknown": {
+    "message": "Couldn't confirm the account (set in the article: $EXP$). Check it before publishing.",
+    "placeholders": {
+      "exp": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_note_url_mismatch": {
+    "message": "The md's note_url ($WANT$) isn't the open article ($OPEN$).\nOpen the note_url article, then try again.",
+    "placeholders": {
+      "want": {
+        "content": "$1"
+      },
+      "open": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_note_url_bad": {
+    "message": "Can't read the md's note_url ($RAW$).\nWrite it as https://note.com/<account ID>/n/<article ID>.",
+    "placeholders": {
+      "raw": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_hashtags": {
+    "message": "md hashtags: $TAGS$",
+    "placeholders": {
+      "tags": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_magazine": {
+    "message": "md magazine: $M$",
+    "placeholders": {
+      "m": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_price": {
+    "message": "md price: ¥$P$",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_paywall": {
+    "message": "md paid line (the 「ここから有料」 marker)"
+  },
+  "page_leftover": {
+    "message": "Some of the old body is still there (\"$HEAD$\" and others, lines: $N$). Close without saving, then fix it by hand",
+    "placeholders": {
+      "head": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_gif_hint": {
+    "message": "Make gifs 620px wide or less"
+  },
+  "msg_images_over": {
+    "message": "Not added (over the limit of $MAX$ images): $N$",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_images_missing": {
+    "message": "Some images weren't found ($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_images_too_big": {
+    "message": "Some images were too large to add ($NAMES$; up to about $MB$ MB in total)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "mb": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_line_manual": {
+    "message": "Draw the line by hand."
+  },
+  "page_pw_no_screen": {
+    "message": "The paid area settings screen didn't appear.\n$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_pw_no_anchor": {
+    "message": "The line just before \"$MARK$\" isn't a text paragraph.\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "manual": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_pw_not_found": {
+    "message": "Couldn't find the paragraph just before \"$MARK$\".\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "manual": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_pw_many": {
+    "message": "The paragraph just before \"$MARK$\" appears more than once (times: $N$).\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "manual": {
+        "content": "$3"
+      }
+    }
+  },
+  "page_pw_no_button": {
+    "message": "Couldn't find 「ラインをこの場所に変更」 (Move the line here).\n$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_quote": {
+    "message": "\"$L$\"",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_not_found": {
+    "message": "Couldn't find the \"$L$\" field",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_many": {
+    "message": "There is more than one \"$L$\" field, so it couldn't tell which to fill",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_invalid": {
+    "message": "Didn't understand the value for \"$L$\" (write one of $C$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "c": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_field_not_empty": {
+    "message": "The \"$L$\" field already has text, so it stopped without erasing it",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_missing_item": {
+    "message": "Couldn't find some items named in the md under \"$L$\" (check that the names match what YouTube shows; the ones found were checked)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_missing_file": {
+    "message": "Couldn't find the image for \"$L$\" (drop the image named in the md together with the md, or add the whole article folder or ZIP)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_wrong_type": {
+    "message": "\"$L$\" can't take this kind of image (use JPG or PNG)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_press_done": {
+    "message": "Checked the items under \"$L$\". Press \"Done\" in the open dialog yourself",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_failed": {
+    "message": "Couldn't fill the \"$L$\" field",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_filled": {
+    "message": "Filled \"$L$\"",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_fill_failed_hint": {
+    "message": "Couldn't fill the $S$ post screen. $HINT$",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_items_count": {
+    "message": "$N$ fields",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_filled_check_post": {
+    "message": "Filled $W$ on $S$. Choose the video and check everything, then press \"$P$\" yourself.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      },
+      "p": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_filled_some": {
+    "message": "Filled $W$. ",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_empty_then_retry": {
+    "message": "Empty the field, then try again."
+  },
+  "sns_items_failed_count": {
+    "message": "Couldn't fill $N$ fields (see Details)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_service_unknown": {
+    "message": "Couldn't tell which service to fill. Open the popup again."
+  },
+  "sns_continue": {
+    "message": "Continue"
+  },
+  "sns_next": {
+    "message": "Next"
+  },
+  "sns_steps_no_screen": {
+    "message": "Couldn't find the $S$ create screen. $HINT$\n\n✗ None of the $W$ screens was found (headings: $H$)",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      },
+      "w": {
+        "content": "$3"
+      },
+      "h": {
+        "content": "$4"
+      }
+    }
+  },
+  "sns_steps_stuck": {
+    "message": "Pressed \"Next\" on the screen, but it stayed on the \"$A$\" screen. Check the $S$ screen, and once it moves on, press \"Continue\" in this notice (it fills the next screen).\n\n✗ Didn't move on from the \"$A$\" screen",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_filling": {
+    "message": "Filling the \"$A$\" screen.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_skipped": {
+    "message": "– \"$L$\" isn't in the md ($K$:), so it was left as is",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "k": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_head_empty": {
+    "message": "This is the \"$A$\" screen. The md has nothing for it, so it was left as is. ",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_head_ok": {
+    "message": "Filled $W$ on the \"$A$\" screen. ",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_head_ng": {
+    "message": "Some things on the \"$A$\" screen couldn't be filled (see Details). ",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_last": {
+    "message": "Check it, then press \"$P$\" (the extension never presses it).",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_go_next": {
+    "message": "Check it, then press \"Next\" in this notice (it presses \"Next\" on the $S$ screen and fills the next screen).",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_next_many": {
+    "message": "The \"$F$\" screen has more than one \"Next\", so it couldn't tell which to press. Press \"Next\" on the $S$ screen yourself, then press \"Continue\" in this notice (it fills the next screen).\n\n✗ More than one \"Next\" ($T$) on the screen",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_steps_next_missing": {
+    "message": "Couldn't find \"Next\" on the \"$F$\" screen. Press \"Next\" on the $S$ screen yourself, then press \"Continue\" in this notice (it fills the next screen).\n\n✗ No \"Next\" ($T$) on the screen",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_steps_next_failed": {
+    "message": "Couldn't press \"Next\" on the \"$F$\" screen ($E$). Press \"Next\" yourself, then press \"Continue\" in this notice.",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_wait": {
+    "message": "Filling in. Please don't touch the post screen until it finishes."
+  },
+  "sns_tab_unknown": {
+    "message": "Couldn't tell which tab to fill. Open the popup again."
+  },
+  "sns_tab_busy": {
+    "message": "Already filling the $S$ tab. Check the notice at the bottom right.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_filling_post": {
+    "message": "Filling the $S$ post screen.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_screen_busy": {
+    "message": "Already filling the $S$ screen. Check the notice at the bottom right.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_screen_failed": {
+    "message": "Couldn't fill the $S$ screen. Press the toolbar icon on the $S$ tab and open the popup again.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_busy": {
+    "message": "Already filling the YouTube screen. Check the notice at the bottom right, then try again."
+  },
+  "yt_sub_ambiguous": {
+    "message": "More than one YouTube subtitle screen is showing ($L$), so it couldn't tell which language to fill. Open only the subtitle screen for the language you want, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_ambiguous": {
+    "message": "More than one YouTube \"Title & description\" dialog is showing ($L$), so it couldn't tell which language to fill. Close the other dialogs so only the one for the language you want is open, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_no_md": {
+    "message": "The YouTube \"Title & description\" dialog for \"$L$\" is open, but the md has no titles or descriptions in other languages. Add them under youtube_translations: (or with language codes, like youtube_title_en: and youtube_en:) in the md, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_details_nothing": {
+    "message": "The md has nothing for YouTube \"Details\"."
+  },
+  "yt_related_needs_upload": {
+    "message": "The related video (youtube_related) goes in under \"Video elements\" in the YouTube Studio upload dialog. Choose the video to open the upload dialog, then try again."
+  },
+  "yt_sub_screen_missing": {
+    "message": "Couldn't find a YouTube subtitle screen. In YouTube Studio, press \"Add\" for a language under the video's \"Subtitles\" (or \"Add\" next to \"Subtitles\" under \"Video elements\" while uploading) to open the subtitle screen, then try again."
+  },
+  "yt_tr_dialog_missing": {
+    "message": "Couldn't find the YouTube \"Title & description\" dialog. Under the video's \"Subtitles\" in YouTube Studio, press \"Add\" (or \"Edit\") under \"Title & description\" for a language to open the dialog, then try again."
+  },
+  "yt_sub_has": {
+    "message": " (languages in the md: $L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_no_file_for_lang": {
+    "message": "The YouTube subtitle screen for \"$L$\" is open, but the md has no subtitle file for that language$H$. Add a language code to the subtitle file name (for example clip.ar.srt) and add it with the md, or write it under youtube_subtitles_<language code>: (for example youtube_subtitles_ar: ./clip.ar.srt) or youtube_subtitles: in the md, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_file_missing": {
+    "message": "Couldn't find the subtitle file ($P$). Drop the file named in the md together with the md, or add the whole article folder or ZIP.",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_uploaded": {
+    "message": "Started uploading $N$ to the \"$L$\" subtitles on YouTube. Check the text and timing, then press \"Publish\" (or \"Save draft\") yourself.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_no_upload": {
+    "message": "Couldn't find \"Upload file\" on the YouTube subtitle screen for \"$L$\". Open the subtitle screen for a language with no subtitles yet, and try again while the screen for choosing how to add subtitles is showing.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_many": {
+    "message": "There is more than one YouTube subtitle upload field, so it couldn't tell which to use. Close the other screens, then try again."
+  },
+  "yt_sub_failed": {
+    "message": "Couldn't add $N$ to the \"$L$\" subtitles on YouTube. Open the subtitle screen again, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_titles": {
+    "message": "title and description"
+  },
+  "yt_rest_subtitle": {
+    "message": "subtitles"
+  },
+  "yt_rest_item": {
+    "message": "$W$ for \"$L$\"",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_item_video": {
+    "message": "$W$ for \"$L$\" (the video's language)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_text": {
+    "message": "Next it fills $F$ (left: $R$).",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "r": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_list_busy": {
+    "message": "Another dialog or a subtitle screen is open. Press \"Publish\" on the subtitle screen, or close the dialog and go back to the \"Languages\" list, then try again."
+  },
+  "yt_list_next_publish": {
+    "message": "After you press \"Publish\" (or \"Update\"), try again. $R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_next_update": {
+    "message": "After you press \"Update\", try again. $R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_no_file": {
+    "message": "No subtitle file was found for $L$, so nothing was added (drop the files named in the md together with the md, or add the whole article folder or ZIP).",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_translated": {
+    "message": "Opened the language dialog for \"$L$\" and filled $F$. Check them, then press \"Update\" yourself. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_list_done_subs": {
+    "message": "Added subtitles for $L$. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_ask_video": {
+    "message": "What's left is the video's language (\"$L$\"). If you added it under \"Video elements\" while uploading, you don't need this. If not, try again and it opens the manual upload and adds it. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_video_filled": {
+    "message": "Opened the manual upload for the video's language (\"$L$\") and added the subtitle file. Press \"Continue\" in the upload dialog yourself, check the text and timing, then press \"Publish\". ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_sub_filled": {
+    "message": "Opened the subtitle screen for \"$L$\" and started uploading the subtitle file. Check the text and timing, then press \"Publish\" (or \"Save draft\") yourself. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_missing_file": {
+    "message": "Couldn't find the subtitle file for \"$L$\". Drop the file named in the md together with the md, or add the whole article folder or ZIP.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_many": {
+    "message": "There is more than one subtitle upload field, so it couldn't tell which to use. Close the other screens, then try again."
+  },
+  "yt_list_sub_failed": {
+    "message": "Opened the subtitle screen for \"$L$\" but couldn't add the subtitle file. Try again while \"Upload file\" can be chosen on the subtitle screen.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_menu": {
+    "message": "Couldn't find \"$L$\" in the \"Add language\" list, so it wasn't added. Write the language name in the md as Studio lists it, or add it yourself, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_dialog": {
+    "message": "Couldn't find \"Add\" for manual subtitles in the language dialog for \"$L$\". Add the subtitles in the dialog, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_editor": {
+    "message": "Pressed \"Add\" for manual subtitles for \"$L$\", but the subtitle screen didn't open. Open the subtitle screen, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_upload": {
+    "message": "Couldn't open the manual upload for the video's language (\"$L$\"). Open the manual upload yourself, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_close": {
+    "message": "\"$L$\" already has subtitles (or a title and description), so it tried to close the language dialog but couldn't. If \"Update\" can be pressed, check the contents and press it, close the dialog, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_fields": {
+    "message": "Couldn't find the title and description fields in the language dialog for \"$L$\". Close the dialog and go back to the \"Languages\" list, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_titled": {
+    "message": "Every title and description language in the md ($L$) already has a title and description.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_all_done": {
+    "message": "Added subtitles for every subtitle file language in the md$D$. ",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_done_paren": {
+    "message": " ($L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_head_some": {
+    "message": "Filled $F$ for \"$L$\", but ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_dlg_head": {
+    "message": "for \"$L$\": ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_not_empty": {
+    "message": "$F$ already had text, so it was left as is",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_not_found": {
+    "message": "couldn't find the $F$ field",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_many": {
+    "message": "there is more than one $F$ field, so it couldn't tell which to fill",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_failed": {
+    "message": "couldn't fill $F$",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_tail_ok": {
+    "message": "Check the contents, then press \"Update\" yourself."
+  },
+  "yt_dlg_tail_retry": {
+    "message": "Open the language dialog again, then try again."
+  },
+  "yt_dlg_error": {
+    "message": "YouTube: $H$$W$. $T$",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_dlg_subs": {
+    "message": "To add subtitles, close the dialog and go back to the \"Languages\" list, then try again."
+  },
+  "yt_dlg_ambiguous": {
+    "message": "More than one YouTube language dialog is open, so it couldn't tell which to fill. Close the dialogs so only the one for the language you want is open, then try again."
+  },
+  "yt_dlg_languages": {
+    "message": "The YouTube language dialog shows more than one language ($L$), so it couldn't tell which to fill. Close the dialog and go back to the \"Languages\" list, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_no_language": {
+    "message": "Couldn't read the language of the YouTube language dialog. Close the dialog and go back to the \"Languages\" list, then try again (it opens the dialog from the list and fills it)."
+  },
+  "yt_dlg_missing": {
+    "message": "The YouTube language dialog for \"$L$\" is open, but the md has no title and description for \"$L$\" (languages in the md: $H$). $S$",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      },
+      "s": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_dlg_no_fields": {
+    "message": "Couldn't find the title and description fields in the YouTube language dialog for \"$L$\". Close the dialog and go back to the \"Languages\" list, then try again.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_already": {
+    "message": "$F$ for \"$L$\" on YouTube already have text (left as is). If \"Update\" can be pressed, check the contents and press it, close the dialog, then try again to fill the next language.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_dlg_filled": {
+    "message": "Filled $F$ for \"$L$\" on YouTube. Check them, then press \"Update\" yourself.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_tr_not_in_md": {
+    "message": "youtube_translations in the md has no \"$L$\" (languages in the md: $H$). Write the language name as it appears at the top right of the dialog.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_tr_service": {
+    "message": "YouTube \"$L$\"",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_hint": {
+    "message": "Open the \"Title & description\" dialog again, then try again."
+  },
+  "yt_tr_filled": {
+    "message": "Filled $F$ for \"$L$\" on YouTube. Check them, then press \"$P$\" yourself.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      },
+      "p": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_open_captions": {
+    "message": "The subtitle screen is still open. Check it and close it with \"Done\", then"
+  },
+  "yt_open_picker": {
+    "message": "The dialog for choosing the subtitle language is still open. Close it, then"
+  },
+  "yt_open_then_next": {
+    "message": "$O$ press \"Next\" again.",
+    "placeholders": {
+      "o": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_no_dialog": {
+    "message": "Couldn't find the YouTube Studio upload dialog (looked for: ytcp-uploads-dialog)"
+  },
+  "yt_next_missing": {
+    "message": "Couldn't find \"Next\" on the screen (looked for: #next-button)"
+  },
+  "yt_next_many": {
+    "message": "There is more than one \"Next\" on the screen, so it couldn't tell which to press"
+  },
+  "yt_next_not_next": {
+    "message": "The button at the bottom right of the screen wasn't \"Next\" (\"$T$\"). It wasn't pressed",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_next_disabled": {
+    "message": "\"Next\" on the screen couldn't be pressed. Check the required fields and errors on the screen"
+  },
+  "yt_next_failed": {
+    "message": "Couldn't press \"Next\" on the screen ($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_next_stuck": {
+    "message": "Pressed \"Next\" on the screen, but it didn't move on. Check the required fields and errors on the screen"
+  },
+  "yt_related_label": {
+    "message": "\"Related video\" ($V$)",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_no_button": {
+    "message": "couldn't find the button for adding a related video (looked for: #related-video-button and the button on the \"Related video\" row)"
+  },
+  "yt_related_many": {
+    "message": "there is more than one \"Related video\" button, so it couldn't tell which to press"
+  },
+  "yt_related_press_failed": {
+    "message": "couldn't press the \"Related video\" button ($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_no_dialog": {
+    "message": "the dialog for choosing a related video (the one with a search field) didn't open"
+  },
+  "yt_related_no_search": {
+    "message": "couldn't find the search field in the dialog"
+  },
+  "yt_related_no_results": {
+    "message": "searched for \"$Q$\", but nothing came up",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_not_updated": {
+    "message": "searched for \"$Q$\", but the list didn't change to the search results. Choose one yourself",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_pick_failed": {
+    "message": "couldn't press \"$T$\" ($E$)",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_related_first": {
+    "message": " (no exact match, so this is the first result; choose again if it's wrong)"
+  },
+  "yt_related_open": {
+    "message": "chose \"$T$\"$N$. The dialog is still open, so check the choice and close it",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_related_chosen": {
+    "message": "chose \"$T$\"$N$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_label": {
+    "message": "\"Subtitles\" ($L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_label_bare": {
+    "message": "\"Subtitles\""
+  },
+  "yt_sub_add_missing": {
+    "message": "couldn't find \"Add\" for subtitles (looked for: #subtitles-button and \"Add\" on the \"Subtitles\" row)"
+  },
+  "yt_sub_add_many": {
+    "message": "there is more than one \"Add\" for subtitles, so it couldn't tell which to press"
+  },
+  "yt_sub_add_failed": {
+    "message": "couldn't press \"Add\" for subtitles ($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_editor_missing": {
+    "message": "pressed \"Add\", but the subtitle screen didn't open (looked for: ytve-captions-editor-modal)"
+  },
+  "yt_sub_lang_unread": {
+    "message": "couldn't read the language of the subtitle screen that opened, so nothing was added. Check its language and close it if it's wrong"
+  },
+  "yt_sub_lang_other": {
+    "message": "the subtitle screen that opened was for \"$S$\", so nothing was added. Close it and check the language",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_video_lang_no_file": {
+    "message": "the subtitle screen opened in the video's language, \"$S$\", but the md has no subtitle file for it, so nothing was added (languages in the md: $H$)",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_line_filled": {
+    "message": "started uploading $N$ (check the text and timing, then press \"Done\" on the subtitle screen yourself)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_line_no_upload": {
+    "message": "couldn't find \"Upload file\" on the subtitle screen"
+  },
+  "yt_sub_line_many": {
+    "message": "there is more than one subtitle upload field, so it couldn't tell which to use"
+  },
+  "yt_sub_line_failed": {
+    "message": "couldn't add $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_line_no_file": {
+    "message": "couldn't find the subtitle file ($P$) (drop it together with the md, or add the whole article folder or ZIP)",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_lang_not_in_list": {
+    "message": "couldn't find \"$L$\" in the language list",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_lang_press_failed": {
+    "message": "couldn't press the language \"$L$\" ($E$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_lang_confirm_failed": {
+    "message": "couldn't press the button after choosing the language ($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_elements_nothing": {
+    "message": "This is the \"Video elements\" screen. The md has no related video (youtube_related) or subtitle file, so nothing goes in here. Check it, then press \"Next\"."
+  },
+  "yt_elements_filling": {
+    "message": "Filling \"Video elements\"."
+  },
+  "yt_elements_where": {
+    "message": "\"Video elements\""
+  },
+  "yt_related_error": {
+    "message": "\"Related video\""
+  },
+  "yt_report_ok": {
+    "message": "Filled $W$. Check it, then press \"Next\".",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_report_warn": {
+    "message": "Filled $W$. Check the lines marked ⚠.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_report_error": {
+    "message": "Some things in $W$ couldn't be filled (see Details).",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_pressing_next": {
+    "message": "Pressing \"Next\" on the screen."
+  },
+  "yt_checks": {
+    "message": "This is the \"Checks\" screen. The extension fills nothing here. Check the results, then press \"Next\"."
+  },
+  "yt_visibility": {
+    "message": "This is the \"Visibility\" screen. The extension fills nothing here and never presses \"Publish\" or \"Save\". Check who can see it and the other settings, then press \"Save\" (or \"Publish\")."
+  },
+  "yt_step_unknown": {
+    "message": "Couldn't tell which screen this is"
+  },
+  "yt_step_is": {
+    "message": "This is the \"$S$\" screen",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_pressed_next": {
+    "message": "Pressed \"Next\" on the screen. "
+  },
+  "yt_check_screen": {
+    "message": "$W$. Check the screen.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_what_related": {
+    "message": "the related video"
+  },
+  "yt_what_subtitles": {
+    "message": "subtitles"
+  },
+  "yt_hint_go_elements": {
+    "message": "Press \"Next\" in this notice to press \"Next\" on the screen, go on to \"Video elements\", and fill in $W$.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_hint_go_next": {
+    "message": "Press \"Next\" in this notice to press \"Next\" on the screen and go on (the md has no related video or subtitles, so nothing goes into \"Video elements\")."
+  }
+}

@@ -10,6 +10,7 @@ import { renderSns, snsSummaryNodes } from "./sns";
 import { pickedSnsService } from "./pick";
 import { renderArticleCheck } from "./check";
 import { snsFileLabel } from "./sns-images";
+import { t } from "../i18n";
 
 // GitHub から読んだ記事を少し直しても、見出し画像・本文の画像は同じフォルダから取る(state.baseUrl を残す)。
 // 欄を空にしたときと、全体を貼り替えたとき(別の記事にしたとき)だけ、前の記事の取得元と本文の画像を外す
@@ -37,14 +38,15 @@ export function renderFieldsSummary() {
   }
   // マガジン・価格は note にだけある設定。追加の対応先に入れるときは入らないので、行ごと出さない(「直す」の欄も同じ。#191)
   const noteOnly = destination() !== "note";
+  const titleLabel = t("popup_field_title");
   const rows: [string, string][] = [
-    ["タイトル", titleEl.value.trim()],
-    ["ハッシュタグ", hashtagsEl.value.trim()],
+    [titleLabel, titleEl.value.trim()],
+    [t("popup_field_hashtags"), hashtagsEl.value.trim()],
     ...(noteOnly
       ? []
       : ([
-          ["マガジン", magazineEl.value.trim()],
-          ["価格", priceEl.value.trim() ? `${priceEl.value.trim()} 円` : ""],
+          [t("popup_field_magazine"), magazineEl.value.trim()],
+          [t("popup_field_price"), priceEl.value.trim() ? t("popup_price_yen", [priceEl.value.trim()]) : ""],
         ] as [string, string][])),
   ];
   const nodes: Node[] = [];
@@ -52,8 +54,8 @@ export function renderFieldsSummary() {
     const dt = document.createElement("dt");
     dt.textContent = label;
     const dd = document.createElement("dd");
-    dd.textContent = value || (label === "タイトル" ? "(ありません。「直す」で入れてください)" : "なし");
-    if (!value && label === "タイトル") dd.classList.add("missing");
+    dd.textContent = value || (label === titleLabel ? t("popup_field_title_missing") : t("popup_field_none"));
+    if (!value && label === titleLabel) dd.classList.add("missing");
     nodes.push(dt, dd);
   }
   $("fields-summary").replaceChildren(...nodes);
@@ -107,13 +109,13 @@ export function setThumbnailFile(file: File) {
 export function renderPicked() {
   const el = $<HTMLParagraphElement>("picked");
   const parts: string[] = [];
-  if (state.pickedMdName) parts.push(`md ファイル: ${state.pickedMdName}`);
+  if (state.pickedMdName) parts.push(t("popup_picked_md", [state.pickedMdName]));
   const img = thumbnailEl.files?.[0];
-  if (img) parts.push(`見出し画像: ${img.name}`);
-  if (state.bodyImageFiles.length) parts.push(`本文の画像: ${state.bodyImageFiles.length} 枚`);
+  if (img) parts.push(t("popup_picked_header_image", [img.name]));
+  if (state.bodyImageFiles.length) parts.push(t("popup_picked_body_images", [state.bodyImageFiles.length]));
   for (const f of state.snsFiles.values()) parts.push(`${snsFileLabel(f)}: ${f.name}`);
   el.hidden = parts.length === 0;
-  el.textContent = parts.length ? `受け取り済み: ${parts.join(" / ")}` : "";
+  el.textContent = parts.length ? t("popup_picked", [parts.join(" / ")]) : "";
   // 画像を受け取ったら、足りない画像の点検も変わる。字幕ファイルを受け取ったら、② の字幕ファイルの行と ③ のボタンも変わる
   renderFieldsSummary();
 }

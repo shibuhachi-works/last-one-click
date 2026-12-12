@@ -18,6 +18,7 @@ export const THREADS_SERVICE: SnsService = {
     {
       key: "threads",
       label: "キャプション",
+      labelEn: "Post text",
       selectors: ['div[role="dialog"] div[contenteditable="true"][role="textbox"]', 'div[role="dialog"] [contenteditable="true"]'],
     },
   ],
@@ -31,8 +32,10 @@ export const THREADS_SERVICE: SnsService = {
     namePrefix: "@",
   },
   postLabel: "投稿",
+  postLabelEn: "Post",
   // 投稿の画面の右下の「投稿」に知らせが重なるので、入れ終えた知らせはたたんで出す(印を押すと開く)
   resultCollapsed: true,
   openHint: "Threads で「新規スレッド」(「+」か「今なにしてる？」)を押して投稿の画面を開き、動画を選んでから、もう一度押してください。",
+  openHintEn: "In Threads, press \"New thread\" (\"+\" or \"What's new?\") to open the post screen, choose the video, then try again.",
   maxWeight: THREADS_MAX_WEIGHT,
 };

@@ -29,6 +29,7 @@ export const TIKTOK_SERVICE: SnsService = {
     {
       key: "tiktok",
       label: "キャプション",
+      labelEn: "Caption",
       // Draft.js の欄。2026-12-02 に実機で、先に入っていた動画のファイル名が md の文に入れ替わることを確かめた(当たらなくなったら、画面を見てここに足す。古いものは消さない)
       selectors: [
         '[data-e2e="caption_container"] [contenteditable="true"]',
@@ -39,19 +40,19 @@ export const TIKTOK_SERVICE: SnsService = {
     },
   ],
   settings: [
-    { key: "tiktok_allow_comments", label: "コメントを許可", kind: "switch", selectors: [PERM], rowText: ["コメント", "Comment"] },
-    { key: "tiktok_allow_reuse", label: "コンテンツの再利用を許可", kind: "switch", selectors: [PERM], rowText: ["コンテンツの再利用", "Reuse of content"] },
-    { key: "tiktok_allow_remix", label: "リミックスを許可", kind: "switch", selectors: [PERM], rowText: ["リミックス", "Remix"] },
-    { key: "tiktok_ai_label", label: "AI 生成コンテンツ", kind: "switch", selectors: ADVANCED_SWITCH, rowText: ["AI生成コンテンツ", "AI-generated content"] },
-    { key: "tiktok_age_restriction", label: "視聴者制限(18 歳以上)", kind: "switch", selectors: ADVANCED_SWITCH, rowText: ["視聴者制限", "Audience controls"] },
+    { key: "tiktok_allow_comments", label: "コメントを許可", labelEn: "Allow comments", kind: "switch", selectors: [PERM], rowText: ["コメント", "Comment"] },
+    { key: "tiktok_allow_reuse", label: "コンテンツの再利用を許可", labelEn: "Allow reuse of content", kind: "switch", selectors: [PERM], rowText: ["コンテンツの再利用", "Reuse of content"] },
+    { key: "tiktok_allow_remix", label: "リミックスを許可", labelEn: "Allow remix", kind: "switch", selectors: [PERM], rowText: ["リミックス", "Remix"] },
+    { key: "tiktok_ai_label", label: "AI 生成コンテンツ", labelEn: "AI-generated content", kind: "switch", selectors: ADVANCED_SWITCH, rowText: ["AI生成コンテンツ", "AI-generated content"] },
+    { key: "tiktok_age_restriction", label: "視聴者制限(18 歳以上)", labelEn: "Audience controls (18+)", kind: "switch", selectors: ADVANCED_SWITCH, rowText: ["視聴者制限", "Audience controls"] },
     // 「投稿コンテンツを開示」のスイッチと、オンにすると下に出る「あなたのブランド」のチェックボックス(2026-12-08 に保存した、オンの状態の画面の HTML から取った)。
     // 開示を先に入れる(チェックボックスは開示がオンのときだけ出る)。「ブランドコンテンツ」は保存した画面に無かったので入れない
-    { key: "tiktok_disclose", label: "投稿コンテンツを開示", kind: "switch", selectors: ADVANCED_SWITCH, rowText: ["投稿コンテンツを開示", "Disclose post content"] },
-    { key: "tiktok_your_brand", label: "あなたのブランド", kind: "switch", selectors: ['input[type="checkbox"]:not([role="switch"])'], rowText: ["あなたのブランド", "Your brand"], absentIsOff: true },
+    { key: "tiktok_disclose", label: "投稿コンテンツを開示", labelEn: "Disclose post content", kind: "switch", selectors: ADVANCED_SWITCH, rowText: ["投稿コンテンツを開示", "Disclose post content"] },
+    { key: "tiktok_your_brand", label: "あなたのブランド", labelEn: "Your brand", kind: "switch", selectors: ['input[type="checkbox"]:not([role="switch"])'], rowText: ["あなたのブランド", "Your brand"], absentIsOff: true },
   ],
   // 許可する項目などは「さらに表示」の中にある。ボタンは保存した HTML の advanced_settings_container の .more-btn(開いているときの文字は「折りたたみ表示」)。
   // たたまれているときの文字は実機でまだ確かめていない
-  expand: { label: "さらに表示", selectors: ['[data-e2e="advanced_settings_container"] .more-btn'], collapsedText: ["さらに表示", "Show more", "Showmore"] },
+  expand: { label: "さらに表示", labelEn: "Show more", selectors: ['[data-e2e="advanced_settings_container"] .more-btn'], collapsedText: ["さらに表示", "Show more", "Showmore"] },
   // ログイン中のアカウント(右上のアイコンと、動画の見本に出る名前)。保存した画面の HTML から取った
   // ログイン中のアカウント。アイコンは右上(2026-12-03 に実機で出た)。名前は動画の見本に出るまで画面に無いので、
   // ページに埋め込まれたログイン中のユーザーの情報(script#__Creator_Center_Context__ の nickName)から読む。保存した画面の HTML で確かめた
@@ -61,6 +62,8 @@ export const TIKTOK_SERVICE: SnsService = {
     icon: ['[data-tt="components_Avatar_AvatarImg"]', ".avatar-container img.avatar"],
   },
   postLabel: "投稿",
+  postLabelEn: "Post",
   openHint: "TikTok Studio のアップロードの画面(「アップロード」)を開いて動画を選び、キャプションの欄が出てから(設定は「さらに表示」も開いてから)、もう一度押してください。",
+  openHintEn: "Open the TikTok Studio upload screen (\"Upload\") and choose the video. Once the caption field shows (and, for settings, after opening \"Show more\"), try again.",
   maxWeight: TIKTOK_MAX_WEIGHT,
 };
