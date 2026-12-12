@@ -14,6 +14,10 @@
 //                            (入れる前に欄ごとの見分けと空きを出し、Enter で入れる)
 //                            --replace を付けると、各枠の今ある画像を「画像を削除」で消してから入れる(付けなければ消さない)。
 //                            消した画像は元に戻せないので、始める前にターミナルで y と答えたときだけ進め、確かめのダイアログの「削除」も押す
+//   --lang=en を付けると、英語の掲載内容を入れる(#383)。ダッシュボードの「ストアの掲載情報」の言語の欄を English にしてから使う(切り替えは人)
+//     fill --lang=en [--save] [--force]   「説明」に extension/store/en/listing.md の説明文を入れる(ほかの欄は言語ごとでないので触らない。--all は使えない)。
+//                                         画面の説明が日本語(かな)のままなら、言語の切り替え忘れと見て止める(--force でそれでも入れる)
+//     images --lang=en [--replace] [--save]  スクリーンショットの枠に extension/store/en/ の 5 枚を入れる(アイコン・プロモタイルは言語ごとでないので入れない)
 //   --save を付けると、全部入れられたときだけ、最後に「下書きとして保存する」を押す(付けなければ押さない)。
 //   「審査のため送信」は、どのときも押さない
 //
@@ -28,7 +32,7 @@ import { detectPage } from "./lib/store-fill.js";
 import { BANNER_TEXT, showBanner } from "./lib/store-banner.js";
 import { fillAll, fillPage, finish, waitEnter } from "./lib/store-run.js";
 import { IMAGE_KIND_NAMES, deleteImages, findImageFields, planImages, storeImageFiles, uploadImages } from "./lib/store-images.js";
-import { parseListing } from "./lib/store-listing.js";
+import { parseListing, parseListingEn, type ListingLang } from "./lib/store-listing.js";
 
 const port = parsePort(process.env.STORE_DEBUG_PORT);
 const command = process.argv[2];
@@ -39,7 +43,15 @@ const all = rest.includes("--all");
 // --only=icon,promoSmall のように、入れる画像の種類を選ぶ(付けなければ全部)
 const only = rest.find((a) => a.startsWith("--only="))?.slice("--only=".length).split(",").map((k) => k.trim()).filter(Boolean);
 const positional = rest.filter((a) => !a.startsWith("--"));
-const run = { save, confirm: () => waitEnter(process.stdin), log: (s: string) => console.log(s) };
+// --lang=en で英語の掲載内容(#383)。付けなければ日本語
+const langArg = rest.find((a) => a.startsWith("--lang="))?.slice("--lang=".length) ?? "ja";
+if (langArg !== "ja" && langArg !== "en") {
+  console.error(`--lang は ja か en にしてください: ${langArg}`);
+  process.exit(1);
+}
+const lang: ListingLang = langArg;
+const force = rest.includes("--force");
+const run = { save, confirm: () => waitEnter(process.stdin), log: (s: string) => console.log(s), lang, force };
 
 if (command === "open") {
   const chrome = chromeCandidates(process.platform, process.env).find((p) => existsSync(p));
@@ -82,7 +94,10 @@ if (command === "open") {
     await browser.close();
   }
 } else {
-  console.log("使い方: npm run store -- open | check | fill [listing.md] [--save] | fill --all --save [listing.md] | images [--replace] [--save] [--only=icon,screenshot,promoSmall,marquee]");
+  console.log(
+    "使い方: npm run store -- open | check | fill [listing.md] [--save] | fill --all --save [listing.md] | images [--replace] [--save] [--only=icon,screenshot,promoSmall,marquee]\n" +
+      "        英語の掲載内容: fill --lang=en [--save] [--force] | images --lang=en [--replace] [--save](ダッシュボードの言語を English にしてから)",
+  );
   process.exitCode = command ? 1 : 0;
 }
 
@@ -96,9 +111,14 @@ async function connect(): Promise<Browser> {
 }
 
 async function fill(dashboards: import("playwright").Page[]) {
-  const listingPath = path.resolve(positional[0] ?? "extension/store/listing.md");
-  const listing = parseListing(readFileSync(listingPath, "utf8"));
+  const listingPath = path.resolve(positional[0] ?? (lang === "en" ? "extension/store/en/listing.md" : "extension/store/listing.md"));
+  const listing = (lang === "en" ? parseListingEn : parseListing)(readFileSync(listingPath, "utf8"));
   const source = path.relative(process.cwd(), listingPath);
+  if (lang === "en" && all) {
+    console.error("英語で入れるのは「ストアの掲載情報」の説明だけなので、--all は使えません(プライバシーの画面は言語ごとではありません)。");
+    process.exitCode = 1;
+    return;
+  }
   if (all) {
     if (!save) {
       console.error("--all は --save と一緒に使ってください(画面を移ると、保存していない入力は消えるため、入れた画面は保存してから移ります)。");
@@ -111,7 +131,8 @@ async function fill(dashboards: import("playwright").Page[]) {
   const targets = [];
   for (const page of dashboards) {
     const kind = await detectPage(page);
-    if (kind) targets.push({ page, kind });
+    // 英語で入れるのは「ストアの掲載情報」だけ
+    if (kind && (lang !== "en" || kind === "listing")) targets.push({ page, kind });
   }
   if (targets.length !== 1) {
     console.error(
@@ -122,11 +143,12 @@ async function fill(dashboards: import("playwright").Page[]) {
     process.exitCode = 1;
     return;
   }
-  await fillPage(targets[0].page, targets[0].kind, listing, source, run);
+  if (lang === "en") console.log("英語の掲載内容を入れます。ダッシュボードの言語の欄が English になっていることを、画面で確かめてください。\n");
+  if ((await fillPage(targets[0].page, targets[0].kind, listing, source, run)) === "refused") process.exitCode = 1;
 }
 
 async function images(dashboards: import("playwright").Page[]) {
-  const files = storeImageFiles(path.resolve("extension"));
+  const files = storeImageFiles(path.resolve("extension"), lang);
   const listingPages = [];
   for (const page of dashboards) if ((await detectPage(page)) === "listing") listingPages.push(page);
   if (listingPages.length !== 1) {
@@ -150,7 +172,15 @@ async function images(dashboards: import("playwright").Page[]) {
     process.exitCode = 1;
     return;
   }
-  const plans = planImages(fields, files, replace).filter((p) => !only || only.includes(p.kind));
+  // 英語で入れるのはスクリーンショットだけ(アイコン・プロモタイルは言語ごとに分けられない)
+  if (lang === "en" && (only ?? []).some((k) => k !== "screenshot")) {
+    console.error("英語で入れられる画像はスクリーンショットだけです(--only=screenshot)。アイコン・プロモタイルは言語ごとではありません。");
+    process.exitCode = 1;
+    return;
+  }
+  const kinds = lang === "en" ? ["screenshot"] : only;
+  if (lang === "en") console.log("\n英語のスクリーンショット(extension/store/en/)を入れます。ダッシュボードの言語の欄が English になっていることを、画面で確かめてください。");
+  const plans = planImages(fields, files, replace).filter((p) => !kinds || kinds.includes(p.kind));
   console.log("");
   for (const p of plans) {
     const verb = replace ? "今ある画像を消してから、" : "";

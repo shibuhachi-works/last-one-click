@@ -25,12 +25,17 @@ export const IMAGE_KIND_NAMES: Record<ImageKind, string> = {
 /** 枠の数(ストアの決まり) */
 export const IMAGE_SLOTS: Record<ImageKind, number> = { icon: 1, screenshot: 5, promoSmall: 1, marquee: 1 };
 
-/** 入れる画像。リポジトリの extension/ を基準にする(listing.md の「画像」と ASSETS.md のとおり) */
-export function storeImageFiles(extensionDir: string): Record<ImageKind, string[]> {
+/**
+ * 入れる画像。リポジトリの extension/ を基準にする(listing.md の「画像」と ASSETS.md のとおり)。
+ * lang が "en" のときは、スクリーンショットを extension/store/en/ のものにする(#383)。
+ * アイコン・プロモタイルは言語ごとに分けられないので、英語のときも同じ(英語のときは入れない。tools/store.ts の images --lang=en)
+ */
+export function storeImageFiles(extensionDir: string, lang: "ja" | "en" = "ja"): Record<ImageKind, string[]> {
   const store = path.join(extensionDir, "store");
+  const shots = lang === "en" ? path.join(store, "en") : store;
   const files: Record<ImageKind, string[]> = {
     icon: [path.join(extensionDir, "icons", "icon128.png")],
-    screenshot: [1, 2, 3, 4, 5].map((n) => path.join(store, `screenshot-${n}.png`)),
+    screenshot: [1, 2, 3, 4, 5].map((n) => path.join(shots, `screenshot-${n}.png`)),
     promoSmall: [path.join(store, "promo-small.png")],
     marquee: [path.join(store, "marquee.png")],
   };
