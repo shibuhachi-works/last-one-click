@@ -63,7 +63,8 @@ describe("拡張の言葉の表(_locales)", () => {
   });
 
   it("manifest の名前と説明は表から引き、名前は 75 字・説明は 132 字に収まる", () => {
-    assert.equal(MANIFEST.default_locale, "ja");
+    // 日本語でも英語でもない言語の人に、ストアの名前・概要・説明を英語で出すため(#391)
+    assert.equal(MANIFEST.default_locale, "en");
     for (const field of ["name", "description"] as const) {
       const key = /^__MSG_(\w+)__$/.exec(String(MANIFEST[field]))?.[1];
       assert.ok(key && JA[key] && EN[key], `manifest の ${field} が表の名前を指していません`);

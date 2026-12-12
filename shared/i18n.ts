@@ -1,6 +1,6 @@
 // 拡張の画面の言葉を、ブラウザの表示言語に合わせて選ぶ(日本語か英語)。
 // 言葉そのものは extension/_locales/<言語>/messages.json(Chrome の chrome.i18n と同じ形)に置く。
-// manifest の名前・説明は Chrome が __MSG_…__ で選ぶ(default_locale は ja)。
+// manifest の名前・説明は Chrome が __MSG_…__ で選ぶ(default_locale は en。日本語でも英語でもない言語の人には英語。#391)。
 // 画面の言葉は、この拡張では chrome.i18n.getMessage を使わず、同梱した messages.json から選ぶ。
 // こうすると、日本語でも英語でもない表示言語(es など)の人にも、日本語ではなく英語で出せる。
 //
