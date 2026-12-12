@@ -89,7 +89,7 @@ describe("ポップアップが使う言葉の名前", () => {
     }
     // 属性: data-i18n-title="key" と同じタグの title="…" など
     for (const tag of POPUP_HTML.matchAll(/<[a-z0-9]+\b[^>]*>/g)) {
-      for (const attr of ["title", "placeholder", "aria-label"]) {
+      for (const attr of ["title", "placeholder", "aria-label", "href"]) {
         const key = new RegExp(`data-i18n-${attr}="([^"]+)"`).exec(tag[0])?.[1];
         if (!key) continue;
         const value = new RegExp(`\\s${attr}="([^"]*)"`).exec(tag[0])?.[1];
@@ -98,6 +98,12 @@ describe("ポップアップが使う言葉の名前", () => {
       }
     }
     assert.deepEqual(diffs, []);
+  });
+
+  it("「使い方」のリンクは、言語ごとの紹介ページへ行く", () => {
+    assert.match(POPUP_HTML, /<a id="usage-link"[^>]*\sdata-i18n-href="popup_usage_url"/);
+    assert.equal(JA.popup_usage_url.message, "https://shibuhachi.works/last-one-click/");
+    assert.equal(EN.popup_usage_url.message, "https://shibuhachi.works/en/last-one-click/");
   });
 
   it("コードの t(\"…\")・msg(\"…\") の名前が、どれも表にある(拡張と shared)", () => {

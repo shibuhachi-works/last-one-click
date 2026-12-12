@@ -11,6 +11,9 @@
   "popup_usage": {
     "message": "How to use"
   },
+  "popup_usage_url": {
+    "message": "https://shibuhachi.works/en/last-one-click/"
+  },
   "popup_open_window": {
     "message": "Open in window"
   },
