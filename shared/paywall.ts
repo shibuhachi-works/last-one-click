@@ -166,18 +166,18 @@ export function findPaywallTarget(containerSel: string, widgetSel: string, chang
 
 /** findPaywallTarget の結果(ok / already 以外)を、直し方つきの文にする */
 export function paywallFailureMessage(t: Pick<PaywallTarget, "status" | "count">): string {
-  const manual = "手でラインを引いてください。";
+  const manual = msg("page_line_manual");
   switch (t.status) {
     case "no-screen":
-      return `有料エリア設定の画面が出ませんでした。\n${manual}`;
+      return msg("page_pw_no_screen", [manual]);
     case "no-anchor":
-      return `「${PAYWALL_MARKER}」の直前が文字の段落ではありません。\n${manual}`;
+      return msg("page_pw_no_anchor", [PAYWALL_MARKER, manual]);
     case "not-found":
-      return `「${PAYWALL_MARKER}」の直前の段落が見つかりません。\n${manual}`;
+      return msg("page_pw_not_found", [PAYWALL_MARKER, manual]);
     case "many":
-      return `「${PAYWALL_MARKER}」の直前の段落と同じ段落が ${t.count} つあります。\n${manual}`;
+      return msg("page_pw_many", [PAYWALL_MARKER, t.count, manual]);
     case "no-button":
-      return `「ラインをこの場所に変更」が見つかりません。\n${manual}`;
+      return msg("page_pw_no_button", [manual]);
     default:
       return manual;
   }

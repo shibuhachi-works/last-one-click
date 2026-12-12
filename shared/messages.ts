@@ -34,3 +34,9 @@ export function t(key: MessageKey, subs?: readonly (string | number)[]): string 
 export function listSep(): string {
   return current === "ja" ? "・" : ", ";
 }
+
+/** 文を並べる(日本語は「a。b。」、英語は「a. b. 」)。続けて最後の文を足す形で使う */
+export function sentences(parts: readonly string[]): string {
+  const sep = t("sentence_sep");
+  return parts.map((p) => p + sep).join("");
+}

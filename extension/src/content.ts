@@ -1,6 +1,7 @@
 // note.com のタブで動く content script。
 // chrome.storage に pending の記事があれば、エディタに入力して公開ボタンの手前で止まる。
 // ログイン状態はこのタブのものをそのまま使う(拡張は Cookie に触らない)。
+import { t } from "./lib/i18n";
 import { buildDiagnosticReport } from "./lib/diagnose";
 import { articleKey, isSameArticle, lockArticleKey, type ArticleKeyRef } from "../../shared/article-key";
 import { hasTocHeadings } from "../../shared/toc";
@@ -21,7 +22,7 @@ import { withForbid } from "./lib/safe-click";
 
 const PENDING_TTL_MS = 10 * 60 * 1000;
 /** 工程の結果に入れる、アカウントを確かめられなかったときの行の名前(#102) */
-const ACCOUNT_STEP = "アカウント";
+const accountStep = () => t("page_step_account");
 /** ポップアップがタブを開いてから tabId を埋めるまでの猶予 */
 const TAB_ID_WAIT_MS = 3_000;
 
@@ -56,7 +57,7 @@ chrome.runtime.onMessage.addListener((msg: Message, _sender, sendResponse: (r: D
   if (msg?.type === "noteRewrite") {
     // ポップアップが、このタブ向けの pending(書き換え)を置いてから送ってくる(#174)。ページは読み込み直さない
     if (running) {
-      sendResponse({ ok: false, error: "入力中です。終わるまでお待ちください。" });
+      sendResponse({ ok: false, error: t("page_busy") });
       return;
     }
     sendResponse({ ok: true });
@@ -74,7 +75,7 @@ async function run() {
   try {
     await main();
   } catch (e) {
-    banner(`エラー: ${(e as Error).message}`, "error");
+    banner(t("page_error", [(e as Error).message]), "error");
   } finally {
     running = false;
   }
@@ -105,7 +106,7 @@ async function main() {
   const { selectors: S, source } = await requestSelectors();
 
   if (new RegExp(S.loginUrlPattern).test(location.href)) {
-    banner("note にログインしていません。\nログインしてから、もう一度お試しください。", "error");
+    banner(t("page_not_logged_in"), "error");
     return;
   }
 
@@ -121,14 +122,14 @@ async function main() {
   const results: string[] = [];
   let checkedAccount: CurrentUser | null | undefined;
   if (article.noteAccount) {
-    banner("ログイン中のアカウントを確認しています...");
+    banner(t("page_checking_account"));
     checkedAccount = await readAccount(S);
     const check = checkNoteAccount(article.noteAccount, checkedAccount);
     if (check.kind === "mismatch") {
       banner(`⚠️ ${noteAccountMismatchMessage(check)}`, "error");
       return;
     }
-    if (check.kind === "unknown") results.push(`${ACCOUNT_STEP} ⚠️ ${noteAccountUnknownMessage(check)}`);
+    if (check.kind === "unknown") results.push(`${accountStep()} ⚠️ ${noteAccountUnknownMessage(check)}`);
   }
 
   if (article.rewriteKey) {
@@ -137,26 +138,26 @@ async function main() {
     return;
   }
 
-  banner(`入力中... (selectors: ${source})`);
+  banner(t("page_entering", [source]));
   // どの記事で始めたか。バナーのボタンを押したときに別の記事が開いていれば入れない。
   // 新規作成から始めたときは、保存で id が付いた時点でその id に固定する(別の記事に移ったあとで "new" が何にでも一致しないように)
   const keyRef: ArticleKeyRef = { key: articleKey(location.pathname) };
   watchArticleKey(keyRef);
 
-  await step("タイトル", results, () => fillTitle(titleEl, article));
+  await step(t("page_step_title"), results, () => fillTitle(titleEl, article));
   // 目次は「カーソルのある行の次の行」に入るので、本文を貼る前の空の本文で入れ、本文はその下に貼る
   const tocRef: TocRef = { node: null };
   // 見出しが無い記事に目次を入れると中身の無い目次になるので、入れずに知らせる
-  if (article.insertToc && !hasTocHeadings(article.html)) results.push("目次 —(見出しが無いので入れていません)");
-  else if (article.insertToc) await step("目次", results, () => insertToc(S, tocRef));
-  await step("本文", results, () => pasteBody(S, article, tocRef));
+  if (article.insertToc && !hasTocHeadings(article.html)) results.push(t("page_toc_skipped"));
+  else if (article.insertToc) await step(t("page_step_toc"), results, () => insertToc(S, tocRef));
+  await step(t("page_step_body"), results, () => pasteBody(S, article, tocRef));
   if (article.tableLists) results.push(tableAsListNote(article.tableLists));
-  if (article.images?.length || article.imageNotes?.length) await step("本文の画像", results, () => insertBodyImages(S, article));
-  if (article.embedUrls) await step("埋め込み", results, () => embedUrlLines(S));
-  const goOn = await step("見出し画像", results, () => setThumbnail(S, article));
+  if (article.images?.length || article.imageNotes?.length) await step(t("page_step_body_images"), results, () => insertBodyImages(S, article));
+  if (article.embedUrls) await step(t("page_step_embeds"), results, () => embedUrlLines(S));
+  const goOn = await step(t("page_step_thumb"), results, () => setThumbnail(S, article));
   // 本文を貼ったり見出し画像を入れたりすると、画面が本文の途中や最後まで動く。確かめやすいよう、エディタのいちばん上に戻す
   scrollToTop(titleEl);
-  const proceed = { label: "公開設定を入れる", onClick: () => runPublishSettings(S, article, results, keyRef) };
+  const proceed = { label: t("page_proceed"), onClick: () => runPublishSettings(S, article, results, keyRef) };
   // 入れ終えたので、どのアカウントで作ったかを 1 回だけ読む(#106)。読めなければ出さない。公開設定まで一気に進むときは、そちらで読む
   // 先にアカウントを確かめて読めていれば、それを使う(同じ問い合わせを 2 回しない)
   const account = article.skipBodyReview && goOn ? null : (checkedAccount ?? (await readAccount(S)));
@@ -164,7 +165,7 @@ async function main() {
     // 見出し画像のアップロードを確認できないまま公開設定へ移ると、アップロードが途中で切れる可能性があるので、ここで止める
     banner(
       accountWarning(results) +
-        `⚠️ 見出し画像を確認できませんでした。\n画面で確認して「公開設定を入れる」を押してください。\n\n${results.join("\n")}`,
+        `${t("page_thumb_unconfirmed")}\n\n${results.join("\n")}`,
       "warn",
       [proceed],
       account,
@@ -179,8 +180,8 @@ async function main() {
     banner(
       accountWarning(results) +
         (failed
-          ? `⚠️ 一部は入れられませんでした。\n足りないものを入れて「公開設定を入れる」を押してください。\n\n`
-          : `✅ 下書きを入れました。\n確認して「公開設定を入れる」を押してください。\n\n`) +
+          ? `${t("page_partial")}\n\n`
+          : `${t("page_draft_done")}\n\n`) +
         results.join("\n"),
       failed ? "warn" : "ok",
       [proceed],
@@ -192,7 +193,7 @@ async function main() {
 }
 
 /** 書き換えのあとに、前の本文が残っていないかを確かめる工程の名前(#296) */
-const LEFTOVER_STEP = "前の本文が残っていないか";
+const leftoverStep = () => t("page_step_leftover");
 
 /**
  * 開いている記事の編集画面を、md の内容で書き換える(#174)。
@@ -204,7 +205,7 @@ const LEFTOVER_STEP = "前の本文が残っていないか";
 async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HTMLElement, results: string[], account: CurrentUser | null, source: string) {
   const open = articleKey(location.pathname);
   if (open !== article.rewriteKey) {
-    banner(`⚠️ 別の記事が開いています。\n書き換える記事の編集画面で、もう一度お試しください。`, "error");
+    banner(t("page_rw_other_article"), "error");
     return;
   }
   const problem = noteUrlProblem(checkNoteUrl(article.noteUrl, open));
@@ -213,53 +214,53 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
     return;
   }
 
-  banner(`書き換え中... (selectors: ${source})`);
+  banner(t("page_rewriting", [source]));
   const keyRef: ArticleKeyRef = { key: open };
-  await step("タイトル", results, () => fillTitle(titleEl, article));
+  await step(t("page_step_title"), results, () => fillTitle(titleEl, article));
   // 前の本文の文字を覚えておく。入れ終えたあとに残っていないかを確かめるため(#296)
   const before = bodyText(S);
   // 今の本文を消せなかったら、本文の工程(目次・本文・画像・埋め込み)は入れない(前の本文と混ざらないように)
-  const cleared = await step("今の本文を消す", results, () => clearBody(S));
+  const cleared = await step(t("page_step_clear"), results, () => clearBody(S));
   if (cleared) {
     const tocRef: TocRef = { node: null };
-    if (article.insertToc && !hasTocHeadings(article.html)) results.push("目次 —(見出しが無いので入れていません)");
-    else if (article.insertToc) await step("目次", results, () => insertToc(S, tocRef));
-    await step("本文", results, () => pasteBody(S, article, tocRef));
+    if (article.insertToc && !hasTocHeadings(article.html)) results.push(t("page_toc_skipped"));
+    else if (article.insertToc) await step(t("page_step_toc"), results, () => insertToc(S, tocRef));
+    await step(t("page_step_body"), results, () => pasteBody(S, article, tocRef));
     if (article.tableLists) results.push(tableAsListNote(article.tableLists));
-    if (article.images?.length || article.imageNotes?.length) await step("本文の画像", results, () => insertBodyImages(S, article));
-    if (article.embedUrls) await step("埋め込み", results, () => embedUrlLines(S));
+    if (article.images?.length || article.imageNotes?.length) await step(t("page_step_body_images"), results, () => insertBodyImages(S, article));
+    if (article.embedUrls) await step(t("page_step_embeds"), results, () => embedUrlLines(S));
     // 有料記事で、消したはずの前の本文が新しい本文の下に残ったことがある(#296)。残っていたら ✗ にして知らせる
-    await step(LEFTOVER_STEP, results, () => {
+    await step(leftoverStep(), results, () => {
       // 新しい本文には、md の本文と、入れる画像のキャプションを含める(キャプションは article.html に入っていない)
       const fresh = [htmlToText(article.html), ...(article.images ?? []).map((i) => i.caption ?? "")].join("\n");
       const left = leftoverLines(before, fresh, bodyText(S));
       if (left.length) throw new StopError(leftoverMessage(left));
-      return "残っていません";
+      return t("page_leftover_none");
     });
   } else {
-    results.push("本文 —(今の本文を消せなかったので、入れていません)");
+    results.push(t("page_body_skipped"));
   }
   // 見出し画像は、ボタンを selectors の指定か文字で見つけたときだけ入れる(位置で探すと、すでにある見出し画像の
   // 「削除」などのアイコンを押すおそれがあるため)
-  await step("見出し画像", results, () => setThumbnail(S, article, { guessButton: false }));
+  await step(t("page_step_thumb"), results, () => setThumbnail(S, article, { guessButton: false }));
   scrollToTop(titleEl);
   // 入れ終えたあとで別の記事に移っていたら(keyRef と違えば)、知らせだけ変える。拡張はこのあと何も押さない
   const moved = !isSameArticle(keyRef.key, articleKey(location.pathname));
 
   const failed = results.some((r) => r.includes("✗"));
   // 前の本文が残っているときは、保存すると前の本文ごと公開されるので、たたんだままでも見える 1 行目で止める(#296)
-  const leftover = results.some((r) => r.startsWith(`${LEFTOVER_STEP} ✗`));
+  const leftover = results.some((r) => r.startsWith(`${leftoverStep()} ✗`));
   const skipped = rewriteSkippedLines(article);
   banner(
     accountWarning(results) +
       (leftover
-        ? `⚠️ 前の本文が残っています。保存せずに閉じてください。\n「更新する」「下書き保存」を押すと、前の本文も一緒に保存されます。\n\n`
+        ? `${t("page_rw_leftover")}\n\n`
         : moved
-        ? `⚠️ 途中で別の記事に移りました。\n書き換えた記事を開いて確認してください。\n\n`
+        ? `${t("page_rw_moved")}\n\n`
         : failed
-          ? `⚠️ 一部は書き換えられませんでした。\n足りないものを直して、保存してください。\n\n`
-          : `✅ 書き換えました。\n確認して問題がなければ、保存してください。\n\n`) +
-      (skipped.length ? `公開設定は入れていません:\n${skipped.join("\n")}\n\n` : "") +
+          ? `${t("page_rw_partial")}\n\n`
+          : `${t("page_rw_done")}\n\n`) +
+      (skipped.length ? `${t("page_rw_skipped_head")}\n${skipped.join("\n")}\n\n` : "") +
       results.join("\n"),
     leftover ? "error" : failed || moved ? "warn" : "ok",
     [],
@@ -272,8 +273,9 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
  * 無ければ空
  */
 function accountWarning(results: string[]): string {
-  const line = results.find((r) => r.startsWith(`${ACCOUNT_STEP} ⚠️ `));
-  return line ? `${line.slice(ACCOUNT_STEP.length + 1)}\n` : "";
+  const name = accountStep();
+  const line = results.find((r) => r.startsWith(`${name} ⚠️ `));
+  return line ? `${line.slice(name.length + 1)}\n` : "";
 }
 
 /**
@@ -299,31 +301,31 @@ async function runPublishSettings(S: Selectors, article: ArticlePayload, before:
   lockArticleKey(keyRef, now);
   if (!isSameArticle(keyRef.key, now)) {
     banner(
-      `⚠️ 別の記事が開いています。\n元の記事に戻って、もう一度押してください。\n\n${before.join("\n")}`,
+      `${t("page_other_article_back")}\n\n${before.join("\n")}`,
       "warn",
-      [{ label: "もう一度入れる", onClick: () => runPublishSettings(S, article, before, keyRef) }],
+      [{ label: t("page_retry"), onClick: () => runPublishSettings(S, article, before, keyRef) }],
     );
     return;
   }
-  banner("公開設定を入力中...");
+  banner(t("page_publish_entering"));
   const results = [...before];
   const price = article.price;
   const anchor = article.paywallAnchor;
   if (price && anchor !== undefined && document.querySelector(S.publishSettings.paywallContainer)) {
     // 有料エリア設定の画面(ラインを引く画面)で「もう一度入れる」を押したとき: この画面にはハッシュタグの欄も「公開に進む」も無いので、
     // 公開設定の工程は通らず、有料エリアの工程だけを入れ直す
-    results.push("公開設定 —(有料エリア設定の画面なので、入れ直していません)");
-    await step("有料エリア", results, () => setPaywallLine(S, anchor));
+    results.push(t("page_publish_paywall_screen"));
+    await step(t("page_step_paywall"), results, () => setPaywallLine(S, anchor));
   } else {
     // ハッシュタグとマガジンは別の工程にする。マガジンが見つからなくても、ハッシュタグが入ったことは分かるように
-    const opened = await step("公開設定", results, () => fillPublishSettings(S, article));
+    const opened = await step(t("page_step_publish"), results, () => fillPublishSettings(S, article));
     const magazine = article.magazine;
-    if (opened && magazine) await step("マガジン", results, () => selectMagazine(S, magazine));
+    if (opened && magazine) await step(t("page_step_magazine"), results, () => selectMagazine(S, magazine));
     // 有料・価格も別の工程にする(失敗しても、ハッシュタグとマガジンの結果は残す)
     // step() は普通のエラーでも先へ進む(true を返す)ので、入ったかどうかは記録した結果の行(✗ が無いか)で見る
     let priced = false;
     if (opened && price) {
-      await step("有料・価格", results, () => setPaidPrice(S, price, anchor !== undefined));
+      await step(t("page_step_price"), results, () => setPaidPrice(S, price, anchor !== undefined));
       priced = !results[results.length - 1]!.includes(" ✗ ");
     }
     // 本文に「ここから有料」の印があっても、ここでは「有料エリア設定」を押さない。「有料エリア設定」を押すと画面が移り、
@@ -345,14 +347,14 @@ async function showPublishResults(S: Selectors, article: ArticlePayload, before:
   const failed = results.filter((r) => r.includes(" ✗ ")).map((r) => r.slice(r.indexOf(" ✗ ") + 3));
   // 公開設定を入れたあとにも、どのアカウントかを 1 回だけ読んで出す(#106)。「投稿する」を押す前に気づけるように
   const account = await readAccount(S);
-  const retry = { label: "もう一度入れる", onClick: () => runPublishSettings(S, article, before, keyRef) };
+  const retry = { label: t("page_retry"), onClick: () => runPublishSettings(S, article, before, keyRef) };
   if (anchor !== undefined) {
-    const line = { label: "有料ラインを引く", onClick: () => runPaywallLine(S, article, before, keyRef, results, anchor) };
+    const line = { label: t("page_line"), onClick: () => runPaywallLine(S, article, before, keyRef, results, anchor) };
     banner(
       accountWarning(results) +
         (failed.length
-          ? `${failed.map((m) => `⚠️ ${m}`).join("\n")}\n足りないものを入れてから「有料ラインを引く」を押してください。\n\n`
-          : `✅ 公開設定を入れました。\nハッシュタグ・マガジン・価格を確かめて「有料ラインを引く」を押してください。\n\n`) +
+          ? `${failed.map((m) => `⚠️ ${m}`).join("\n")}\n${t("page_fix_then_line")}\n\n`
+          : `${t("page_publish_done_line")}\n\n`) +
         results.join("\n"),
       failed.length ? "warn" : "ok",
       [line, retry],
@@ -363,8 +365,8 @@ async function showPublishResults(S: Selectors, article: ArticlePayload, before:
   banner(
     accountWarning(results) +
       (failed.length
-        ? `${failed.map((m) => `⚠️ ${m}`).join("\n")}\n足りないものを入れて「投稿する」を押してください。\n\n`
-        : `✅ 公開設定を入れました。\n確認して「投稿する」を押してください。\n\n`) +
+        ? `${failed.map((m) => `⚠️ ${m}`).join("\n")}\n${t("page_fix_then_post")}\n\n`
+        : `${t("page_publish_done")}\n\n`) +
       results.join("\n"),
     failed.length ? "warn" : "ok",
     [retry],
@@ -379,14 +381,14 @@ async function showPublishResults(S: Selectors, article: ArticlePayload, before:
 async function runPaywallLine(S: Selectors, article: ArticlePayload, before: string[], keyRef: ArticleKeyRef, publishResults: string[], anchor: string) {
   // 公開設定を入れたときと別の記事が開いていたら引かない
   if (!isSameArticle(keyRef.key, articleKey(location.pathname))) {
-    banner(`⚠️ 別の記事が開いています。\n元の記事に戻って、「もう一度入れる」を押してください。\n\n${publishResults.join("\n")}`, "warn", [
-      { label: "もう一度入れる", onClick: () => runPublishSettings(S, article, before, keyRef) },
+    banner(`${t("page_other_article_retry")}\n\n${publishResults.join("\n")}`, "warn", [
+      { label: t("page_retry"), onClick: () => runPublishSettings(S, article, before, keyRef) },
     ]);
     return;
   }
-  banner("有料エリアのラインを引いています...");
+  banner(t("page_drawing_line"));
   const results = [...publishResults];
-  await step("有料エリア", results, () => setPaywallLine(S, anchor));
+  await step(t("page_step_paywall"), results, () => setPaywallLine(S, anchor));
   await showPublishResults(S, article, before, keyRef, results);
 }
 
@@ -396,8 +398,8 @@ async function runPaywallLine(S: Selectors, article: ArticlePayload, before: str
  */
 async function requestSelectors(): Promise<Extract<SelectorsResponse, { ok: true }>> {
   const res = (await chrome.runtime.sendMessage({ type: "selectors" } satisfies Message).catch(() => null)) as SelectorsResponse | null;
-  if (!res) throw new Error("拡張から応答がありません。\nchrome://extensions で拡張を再読み込みしてください。");
-  if (!res.ok) throw new Error(`selectors を読めませんでした: ${res.error}`);
+  if (!res) throw new Error(t("page_no_response"));
+  if (!res.ok) throw new Error(t("page_selectors_failed", [res.error]));
   return res;
 }
 

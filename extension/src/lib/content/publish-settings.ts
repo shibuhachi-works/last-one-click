@@ -6,6 +6,7 @@ import { findPaywallTarget, paywallFailureMessage, type PaywallTarget } from "..
 import { safeClick } from "../safe-click";
 import { type ArticlePayload, type Selectors } from "../types";
 import { waitFor, waitUntil, findByText, isToggledOn, isSelected, setNativeValue, sleep } from "./dom";
+import { t } from "../i18n";
 
 export async function fillPublishSettings(S: Selectors, a: ArticlePayload) {
   // 公開設定がまだ開いていなければ「公開に進む」を押す(「もう一度入れる」を公開設定の画面で押した場合は開いている)。
@@ -13,14 +14,14 @@ export async function fillPublishSettings(S: Selectors, a: ArticlePayload) {
   // (閉じて押し直すと開く)。そのときは閉じて、待ってから押し直す(3 回まで。#178 で Playwright 版から移した)
   for (let attempt = 1; !document.querySelector(S.publishSettings.hashtagInput); attempt++) {
     const open = findByText("button", S.openPublishSettingsText);
-    if (!open) throw new Error("「公開に進む」ボタンが見つかりません。");
+    if (!open) throw new Error(t("page_no_proceed_button"));
     safeClick(open, "fillPublishSettings.open");
     const result = await waitUntil(
       () => (document.querySelector(S.publishSettings.hashtagInput) ? "open" : findEmptyAlert().alert ? "empty" : null),
       10_000,
     );
     if (result !== "empty") break;
-    if (attempt >= 3) throw new Error("「公開に進む」で進めませんでした(「タイトル、本文を入力してください」)。");
+    if (attempt >= 3) throw new Error(t("page_proceed_blocked"));
     const { alert, close } = findEmptyAlert();
     if (close) safeClick(close, "fillPublishSettings.closeEmptyAlert");
     else (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
@@ -40,7 +41,7 @@ export async function fillPublishSettings(S: Selectors, a: ArticlePayload) {
   // 公開ボタンは「あるかどうか」を見るだけ。絶対にクリックしない。
   // 「有料」を選んであると(「もう一度入れる」で入れ直したとき)、公開ボタンの代わりに「有料エリア設定」が出る。これも見るだけで押さない
   if (!findByText("button", S.publishSettings.publishButtonText) && !findByText("button", S.publishSettings.paidAreaButtonText)) {
-    throw new Error("公開ボタンが見つかりません。");
+    throw new Error(t("page_no_publish_button"));
   }
 }
 
@@ -53,17 +54,17 @@ export async function setPaidPrice(S: Selectors, price: number, withPaywall = fa
   const found = findPaidControls(P.paidRadio, P.paidLabelText, P.priceInput);
   // 「もう一度入れる」で再実行したときに、選択済みのものを押し直さない
   if (!found.checked) {
-    if (!found.label) throw new Error("「有料」が見つかりません。\n「有料」を選んで、価格を入れてください。");
+    if (!found.label) throw new Error(t("page_no_paid"));
     safeClick(found.label, "fillPublishSettings.paid");
   }
   const input = await waitFor<HTMLInputElement>(P.priceInput, 5_000).catch(() => null);
-  if (!input) throw new Error("価格の欄が見つかりません。\n価格を入れてください。");
+  if (!input) throw new Error(t("page_no_price_field"));
   const value = String(price);
   input.focus();
   setNativeValue(input, value);
   input.blur();
-  if (input.value !== value) throw new Error(`価格(${value})を入れられませんでした。\n価格を入れてください。`);
-  return withPaywall ? `${value} 円` : `${value} 円`;
+  if (input.value !== value) throw new Error(t("page_price_failed", [value]));
+  return t("page_yen", [value]);
 }
 
 /**
@@ -77,7 +78,7 @@ export async function setPaywallLine(S: Selectors, anchor: string) {
   // 「もう一度入れる」で再実行したときは、もう有料エリア設定の画面が開いている
   if (!document.querySelector(P.paywallContainer)) {
     const open = findByText("button", P.paidAreaButtonText);
-    if (!open) throw new Error("「有料エリア設定」が見つかりません。\n手でラインを引いてください。");
+    if (!open) throw new Error(t("page_no_paywall_button"));
     safeClick(open, "setPaywallLine.open");
   }
   // 画面が組み立てられるまで(ブロックとボタンが並ぶまで)待つ
@@ -89,9 +90,9 @@ export async function setPaywallLine(S: Selectors, anchor: string) {
   if (target.status === "ok" && target.button) {
     safeClick(target.button, "setPaywallLine.line");
     target = await waitUntil(() => (find().status === "already" ? find() : null), 5_000);
-    if (!target) throw new Error("ラインが動いたか確認できませんでした。\nラインの位置を確認してください。");
+    if (!target) throw new Error(t("page_line_unconfirmed"));
   }
-  return "ラインを引きました";
+  return t("page_line_drawn");
 }
 
 /** 公開設定の画面でマガジンを選ぶ。名前が一致する行が無ければ、直し方を添えて失敗にする */
@@ -115,14 +116,14 @@ export async function selectMagazine(S: Selectors, magazine: string) {
   const row = findMagazineRowButton(magazine, S.publishSettings.magazineAddButtonText);
   if (!row.rowFound) {
     throw new Error(
-      `マガジン「${magazine}」が見つかりません。\nマガジン名を確認してください。`,
+      t("page_no_magazine", [magazine]),
     );
   }
   if (row.button) {
     if (!isToggledOn(row.button)) safeClick(row.button, "fillPublishSettings.magazineAdd");
     return;
   }
-  return "追加済み";
+  return t("page_magazine_added");
 }
 
 // ---------------------------------------------------------------------------

@@ -8,6 +8,7 @@
 // - 中身はすべて textContent で入れる(innerHTML は使わない)。アイコンは https の URL をそのまま img で出すだけ
 // - 入れている途中か・終わったか(working・ok・warn・error)を、置く要素の data-state に出す(Playwright 版がこれを見て終わるのを待つ)
 import type { CurrentUser } from "../../../shared/current-user";
+import { t, type MessageKey } from "./i18n";
 
 export type BannerKind = "info" | "ok" | "warn" | "error";
 
@@ -34,11 +35,11 @@ export type PageBannerOptions = {
 };
 
 /** 種類ごとの色と、見出しの横に出す短いことば */
-const KINDS: Record<BannerKind, { color: string; soft: string; label: string; mark: string }> = {
-  info: { color: "#3b7cf6", soft: "#eaf1ff", label: "入力中", mark: "i" },
-  ok: { color: "#1fa56b", soft: "#e6f6ee", label: "入れました", mark: "✓" },
-  warn: { color: "#e0890b", soft: "#fff3dd", label: "確認してください", mark: "!" },
-  error: { color: "#e0464b", soft: "#fdeaea", label: "エラー", mark: "×" },
+const KINDS: Record<BannerKind, { color: string; soft: string; label: MessageKey; mark: string }> = {
+  info: { color: "#3b7cf6", soft: "#eaf1ff", label: "page_chip_working", mark: "i" },
+  ok: { color: "#1fa56b", soft: "#e6f6ee", label: "page_chip_ok", mark: "✓" },
+  warn: { color: "#e0890b", soft: "#fff3dd", label: "page_chip_warn", mark: "!" },
+  error: { color: "#e0464b", soft: "#fdeaea", label: "page_chip_error", mark: "×" },
 };
 
 /** 詳細の行の色。先頭の印か、行の中の ✓・✗(note の「タイトル ✓」の形) */
@@ -167,16 +168,16 @@ export function showPageBanner(text: string, kind: BannerKind, opts: PageBannerO
   box.append(stripe, inner);
 
   const head = el("div", { class: "head" });
-  const chip = el("span", { class: "chip", id: "chip" }, working ? k.label : kind === "info" ? "お知らせ" : k.label);
+  const chip = el("span", { class: "chip", id: "chip" }, working ? t(k.label) : kind === "info" ? t("page_chip_info") : t(k.label));
   // 入れている途中の青は、イメージカラーと並ぶとぶつかるので、イメージカラーがあれば灰色にする(結果の色は変えない)
   const neutral = working && !!opts.accent;
   chip.style.background = neutral ? NEUTRAL_SOFT : k.soft;
   chip.style.color = neutral ? "#1f2328" : k.color;
-  const min = el("button", { type: "button", id: "min", class: "link", "aria-label": "知らせをたたむ" }, "たたむ");
+  const min = el("button", { type: "button", id: "min", class: "link", "aria-label": t("page_fold_aria") }, t("page_fold"));
   head.append(badge(kind, working, opts.accent), el("span", { class: "title" }, opts.title), chip, el("span", { class: "grow" }), min);
   let close: HTMLButtonElement | null = null;
   if (!working) {
-    close = el("button", { type: "button", id: "close", class: "link", "aria-label": "知らせを閉じる" }, "閉じる");
+    close = el("button", { type: "button", id: "close", class: "link", "aria-label": t("page_close_aria") }, t("page_close"));
     head.append(close);
   }
   inner.append(head);
@@ -205,10 +206,10 @@ export function showPageBanner(text: string, kind: BannerKind, opts: PageBannerO
       if (c) d.style.color = c[1];
       det.append(d);
     });
-    const tog = el("button", { type: "button", id: "tog", class: "link", "aria-expanded": "false", "aria-controls": "det" }, "詳細");
+    const tog = el("button", { type: "button", id: "tog", class: "link", "aria-expanded": "false", "aria-controls": "det" }, t("page_details"));
     tog.onclick = () => {
       det.hidden = !det.hidden;
-      tog.textContent = det.hidden ? "詳細" : "詳細を閉じる";
+      tog.textContent = det.hidden ? t("page_details") : t("page_details_close");
       tog.setAttribute("aria-expanded", String(!det.hidden));
     };
     inner.append(det);
@@ -219,14 +220,14 @@ export function showPageBanner(text: string, kind: BannerKind, opts: PageBannerO
     b.style.background = k.color;
     b.onclick = () => {
       for (const x of buttons) x.disabled = true;
-      Promise.resolve(a.onClick()).catch((e) => showPageBanner(`エラー: ${(e as Error).message}`, "error", { ...opts, actions: [] }));
+      Promise.resolve(a.onClick()).catch((e) => showPageBanner(t("page_error", [(e as Error).message]), "error", { ...opts, actions: [] }));
     };
     return b;
   });
   foot.append(...buttons);
   if (foot.childNodes.length) inner.append(foot);
 
-  const pill = el("button", { type: "button", id: "pill", "aria-label": `${opts.title} の知らせを開く` });
+  const pill = el("button", { type: "button", id: "pill", "aria-label": t("page_open_aria", [opts.title]) });
   if (opts.accent) pill.style.backgroundImage = `linear-gradient(#fff,#fff),${asImage(opts.accent)}`;
   pill.append(badge(kind, working, opts.accent), document.createTextNode(`${opts.title} · ${chip.textContent} ▴`));
 

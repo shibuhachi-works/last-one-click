@@ -6,6 +6,7 @@
 // - 大文字と小文字は区別しない。先頭の「@」は付けても付けなくてもよい(`@example` と `Example` は同じ)
 // - 値は比べるだけ。保存しない・外へ送らない
 import type { CurrentUser } from "./current-user";
+import { t as msg } from "./messages";
 
 /** front matter の note_account の書き方を揃える。先頭の @ と前後の空白を外す。空なら無し */
 export function normalizeNoteAccount(v: string | undefined): string | undefined {
@@ -38,10 +39,10 @@ export function checkNoteAccount(expected: string | undefined, current: CurrentU
 
 /** 違うときにバナーに出す文 */
 export function noteAccountMismatchMessage(c: Extract<NoteAccountCheck, { kind: "mismatch" }>): string {
-  return `ログイン中のアカウント(${c.current})が、記事の設定(${c.expected})と違います。\nアカウントを切り替えて、もう一度お試しください。`;
+  return msg("page_account_mismatch", [c.current, c.expected]);
 }
 
 /** 読めないときにバナーに出す文 */
 export function noteAccountUnknownMessage(c: Extract<NoteAccountCheck, { kind: "unknown" }>): string {
-  return `アカウントを確認できませんでした(記事の設定: ${c.expected})。投稿の前に確認してください。`;
+  return msg("page_account_unknown", [c.expected]);
 }

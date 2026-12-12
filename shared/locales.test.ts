@@ -21,6 +21,11 @@ const POPUP_HTML = readFileSync(join(ROOT, "src/popup.html"), "utf8");
 const JAPANESE = /[぀-ヿ㐀-鿿！-｠]/;
 // 英語の言葉の中でも、日本語のまま見せる理由があるもの(note に入る日本語のクレジットの 1 行を、そのまま示す)
 const EN_ALLOWED_JAPANESE = new Set(["popup_credit_title"]);
+/**
+ * note の画面のボタン・メニューの名前は、note の画面が日本語なので、英語の文でも「」に入れて日本語のまま書く(「投稿する」 (Publish) の形)。
+ * 本文の目印(［画像1・…］)・有料の印(ここから有料)も、ページや md に書く文字なので日本語のまま
+ */
+const withoutNoteLabels = (s: string) => s.replace(/「[^」]*」/g, "").replace(/［[^］]*］/g, "");
 
 const placeholderNames = (m: Messages[string]) => Object.keys(m.placeholders ?? {}).map((n) => n.toLowerCase()).sort();
 const usedNames = (s: string) => [...s.matchAll(/\$([A-Za-z0-9_@]+)\$/g)].map((x) => x[1].toLowerCase()).sort();
@@ -53,7 +58,7 @@ describe("拡張の言葉の表(_locales)", () => {
   });
 
   it("英語の言葉に日本語が残っていない", () => {
-    const left = Object.entries(EN).filter(([key, m]) => !EN_ALLOWED_JAPANESE.has(key) && JAPANESE.test(m.message)).map(([key]) => key);
+    const left = Object.entries(EN).filter(([key, m]) => !EN_ALLOWED_JAPANESE.has(key) && JAPANESE.test(withoutNoteLabels(m.message))).map(([key]) => key);
     assert.deepEqual(left, []);
   });
 

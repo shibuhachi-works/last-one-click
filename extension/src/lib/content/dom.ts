@@ -3,6 +3,7 @@ import { normalizeLabel } from "../../../../shared/forbidden-click";
 import { matchesAnyText } from "../../../../shared/text-match";
 import { activeClock, type ActiveClock } from "../../../../shared/active-clock";
 import { bannerStatus } from "./banner";
+import { t } from "../i18n";
 
 /** contenteditable の中の target の先頭(または末尾)にカーソルを置く。エディタは selectionchange で自分の選択範囲に取り込む */
 export function placeCaret(root: HTMLElement, target: Node, where: "start" | "end") {
@@ -69,7 +70,7 @@ export function waitFor<T extends HTMLElement = HTMLElement>(selector: string, t
     obs.observe(document.documentElement, { childList: true, subtree: true });
     const timer = setTimeout(() => {
       obs.disconnect();
-      reject(new Error(`要素が見つかりません: ${selector}`));
+      reject(new Error(t("page_not_found", [selector])));
     }, timeout);
   });
 }
@@ -169,12 +170,12 @@ export async function waitWithStatus<T>(fn: () => T | null, timeout: number, sta
 
 /** 止まっていた時間があれば、数えていないことを添える */
 export function pausedNote(ms: number): string {
-  return ms >= 1_000 ? `(止まっていた ${Math.round(ms / 1000)} 秒は数えていません)` : "";
+  return ms >= 1_000 ? t("page_paused", [Math.round(ms / 1000)]) : "";
 }
 
 /** 120000 → 「2 分」、30000 → 「30 秒」 */
 export function formatWait(ms: number): string {
-  return ms >= 60_000 && ms % 60_000 === 0 ? `${ms / 60_000} 分` : `${Math.round(ms / 1000)} 秒`;
+  return ms >= 60_000 && ms % 60_000 === 0 ? t("page_wait_min", [ms / 60_000]) : t("page_wait_sec", [Math.round(ms / 1000)]);
 }
 
 export function findByText(tag: string, texts: string[], scope: ParentNode = document): HTMLElement | null {

@@ -1118,5 +1118,651 @@
         "content": "$1"
       }
     }
+  },
+  "sentence_sep": {
+    "message": "。"
+  },
+  "page_chip_working": {
+    "message": "入力中"
+  },
+  "page_chip_ok": {
+    "message": "入れました"
+  },
+  "page_chip_warn": {
+    "message": "確認してください"
+  },
+  "page_chip_error": {
+    "message": "エラー"
+  },
+  "page_chip_info": {
+    "message": "お知らせ"
+  },
+  "page_fold": {
+    "message": "たたむ"
+  },
+  "page_fold_aria": {
+    "message": "知らせをたたむ"
+  },
+  "page_close": {
+    "message": "閉じる"
+  },
+  "page_close_aria": {
+    "message": "知らせを閉じる"
+  },
+  "page_details": {
+    "message": "詳細"
+  },
+  "page_details_close": {
+    "message": "詳細を閉じる"
+  },
+  "page_error": {
+    "message": "エラー: $MSG$",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_open_aria": {
+    "message": "$TITLE$ の知らせを開く",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_step_running": {
+    "message": "$NAME$を入れています…",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_note_wait": {
+    "message": "処理中です。編集画面は操作せずにお待ちください。\nダイアログが出たら「OK」を押してください。"
+  },
+  "page_note_account_heading": {
+    "message": "作成に使った note のアカウント:"
+  },
+  "page_step_account": {
+    "message": "アカウント"
+  },
+  "page_step_title": {
+    "message": "タイトル"
+  },
+  "page_step_toc": {
+    "message": "目次"
+  },
+  "page_step_body": {
+    "message": "本文"
+  },
+  "page_step_body_images": {
+    "message": "本文の画像"
+  },
+  "page_step_embeds": {
+    "message": "埋め込み"
+  },
+  "page_step_thumb": {
+    "message": "見出し画像"
+  },
+  "page_step_clear": {
+    "message": "今の本文を消す"
+  },
+  "page_step_leftover": {
+    "message": "前の本文が残っていないか"
+  },
+  "page_step_publish": {
+    "message": "公開設定"
+  },
+  "page_step_magazine": {
+    "message": "マガジン"
+  },
+  "page_step_price": {
+    "message": "有料・価格"
+  },
+  "page_step_paywall": {
+    "message": "有料エリア"
+  },
+  "page_busy": {
+    "message": "入力中です。終わるまでお待ちください。"
+  },
+  "page_not_logged_in": {
+    "message": "note にログインしていません。\nログインしてから、もう一度お試しください。"
+  },
+  "page_checking_account": {
+    "message": "ログイン中のアカウントを確認しています..."
+  },
+  "page_entering": {
+    "message": "入力中... (selectors: $SOURCE$)",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_skipped": {
+    "message": "目次 —(見出しが無いので入れていません)"
+  },
+  "page_proceed": {
+    "message": "公開設定を入れる"
+  },
+  "page_thumb_unconfirmed": {
+    "message": "⚠️ 見出し画像を確認できませんでした。\n画面で確認して「公開設定を入れる」を押してください。"
+  },
+  "page_partial": {
+    "message": "⚠️ 一部は入れられませんでした。\n足りないものを入れて「公開設定を入れる」を押してください。"
+  },
+  "page_draft_done": {
+    "message": "✅ 下書きを入れました。\n確認して「公開設定を入れる」を押してください。"
+  },
+  "page_rw_other_article": {
+    "message": "⚠️ 別の記事が開いています。\n書き換える記事の編集画面で、もう一度お試しください。"
+  },
+  "page_rewriting": {
+    "message": "書き換え中... (selectors: $SOURCE$)",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_leftover_none": {
+    "message": "残っていません"
+  },
+  "page_body_skipped": {
+    "message": "本文 —(今の本文を消せなかったので、入れていません)"
+  },
+  "page_rw_leftover": {
+    "message": "⚠️ 前の本文が残っています。保存せずに閉じてください。\n「更新する」「下書き保存」を押すと、前の本文も一緒に保存されます。"
+  },
+  "page_rw_moved": {
+    "message": "⚠️ 途中で別の記事に移りました。\n書き換えた記事を開いて確認してください。"
+  },
+  "page_rw_partial": {
+    "message": "⚠️ 一部は書き換えられませんでした。\n足りないものを直して、保存してください。"
+  },
+  "page_rw_done": {
+    "message": "✅ 書き換えました。\n確認して問題がなければ、保存してください。"
+  },
+  "page_rw_skipped_head": {
+    "message": "公開設定は入れていません:"
+  },
+  "page_other_article_back": {
+    "message": "⚠️ 別の記事が開いています。\n元の記事に戻って、もう一度押してください。"
+  },
+  "page_retry": {
+    "message": "もう一度入れる"
+  },
+  "page_publish_entering": {
+    "message": "公開設定を入力中..."
+  },
+  "page_publish_paywall_screen": {
+    "message": "公開設定 —(有料エリア設定の画面なので、入れ直していません)"
+  },
+  "page_line": {
+    "message": "有料ラインを引く"
+  },
+  "page_fix_then_line": {
+    "message": "足りないものを入れてから「有料ラインを引く」を押してください。"
+  },
+  "page_publish_done_line": {
+    "message": "✅ 公開設定を入れました。\nハッシュタグ・マガジン・価格を確かめて「有料ラインを引く」を押してください。"
+  },
+  "page_fix_then_post": {
+    "message": "足りないものを入れて「投稿する」を押してください。"
+  },
+  "page_publish_done": {
+    "message": "✅ 公開設定を入れました。\n確認して「投稿する」を押してください。"
+  },
+  "page_other_article_retry": {
+    "message": "⚠️ 別の記事が開いています。\n元の記事に戻って、「もう一度入れる」を押してください。"
+  },
+  "page_drawing_line": {
+    "message": "有料エリアのラインを引いています..."
+  },
+  "page_no_response": {
+    "message": "拡張から応答がありません。\nchrome://extensions で拡張を再読み込みしてください。"
+  },
+  "page_selectors_failed": {
+    "message": "selectors を読めませんでした: $ERR$",
+    "placeholders": {
+      "err": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_clear_failed": {
+    "message": "今の本文を消せませんでした($MSG$)",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_cleared": {
+    "message": "消しました"
+  },
+  "page_cleared_n": {
+    "message": "消しました($N$ 回目)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_clear_reverted": {
+    "message": "今の本文を消せませんでした(消しても前の本文が戻りました)。本文は入れていません"
+  },
+  "page_toc_manual": {
+    "message": "本文の先頭で「+」→「目次」を押してください"
+  },
+  "page_toc_no_focus": {
+    "message": "このタブにフォーカスが無いので、「+」(メニューを開く)のボタンが出ませんでした。$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_no_plus": {
+    "message": "「+」(メニューを開く)のボタンが見つかりません。$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_no_item": {
+    "message": "メニューに「目次」が見つかりません。$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_unconfirmed": {
+    "message": "目次が入ったか確認できませんでした。$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_at_top": {
+    "message": "本文の先頭"
+  },
+  "page_embed_manual": {
+    "message": "URL の行の末尾で Enter を押すと埋め込みになります"
+  },
+  "page_embed_none": {
+    "message": "URL だけの行はなし"
+  },
+  "page_embed_failed": {
+    "message": "埋め込みにできなかった URL があります($URLS$)",
+    "placeholders": {
+      "urls": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_embed_over": {
+    "message": "上限の $MAX$ 件を超えた $N$ 件は埋め込みにしていません",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_embed_count": {
+    "message": "$N$ 件",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_manual": {
+    "message": "本文の目印(［画像1・…］)の位置に、画像を入れてください"
+  },
+  "page_image_inserting": {
+    "message": "本文の画像を挿入中($I$/$N$ 枚目)… $SEC$ 秒(最大 $MAX$)",
+    "placeholders": {
+      "i": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "sec": {
+        "content": "$3"
+      },
+      "max": {
+        "content": "$4"
+      }
+    }
+  },
+  "page_image_waiting": {
+    "message": "画像の挿入を待っています($N$ 枚)… $SEC$ 秒(最大 $MAX$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "sec": {
+        "content": "$2"
+      },
+      "max": {
+        "content": "$3"
+      }
+    }
+  },
+  "page_caption_failed": {
+    "message": "キャプションを入れられなかった画像があります($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_failed": {
+    "message": "入れられなかった画像があります($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_partial_ok": {
+    "message": "$N$ 枚は入れました。",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_count": {
+    "message": "$N$ 枚",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_not_found": {
+    "message": "要素が見つかりません: $SEL$",
+    "placeholders": {
+      "sel": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_paused": {
+    "message": "(止まっていた $SEC$ 秒は数えていません)",
+    "placeholders": {
+      "sec": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_wait_min": {
+    "message": "$N$ 分",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_wait_sec": {
+    "message": "$N$ 秒",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_none": {
+    "message": "なし"
+  },
+  "page_thumb_no_button_replace": {
+    "message": "見出し画像のボタンが見つかりません。画面で差し替えてください。"
+  },
+  "page_thumb_no_button": {
+    "message": "見出し画像のボタンが見つかりません。画面で入れてください。"
+  },
+  "page_thumb_replace_failed": {
+    "message": "見出し画像を差し替えられませんでした。元の画像のままです。画面で差し替えてください。"
+  },
+  "page_crop_no_save": {
+    "message": "トリミングの「保存」が見つかりません。出ていれば押してください"
+  },
+  "page_crop_no_image": {
+    "message": "トリミング画面に画像が出ません。出ていれば「保存」を押してください"
+  },
+  "page_thumb_unshown": {
+    "message": "見出し画像の表示を確認できませんでした"
+  },
+  "page_thumb_shown": {
+    "message": "表示されました"
+  },
+  "page_thumb_no_picker": {
+    "message": "画像を選ぶ欄が出ませんでした。画面で入れてください。"
+  },
+  "page_no_proceed_button": {
+    "message": "「公開に進む」ボタンが見つかりません。"
+  },
+  "page_proceed_blocked": {
+    "message": "「公開に進む」で進めませんでした(「タイトル、本文を入力してください」)。"
+  },
+  "page_no_publish_button": {
+    "message": "公開ボタンが見つかりません。"
+  },
+  "page_no_paid": {
+    "message": "「有料」が見つかりません。\n「有料」を選んで、価格を入れてください。"
+  },
+  "page_no_price_field": {
+    "message": "価格の欄が見つかりません。\n価格を入れてください。"
+  },
+  "page_price_failed": {
+    "message": "価格($V$)を入れられませんでした。\n価格を入れてください。",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_yen": {
+    "message": "$V$ 円",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_no_paywall_button": {
+    "message": "「有料エリア設定」が見つかりません。\n手でラインを引いてください。"
+  },
+  "page_line_unconfirmed": {
+    "message": "ラインが動いたか確認できませんでした。\nラインの位置を確認してください。"
+  },
+  "page_line_drawn": {
+    "message": "ラインを引きました"
+  },
+  "page_no_magazine": {
+    "message": "マガジン「$M$」が見つかりません。\nマガジン名を確認してください。",
+    "placeholders": {
+      "m": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_magazine_added": {
+    "message": "追加済み"
+  },
+  "page_account_mismatch": {
+    "message": "ログイン中のアカウント($CUR$)が、記事の設定($EXP$)と違います。\nアカウントを切り替えて、もう一度お試しください。",
+    "placeholders": {
+      "cur": {
+        "content": "$1"
+      },
+      "exp": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_account_unknown": {
+    "message": "アカウントを確認できませんでした(記事の設定: $EXP$)。投稿の前に確認してください。",
+    "placeholders": {
+      "exp": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_note_url_mismatch": {
+    "message": "md の note_url($WANT$)と、開いている記事($OPEN$)が違います。\nnote_url の記事を開いて、もう一度お試しください。",
+    "placeholders": {
+      "want": {
+        "content": "$1"
+      },
+      "open": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_note_url_bad": {
+    "message": "md の note_url($RAW$)が読めません。\nhttps://note.com/<アカウントの ID>/n/<記事の ID> の形で書いてください。",
+    "placeholders": {
+      "raw": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_hashtags": {
+    "message": "md のハッシュタグ: $TAGS$",
+    "placeholders": {
+      "tags": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_magazine": {
+    "message": "md のマガジン: $M$",
+    "placeholders": {
+      "m": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_price": {
+    "message": "md の価格: $P$ 円",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_paywall": {
+    "message": "md の有料ライン(「ここから有料」の印)"
+  },
+  "page_leftover": {
+    "message": "前の本文が残っています(「$HEAD$」など $N$ 行)。保存せずに閉じてから、手で直してください",
+    "placeholders": {
+      "head": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_gif_hint": {
+    "message": "gif は横幅を 620px 以下にしてください"
+  },
+  "msg_images_over": {
+    "message": "上限の $MAX$ 枚を超えた $N$ 枚は入れていません",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_images_missing": {
+    "message": "見つからなかった画像があります($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_images_too_big": {
+    "message": "大きすぎて入れていない画像があります($NAMES$。合計 約 $MB$MB まで)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "mb": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_line_manual": {
+    "message": "手でラインを引いてください。"
+  },
+  "page_pw_no_screen": {
+    "message": "有料エリア設定の画面が出ませんでした。\n$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_pw_no_anchor": {
+    "message": "「$MARK$」の直前が文字の段落ではありません。\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "manual": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_pw_not_found": {
+    "message": "「$MARK$」の直前の段落が見つかりません。\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "manual": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_pw_many": {
+    "message": "「$MARK$」の直前の段落と同じ段落が $N$ つあります。\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "manual": {
+        "content": "$3"
+      }
+    }
+  },
+  "page_pw_no_button": {
+    "message": "「ラインをこの場所に変更」が見つかりません。\n$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
   }
 }

@@ -1118,5 +1118,651 @@
         "content": "$1"
       }
     }
+  },
+  "sentence_sep": {
+    "message": ". "
+  },
+  "page_chip_working": {
+    "message": "Entering"
+  },
+  "page_chip_ok": {
+    "message": "Done"
+  },
+  "page_chip_warn": {
+    "message": "Please check"
+  },
+  "page_chip_error": {
+    "message": "Error"
+  },
+  "page_chip_info": {
+    "message": "Notice"
+  },
+  "page_fold": {
+    "message": "Minimize"
+  },
+  "page_fold_aria": {
+    "message": "Minimize the notice"
+  },
+  "page_close": {
+    "message": "Close"
+  },
+  "page_close_aria": {
+    "message": "Close the notice"
+  },
+  "page_details": {
+    "message": "Details"
+  },
+  "page_details_close": {
+    "message": "Hide details"
+  },
+  "page_error": {
+    "message": "Error: $MSG$",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_open_aria": {
+    "message": "Open the $TITLE$ notice",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_step_running": {
+    "message": "Working on: $NAME$…",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_note_wait": {
+    "message": "Working. Please don't touch the editor until it finishes.\nIf a dialog appears, press \"OK\"."
+  },
+  "page_note_account_heading": {
+    "message": "note account used:"
+  },
+  "page_step_account": {
+    "message": "Account"
+  },
+  "page_step_title": {
+    "message": "Title"
+  },
+  "page_step_toc": {
+    "message": "Table of contents"
+  },
+  "page_step_body": {
+    "message": "Body"
+  },
+  "page_step_body_images": {
+    "message": "Body images"
+  },
+  "page_step_embeds": {
+    "message": "Embeds"
+  },
+  "page_step_thumb": {
+    "message": "Header image"
+  },
+  "page_step_clear": {
+    "message": "Clear the current body"
+  },
+  "page_step_leftover": {
+    "message": "Old body left over"
+  },
+  "page_step_publish": {
+    "message": "Publish settings"
+  },
+  "page_step_magazine": {
+    "message": "Magazine"
+  },
+  "page_step_price": {
+    "message": "Paid & price"
+  },
+  "page_step_paywall": {
+    "message": "Paid area"
+  },
+  "page_busy": {
+    "message": "Still entering. Please wait until it finishes."
+  },
+  "page_not_logged_in": {
+    "message": "You're not signed in to note.\nSign in, then try again."
+  },
+  "page_checking_account": {
+    "message": "Checking the signed-in account..."
+  },
+  "page_entering": {
+    "message": "Entering... (selectors: $SOURCE$)",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_skipped": {
+    "message": "Table of contents — (not added: no headings)"
+  },
+  "page_proceed": {
+    "message": "Enter publish settings"
+  },
+  "page_thumb_unconfirmed": {
+    "message": "⚠️ Couldn't confirm the header image.\nCheck it on the page, then press \"Enter publish settings\"."
+  },
+  "page_partial": {
+    "message": "⚠️ Some parts couldn't be entered.\nAdd what's missing, then press \"Enter publish settings\"."
+  },
+  "page_draft_done": {
+    "message": "✅ The draft is in.\nCheck it, then press \"Enter publish settings\"."
+  },
+  "page_rw_other_article": {
+    "message": "⚠️ A different article is open.\nOpen the editor of the article to rewrite, then try again."
+  },
+  "page_rewriting": {
+    "message": "Rewriting... (selectors: $SOURCE$)",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_leftover_none": {
+    "message": "none left"
+  },
+  "page_body_skipped": {
+    "message": "Body — (not added: the current body couldn't be cleared)"
+  },
+  "page_rw_leftover": {
+    "message": "⚠️ Some of the old body is still there. Close without saving.\nPressing 「更新する」 (Update) or 「下書き保存」 (Save draft) would save the old body too."
+  },
+  "page_rw_moved": {
+    "message": "⚠️ A different article was opened partway through.\nOpen the rewritten article and check it."
+  },
+  "page_rw_partial": {
+    "message": "⚠️ Some parts couldn't be rewritten.\nFix what's missing, then save."
+  },
+  "page_rw_done": {
+    "message": "✅ Rewritten.\nCheck it, and save if it looks right."
+  },
+  "page_rw_skipped_head": {
+    "message": "Publish settings were not entered:"
+  },
+  "page_other_article_back": {
+    "message": "⚠️ A different article is open.\nGo back to the original article and press it again."
+  },
+  "page_retry": {
+    "message": "Enter again"
+  },
+  "page_publish_entering": {
+    "message": "Entering publish settings..."
+  },
+  "page_publish_paywall_screen": {
+    "message": "Publish settings — (not entered again: this is the paid area screen)"
+  },
+  "page_line": {
+    "message": "Draw the paid line"
+  },
+  "page_fix_then_line": {
+    "message": "Add what's missing, then press \"Draw the paid line\"."
+  },
+  "page_publish_done_line": {
+    "message": "✅ Publish settings are in.\nCheck the hashtags, magazine and price, then press \"Draw the paid line\"."
+  },
+  "page_fix_then_post": {
+    "message": "Add what's missing, then press 「投稿する」 (Publish)."
+  },
+  "page_publish_done": {
+    "message": "✅ Publish settings are in.\nCheck them, then press 「投稿する」 (Publish)."
+  },
+  "page_other_article_retry": {
+    "message": "⚠️ A different article is open.\nGo back to the original article, then press \"Enter again\"."
+  },
+  "page_drawing_line": {
+    "message": "Drawing the paid area line..."
+  },
+  "page_no_response": {
+    "message": "No response from the extension.\nReload it at chrome://extensions."
+  },
+  "page_selectors_failed": {
+    "message": "Couldn't read the selectors: $ERR$",
+    "placeholders": {
+      "err": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_clear_failed": {
+    "message": "Couldn't clear the current body ($MSG$)",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_cleared": {
+    "message": "cleared"
+  },
+  "page_cleared_n": {
+    "message": "cleared (try $N$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_clear_reverted": {
+    "message": "Couldn't clear the current body (the old body came back after clearing). The body was not added"
+  },
+  "page_toc_manual": {
+    "message": "At the top of the body, press \"+\" → 「目次」 (Table of contents)"
+  },
+  "page_toc_no_focus": {
+    "message": "The \"+\" (open menu) button didn't appear because this tab isn't focused. $MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_no_plus": {
+    "message": "Couldn't find the \"+\" (open menu) button. $MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_no_item": {
+    "message": "Couldn't find 「目次」 (Table of contents) in the menu. $MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_unconfirmed": {
+    "message": "Couldn't confirm the table of contents was added. $MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_at_top": {
+    "message": "top of the body"
+  },
+  "page_embed_manual": {
+    "message": "Press Enter at the end of a URL line to embed it"
+  },
+  "page_embed_none": {
+    "message": "no URL-only lines"
+  },
+  "page_embed_failed": {
+    "message": "Some URLs couldn't be embedded ($URLS$)",
+    "placeholders": {
+      "urls": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_embed_over": {
+    "message": "Not embedded (over the limit of $MAX$): $N$",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_embed_count": {
+    "message": "$N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_manual": {
+    "message": "Insert the images where the markers (［画像1・…］) are in the body"
+  },
+  "page_image_inserting": {
+    "message": "Inserting body image $I$/$N$… $SEC$ s (up to $MAX$)",
+    "placeholders": {
+      "i": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "sec": {
+        "content": "$3"
+      },
+      "max": {
+        "content": "$4"
+      }
+    }
+  },
+  "page_image_waiting": {
+    "message": "Waiting for images to go in (left: $N$)… $SEC$ s (up to $MAX$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "sec": {
+        "content": "$2"
+      },
+      "max": {
+        "content": "$3"
+      }
+    }
+  },
+  "page_caption_failed": {
+    "message": "Some images didn't get captions ($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_failed": {
+    "message": "Some images couldn't be inserted ($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_partial_ok": {
+    "message": "Inserted: $N$. ",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_count": {
+    "message": "$N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_not_found": {
+    "message": "Element not found: $SEL$",
+    "placeholders": {
+      "sel": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_paused": {
+    "message": " (not counting $SEC$ s while the page was paused)",
+    "placeholders": {
+      "sec": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_wait_min": {
+    "message": "$N$ min",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_wait_sec": {
+    "message": "$N$ s",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_none": {
+    "message": "none"
+  },
+  "page_thumb_no_button_replace": {
+    "message": "Couldn't find the header image button. Replace it on the page."
+  },
+  "page_thumb_no_button": {
+    "message": "Couldn't find the header image button. Add it on the page."
+  },
+  "page_thumb_replace_failed": {
+    "message": "Couldn't replace the header image. The old image is still there. Replace it on the page."
+  },
+  "page_crop_no_save": {
+    "message": "Couldn't find 「保存」 (Save) in the crop dialog. If it's showing, press it"
+  },
+  "page_crop_no_image": {
+    "message": "The image doesn't show in the crop dialog. If it does, press 「保存」 (Save)"
+  },
+  "page_thumb_unshown": {
+    "message": "Couldn't confirm the header image is showing"
+  },
+  "page_thumb_shown": {
+    "message": "showing"
+  },
+  "page_thumb_no_picker": {
+    "message": "The image picker didn't appear. Add it on the page."
+  },
+  "page_no_proceed_button": {
+    "message": "Couldn't find the 「公開に進む」 (Proceed to publish) button."
+  },
+  "page_proceed_blocked": {
+    "message": "「公開に進む」 (Proceed to publish) didn't go on (note asks for a title and body)."
+  },
+  "page_no_publish_button": {
+    "message": "Couldn't find the publish button."
+  },
+  "page_no_paid": {
+    "message": "Couldn't find 「有料」 (Paid).\nChoose 「有料」 and enter the price."
+  },
+  "page_no_price_field": {
+    "message": "Couldn't find the price field.\nPlease enter the price."
+  },
+  "page_price_failed": {
+    "message": "Couldn't enter the price ($V$).\nPlease enter the price.",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_yen": {
+    "message": "¥$V$",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_no_paywall_button": {
+    "message": "Couldn't find 「有料エリア設定」 (Paid area settings).\nDraw the line by hand."
+  },
+  "page_line_unconfirmed": {
+    "message": "Couldn't confirm the line moved.\nCheck where the line is."
+  },
+  "page_line_drawn": {
+    "message": "line drawn"
+  },
+  "page_no_magazine": {
+    "message": "Couldn't find the magazine \"$M$\".\nCheck the magazine name.",
+    "placeholders": {
+      "m": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_magazine_added": {
+    "message": "added"
+  },
+  "page_account_mismatch": {
+    "message": "The signed-in account ($CUR$) isn't the one set in the article ($EXP$).\nSwitch accounts, then try again.",
+    "placeholders": {
+      "cur": {
+        "content": "$1"
+      },
+      "exp": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_account_unknown": {
+    "message": "Couldn't confirm the account (set in the article: $EXP$). Check it before publishing.",
+    "placeholders": {
+      "exp": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_note_url_mismatch": {
+    "message": "The md's note_url ($WANT$) isn't the open article ($OPEN$).\nOpen the note_url article, then try again.",
+    "placeholders": {
+      "want": {
+        "content": "$1"
+      },
+      "open": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_note_url_bad": {
+    "message": "Can't read the md's note_url ($RAW$).\nWrite it as https://note.com/<account ID>/n/<article ID>.",
+    "placeholders": {
+      "raw": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_hashtags": {
+    "message": "md hashtags: $TAGS$",
+    "placeholders": {
+      "tags": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_magazine": {
+    "message": "md magazine: $M$",
+    "placeholders": {
+      "m": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_price": {
+    "message": "md price: ¥$P$",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_paywall": {
+    "message": "md paid line (the 「ここから有料」 marker)"
+  },
+  "page_leftover": {
+    "message": "Some of the old body is still there (\"$HEAD$\" and others, lines: $N$). Close without saving, then fix it by hand",
+    "placeholders": {
+      "head": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_gif_hint": {
+    "message": "Make gifs 620px wide or less"
+  },
+  "msg_images_over": {
+    "message": "Not added (over the limit of $MAX$ images): $N$",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_images_missing": {
+    "message": "Some images weren't found ($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_images_too_big": {
+    "message": "Some images were too large to add ($NAMES$; up to about $MB$ MB in total)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "mb": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_line_manual": {
+    "message": "Draw the line by hand."
+  },
+  "page_pw_no_screen": {
+    "message": "The paid area settings screen didn't appear.\n$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_pw_no_anchor": {
+    "message": "The line just before \"$MARK$\" isn't a text paragraph.\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "manual": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_pw_not_found": {
+    "message": "Couldn't find the paragraph just before \"$MARK$\".\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "manual": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_pw_many": {
+    "message": "The paragraph just before \"$MARK$\" appears more than once (times: $N$).\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "manual": {
+        "content": "$3"
+      }
+    }
+  },
+  "page_pw_no_button": {
+    "message": "Couldn't find 「ラインをこの場所に変更」 (Move the line here).\n$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
   }
 }

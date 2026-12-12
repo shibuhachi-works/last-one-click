@@ -4,6 +4,7 @@
 // note のエディタが、消したあとに前の本文を描き直した見込み。消した直後の確かめ(本文が空か)だけでは見つけられないので、
 // 書き換えを始める前の本文の文字を覚えておき、入れ終えたあとの本文に、その行がまだあるかで確かめる。
 // DOM を使わない(Node のテストで確かめる)。
+import { t as msg } from "./messages";
 
 /** 行として比べるときの最低の長さ。短い行(「まとめ」など)は新しい本文にもありがちなので比べない */
 export const LEFTOVER_MIN_LINE = 12;
@@ -41,5 +42,5 @@ export function leftoverLines(oldText: string, newText: string, current: string)
 /** バナーに出す 1 行(見つけた行の先頭だけを見せる) */
 export function leftoverMessage(lines: readonly string[]): string {
   const head = lines[0].length > 30 ? `${lines[0].slice(0, 30)}…` : lines[0];
-  return `前の本文が残っています(「${head}」など ${lines.length} 行)。保存せずに閉じてから、手で直してください`;
+  return msg("page_leftover", [head, lines.length]);
 }

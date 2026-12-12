@@ -6,9 +6,10 @@ import { installFilePickerGuard, type FilePickerGuard } from "../../../../shared
 import { type ArticlePayload, type Selectors } from "../types";
 import { StopError } from "./banner";
 import { findAllByText, findSmallestByText, canvasHasContent, describeShort, waitUntil, findByText, findDialog, base64ToFile, sleep } from "./dom";
+import { t } from "../i18n";
 
 export async function setThumbnail(S: Selectors, a: ArticlePayload, opts: { guessButton?: boolean } = {}) {
-  if (!a.thumbnail) return "なし";
+  if (!a.thumbnail) return t("page_none");
   const file = base64ToFile(a.thumbnail);
 
   // note がファイル選択ダイアログ(Finder など)を開こうとしたら止めて、その input に画像を渡す。
@@ -61,8 +62,8 @@ export async function setThumbnailGuarded(S: Selectors, file: File, guard: FileP
     if (btn) input = await activateEyecatchButton(S, btn, guard);
     else {
       dropZone = existingEyecatchDropZone();
-      if (!dropZone && !guessButton) throw new Error("見出し画像のボタンが見つかりません。画面で差し替えてください。");
-      if (!dropZone) throw new Error("見出し画像のボタンが見つかりません。画面で入れてください。");
+      if (!dropZone && !guessButton) throw new Error(t("page_thumb_no_button_replace"));
+      if (!dropZone) throw new Error(t("page_thumb_no_button"));
     }
   }
 
@@ -84,8 +85,8 @@ export async function setThumbnailGuarded(S: Selectors, file: File, guard: FileP
   // トリミング確認が出たら、その中(ダイアログ内、または新しく現れた)の確定ボタンだけを押す
   const confirm = await waitForConfirm(S.thumbnail.confirmText, confirmBefore, 20_000);
   // 枠に落としても受け取られなかったときは、何も変わっていない(元の画像のまま)ので、画面で差し替えてもらう
-  if (!confirm && dropZone) throw new Error("見出し画像を差し替えられませんでした。元の画像のままです。画面で差し替えてください。");
-  if (!confirm) throw new StopError("トリミングの「保存」が見つかりません。出ていれば押してください");
+  if (!confirm && dropZone) throw new Error(t("page_thumb_replace_failed"));
+  if (!confirm) throw new StopError(t("page_crop_no_save"));
 
   // 「保存」が現れた直後は画像がまだ読み込まれていないことがある(実機: ✓ なのに記事に画像が付かなかった)。
   // 渡した画像がダイアログ(無ければページ)に表示されるまで待ってから押す。表示されなければ押さない
@@ -98,7 +99,7 @@ export async function setThumbnailGuarded(S: Selectors, file: File, guard: FileP
   const loaded = await waitUntil(() => freshImage(dialog ?? document), 30_000);
   if (!loaded) {
     // トリミング画面が開いたままの可能性があるので、後続(公開設定への移動)には進まない
-    throw new StopError("トリミング画面に画像が出ません。出ていれば「保存」を押してください");
+    throw new StopError(t("page_crop_no_image"));
   }
   await sleep(1_000); // 描画が落ち着くまで
   const label = (confirm.textContent ?? "").trim();
@@ -113,12 +114,10 @@ export async function setThumbnailGuarded(S: Selectors, file: File, guard: FileP
     return freshImage(document);
   }, 60_000);
   if (!shown) {
-    throw new StopError(
-      `見出し画像の表示を確認できませんでした`,
-    );
+    throw new StopError(t("page_thumb_unshown"));
   }
   await sleep(1_500); // 保存処理が落ち着くまで
-  return "表示されました";
+  return t("page_thumb_shown");
 }
 
 /**
@@ -192,7 +191,7 @@ export async function activateEyecatchButton(S: Selectors, btn: HTMLElement, gua
   if (!input) {
     // 経過は開発者向けにコンソールへ出し、バナーには短い文だけを出す
     console.warn(`[lastclick-pigeon] 見出し画像: 経過: ${log.join(" / ")}。押したボタン: ${rect(btn)} ${describe(btn)}`);
-    throw new Error("画像を選ぶ欄が出ませんでした。画面で入れてください。");
+    throw new Error(t("page_thumb_no_picker"));
   }
   return input;
 }
