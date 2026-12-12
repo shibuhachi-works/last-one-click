@@ -1538,6 +1538,8 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       await popup.locator("#github-tokens .token-label").nth(1).fill("別プロジェクト用");
       await popup.locator("#github-tokens .token-value").nth(1).fill(tokB);
       await safeClickLike(popup, "#save-settings");
+      // 保存は storage に書いてから知らせるので、前の「形ではありません」が消えるまで待つ(押してすぐ読むと前の知らせが残っていることがある)
+      await popup.waitForFunction(() => /保存しました/.test(document.getElementById("status-settings")?.textContent ?? ""), null, { timeout: 5_000 }).catch(() => undefined);
       assert.match((await popup.locator("#status-settings").textContent()) ?? "", /保存しました/);
       assert.deepEqual(await popup.locator("#github-token-choice option").allTextContents(), ["なし(公開のリポジトリ)", "仕事用", "別プロジェクト用"]);
 
@@ -1898,7 +1900,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
 
 // ブラウザの表示言語が英語なら、ポップアップの言葉が英語になる(manifest の名前・説明も英語の messages.json から)。
 // 日本語の画面の通しの確かめは上のテスト。ここでは、英語で開いて言葉が入れ替わり、エラーが出ないことだけを見る
-describe("ブラウザの表示言語が英語のとき、ポップアップが英語で出る(E2E)", () => {
+describe("ブラウザの表示言語が英語のとき、ポップアップと note の知らせが英語で出る(E2E)", () => {
   let context: BrowserContext;
   let userDataDir: string;
   let extensionId: string;
@@ -1920,6 +1922,10 @@ describe("ブラウザの表示言語が英語のとき、ポップアップが�
       ],
     });
     await context.route(/^https?:\/\//, (route) => route.abort());
+    // note のエディタだけは模擬ページを返す(あとから足した route が先に効く)
+    await context.route(/^https:\/\/(editor\.)?note\.com\//, (route) =>
+      route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: EDITOR }),
+    );
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker", { timeout: 15_000 }));
     extensionId = new URL(worker.url()).host;
   });
@@ -1995,6 +2001,57 @@ describe("ブラウザの表示言語が英語のとき、ポップアップが�
     const texts = await popup.locator(".status, #article-check, #article-check-ok, #fields-summary, #picked").allTextContents();
     assert.deepEqual(texts.filter((x) => /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(x)), []);
     assert.deepEqual(errors, []);
+    await popup.close();
+  });
+
+  it("note の編集画面の右下の知らせ(進み具合・結果・ボタン)も英語になる", async () => {
+    const popup = await context.newPage();
+    // 拡張が開いたタブの最初の読み込みが route より先に通らないよう、一度 about:blank で開いてから note に移す(上の E2E と同じ)
+    await popup.addInitScript(() => {
+      type Props = { url?: string; active?: boolean };
+      type Tabs = { create: (p: Props) => Promise<{ id?: number }>; update: (id: number, p: Props) => Promise<unknown> };
+      const tabs = (globalThis as unknown as { chrome: { tabs: Tabs } }).chrome.tabs;
+      const create = tabs.create.bind(tabs);
+      tabs.create = async (props) => {
+        const tab = await create({ ...props, url: "about:blank" });
+        await new Promise((r) => setTimeout(r, 1_000));
+        await tabs.update(tab.id!, { url: props.url });
+        return tab;
+      };
+    });
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(ARTICLE) });
+    await popup.locator("#fields").waitFor({ state: "visible" });
+    const editorPromise = context.waitForEvent("page", { timeout: 15_000 });
+    await safeClickLike(popup, "#submit");
+    const editor = await editorPromise;
+    await editor.waitForURL(/note\.com/, { timeout: 15_000 });
+    const root = () => editor.evaluate(() => {
+      const r = document.getElementById("lastclick-pigeon-banner")?.shadowRoot;
+      return {
+        state: r?.host instanceof HTMLElement ? r.host.dataset.state : undefined,
+        chip: r?.getElementById("chip")?.textContent ?? "",
+        sum: r?.getElementById("sum")?.textContent ?? "",
+        det: r?.getElementById("det")?.textContent ?? "",
+        buttons: Array.from(r?.querySelectorAll("button") ?? []).map((b) => b.textContent ?? ""),
+        all: r?.textContent ?? "",
+      };
+    });
+    await editor.waitForFunction(() => /The draft is in/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""), null, { timeout: 30_000 });
+    const b = await root();
+    assert.equal(b.state, "ok");
+    assert.equal(b.chip, "Done");
+    assert.equal(b.sum, "✅ The draft is in.\nCheck it, then press \"Enter publish settings\".");
+    assert.deepEqual(b.buttons, ["Minimize", "Close", "Details", "Enter publish settings", "✓Last One Click for note · Done ▴"]);
+    const lines = b.det.split("\n");
+    assert.ok(lines.includes("Title ✓"), b.det);
+    assert.ok(lines.includes("Table of contents ✓(top of the body)"), b.det);
+    assert.ok(lines.includes("Body ✓"), b.det);
+    assert.ok(lines.includes("Embeds ✓(1)"), b.det);
+    assert.ok(lines.includes("Header image ✓(none)"), b.det);
+    // 知らせの文字に、日本語(ひらがな・カタカナ・漢字)が残っていない(記事の中身は入れていない)
+    assert.deepEqual(b.all.match(/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]+/gu) ?? [], []);
+    await editor.close();
     await popup.close();
   });
 });

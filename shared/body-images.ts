@@ -10,6 +10,7 @@
 // URL(https://…)で書いた画像は、これまでどおり <img> のまま貼る(ここでは扱わない)。
 import { parseFrontMatter } from "./article.js";
 import { decodeEntities } from "./markdown-safe.js";
+import { t as msg } from "./messages.js";
 
 /** 1 記事に入れる本文の画像の上限(埋め込みと同じ) */
 export const MAX_BODY_IMAGES = 20;
@@ -121,7 +122,7 @@ export async function collectBodyImageFiles<F extends { size: number; type: stri
   const images: Array<P & { marker: string; caption?: string }> = [];
   const notes: string[] = [];
   if (refs.length === 0) return { images, imageNotes: notes };
-  if (refs.length > MAX_BODY_IMAGES) notes.push(`上限の ${MAX_BODY_IMAGES} 枚を超えた ${refs.length - MAX_BODY_IMAGES} 枚は入れていません`);
+  if (refs.length > MAX_BODY_IMAGES) notes.push(msg("msg_images_over", [MAX_BODY_IMAGES, refs.length - MAX_BODY_IMAGES]));
   const cache = new Map<string, F | null>();
   let total = 0;
   const missing: string[] = [];
@@ -143,7 +144,7 @@ export async function collectBodyImageFiles<F extends { size: number; type: stri
     total += base64Size(file.size);
     images.push({ marker: ref.marker, ...(await toPayload(file)), ...(ref.caption ? { caption: ref.caption } : {}) });
   }
-  if (missing.length) notes.push(`見つからなかった画像があります(${missing.join(", ")})`);
-  if (tooBig.length) notes.push(`大きすぎて入れていない画像があります(${tooBig.join(", ")}。合計 約 ${Math.floor(MAX_PENDING_BYTES / 1024 / 1024 / (4 / 3))}MB まで)`);
+  if (missing.length) notes.push(msg("msg_images_missing", [missing.join(", ")]));
+  if (tooBig.length) notes.push(msg("msg_images_too_big", [tooBig.join(", "), Math.floor(MAX_PENDING_BYTES / 1024 / 1024 / (4 / 3))]));
   return { images, imageNotes: notes };
 }
