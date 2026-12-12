@@ -1,0 +1,55 @@
+<!-- 英語のストアのスクリーンショット 4 の図(しくみ)。../diagram-how.svg の英語版。screenshots-en.mjs が 1280x800 の PNG にする -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1600 1000">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#e9f8f4"/><stop offset="1" stop-color="#f6f7f9"/></linearGradient><linearGradient id="band" x2="1" y2="1"><stop stop-color="#1f6f62"/><stop offset="1" stop-color="#2a9d8b"/></linearGradient>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1f2d2a" flood-opacity="0.12"/></filter></defs>
+<style>text{font-family:"Noto Sans CJK JP","Hiragino Sans",system-ui,sans-serif}.t{fill:#1f2d2a;font-weight:700}.m{fill:#3a4a46;font-weight:500}.a{fill:#1f6f62;font-weight:900}.w{fill:#fff;font-weight:700}.g{fill:#5d6b67;font-weight:700}.r{fill:#d9534f;font-weight:900}</style>
+<rect width="1600" height="1000" fill="url(#bg)"/>
+<g transform="translate(0,50)">
+<text x="800" y="78" text-anchor="middle" class="t" font-size="46">A tool that fills in your post drafts for you</text>
+
+<rect x="40" y="112" width="180" height="50" rx="25" fill="#9aa8a4"/><text x="130" y="147" text-anchor="middle" class="w" font-size="27">Before</text>
+<text x="240" y="147" class="g" font-size="27">Every time you post, all by hand…</text>
+<rect x="40" y="180" width="296" height="84" rx="14" fill="#fff" stroke="#c9d3d0" stroke-width="3"/><text x="188" y="233" text-anchor="middle" class="g" font-size="22">Copy and paste text</text><path d="M344,222 L358,222" stroke="#9aa8a4" stroke-width="6"/><path d="M354,208 L374,222 L354,236 z" fill="#9aa8a4"/><rect x="380" y="180" width="296" height="84" rx="14" fill="#fff" stroke="#c9d3d0" stroke-width="3"/><text x="528" y="233" text-anchor="middle" class="g" font-size="22">Fix headings and bold</text><path d="M684,222 L698,222" stroke="#9aa8a4" stroke-width="6"/><path d="M694,208 L714,222 L694,236 z" fill="#9aa8a4"/><rect x="720" y="180" width="296" height="84" rx="14" fill="#fff" stroke="#c9d3d0" stroke-width="3"/><text x="868" y="233" text-anchor="middle" class="g" font-size="22">Add images one by one</text><path d="M1024,222 L1038,222" stroke="#9aa8a4" stroke-width="6"/><path d="M1034,208 L1054,222 L1034,236 z" fill="#9aa8a4"/><rect x="1060" y="180" width="296" height="84" rx="14" fill="#fff" stroke="#c9d3d0" stroke-width="3"/><text x="1208" y="233" text-anchor="middle" class="g" font-size="22">Type tags one by one</text>
+<g transform="translate(12,2) rotate(-6 1474 222)"><polygon points="1474.0,138.0 1493.8,162.1 1518.7,152.3 1528.8,174.6 1563.1,168.7 1544.4,198.6 1591.4,201.9 1555.4,222.0 1579.4,240.0 1555.5,249.1 1555.6,270.8 1527.1,268.0 1525.0,301.5 1491.2,274.0 1474.0,310.7 1455.2,278.8 1428.4,292.9 1417.5,270.9 1390.2,272.2 1400.0,246.6 1356.9,242.0 1396.2,222.0 1361.9,202.8 1395.4,195.9 1393.3,173.7 1418.2,173.7 1425.8,147.0 1456.3,168.5" fill="#fff" stroke="#d9534f" stroke-width="5" stroke-linejoin="round"/><text x="1474" y="216" text-anchor="middle" font-size="36" font-weight="900" fill="#d9534f">Every</text><text x="1474" y="258" text-anchor="middle" font-size="40" font-weight="900" fill="#d9534f">time!</text></g>
+
+<rect x="40" y="296" width="420" height="50" rx="25" fill="#2a9d8b"/><text x="250" y="331" text-anchor="middle" class="w" font-size="27">With Last One Click</text>
+<text x="480" y="331" class="a" font-size="27">You only do steps 1 and 3</text>
+
+<g filter="url(#sh)"><rect x="40" y="366" width="430" height="384" rx="24" fill="#fff" stroke="#bfded6" stroke-width="3"/></g>
+<circle cx="98" cy="424" r="34" fill="#2a9d8b"/><text x="98" y="439" text-anchor="middle" class="w" font-size="40">1</text>
+<text x="148" y="440" class="t" font-size="38">Pick a file</text>
+<g transform="translate(150,570) scale(0.9)"><circle cx="0" cy="-40" r="40" fill="#1f6f62"/><path d="M-72,70 Q-72,8 0,8 Q72,8 72,70 z" fill="#1f6f62"/></g>
+<text x="150" y="676" text-anchor="middle" class="t" font-size="28">You</text>
+<path d="M232,570 L270,570" stroke="#2a9d8b" stroke-width="8"/><path d="M266,550 L296,570 L266,590 z" fill="#2a9d8b"/>
+<g transform="translate(370,565)"><path d="M-55,-78 L28,-78 L55,-51 L55,78 L-55,78 z" fill="#e9f8f4" stroke="#2a9d8b" stroke-width="4"/><path d="M28,-78 L28,-51 L55,-51" fill="none" stroke="#2a9d8b" stroke-width="4"/><rect x="-34" y="-34" width="68" height="9" rx="4" fill="#8fcfc0"/><rect x="-34" y="-14" width="52" height="9" rx="4" fill="#8fcfc0"/><rect x="-34" y="6" width="62" height="9" rx="4" fill="#8fcfc0"/><rect x="-34" y="28" width="40" height="30" rx="4" fill="#8fcfc0"/></g>
+<text x="370" y="676" text-anchor="middle" class="t" font-size="28">Your .md file</text>
+<text x="255" y="724" text-anchor="middle" class="m" font-size="25">Text and images, all at once</text>
+
+<path d="M476,560 L496,560" stroke="#2a9d8b" stroke-width="10"/><path d="M490,533 L528,560 L490,587 z" fill="#2a9d8b"/>
+
+<g filter="url(#sh)"><rect x="536" y="366" width="1024" height="384" rx="24" fill="#f6fbfa" stroke="#bfded6" stroke-width="3"/></g>
+<circle cx="570" cy="396" r="8" fill="#bfded6"/><circle cx="594" cy="396" r="8" fill="#bfded6"/><circle cx="618" cy="396" r="8" fill="#bfded6"/>
+<text x="644" y="406" class="m" font-size="25">Runs inside the Chrome browser you already use</text>
+
+<rect x="560" y="424" width="470" height="306" rx="20" fill="#e9f8f4" stroke="#2a9d8b" stroke-width="4"/>
+<circle cx="616" cy="478" r="34" fill="#2a9d8b"/><text x="616" y="493" text-anchor="middle" class="w" font-size="40">2</text>
+<text x="666" y="494" class="t" font-size="35">Fills in the draft</text>
+<path d="M600,554 L614,570 L642,538" fill="none" stroke="#2a9d8b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="664" y="566" class="t" font-size="34">Text</text><path d="M600,604 L614,620 L642,588" fill="none" stroke="#2a9d8b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="664" y="616" class="t" font-size="34">Images</text><path d="M600,654 L614,670 L642,638" fill="none" stroke="#2a9d8b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="664" y="666" class="t" font-size="34">Tags</text>
+<g transform="translate(900,598)"><rect x="-78" y="-64" width="156" height="128" rx="18" fill="#fff" stroke="#2a9d8b" stroke-width="4"/><text x="0" y="-8" text-anchor="middle" class="a" font-size="26">Last One</text><text x="0" y="28" text-anchor="middle" class="a" font-size="26">Click</text></g>
+<text x="900" y="708" text-anchor="middle" class="m" font-size="25">Just wait</text>
+
+<path d="M1036,560 L1042,560" stroke="#2a9d8b" stroke-width="10"/><path d="M1036,533 L1074,560 L1036,587 z" fill="#2a9d8b"/>
+
+<rect x="1082" y="424" width="454" height="306" rx="20" fill="#fff" stroke="#1f6f62" stroke-width="4"/>
+<circle cx="1138" cy="478" r="34" fill="#1f6f62"/><text x="1138" y="493" text-anchor="middle" class="w" font-size="40">3</text>
+<text x="1188" y="478" class="t" font-size="32">Check it, then</text>
+<text x="1188" y="518" class="t" font-size="32">press Post</text>
+<rect x="1112" y="548" width="394" height="14" rx="7" fill="#dfe9e6"/><rect x="1112" y="574" width="330" height="14" rx="7" fill="#dfe9e6"/><rect x="1112" y="600" width="360" height="14" rx="7" fill="#dfe9e6"/>
+<g transform="translate(1150,676) scale(0.42)"><circle cx="0" cy="-40" r="40" fill="#1f6f62"/><path d="M-72,70 Q-72,8 0,8 Q72,8 72,70 z" fill="#1f6f62"/></g>
+<path d="M1196,674 L1226,674" stroke="#1f6f62" stroke-width="7"/><path d="M1222,658 L1246,674 L1222,690 z" fill="#1f6f62"/>
+<rect x="1260" y="638" width="246" height="72" rx="36" fill="#41c9b4"/><text x="1383" y="686" text-anchor="middle" class="w" font-size="32">Post</text>
+
+<rect x="40" y="778" width="1520" height="92" rx="20" fill="url(#band)"/>
+<g transform="translate(150,800)" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="16" width="36" height="16" rx="8"/><path d="M16 24h16"/><path d="M6 6l36 36" stroke="#ffb4ae" stroke-width="4"/></g><text x="212" y="835" class="w" font-size="26">Never posts on its own</text><g transform="translate(590,800)" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="32" height="12" rx="3"/><rect x="8" y="28" width="32" height="12" rx="3"/><circle cx="15" cy="14" r="1.5" fill="#fff"/><circle cx="15" cy="34" r="1.5" fill="#fff"/><path d="M6 6l36 36" stroke="#ffb4ae" stroke-width="4"/></g><text x="652" y="835" class="w" font-size="26">Sends text only to that site</text><g transform="translate(1130,800)" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="21" width="28" height="20" rx="4"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><path d="M6 6l36 36" stroke="#ffb4ae" stroke-width="4"/></g><text x="1192" y="835" class="w" font-size="26">Never sees passwords</text><path d="M540,804 V846 M1080,804 V846" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+</g>
+</svg>

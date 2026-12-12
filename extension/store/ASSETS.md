@@ -13,3 +13,5 @@
 リポジトリ直下で `npm ci && npx playwright install chromium`、続けて `extension/` で `npm ci && npm run icons && npm run build && npm run screenshots`。既存の Chromium を使う場合は `PLAYWRIGHT_CHROMIUM_PATH` に実行ファイルのパスを指定できる。日本語の描画には Noto Sans CJK JP を推奨する。
 
 `npm run screenshots` は、画像の元のファイル(`screenshot-inputs.mjs` の一覧)の指紋を `screenshots.lock` に残す。`npm run check-screenshots` はそれを今の指紋と比べ、ポップアップや素材を変えたのに画像を作り直していなければ知らせる(リリースの workflow では止まり、ふだんの CI では注意が出る)。画像に写る部品を足したら、`screenshot-inputs.mjs` の一覧にも足す。
+
+英語の掲載用は `en/` にある。`en/listing.md`(英語の掲載文)、`en/screenshot-1.png` 〜 `en/screenshot-5.png`・`en/promo-small.png`・`en/marquee.png`(`npm run screenshots:en` で `screenshots-en.mjs` から作る)、`en/diagram-*.svg`(4・5 の図の英語版。言葉を直すときは、この SVG の中の文字を直して作り直す)。英語の画像は `screenshots.lock` の指紋には入れていない(日本語の画像の確かめを変えないため)。ポップアップや素材を変えたら、英語の画像も作り直す。

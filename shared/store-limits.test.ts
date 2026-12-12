@@ -104,3 +104,21 @@ describe("ストアの欄と manifest の description が字数の上限に収�
     assert.deepEqual(overLimits(md, MANIFEST.description), ["「権限の理由: storage」が 1001 字で、上限 1000 字を 1 字超えています"]);
   });
 });
+
+// 英語の掲載内容(extension/store/en/listing.md)。ダッシュボードで言語に English を足して貼る詳細な説明
+describe("英語の掲載内容(en/listing.md)", () => {
+  const EN_MD = readFileSync(new URL("../extension/store/en/listing.md", import.meta.url), "utf8");
+  const description = /## 詳細な説明[\s\S]*?```\n([\s\S]*?)\n```/.exec(EN_MD)?.[1] ?? "";
+
+  it("詳細な説明が空でなく、16,000 字に収まり、日本語(ひらがな・カタカナ・漢字)が残らない", () => {
+    assert.ok(description.length > 0, "en/listing.md の詳細な説明を取り出せません");
+    assert.equal(check("英語の詳細な説明", description, LIMITS.detailedDescription), null);
+    assert.deepEqual(description.match(/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]+/gu) ?? [], []);
+  });
+
+  it("サービス名を 1 行に 3 つ以上並べない(v0.2.1 で、キーワードの詰め込みとして差し戻された)", () => {
+    const names = ["note", "X", "Threads", "YouTube", "Instagram", "TikTok"];
+    const lists = description.split("\n").filter((line) => names.filter((n) => new RegExp(`(^|[^\\w])${n}([^\\w]|$)`).test(line)).length >= 3);
+    assert.deepEqual(lists, []);
+  });
+});
