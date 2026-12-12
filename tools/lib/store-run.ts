@@ -27,6 +27,16 @@ export type RunOptions = { save: boolean; confirm: () => Promise<void>; log: (s:
 export const PAGE_NAMES: Record<StorePage, string> = { listing: "ストアの掲載情報", privacy: "プライバシー" };
 
 /**
+ * 画面の「説明」が日本語(かな)か。英語の画像を入れる前に、言語の欄が English になっているかを見るのに使う(読むだけ)。
+ * 欄が見つからない・空なら false
+ */
+export async function descriptionIsJapanese(page: Page): Promise<boolean> {
+  const [status] = await markFields(page, [{ label: "説明", type: "text", value: "" }]);
+  if (status.state === "missing" || status.state === "many") return false;
+  return KANA.test((await readMarkedText(page, 0)) ?? "");
+}
+
+/**
  * 1 つの画面に入れる。入れるものが無ければ "none"、入れて保存したら "saved"、入れたが保存していなければ "unsaved"、
  * 英語のときに画面の欄が日本語のままで、何も入れずに止めたら "refused"
  */

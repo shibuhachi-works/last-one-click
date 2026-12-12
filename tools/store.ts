@@ -17,7 +17,9 @@
 //   --lang=en を付けると、英語の掲載内容を入れる(#383)。ダッシュボードの「ストアの掲載情報」の言語の欄を English にしてから使う(切り替えは人)
 //     fill --lang=en [--save] [--force]   「説明」に extension/store/en/listing.md の説明文を入れる(ほかの欄は言語ごとでないので触らない。--all は使えない)。
 //                                         画面の説明が日本語(かな)のままなら、言語の切り替え忘れと見て止める(--force でそれでも入れる)
-//     images --lang=en [--replace] [--save]  スクリーンショットの枠に extension/store/en/ の 5 枚を入れる(アイコン・プロモタイルは言語ごとでないので入れない)
+//     images --lang=en [--replace] [--save] [--force]  スクリーンショットの「ローカライズ版アセット」の枠に extension/store/en/ の 5 枚を入れる
+//                                         (アイコン・プロモタイルは言語ごとでないので入れない。画面の説明が日本語なら止める)
+//   スクリーンショットの欄が「ローカライズ版アセット」「全言語向けアセット」に分かれている画面では、日本語は全言語向け、英語はローカライズ版に入れる
 //   --save を付けると、全部入れられたときだけ、最後に「下書きとして保存する」を押す(付けなければ押さない)。
 //   「審査のため送信」は、どのときも押さない
 //
@@ -30,7 +32,7 @@ import { chromium, type Browser } from "playwright";
 import { STORE_PROFILE_DIR, chromeArgs, chromeCandidates, dashboardPage, parsePort, readDashboard } from "./lib/store-chrome.js";
 import { detectPage } from "./lib/store-fill.js";
 import { BANNER_TEXT, showBanner } from "./lib/store-banner.js";
-import { fillAll, fillPage, finish, waitEnter } from "./lib/store-run.js";
+import { descriptionIsJapanese, fillAll, fillPage, finish, waitEnter } from "./lib/store-run.js";
 import { IMAGE_KIND_NAMES, deleteImages, findImageFields, planImages, storeImageFiles, uploadImages } from "./lib/store-images.js";
 import { parseListing, parseListingEn, type ListingLang } from "./lib/store-listing.js";
 
@@ -96,7 +98,7 @@ if (command === "open") {
 } else {
   console.log(
     "使い方: npm run store -- open | check | fill [listing.md] [--save] | fill --all --save [listing.md] | images [--replace] [--save] [--only=icon,screenshot,promoSmall,marquee]\n" +
-      "        英語の掲載内容: fill --lang=en [--save] [--force] | images --lang=en [--replace] [--save](ダッシュボードの言語を English にしてから)",
+      "        英語の掲載内容: fill --lang=en [--save] [--force] | images --lang=en [--replace] [--save] [--force](ダッシュボードの言語を English にしてから)",
   );
   process.exitCode = command ? 1 : 0;
 }
@@ -161,10 +163,20 @@ async function images(dashboards: import("playwright").Page[]) {
     return;
   }
   const page = listingPages[0];
-  const fields = await findImageFields(page);
-  console.log(`画像の欄: ${fields.length} 個`);
+  // 英語のスクリーンショットは「ローカライズ版アセット」に入れる。言語の欄が日本語のままだと日本語のローカライズ版に入ってしまうので、
+  // 画面の「説明」が日本語(かな)なら止める(--force で入れる)
+  if (lang === "en" && !force && (await descriptionIsJapanese(page))) {
+    console.error("画面の「説明」が日本語のままなので、入れずに止めました。ダッシュボードの言語の欄が English になっているかを確かめてください。");
+    console.error("English の説明が、日本語の写しから始まっているときだけ、--force を付けてもう一度実行してください(先に fill --lang=en で説明を入れると止まりません)。");
+    await showBanner(page, "stopped", BANNER_TEXT.stopped);
+    process.exitCode = 1;
+    return;
+  }
+  const fields = await findImageFields(page, lang);
+  console.log(`画像の欄: ${fields.length} 個${fields.some((f) => f.scope) ? `(区分のある欄は、${lang === "en" ? "ローカライズ版" : "全言語向け"}アセットだけ)` : ""}`);
   for (const f of fields) {
-    console.log(`- ${f.kind ? IMAGE_KIND_NAMES[f.kind] : "見分けられない"} / 今ある画像: ${f.existing} 枚 / 形式: ${f.accept || "(指定なし)"} / 手がかり: ${f.hint || "(なし)"}`);
+    const scope = f.scope ? ` / 区分: ${f.scope === "localized" ? "ローカライズ版" : "全言語向け"}` : "";
+    console.log(`- ${f.kind ? IMAGE_KIND_NAMES[f.kind] : "見分けられない"}${scope} / 今ある画像: ${f.existing} 枚 / 形式: ${f.accept || "(指定なし)"} / 手がかり: ${f.hint || "(なし)"}`);
   }
   const unknown = (only ?? []).filter((k) => !(k in IMAGE_KIND_NAMES));
   if (unknown.length) {
@@ -216,10 +228,10 @@ async function images(dashboards: import("playwright").Page[]) {
     await showBanner(page, "working", BANNER_TEXT.working(`画像を入れています(${i + 1}/${todo.length} 種類目)`));
     try {
       if (replace) {
-        const d = await deleteImages(page, p.kind, confirmed);
+        const d = await deleteImages(page, p.kind, confirmed, undefined, lang);
         console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: 今ある画像を ${d} 枚消しました`);
       }
-      const n = await uploadImages(page, p.kind, p.files);
+      const n = await uploadImages(page, p.kind, p.files, undefined, lang);
       console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: ${n} 枚を入れました`);
     } catch (e) {
       failed = true;

@@ -43,10 +43,33 @@ export function storeImageFiles(extensionDir: string, lang: "ja" | "en" = "ja"):
   return files;
 }
 
+/**
+ * スクリーンショットの欄の区分(2026-12 のダッシュボード)。「ローカライズ版アセット」(選んでいる言語だけ)と
+ * 「全言語向けアセット」(ローカライズ版が無い言語すべて)に、同じ種類の欄が 1 つずつある。区分の見出しが無い画面では null
+ */
+export type ImageScope = "localized" | "global";
+
+/** 入れる区分: 日本語(既定の言語)は全言語向け、英語はローカライズ版(言語の欄で English を選んでいる画面) */
+export function targetScope(lang: "ja" | "en"): ImageScope {
+  return lang === "en" ? "localized" : "global";
+}
+
+/**
+ * 同じ種類の欄が区分ごとにあるときは、入れる区分の欄だけを残す。区分の見出しが無い種類(前の画面)は、そのまま残す。
+ * 区分のある種類で、入れる区分の欄が無ければ、その種類は残さない(別の区分に入れないため。planImages で「欄が見つからない」になる)
+ */
+export function selectScope<T extends { kind: ImageKind | null; scope: ImageScope | null }>(fields: T[], lang: "ja" | "en"): T[] {
+  const want = targetScope(lang);
+  const scoped = new Set(fields.filter((f) => f.scope !== null).map((f) => f.kind));
+  return fields.filter((f) => !f.kind || !scoped.has(f.kind) || f.scope === want);
+}
+
 export type ImageField = {
   /** 欄の印(data-loc-store-image)の値 */
   mark: string;
   kind: ImageKind | null;
+  /** 区分(ローカライズ版・全言語向け)。見出しが無ければ null */
+  scope: ImageScope | null;
   /** 見分けた手がかり(まわりの文字の先頭。見分けられなかったときの調べ物用) */
   hint: string;
   accept: string;
@@ -59,8 +82,9 @@ export type ImageField = {
  * 画像の欄を探して印を付け、どの画像の欄かを見分ける。読むだけ。
  * 欄から親をたどり、まわりの文字に種類の言葉が 1 種類だけ出る親のうち、いちばん外の親(別の種類の言葉が混ざる手前)を、その欄の枠とする
  */
-export async function findImageFields(page: Page): Promise<ImageField[]> {
-  const scanned = await scanImageFields(page);
+export async function findImageFields(page: Page, lang: "ja" | "en" = "ja"): Promise<ImageField[]> {
+  // 区分ごとに同じ種類の欄があるときは、入れる区分の欄だけを見る(もう一方の区分は数えず、押す印も付けない)
+  const scanned = selectScope(await scanImageFields(page), lang);
   // 隠れている「画像を削除」は、マウスを載せて出れば画像が入っている(数えて、押してよい印を付ける)。出なければ空の枠
   // 同じ種類の欄が 2 つ以上あると、枠を共有して印が上書きされることがある。その種類はどのみち入れない(planImages)ので確かめない
   const kindCount = new Map<ImageKind | null, number>();
@@ -131,7 +155,19 @@ function scanImageFields(page: Page): Promise<(ImageField & { hidden: number })[
           }
         });
       }
-      return { mark: String(i), kind: kind as ImageField["kind"], hint, accept: input.accept, multiple: input.multiple, existing, hidden };
+      // 区分: 枠から外へたどり、「ローカライズ版」「全言語向け」のどちらか一方だけが出る、いちばん近い親で決める(両方が出たら決めない)
+      let scope: string | null = null;
+      for (let el: Element | null = block, depth = 0; kind && el && depth < 10; el = el.parentElement, depth++) {
+        const text = el.textContent ?? "";
+        const local = /ローカライズ版/.test(text);
+        const global = /全言語向け/.test(text);
+        if (local && global) break;
+        if (local || global) {
+          scope = local ? "localized" : "global";
+          break;
+        }
+      }
+      return { mark: String(i), kind: kind as ImageField["kind"], scope: scope as ImageField["scope"], hint, accept: input.accept, multiple: input.multiple, existing, hidden };
     });
   }, [IMAGE_ATTR, DELETE_ATTR, HIDDEN_ATTR] as const);
 }
@@ -172,10 +208,10 @@ export function planImages(fields: ImageField[], files: Record<ImageKind, string
  * 1 枚ずつ入れ、枠の画像が増えるのを待つ(順番を保つため。入れるたびに欄が作り直されることがあるので、毎回探し直す)。
  * 増えなければ止める
  */
-export async function uploadImages(page: Page, kind: ImageKind, files: string[], timeoutMs = 60_000): Promise<number> {
+export async function uploadImages(page: Page, kind: ImageKind, files: string[], timeoutMs = 60_000, lang: "ja" | "en" = "ja"): Promise<number> {
   let done = 0;
   for (const file of files) {
-    const before = (await findImageFields(page)).filter((f) => f.kind === kind);
+    const before = (await findImageFields(page, lang)).filter((f) => f.kind === kind);
     if (before.length !== 1) throw new Error(`${IMAGE_KIND_NAMES[kind]}の欄が見つからなくなりました`);
     // Enter を待つ間に人が画像を足していることがあるので、入れる直前にも空きを確かめる(空いている枠にだけ入れる)
     const free = IMAGE_SLOTS[kind] - before[0].existing;
@@ -184,7 +220,7 @@ export async function uploadImages(page: Page, kind: ImageKind, files: string[],
     await page.locator(`[${IMAGE_ATTR}="${before[0].mark}"]`).setInputFiles(file, { timeout: 5000 });
     const deadline = Date.now() + timeoutMs;
     for (;;) {
-      const now = (await findImageFields(page)).filter((f) => f.kind === kind);
+      const now = (await findImageFields(page, lang)).filter((f) => f.kind === kind);
       if (now.length === 1 && now[0].existing > before[0].existing) break;
       if (Date.now() > deadline) throw new Error(`${path.basename(file)} を入れたあと、画面の画像が増えませんでした(サイズや形式で断られた可能性があります。画面のメッセージを見てください)`);
       await page.waitForTimeout(500);
@@ -207,10 +243,10 @@ async function deleteDialogOpen(page: Page): Promise<boolean> {
  * confirmed でないとき・画像が減らないときは止める。押すのは store-fill.ts の safeClick だけ。
  * 消した画像は元に戻せない(ダイアログに「この操作は元に戻せません」と出る)
  */
-export async function deleteImages(page: Page, kind: ImageKind, confirmed: boolean, timeoutMs = 30_000): Promise<number> {
+export async function deleteImages(page: Page, kind: ImageKind, confirmed: boolean, timeoutMs = 30_000, lang: "ja" | "en" = "ja"): Promise<number> {
   let deleted = 0;
   for (let guard = 0; guard < IMAGE_SLOTS[kind] + 1; guard++) {
-    const before = (await findImageFields(page)).filter((f) => f.kind === kind);
+    const before = (await findImageFields(page, lang)).filter((f) => f.kind === kind);
     if (before.length !== 1) throw new Error(`${IMAGE_KIND_NAMES[kind]}の欄が見つからなくなりました`);
     if (before[0].existing === 0) return deleted;
     await clickDeleteImage(page.locator(`[${DELETE_ATTR}="${before[0].mark}"]`).first(), IMAGE_KIND_NAMES[kind]);
@@ -226,7 +262,7 @@ export async function deleteImages(page: Page, kind: ImageKind, confirmed: boole
         await page.waitForTimeout(500);
         continue;
       }
-      const now = (await findImageFields(page)).filter((f) => f.kind === kind);
+      const now = (await findImageFields(page, lang)).filter((f) => f.kind === kind);
       if (now.length === 1 && now[0].existing < before[0].existing) break;
       await page.waitForTimeout(500);
     }
