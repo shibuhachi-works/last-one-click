@@ -30,6 +30,7 @@ export const X_SERVICE: SnsService = {
     {
       key: "x",
       label: "キャプション",
+      labelEn: "Post text",
       // Draft.js の欄。タイムラインの上の欄と、「ポストする」で開く画面のどちらにもある
       selectors: ['[data-testid="tweetTextarea_0"]', 'div[role="textbox"][contenteditable="true"]'],
     },
@@ -46,7 +47,9 @@ export const X_SERVICE: SnsService = {
     namePrefix: "@",
   },
   postLabel: "ポストする",
+  postLabelEn: "Post",
   openHint: "投稿の画面(ホームの上の欄か「ポストする」で開く画面)だけを開いてから、もう一度押してください。",
+  openHintEn: "Open only the post screen (the box at the top of Home, or the screen that \"Post\" opens), then try again.",
   maxWeight: X_MAX_WEIGHT,
   weight: xWeight,
 };

@@ -4,7 +4,7 @@
 // 動画は人が選ぶ。投稿のボタンは押さない。設定(タグ・ラジオボタンなど)は sns-settings.js の中で safeClick を通して押す
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
-import { readSnsAccount, snsRequests, snsSettingRequests, type SnsAccount, type SnsService } from "../../../../shared/sns";
+import { postLabelOf, readSnsAccount, shownLabel, snsRequests, snsSettingRequests, type SnsAccount, type SnsService } from "../../../../shared/sns";
 import { snsServiceForUrl } from "../../../../shared/sns-services";
 import type { YoutubeTranslations } from "../../../../shared/sns-youtube-translations";
 import { $, accountRow, setStatus } from "./dom";
@@ -95,8 +95,8 @@ let filling = false;
 export function snsSummaryNodes(service: SnsService): Node[] {
   const texts = snsTexts();
   const rows: [string, string][] = [
-    ...snsRequests(service, texts).map((r): [string, string] => [r.field.label, r.request.text]),
-    ...snsSettingRequests(service, texts).map((r): [string, string] => [r.setting.label, texts[r.setting.key] ?? ""]),
+    ...snsRequests(service, texts).map((r): [string, string] => [shownLabel(r.field), r.request.text]),
+    ...snsSettingRequests(service, texts).map((r): [string, string] => [shownLabel(r.setting), texts[r.setting.key] ?? ""]),
   ];
   // YouTube の、ほかの言語のタイトルと説明は、言語の名前だけを並べる(「字幕」で開いたダイアログに、その言語のものを入れる)
   const translations = translationsFor(service);
@@ -151,7 +151,7 @@ export function renderSns() {
     hint = t("popup_sns_hint_no_text", [service.name]);
   } else {
     ready = true;
-    hint = t("popup_sns_hint_ready", [service.name, service.postLabel]);
+    hint = t("popup_sns_hint_ready", [service.name, postLabelOf(service)]);
     if (settings.some((r) => r.setting.kind !== "tags" && r.setting.kind !== "image")) hint += t("popup_sns_hint_settings");
     if (settings.some((r) => r.setting.kind === "image")) hint += t("popup_sns_hint_image");
     if (translations) hint += t("popup_sns_hint_translations");

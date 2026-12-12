@@ -5,6 +5,8 @@
 // - ツールバーのアイコンを押したタブにだけ、activeTab で 1 回動かす(ホストの権限は増やさない)
 // - サービスごとの欄(セレクタ)は shared/sns-<サービス>.ts に書き、shared/sns-services.ts で並べる
 
+import { getUiLang, listSep, t } from "./messages";
+
 /** md の front matter で、サービスのキャプションに使う項目の名前(note には入れない) */
 export const SNS_FRONT_MATTER_KEYS = [
   "x",
@@ -44,6 +46,8 @@ export type SnsField = {
   key: SnsFrontMatterKey;
   /** ポップアップの知らせに出す、欄の名前(「キャプション」「タイトル」など) */
   label: string;
+  /** ブラウザの表示言語が日本語以外のときに出す名前(英語の画面に出る名前)。無ければ label */
+  labelEn?: string;
   /**
    * 欄のセレクタ。上から順に試し、当たったものを使う。当たった要素が書ける欄(contenteditable・input・textarea)でなければ、その中の書ける欄を使う。
    * 画面が変わって当たらなくなったら、ここに足す(古いものは消さない)
@@ -297,7 +301,7 @@ export function readSnsAccount(spec: SnsAccountSpec): SnsAccount | null {
 }
 
 /** たたまれた設定を開くボタン(SnsService.expand) */
-export type SnsExpand = { label: string; selectors: string[]; collapsedText: string[] };
+export type SnsExpand = { label: string; labelEn?: string; selectors: string[]; collapsedText: string[] };
 
 /** 対応するサービス 1 つ */
 export type SnsService = {
@@ -314,6 +318,8 @@ export type SnsService = {
   fields: SnsField[];
   /** 人が押すボタンの名前(知らせに出す。拡張は押さない) */
   postLabel: string;
+  /** ブラウザの表示言語が日本語以外のときに出す、人が押すボタンの名前(英語の画面に出る名前)。無ければ postLabel */
+  postLabelEn?: string;
   /**
    * 入れ終えた知らせ(ok)を、最初からたたんで(右下の小さな印で)出す。知らせが投稿のボタン(postLabel)に重なって見えなくなるサービス(Threads)。
    * 入らなかった知らせ(error)はたたまない
@@ -333,6 +339,8 @@ export type SnsService = {
   account?: SnsAccountSpec;
   /** 欄が見つからないときに、開く画面を案内する文 */
   openHint: string;
+  /** ブラウザの表示言語が日本語以外のときの openHint。無ければ openHint */
+  openHintEn?: string;
   /** 文字数の上限(あれば、ポップアップに「約 N/上限」を出す。超えても止めない) */
   maxWeight?: number;
   /** 文字数の数え方(maxWeight があるとき)。書かなければ 1 文字 1 */
@@ -349,6 +357,8 @@ export type SnsScreen = {
   id: string;
   /** 知らせに出す段の名前(「切り取る」など) */
   label: string;
+  /** ブラウザの表示言語が日本語以外のときに出す段の名前。無ければ label */
+  labelEn?: string;
   /** その段の画面の見出し(scope の中の見出しの文字。日本語と英語)。どれかと同じなら、その段 */
   headings: string[];
   /** 見出しで決まらないとき、どれかが scope の中に出ていれば、その段 */
@@ -392,19 +402,21 @@ export type SnsSetting =
   | {
       key: SnsFrontMatterKey;
       label: string;
+      labelEn?: string;
       kind: "choice";
       choices: Record<string, string[]>;
       aliases?: Record<string, string>;
       /** ボタンが隠れているとき(たたまれた枠の中)に、先に 1 回押して開くもの(YouTube の「年齢制限(詳細設定)」) */
       reveal?: string[];
     }
-  | { key: SnsFrontMatterKey; label: string; kind: "tags"; selectors: string[] }
-  | { key: SnsFrontMatterKey; label: string; kind: "switch"; selectors: string[]; rowText: string[]; absentIsOff?: boolean }
-  | { key: SnsFrontMatterKey; label: string; kind: "checklist"; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] } }
-  | { key: SnsFrontMatterKey; label: string; kind: "image"; selectors: string[] }
+  | { key: SnsFrontMatterKey; label: string; labelEn?: string; kind: "tags"; selectors: string[] }
+  | { key: SnsFrontMatterKey; label: string; labelEn?: string; kind: "switch"; selectors: string[]; rowText: string[]; absentIsOff?: boolean }
+  | { key: SnsFrontMatterKey; label: string; labelEn?: string; kind: "checklist"; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] } }
+  | { key: SnsFrontMatterKey; label: string; labelEn?: string; kind: "image"; selectors: string[] }
   | {
       key: SnsFrontMatterKey;
       label: string;
+      labelEn?: string;
       kind: "menu";
       /** 選ぶ項目を出すボタン(項目が出ていなければ 1 回押す) */
       trigger: string[];
@@ -877,61 +889,92 @@ export function snsRequests(service: SnsService, texts: Partial<Record<SnsFrontM
     .map((f) => ({ field: f, request: { selectors: f.selectors, text: texts[f.key]!, replace: f.replace === true } }));
 }
 
+/** 知らせに出す名前(欄・設定・段)。ブラウザの表示言語が日本語以外で、英語の名前があれば英語 */
+export function shownLabel(x: { label: string; labelEn?: string }): string {
+  return getUiLang() !== "ja" && x.labelEn ? x.labelEn : x.label;
+}
+
+/** 知らせに出す、人が押すボタンの名前 */
+export function postLabelOf(service: Pick<SnsService, "postLabel" | "postLabelEn">): string {
+  return getUiLang() !== "ja" && service.postLabelEn ? service.postLabelEn : service.postLabel;
+}
+
+/** 知らせに出す、開く画面の案内 */
+export function openHintOf(service: Pick<SnsService, "openHint" | "openHintEn">): string {
+  return getUiLang() !== "ja" && service.openHintEn ? service.openHintEn : service.openHint;
+}
+
+/** 知らせに出す、md に書ける値の並び(英語では はい・いいえ を yes・no と出す。md はどちらでも受ける) */
+function choiceNames(choices: Record<string, string[]> | undefined): string {
+  const en: Record<string, string> = { はい: "yes", いいえ: "no" };
+  return Object.keys(choices ?? {})
+    .map((k) => (getUiLang() !== "ja" ? (en[k] ?? k) : k))
+    .join(listSep());
+}
+
+type ShownField = { label: string; labelEn?: string; choices?: Record<string, string[]> };
+
 /** 入れられなかった項目の、知らせる文(「」で項目の名前を囲む) */
-export function problemOf(f: { label: string; choices?: Record<string, string[]> }, result: SnsFieldResult): string {
+export function problemOf(f: ShownField, result: SnsFieldResult): string {
+  const label = shownLabel(f);
   switch (result) {
     case "notFound":
-      return `「${f.label}」の欄が見つかりませんでした`;
+      return t("sns_field_not_found", [label]);
     case "many":
-      return `「${f.label}」の欄が 2 つ以上あり、どれに入れるか分かりませんでした`;
+      return t("sns_field_many", [label]);
     case "invalid":
-      return `「${f.label}」の値が分かりませんでした(${Object.keys(f.choices ?? {}).join("・")} のどれかで書いてください)`;
+      return t("sns_field_invalid", [label, choiceNames(f.choices)]);
     case "notEmpty":
-      return `「${f.label}」の欄にもう文字があるので、消さずに止めました`;
+      return t("sns_field_not_empty", [label]);
     case "missingItem":
-      return `「${f.label}」に、md に書いた名前の項目が見つかりませんでした(YouTube の画面に出る名前と同じか確かめてください。見つかったものにはチェックを入れました)`;
+      return t("sns_field_missing_item", [label]);
     case "missingFile":
-      return `「${f.label}」の画像が見つかりませんでした(md に書いた画像を、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)`;
+      return t("sns_field_missing_file", [label]);
     case "wrongType":
-      return `「${f.label}」に、この種類の画像は入れられません(JPG か PNG にしてください)`;
+      return t("sns_field_wrong_type", [label]);
     case "pressDone":
-      return `「${f.label}」にチェックを入れました。開いているダイアログの「完了」を自分で押してください`;
+      return t("sns_field_press_done", [label]);
     default:
-      return `「${f.label}」の欄に入れられませんでした`;
+      return t("sns_field_failed", [label]);
   }
 }
 
 /** 「詳細」に出す、項目 1 つの結果の行(✓ は入れた・⚠ は自分の操作が要る・✗ は入れられなかった) */
-export function snsResultLine(f: { label: string; choices?: Record<string, string[]> }, result: SnsFieldResult): string {
-  if (result === "filled") return `✓ 「${f.label}」に入れました`;
+export function snsResultLine(f: ShownField, result: SnsFieldResult): string {
+  if (result === "filled") return `✓ ${t("sns_field_filled", [shownLabel(f)])}`;
   return `${result === "pressDone" ? "⚠" : "✗"} ${problemOf(f, result)}`;
+}
+
+/** 名前を「」(英語は "")で囲んで並べる */
+export function quotedList(labels: readonly string[]): string {
+  return labels.map((l) => t("sns_quote", [l])).join(listSep());
 }
 
 /** fillSnsFields の結果を、ポップアップに出す文にする */
 export function snsFillMessage(
   service: SnsService,
-  fields: Array<Pick<SnsField, "label"> & { choices?: Record<string, string[]> }>,
+  fields: Array<Pick<SnsField, "label" | "labelEn"> & { choices?: Record<string, string[]> }>,
   results: SnsFieldResult[] | undefined,
 ): { text: string; error: boolean } {
   if (!results || results.length !== fields.length) {
-    return { text: `${service.name} の投稿画面に入れられませんでした。${service.openHint}`, error: true };
+    return { text: t("sns_fill_failed_hint", [service.name, openHintOf(service)]), error: true };
   }
-  const filled = fields.filter((_, i) => results[i] === "filled").map((f) => f.label);
+  const filled = fields.filter((_, i) => results[i] === "filled").map((f) => shownLabel(f));
   const problems = fields.flatMap((f, i) => (results[i] === "filled" ? [] : [problemOf(f, results[i]!)]));
   // 「詳細」で開く、項目ごとの結果(note の知らせと同じく、✓ は入れた・⚠ は自分の操作が要る・✗ は入れられなかった)
   const lines = fields.map((f, i) => snsResultLine(f, results[i]!));
   const details = `\n\n${lines.join("\n")}`;
   if (problems.length === 0) {
     // 項目が多いと 1 行に収まらないので、数だけを出す(どれに入れたかは「詳細」で見る)
-    const what = filled.length > 3 ? `${filled.length} 項目` : filled.map((l) => `「${l}」`).join("・");
+    const what = filled.length > 3 ? t("sns_items_count", [filled.length]) : quotedList(filled);
     return {
-      text: `${service.name} の${what}に入れました。動画を選んで、中身を確かめてから、自分で「${service.postLabel}」を押してください。${details}`,
+      text: `${t("sns_filled_check_post", [service.name, what, postLabelOf(service)])}${details}`,
       error: false,
     };
   }
-  const head = filled.length ? (filled.length > 3 ? `${filled.length} 項目には入れました。` : `${filled.map((l) => `「${l}」`).join("・")}には入れました。`) : "";
+  const head = filled.length ? t("sns_filled_some", [filled.length > 3 ? t("sns_items_count", [filled.length]) : quotedList(filled)]) : "";
   // 画面を開き直す案内は、何も入らなかったときだけ(入ったものがあれば、開いている画面は合っている)
-  const hint = results.some((r) => r === "notFound") && filled.length === 0 ? service.openHint : results.some((r) => r === "notEmpty") ? "欄を空にしてから、もう一度押してください。" : "";
-  const body = problems.length > 3 ? `${problems.length} 項目に入れられませんでした(「詳細」で確かめてください)` : problems.join("。");
-  return { text: `${head}${body}。${hint}${details}`, error: true };
+  const hint = results.some((r) => r === "notFound") && filled.length === 0 ? openHintOf(service) : results.some((r) => r === "notEmpty") ? t("sns_empty_then_retry") : "";
+  const body = problems.length > 3 ? t("sns_items_failed_count", [problems.length]) : problems.join(t("sentence_sep"));
+  return { text: `${head}${body}${t("sentence_sep")}${hint}${details}`, error: true };
 }
