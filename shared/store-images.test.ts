@@ -5,8 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, describe, it } from "node:test";
 import { chromium, type Browser } from "playwright";
-import { acceptsFile, deleteImages, findImageFields, planImages, storeImageFiles, uploadImages } from "../tools/lib/store-images.js";
-import { descriptionIsJapanese } from "../tools/lib/store-run.js";
+import { acceptsFile, deleteImages, findImageFields, planImages, storeImageFiles, targetScope, uploadImages } from "../tools/lib/store-images.js";
 import { clickDeleteImage } from "../tools/lib/store-fill.js";
 
 const EXT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "extension");
@@ -302,51 +301,46 @@ describe("スクリーンショットの欄が、ローカライズ版と全言�
     await browser?.close();
   });
 
-  it("日本語は全言語向けの欄だけを見て、入れる(ローカライズ版の欄には入れない)", async () => {
-    const page = await browser.newPage();
-    await page.setContent(HTML_SCOPED(0, 5));
-    const shots = (await findImageFields(page)).filter((f) => f.kind === "screenshot");
-    assert.deepEqual(shots.map((f) => [f.scope, f.existing]), [["global", 5]]);
-    assert.ok(planImages(await findImageFields(page), ja, true).every((p) => !("skip" in p)));
-    assert.equal(await deleteImages(page, "screenshot", false, 2000), 5);
-    assert.equal(await uploadImages(page, "screenshot", ja.screenshot, 10_000), 5);
-    assert.deepEqual(await page.evaluate("window.uploaded"), [1, 2, 3, 4, 5].map((i) => `global:screenshot-${i}.png`));
+  it("入れる区分は、日本語が日本語のローカライズ版、英語が全言語向け(日本語以外の言語の人に英語が出る)", () => {
+    assert.equal(targetScope("ja"), "localized");
+    assert.equal(targetScope("en"), "global");
   });
 
-  it("英語はローカライズ版の欄だけを見て、入れる(全言語向けの画像は消さない)", async () => {
+  it("日本語はローカライズ版の欄だけを見て、入れる(全言語向けの画像は消さない)", async () => {
     const page = await browser.newPage();
     await page.setContent(HTML_SCOPED(2, 5));
-    const shots = (await findImageFields(page, "en")).filter((f) => f.kind === "screenshot");
+    const shots = (await findImageFields(page, "localized")).filter((f) => f.kind === "screenshot");
     assert.deepEqual(shots.map((f) => [f.scope, f.existing]), [["localized", 2]]);
-    const plan = planImages(await findImageFields(page, "en"), en, true).find((p) => p.kind === "screenshot")!;
+    const plan = planImages(await findImageFields(page, "localized"), ja, true).find((p) => p.kind === "screenshot")!;
     assert.ok(!("skip" in plan), JSON.stringify(plan));
-    assert.equal(await deleteImages(page, "screenshot", false, 2000, "en"), 2);
-    assert.equal(await uploadImages(page, "screenshot", en.screenshot, 10_000, "en"), 5);
+    assert.equal(await deleteImages(page, "screenshot", false, 2000, "localized"), 2);
+    assert.equal(await uploadImages(page, "screenshot", ja.screenshot, 10_000, "localized"), 5);
     assert.deepEqual(await page.evaluate("window.uploaded"), [1, 2, 3, 4, 5].map((i) => `local:screenshot-${i}.png`));
-    assert.equal((await findImageFields(page)).find((f) => f.kind === "screenshot")!.existing, 5);
+    assert.equal((await findImageFields(page, "global")).find((f) => f.kind === "screenshot")!.existing, 5);
+  });
+
+  it("英語は全言語向けの欄だけを見て、入れる(ローカライズ版の欄には入れない)", async () => {
+    const page = await browser.newPage();
+    await page.setContent(HTML_SCOPED(0, 5));
+    const shots = (await findImageFields(page, "global")).filter((f) => f.kind === "screenshot");
+    assert.deepEqual(shots.map((f) => [f.scope, f.existing]), [["global", 5]]);
+    assert.ok(planImages(await findImageFields(page, "global"), en, true).find((p) => p.kind === "screenshot" && !("skip" in p)));
+    assert.equal(await deleteImages(page, "screenshot", false, 2000, "global"), 5);
+    assert.equal(await uploadImages(page, "screenshot", en.screenshot, 10_000, "global"), 5);
+    assert.deepEqual(await page.evaluate("window.uploaded"), [1, 2, 3, 4, 5].map((i) => `global:screenshot-${i}.png`));
   });
 
   it("区分のある画面で、入れる区分の欄が無ければ、もう一方の区分には入れない", async () => {
     const page = await browser.newPage();
     await page.setContent(HTML_SCOPED(0, 5).replace(/<section><h3>ローカライズ版アセット[^]*?<\/section>/, ""));
-    const plan = planImages(await findImageFields(page, "en"), en).find((p) => p.kind === "screenshot")!;
+    const plan = planImages(await findImageFields(page, "localized"), ja).find((p) => p.kind === "screenshot")!;
     assert.deepEqual(plan, { kind: "screenshot", skip: "欄が見つからない" });
   });
 
   it("区分の見出しが無い画面(前の画面)では、言語によらず 1 つの欄に入れる", async () => {
     const page = await browser.newPage();
     await page.setContent(HTML(0));
-    const shots = (await findImageFields(page, "en")).filter((f) => f.kind === "screenshot");
+    const shots = (await findImageFields(page, "localized")).filter((f) => f.kind === "screenshot");
     assert.deepEqual(shots.map((f) => f.scope), [null]);
-  });
-
-  it("英語の画像の前に、画面の「説明」が日本語かを見る(言語の切り替え忘れ)", async () => {
-    const page = await browser.newPage();
-    await page.setContent(`<label for="d">説明</label><textarea id="d">ブラウザの拡張です</textarea>`);
-    assert.equal(await descriptionIsJapanese(page), true);
-    await page.setContent(`<label for="d">説明</label><textarea id="d">A browser extension</textarea>`);
-    assert.equal(await descriptionIsJapanese(page), false);
-    await page.setContent(`<p>説明の欄なし</p>`);
-    assert.equal(await descriptionIsJapanese(page), false);
   });
 });

@@ -9,7 +9,7 @@ import { canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDr
 import { CERTIFICATIONS, DATA_TYPES, parseListing, parseListingEn, type StoreItem } from "../tools/lib/store-listing.js";
 import { STORE_FORBIDDEN_CLICK_SUBSTRINGS, isForbiddenClickTextWith } from "../shared/forbidden-click.js";
 import { PassThrough } from "node:stream";
-import { fillAll, fillPage, switchLanguage, waitEnter } from "../tools/lib/store-run.js";
+import { fillAll, fillPage, finish, switchLanguage, waitEnter } from "../tools/lib/store-run.js";
 
 const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
 const LISTING_EN_MD = readFileSync(new URL("../extension/store/en/listing.md", import.meta.url), "utf8");
@@ -500,5 +500,24 @@ describe("--lang=en: 「編集中の言語」を英語に切り替える", () =>
     const logs: string[] = [];
     assert.equal(await switchLanguage(p, "en", (s) => logs.push(s), 500), false);
     assert.match(logs.join("\n"), /見つからず/);
+  });
+});
+
+describe("--save で、保存するものが無いとき(画像は入れた時点で保存される。2026-12)", () => {
+  let browser: Browser;
+  before(async () => {
+    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
+  });
+  after(async () => {
+    await browser?.close();
+  });
+
+  it("「下書きとして保存する」が押せない状態なら、押さずに済ませて true", async () => {
+    const p = await browser.newPage();
+    await p.setContent(`<button disabled onclick="window.saved = true">下書きとして保存する</button>`);
+    const logs: string[] = [];
+    assert.equal(await finish(p, true, { save: true, confirm: async () => {}, log: (s) => logs.push(s) }), true);
+    assert.equal(await p.evaluate("window.saved ?? false"), false);
+    assert.match(logs.join("\n"), /保存するものが無い/);
   });
 });
