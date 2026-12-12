@@ -11,6 +11,7 @@ import { SNS_FRONT_MATTER_KEYS, type SnsFrontMatterKey } from "./sns.js";
 import { mergeYoutubeTranslations, readYoutubeTranslations, readYoutubeTranslationsFromCodes, type YoutubeTranslations } from "./sns-youtube-translations.js";
 import { findFolderMarkdown, type GetContents } from "./github-folder.js";
 import { PAYWALL_MARKER, findMarkerLines, makePaywallToken, markerLinesInCode, replacePaywallMarker, takePaywallAnchor } from "./paywall.js";
+import { t as msg } from "./messages";
 
 export type FrontMatter = {
   title?: string;
@@ -108,10 +109,10 @@ export function resolveArticleUrl(input: string): { mdUrl: string; baseUrl: stri
   } else if (u.hostname === "github.com") {
     // /owner/repo/(tree|blob)/branch/path...
     const m = u.pathname.match(/^\/([^/]+)\/([^/]+)\/(?:tree|blob)\/(.+)$/);
-    if (!m) throw new Error(`GitHub の tree/blob URL として解釈できません: ${input}`);
+    if (!m) throw new Error(msg("msg_gh_url_bad", [input]));
     path = `/${m[1]}/${m[2]}/${m[3]}`;
   } else {
-    throw new Error(`対応していない URL です: ${input}`);
+    throw new Error(msg("msg_url_unsupported", [input]));
   }
 
   const raw = `https://raw.githubusercontent.com${path.replace(/\/$/, "")}`;
@@ -149,18 +150,17 @@ export async function fetchFirstMarkdown(mdUrls: readonly string[], get: (url: s
       if (!notFound || i === mdUrls.length - 1) {
         if (notFound && mdUrls.length > 1) {
           const names = mdUrls.map((u) => u.slice(u.lastIndexOf("/") + 1)).join("・");
-          throw new NoFolderArticleError(`このフォルダに記事(${names})がありません(404): ${mdUrls[0].slice(0, mdUrls[0].lastIndexOf("/"))}`);
+          throw new NoFolderArticleError(msg("msg_folder_no_article", [names, mdUrls[0].slice(0, mdUrls[0].lastIndexOf("/"))]));
         }
         throw e;
       }
     }
   }
-  throw new Error("読む md がありません");
+  throw new Error(msg("msg_no_md_to_read"));
 }
 
 /** フォルダの一覧まで 404 だったときの文(ファイルが無いのか、トークンが読めないのかは見分けられない) */
-export const FOLDER_MISSING_MESSAGE =
-  "このフォルダに記事がありません(404)。非公開リポジトリの場合、トークンの参照権限が無い場合も同様です。「使うトークン」を確かめてください。";
+export const folderMissingMessage = () => msg("msg_folder_missing");
 
 /** フォルダの URL で、article.md・post.md のどちらも無かった */
 export class NoFolderArticleError extends Error {}
@@ -182,11 +182,11 @@ export async function fetchArticleMarkdown(
     // 一覧が読めない(通信の失敗・回数の上限など)ときも、もとの「ありません(404)」の文を残し、わけを後ろに足す
     const listed: GetContents = (url) =>
       getContents(url).catch((err: unknown) => {
-        throw new NoFolderArticleError(`${(e as Error).message}(フォルダの中の一覧も読めませんでした: ${(err as Error)?.message ?? String(err)})`);
+        throw new NoFolderArticleError(msg("msg_folder_list_failed", [(e as Error).message, (err as Error)?.message ?? String(err)]));
       });
     const mdUrl = await findFolderMarkdown(baseUrl, listed);
     // フォルダの一覧も 404 なら、トークンがそのリポジトリを読めないこともある(GitHub は非公開のリポジトリを 404 で返す)
-    if (mdUrl === "missing") throw new NoFolderArticleError(`${FOLDER_MISSING_MESSAGE} ${baseUrl}`);
+    if (mdUrl === "missing") throw new NoFolderArticleError(`${folderMissingMessage()} ${baseUrl}`);
     if (!mdUrl) throw e;
     return { markdown: await (await get(mdUrl)).text(), baseUrl };
   }
@@ -212,7 +212,7 @@ export function parseFrontMatter(md: string, parseYaml: YamlParse): { data: Fron
   try {
     raw = parseYaml(block);
   } catch (e) {
-    throw new Error(`front matter が YAML として読めません: ${(e as Error).message.split("\n")[0]}`);
+    throw new Error(msg("msg_fm_yaml", [(e as Error).message.split("\n")[0]]));
   }
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return { data: {}, content: md.slice(m[0].length) };
 
@@ -270,9 +270,7 @@ export function parsePrice(v: unknown): number | undefined {
   if (typeof v === "string" && v.trim() === "") return undefined;
   const n = typeof v === "number" ? v : typeof v === "string" && /^\d+$/.test(v.trim()) ? Number(v.trim()) : NaN;
   if (!Number.isSafeInteger(n) || n <= 0) {
-    throw new Error(
-      `price は 1 以上の整数(円)で書いてください(例: price: 300)。いまの値: ${JSON.stringify(v)}`,
-    );
+    throw new Error(msg("msg_price_bad", [JSON.stringify(v)]));
   }
   return n;
 }
@@ -357,16 +355,10 @@ export function checkTarget(target: string | undefined, destination: Destination
   const t = target?.trim();
   const forNote = !t || t.toLowerCase() === "note";
   if (destination === "note" && !forNote) {
-    throw new Error(
-      `この記事は front matter に「target: ${t}」と書いてあるので、note の下書きは作りません。` +
-        "入れる先のエディタを開いてから、ツールバーのアイコンを押してください。note に入れるときは、target の行を消すか「target: note」にしてください。",
-    );
+    throw new Error(msg("msg_target_not_note", [t ?? ""]));
   }
   if (destination === "extra-site" && t?.toLowerCase() === "note") {
-    throw new Error(
-      "この記事は front matter に「target: note」と書いてあるので、今開いているページには入れません。" +
-        "note の下書きを作るときは、note か、ほかのサイトのタブでツールバーのアイコンを押してください。入れるときは、target の行を消すか、note 以外の値にしてください。",
-    );
+    throw new Error(msg("msg_target_is_note"));
   }
 }
 
@@ -417,7 +409,7 @@ export async function renderArticle(markdown: string, convert: Converters, overr
   const h1 = content.match(/^#\s+(.+)$/m)?.[1]?.trim();
   const overrideTitle = override.title?.trim();
   const title = override.final ? overrideTitle : overrideTitle || fm.title || h1;
-  if (!title) throw new Error("タイトルがありません。front matter の title に書いてください。");
+  if (!title) throw new Error(msg("msg_no_title"));
 
   // 本文の # 見出しをタイトルに使ったとき(final: 欄のタイトルがその見出しのままのとき)は、本文から落とす
   const usedH1 = Boolean(h1) && !fm.title && (override.final ? title === h1 : !overrideTitle);
@@ -445,9 +437,7 @@ export async function renderArticle(markdown: string, convert: Converters, overr
   else price = fm.price;
   if (override.ignorePaywall) paywallAnchor = undefined;
   if (paywallAnchor !== undefined && price === undefined) {
-    throw new Error(
-      `本文に「${PAYWALL_MARKER}」がありますが、price がありません。価格を入れるか、印の行を消してください。`,
-    );
+    throw new Error(msg("msg_paywall_no_price", [PAYWALL_MARKER]));
   }
 
   return {

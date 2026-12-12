@@ -114,7 +114,7 @@ export function setupGitHubTokens(): void {
     await saveGitHubTokens(r.tokens);
     renderTokenRows(r.tokens);
     await refreshGitHubTokenChoice();
-    setStatus("保存しました。", { near: "settings" });
+    setStatus(t("msg_saved"), { near: "settings" });
   });
 }
 

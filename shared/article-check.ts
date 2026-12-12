@@ -6,6 +6,7 @@
 // marked はここでは import しない(使う側の lexer を渡す。本文の変換と同じ marked・同じ拡張で読むため)。
 import { MAX_BODY_IMAGES, isLocalImageSrc } from "./body-images.js";
 import { stripHtmlComments } from "./markdown-safe.js";
+import { t } from "./messages";
 
 /** marked の lexer が返すトークンのうち、点検で使う所だけ */
 export type CheckToken = {
@@ -139,25 +140,25 @@ export function checkArticle(body: string, lex: (src: string) => CheckToken[], h
   const chars = [...text.replace(/\s+/g, "")].length;
   const minutes = Math.max(1, Math.ceil(chars / CHARS_PER_MINUTE));
   const problems: string[] = [];
-  if (headings === 0) problems.push("見出し(## と ###)が 1 つもありません");
-  if (h3BeforeH2) problems.push("最初の大見出し(##)より前に、小見出し(###)があります");
+  if (headings === 0) problems.push(t("msg_check_no_headings"));
+  if (h3BeforeH2) problems.push(t("msg_check_h3_first"));
   if (localImages.length > MAX_BODY_IMAGES) {
-    problems.push(`手元の画像が ${localImages.length} 枚あります。本文に入るのは ${MAX_BODY_IMAGES} 枚までです`);
+    problems.push(t("msg_check_too_many_images", [localImages.length, MAX_BODY_IMAGES]));
   }
   if (hasImage) {
     const missing = [...new Set(localImages)].filter((src) => !hasImage(src));
-    if (missing.length) problems.push(`md に書いたのに受け取っていない画像が ${missing.length} 枚あります: ${missing.join("、")}`);
+    if (missing.length) problems.push(t("msg_check_missing_images", [missing.length, missing.join(t("msg_check_list_sep"))]));
   }
-  if (tables && !opts.tablesAsList) problems.push(`表が ${tables} 個あります(note に入りません。箇条書きにしてください)`);
-  if (italics) problems.push(`斜体(*文字*)が ${italics} か所あります(note に斜体が無いため、文字だけ残ります)`);
-  if (html) problems.push(`HTML の書き方が ${html} か所あります(文字のまま出ます)`);
-  if (footnotes) problems.push(`脚注([^1])が ${footnotes} か所あります(文字のまま残ります)`);
-  if (tasks) problems.push(`チェックボックス(- [ ])が ${tasks} 個あります(文字のまま残ります)`);
+  if (tables && !opts.tablesAsList) problems.push(t("msg_check_tables", [tables]));
+  if (italics) problems.push(t("msg_check_italics", [italics]));
+  if (html) problems.push(t("msg_check_html", [html]));
+  if (footnotes) problems.push(t("msg_check_footnotes", [footnotes]));
+  if (tasks) problems.push(t("msg_check_tasks", [tasks]));
   return { chars, minutes, headings, images, problems, tables };
 }
 
 /** ② の下に出す 1 行。問題が無ければ ✓、あれば ⚠ と件数 */
 export function checkLine(c: ArticleCheck): string {
-  const counts = `${c.chars.toLocaleString("en-US")} 字・約 ${c.minutes} 分・見出し ${c.headings}・画像 ${c.images}`;
-  return c.problems.length ? `⚠ 点検: 気をつけること ${c.problems.length} 件(${counts})` : `✓ 点検: ${counts}`;
+  const counts = t("msg_check_counts", [c.chars.toLocaleString("en-US"), c.minutes, c.headings, c.images]);
+  return c.problems.length ? t("msg_check_problems", [c.problems.length, counts]) : t("msg_check_ok", [counts]);
 }

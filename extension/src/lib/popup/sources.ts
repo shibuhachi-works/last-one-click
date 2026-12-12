@@ -10,6 +10,7 @@ import { checkTargetNow } from "./destination";
 import { forgetSource, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./fields";
 import { imageBaseName, snsFileLabel, snsFilePaths } from "./sns-images";
 import { SUBTITLE_FILE, subtitleLanguageCode } from "../../../../shared/sns-youtube-subtitles";
+import { t } from "../i18n";
 
 export async function loadGitHubArticle(url: string, label?: string) {
   const r = await fetchMarkdownFromGitHub(url);
@@ -17,15 +18,14 @@ export async function loadGitHubArticle(url: string, label?: string) {
   forgetSource(); // 手元の md と一緒にドロップした本文の画像は、GitHub の記事には使わない
   state.baseUrl = r.baseUrl;
   fillFieldsFromMarkdown(r.markdown, { newSource: true });
-  const what = label ? `「${label}」を` : "";
-  setStatus(`${what}読み込みました。`, { near: "github" });
+  setStatus(label ? t("msg_loaded_named", [label]) : t("msg_loaded"), { near: "github" });
   checkTargetNow(); // target が入れる先と合わなければ、読み込みの知らせより先にこちらを出す
 }
 
 export async function loadMarkdownFile(file: File) {
-  if (file.size > MAX_MD_BYTES) throw new Error(`ファイルが大きすぎます(${Math.round(file.size / 1024)} KB。2 MB まで)。`);
+  if (file.size > MAX_MD_BYTES) throw new Error(t("msg_md_too_big", [Math.round(file.size / 1024)]));
   const text = await file.text();
-  if (text.includes("\u0000")) throw new Error("テキストのファイル(.md)を選んでください。");
+  if (text.includes("\u0000")) throw new Error(t("msg_md_not_text"));
   markdownEl.value = text;
   markdownBoxEl.hidden = false;
   state.baseUrl = undefined;
@@ -39,9 +39,9 @@ export async function loadMarkdownFile(file: File) {
   const hasThumbnail = /^thumbnail:/m.test(fm);
   const { titleMissing } = fillFieldsFromMarkdown(text, { newSource: true });
   setStatus(
-    `${file.name} を読み込みました。` +
-      (titleMissing ? "タイトルを入れてください。" : "") +
-      (hasThumbnail ? "見出し画像も選んでください。" : ""),
+    t("msg_md_loaded", [file.name]) +
+      (titleMissing ? t("msg_enter_title") : "") +
+      (hasThumbnail ? t("msg_pick_thumb_too") : ""),
     { error: titleMissing, near: "drop" },
   );
   checkTargetNow(); // target が入れる先と合わなければ、読み込みの知らせより先にこちらを出す
@@ -52,14 +52,14 @@ export async function loadMarkdownFile(file: File) {
 }
 
 /** ① の「md を貼り付ける」で読み込んだときに、md ファイルの名前の代わりに出す名前(#226) */
-export const PASTED_MD_NAME = "貼り付けた md";
+export const pastedMdName = () => t("msg_pasted_md_name");
 
 /**
  * ① の「md を貼り付ける」(#226)。md ファイルを選んだときと同じ読み方をする(front matter・大きさの上限・知らせも同じ)。
  * 貼った文字は、ファイルのときと同じくこのポップアップの中にだけ置き、どこにも送らない
  */
 export async function loadPastedMarkdown(text: string) {
-  await loadMarkdownFile(new File([text], PASTED_MD_NAME, { type: "text/markdown" }));
+  await loadMarkdownFile(new File([text], pastedMdName(), { type: "text/markdown" }));
 }
 
 /** md に書いていない字幕ファイルを、md と同じフォルダの ./名前 として覚える(md に書いて受け取り済みのファイルは足さない) */
@@ -77,7 +77,7 @@ export async function loadLooseFiles(files: File[]) {
   // md を先に読む
   if (md) {
     await loadMarkdownFile(md);
-    got.push(`md ファイル: ${md.name}`);
+    got.push(t("msg_got_md", [md.name]));
   }
   const names = localImageNames(markdownEl.value);
   // md の SNS の画像の設定(youtube_thumbnail など)に書いた名前の画像は、そちらに使う(見出し画像にはしない)
@@ -95,7 +95,7 @@ export async function loadLooseFiles(files: File[]) {
   const thumb = imgs.find((f) => !names.has(f.name.toLowerCase()) && !sns.includes(f));
   if (thumb) {
     setThumbnailFile(thumb);
-    got.push(`見出し画像: ${thumb.name}`);
+    got.push(t("msg_got_thumb", [thumb.name]));
   }
   if (body.length) {
     // 同じ名前の画像をもう一度ドロップしたら、新しいほうに置き換える
@@ -103,15 +103,15 @@ export async function loadLooseFiles(files: File[]) {
     // フォルダ・ZIP で見つけた同じ名前の画像より、あとからドロップしたほうを使う
     for (const [src, f] of state.bodyImagesBySrc) if (body.some((b) => b.name.toLowerCase() === f.name.toLowerCase())) state.bodyImagesBySrc.delete(src);
     renderPicked();
-    got.push(`本文の画像: ${body.length} 枚`);
+    got.push(t("msg_got_body_images", [body.length]));
   }
   if (sns.length) {
     renderPicked();
     got.push(...sns.map((f) => `${snsFileLabel(f)}: ${f.name}`));
   }
   const ignored = files.filter((f) => f !== md && !body.includes(f) && f !== thumb && !sns.includes(f)).length;
-  if (ignored) got.push(`(ほか ${ignored} 個は使いません)`);
-  setStatus(`${got.join(" / ")} を受け取りました。`, { near: "drop" });
+  if (ignored) got.push(t("msg_got_ignored", [ignored]));
+  setStatus(t("msg_received", [got.join(" / ")]), { near: "drop" });
   checkTargetNow(); // target が入れる先と合わなければ、受け取りの知らせより先にこちらを出す
 }
 
@@ -134,7 +134,7 @@ export async function loadBundle(items: Array<{ path: string; file: File }>, lab
   const body = [...new Set(bySrc.values())];
   state.bodyImagesBySrc = bySrc;
   state.bodyImageFiles = body;
-  const got = [`md ファイル: ${md.path}`];
+  const got = [t("msg_got_md", [md.path])];
   let thumbName: string | undefined;
   try {
     thumbName = parseFrontMatter(markdownEl.value, parseYaml).data.thumbnail;
@@ -144,7 +144,7 @@ export async function loadBundle(items: Array<{ path: string; file: File }>, lab
   const thumb = findThumbnail(imgs, md.path, thumbName);
   if (thumb) {
     setThumbnailFile(thumb.file);
-    got.push(`見出し画像: ${thumb.file.name}`);
+    got.push(t("msg_got_thumb", [thumb.file.name]));
   }
   const others = items.filter((i) => i !== md);
   for (const p of snsFilePaths(markdownEl.value)) {
@@ -158,9 +158,9 @@ export async function loadBundle(items: Array<{ path: string; file: File }>, lab
     if (i.path === mdDir + name && SUBTITLE_FILE.test(name) && subtitleLanguageCode(name)) addAutoSubtitle(name, i.file);
   }
   renderPicked();
-  if (body.length) got.push(`本文の画像: ${body.length} 枚`);
+  if (body.length) got.push(t("msg_got_body_images", [body.length]));
   for (const f of state.snsFiles.values()) got.push(`${snsFileLabel(f)}: ${f.name}`);
-  const missingThumb = thumbName && !thumb ? `\n見出し画像(${thumbName})が見つかりません。選んでください。` : "";
-  setStatus(`${label} から ${got.join(" / ")} を受け取りました。${missingThumb}`, { near: "drop" });
+  const missingThumb = thumbName && !thumb ? t("msg_thumb_missing_pick", [thumbName]) : "";
+  setStatus(t("msg_received_from", [label, got.join(" / ")]) + missingThumb, { near: "drop" });
   checkTargetNow(); // target が入れる先と合わなければ、受け取りの知らせより先にこちらを出す
 }

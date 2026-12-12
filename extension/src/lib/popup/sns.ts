@@ -199,14 +199,14 @@ export async function fillSns() {
     const plan: SnsPlan = { tabId: target.tabId, serviceId: service.id, texts, translations, subtitles, files: await collectSnsFiles(paths) };
     const res = (await chrome.runtime.sendMessage({ type: "snsFill", plan } satisfies Message).catch((e: unknown) => ({ ok: false, error: (e as Error).message }))) as SnsFillResponse | undefined;
     if (!res?.ok) {
-      setStatus(res?.error ?? `${service.name} のタブに入れられませんでした。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`, { error: true, near: "sns" });
+      setStatus(res?.error ?? t("msg_sns_fill_failed", [service.name]), { error: true, near: "sns" });
       return;
     }
-    setStatus(`${service.name} に入れ始めました。続きは ${service.name} の画面の右下の知らせで案内します。`, { near: "sns" });
+    setStatus(t("msg_sns_fill_started", [service.name]), { near: "sns" });
     // ツールバーのポップアップは閉じる(閉じるとタブに戻る)。SNS はツールバーのポップアップからだけ入れる(isWindow では押せない)
     window.close();
   } catch (e) {
-    setStatus(`${service.name} のタブに入れられませんでした(${(e as Error).message})。${service.name} のタブでツールバーのアイコンを押して、ポップアップを開き直してください。`, { error: true, near: "sns" });
+    setStatus(t("msg_sns_fill_failed_why", [service.name, (e as Error).message]), { error: true, near: "sns" });
   } finally {
     filling = false;
     renderSns();

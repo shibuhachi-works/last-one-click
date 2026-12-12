@@ -1965,4 +1965,36 @@ describe("ブラウザの表示言語が英語のとき、ポップアップが�
     assert.deepEqual(errors, []);
     await popup.close();
   });
+
+  it("md を読み込んだあとの知らせ・点検・一覧も英語になる", async () => {
+    const popup = await context.newPage();
+    const errors: string[] = [];
+    popup.on("pageerror", (e) => errors.push(e.message));
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await popup.waitForTimeout(500);
+    // 表を箇条書きにするのを外しておき、表を気をつけることに数えさせる
+    // (たたんだ「記事の設定」の中にあるので、押す代わりに値を変えて change を出す)
+    await popup.locator("#tables-as-list").evaluate((el) => {
+      (el as HTMLInputElement).checked = false;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const md = "---\ntitle: Hello\nthumbnail: ./cover.png\n---\n\n### Sub first\n\n## Intro\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nSome *italic* text.\n";
+    await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+    await popup.waitForTimeout(500);
+    assert.equal((await popup.locator("#status-drop").textContent())?.trim(), "Loaded post.md. Please choose the header image too.");
+    assert.match((await popup.locator("#article-check-line").textContent()) ?? "", /^⚠ Check: to watch: 3 \(/);
+    const problems = await popup.locator("#article-check-list li").allTextContents();
+    assert.deepEqual(problems, [
+      "There is a subheading (###) before the first heading (##)",
+      "Tables: 1 (note has no tables; turn them into lists)",
+      "Italics (*text*): 1 (note has no italics, so only the text stays)",
+    ]);
+    assert.match((await popup.locator("#picked").textContent()) ?? "", /md file: post\.md/);
+    assert.equal((await popup.locator("#article-options-on").textContent())?.trim(), "(contents)");
+    // 知らせ・点検・②の一覧に、日本語(ひらがな・カタカナ・漢字)が残っていない
+    const texts = await popup.locator(".status, #article-check, #article-check-ok, #fields-summary, #picked").allTextContents();
+    assert.deepEqual(texts.filter((x) => /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(x)), []);
+    assert.deepEqual(errors, []);
+    await popup.close();
+  });
 });

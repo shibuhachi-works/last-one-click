@@ -3,6 +3,7 @@
 // 流れ: PR の URL → API で PR(最新のコミットの SHA・どのリポジトリのブランチか)と変わったファイルを読む
 // → 変わった記事(article.md・post.md。どちらも無ければ、ほかの .md)を選ぶ → そのコミットの raw URL で読む(ブランチ名では読まない。押した時点の中身にする)。
 // API(api.github.com)は CORS がどこからでも開いているので、拡張の権限は増やさない。
+import { t } from "./messages";
 
 export const API_HOST = "api.github.com";
 
@@ -100,9 +101,9 @@ export function pullHead(info: PullInfo): { repo: string; sha: string } {
   const repo = info?.head?.repo?.full_name ?? "";
   const sha = info?.head?.sha ?? "";
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
-    throw new Error("この PR のリポジトリが見つかりません。");
+    throw new Error(t("msg_pr_no_repo"));
   }
-  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("この PR の最新のコミットが読めませんでした。");
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error(t("msg_pr_no_sha"));
   return { repo, sha };
 }
 
@@ -133,23 +134,23 @@ export async function findPullArticles(
   const files: PullFile[] = [];
   for (let page = 1; page <= MAX_FILE_PAGES; page++) {
     const got = await getJson(pullFilesApiUrl(ref, page));
-    if (!Array.isArray(got)) throw new Error("この PR の変わったファイルが読めませんでした。");
+    if (!Array.isArray(got)) throw new Error(t("msg_pr_no_files"));
     files.push(...(got as PullFile[]));
     if (got.length < FILES_PER_PAGE) break;
   }
   const names = pickPullArticles(files);
-  if (names.length === 0) throw new Error(`この PR には記事(.md)がありません: ${ref.repo}#${ref.number}`);
+  if (names.length === 0) throw new Error(t("msg_pr_no_articles", [`${ref.repo}#${ref.number}`]));
   return { head, articles: names.map((filename) => ({ filename, label: pullArticleLabel(filename), url: pullArticleUrl(head, filename) })) };
 }
 
 /** API が返した失敗を、読む人向けの文にする */
 export function pullApiError(status: number, ref: PullRef, rateLimited: boolean): string {
-  if (rateLimited) return "GitHub の回数の上限です。\nしばらく待つか、GitHub トークンを入れてください。";
-  if (status === 404) return `PR が見つかりません: ${ref.repo}#${ref.number}。\n非公開のリポジトリなら、GitHub トークンを入れてください。`;
-  if (status === 401) return "GitHub トークンが使えません。";
+  if (rateLimited) return t("msg_gh_rate_limited");
+  if (status === 404) return t("msg_pr_not_found", [`${ref.repo}#${ref.number}`]);
+  if (status === 401) return t("msg_gh_token_invalid");
   // トークンは通ったが、PR を読む権限が無い(記事を読む「Contents: Read」だけのトークンなど)。回数の上限は上で別に知らせる
   if (status === 403) {
-    return `この PR を読めません: ${ref.repo}#${ref.number}。\nGitHub トークンに「Pull requests: Read」の権限を付けてください。`;
+    return t("msg_pr_forbidden", [`${ref.repo}#${ref.number}`]);
   }
-  return `PR を読めませんでした(${status}): ${ref.repo}#${ref.number}`;
+  return t("msg_pr_read_failed", [status, `${ref.repo}#${ref.number}`]);
 }

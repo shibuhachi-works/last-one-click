@@ -4,6 +4,7 @@
 // 中身の関数は lib/popup/ にある(状態は lib/popup/state.ts、画面の要素は lib/popup/elements.ts)。
 // 画面の言葉(日本語・英語)は、ほかより先に入れ替える(lib/popup/localize.ts)。
 import "./lib/popup/localize";
+import { t } from "./lib/i18n";
 import { checkSelectorsUrl } from "../../shared/selectors-url";
 import { VERSION_TAPS, nextTapCount, versionTapMessage } from "../../shared/version-egg";
 import { parsePullUrl } from "../../shared/github-pr";
@@ -91,9 +92,9 @@ if (isWindow) {
     renderAccountTarget();
     if (h.rewriteTabId !== undefined) void refreshRewriteTarget(h.rewriteTabId);
     if (h.skippedImageName) {
-      setStatus(`見出し画像「${h.skippedImageName}」は大きいので引き継げませんでした。もう一度選んでください。`, { error: true, near: "drop" });
+      setStatus(t("msg_thumb_not_carried", [h.skippedImageName]), { error: true, near: "drop" });
     } else if (h.markdown || h.thumbnail || h.pasteMd) {
-      setStatus("入力途中の内容を引き継ぎました。", { near: "drop" });
+      setStatus(t("msg_carried_over"), { near: "drop" });
     }
     // 引き継いだ md に合わせて、作成のボタン・③ の薄さを直す(target が合わなければ、引き継ぎの知らせより先にこちらを出す。#194)
     checkTargetNow();
@@ -194,7 +195,7 @@ advancedToggle.addEventListener("change", async () => {
   const next = advancedToggle.checked;
   await chrome.storage.local.set({ [STORAGE.advancedMode]: next });
   applyAdvanced(next);
-  setStatus(next ? "表示しました。" : "隠しました。", { near: "advanced" });
+  setStatus(next ? t("msg_shown") : t("msg_hidden"), { near: "advanced" });
 });
 // 上級者向けで、たたんだファイル・貼り付けを出す・たたむ
 setupFileSourceToggle();
@@ -215,7 +216,7 @@ $("save-selectors").addEventListener("click", async () => {
   }
   await chrome.storage.local.set({ [STORAGE.selectorsUrl]: $<HTMLInputElement>("selectors-url").value.trim() });
   await chrome.storage.local.remove(STORAGE.selectorsCache);
-  setStatus("保存しました。", { near: "selectors" });
+  setStatus(t("msg_saved"), { near: "selectors" });
 });
 
 // 診断:アクティブなタブ(note)の content script にレポートを作らせてコピーする。
@@ -228,12 +229,12 @@ $("diagnose").addEventListener("click", async () => {
       throw new Error("このサイトは、まだ使えるようにしていません。案内の「使えるようにする」を押してください。");
     }
     const tab = extraTab ?? (await findNoteTab());
-    if (!tab?.id) throw new Error("note のエディタを開いてから押してください。");
+    if (!tab?.id) throw new Error(t("msg_open_note_editor_first"));
     const res = (await chrome.tabs.sendMessage(tab.id, { type: "diagnose" } satisfies Message).catch(() => null)) as
       | DiagnoseResponse
       | null;
     if (!res) {
-      throw new Error(extraTab ? "今開いているページを再読み込みしてから、もう一度押してください。" : "note のタブを再読み込みしてから、もう一度押してください。");
+      throw new Error(extraTab ? "今開いているページを再読み込みしてから、もう一度押してください。" : t("msg_reload_note_tab"));
     }
     if (!res.ok) throw new Error(res.error);
     out.value = res.report;
@@ -241,7 +242,7 @@ $("diagnose").addEventListener("click", async () => {
     // 取得と同時にコピーも試す(別ウィンドウ等でクリップボードが使えないことがあるので、失敗しても結果は欄に残す)
     const copied = await navigator.clipboard.writeText(res.report).then(() => true, () => false);
     if (copied) showCopied();
-    setStatus(copied ? "コピーしました。" : "取得しました。「コピー」を押してください。", { near: "diagnose" });
+    setStatus(copied ? t("msg_copied") : t("msg_fetched_press_copy"), { near: "diagnose" });
   } catch (e) {
     setStatus((e as Error).message, { error: true, near: "diagnose" });
   }
@@ -255,7 +256,7 @@ $("diagnose-copy").addEventListener("click", async () => {
     out.focus();
     out.select();
   }
-  setStatus(copied ? "コピーしました。" : "コピーできませんでした。選んだ所を Cmd+C でコピーしてください。", { error: !copied, near: "diagnose" });
+  setStatus(copied ? t("msg_copied") : t("msg_copy_failed"), { error: !copied, near: "diagnose" });
 });
 
 void showAccount();
@@ -282,21 +283,21 @@ $("github-load").addEventListener("click", () => void whileLoadingGitHub(async (
   const input = githubUrlEl.value.trim();
   const pull = parsePullUrl(input);
   if (!pull) {
-    setStatus("GitHub から取得中...", { near: "github" });
+    setStatus(t("msg_github_fetching"), { near: "github" });
     await loadGitHubArticle(input);
     return;
   }
-  setStatus("PR の記事を探しています...", { near: "github" });
+  setStatus(t("msg_pr_finding"), { near: "github" });
   const { articles } = await findPullArticlesOnGitHub(pull);
   // PR のブランチがフォークにあれば、記事もそこから読むので、同じトークンを使うよう覚える
   if (articles[0]) await rememberChosenGitHubTokenForArticle(articles[0].url);
   if (articles.length === 1) {
-    setStatus("GitHub から取得中...", { near: "github" });
+    setStatus(t("msg_github_fetching"), { near: "github" });
     await loadGitHubArticle(articles[0].url, articles[0].label);
     return;
   }
   for (const a of articles) githubArticleEl.append(new Option(a.label, a.url));
-  setStatus(`記事が ${articles.length} 本あります。読み込む記事を選んでください。`, { near: "github" });
+  setStatus(t("msg_pr_pick", [articles.length]), { near: "github" });
   githubPickEl.hidden = false;
 }));
 
@@ -306,7 +307,7 @@ $("github-pick-load").addEventListener("click", () => void whileLoadingGitHub(as
   // 一覧を出したあとに「使うトークン」を選び直していても、今の選択で読む(フォークの記事にも同じ選択を使う)
   await rememberChosenGitHubToken();
   await rememberChosenGitHubTokenForArticle(opt.value);
-  setStatus("GitHub から取得中...", { near: "github" });
+  setStatus(t("msg_github_fetching"), { near: "github" });
   await loadGitHubArticle(opt.value, opt.text);
 }));
 markdownEl.addEventListener("paste", () => {
@@ -352,7 +353,7 @@ document.body.addEventListener("drop", async (e) => {
   try {
     if (entries.some((x) => x.isDirectory)) {
       const items = await collectFolderFiles<File>(entries as unknown as Array<FsFileEntry<File> | FsDirEntry<File>>, isBundleFile, MAX_ZIP_ENTRIES);
-      await loadBundle(items, entries.filter((x) => x.isDirectory).map((x) => x.name).join(", ") + " フォルダ");
+      await loadBundle(items, t("msg_folder_label", [entries.filter((x) => x.isDirectory).map((x) => x.name).join(", ")]));
       return;
     }
     if (files.length === 1 && isZip(files[0])) {

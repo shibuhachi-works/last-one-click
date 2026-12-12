@@ -505,5 +505,618 @@
   },
   "popup_sns_hint_over": {
     "message": " That is over the limit, so it may not post as it is."
+  },
+  "msg_thumb_not_carried": {
+    "message": "The header image \"$NAME$\" was too large to carry over. Please choose it again.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_carried_over": {
+    "message": "Picked up where you left off."
+  },
+  "msg_shown": {
+    "message": "Shown."
+  },
+  "msg_hidden": {
+    "message": "Hidden."
+  },
+  "msg_saved": {
+    "message": "Saved."
+  },
+  "msg_open_note_editor_first": {
+    "message": "Open the note editor first, then press this."
+  },
+  "msg_reload_note_tab": {
+    "message": "Reload the note tab, then press this again."
+  },
+  "msg_copied": {
+    "message": "Copied."
+  },
+  "msg_fetched_press_copy": {
+    "message": "Got it. Press Copy."
+  },
+  "msg_copy_failed": {
+    "message": "Couldn't copy. Copy the selected text with Cmd+C (Ctrl+C)."
+  },
+  "msg_github_fetching": {
+    "message": "Getting it from GitHub..."
+  },
+  "msg_pr_finding": {
+    "message": "Looking for articles in the PR..."
+  },
+  "msg_pr_pick": {
+    "message": "This PR has $N$ articles. Choose one to load.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_folder_label": {
+    "message": "$NAMES$ folder",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_loaded_named": {
+    "message": "Loaded \"$LABEL$\".",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_loaded": {
+    "message": "Loaded."
+  },
+  "msg_md_too_big": {
+    "message": "The file is too large ($KB$ KB; up to 2 MB).",
+    "placeholders": {
+      "kb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_md_not_text": {
+    "message": "Please choose a text file (.md)."
+  },
+  "msg_md_loaded": {
+    "message": "Loaded $NAME$.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_enter_title": {
+    "message": " Please enter a title."
+  },
+  "msg_pick_thumb_too": {
+    "message": " Please choose the header image too."
+  },
+  "msg_pasted_md_name": {
+    "message": "pasted md"
+  },
+  "msg_got_md": {
+    "message": "md file: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_thumb": {
+    "message": "header image: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_body_images": {
+    "message": "body images: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_ignored": {
+    "message": "(not used: $N$ other files)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_received": {
+    "message": "Received $LIST$.",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_received_from": {
+    "message": "Received $LIST$ from $LABEL$.",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_thumb_missing_pick": {
+    "message": "\nThe header image ($NAME$) wasn't found. Please choose it.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_file_subtitle": {
+    "message": "subtitles"
+  },
+  "msg_sns_file_image": {
+    "message": "social image"
+  },
+  "msg_pick_md_first": {
+    "message": "Please choose an md file."
+  },
+  "msg_building": {
+    "message": "Putting the article together..."
+  },
+  "msg_tab_open_failed": {
+    "message": "Couldn't open a tab."
+  },
+  "msg_note_opened": {
+    "message": "Opened note. The banner at the bottom right guides you from here."
+  },
+  "msg_bundled_selectors": {
+    "message": "\nNote: using the built-in selectors ($WHY$)",
+    "placeholders": {
+      "why": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_moved_page": {
+    "message": "That tab has moved to another page. Open the popup again on the article's edit screen."
+  },
+  "msg_reload_page": {
+    "message": "Reload the page, then press this again."
+  },
+  "msg_rewrite_started": {
+    "message": "Started rewriting. The banner at the bottom right guides you from here."
+  },
+  "msg_sns_fill_failed": {
+    "message": "Couldn't fill the $SERVICE$ tab. Press the toolbar icon on the $SERVICE$ tab and open the popup again.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_fill_started": {
+    "message": "Started filling $SERVICE$. The notice at the bottom right of the $SERVICE$ screen guides you from here.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_fill_failed_why": {
+    "message": "Couldn't fill the $SERVICE$ tab ($WHY$). Press the toolbar icon on the $SERVICE$ tab and open the popup again.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "why": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_too_big": {
+    "message": "The ZIP file is too large (up to $MB$ MB).",
+    "placeholders": {
+      "mb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_unreadable": {
+    "message": "This can't be read as a ZIP file."
+  },
+  "msg_zip_unsupported": {
+    "message": "This ZIP can't be read. Drop the folder itself instead."
+  },
+  "msg_zip_too_many": {
+    "message": "The ZIP has too many files ($N$; up to $MAX$).",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_broken": {
+    "message": "The ZIP file is damaged."
+  },
+  "msg_zip_password": {
+    "message": "Password-protected ZIP files can't be read."
+  },
+  "msg_zip_entry_too_big": {
+    "message": "$NAME$ in the ZIP is too large (up to $MB$ MB).",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "mb": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_total_too_big": {
+    "message": "The ZIP contents are too large (up to $MB$ MB for the md and images together).",
+    "placeholders": {
+      "mb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_entry_unreadable": {
+    "message": "$NAME$ in the ZIP can't be read. Drop the folder itself instead.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_broken_entry": {
+    "message": "The ZIP file is damaged ($NAME$).",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_bundle_no_md": {
+    "message": "There is no md file for the article."
+  },
+  "msg_bundle_many_md": {
+    "message": "There are $N$ md files ($LIST$$MORE$). Name the article's md article.md.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      },
+      "more": {
+        "content": "$3"
+      }
+    }
+  },
+  "msg_bundle_more": {
+    "message": " and more"
+  },
+  "msg_bundle_too_many": {
+    "message": "Too many files (up to $MAX$). Drop just the article's folder.",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_pr_no_repo": {
+    "message": "This PR's repository wasn't found."
+  },
+  "msg_pr_no_sha": {
+    "message": "Couldn't read this PR's latest commit."
+  },
+  "msg_pr_no_files": {
+    "message": "Couldn't read the files changed in this PR."
+  },
+  "msg_pr_no_articles": {
+    "message": "This PR has no articles (.md): $REF$",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_rate_limited": {
+    "message": "GitHub's rate limit was reached.\nWait a while, or add a GitHub token."
+  },
+  "msg_pr_not_found": {
+    "message": "PR not found: $REF$.\nFor a private repository, add a GitHub token.",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_token_invalid": {
+    "message": "The GitHub token doesn't work."
+  },
+  "msg_pr_forbidden": {
+    "message": "Can't read this PR: $REF$.\nGive the GitHub token the \"Pull requests: Read\" permission.",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_pr_read_failed": {
+    "message": "Couldn't read the PR ($STATUS$): $REF$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      },
+      "ref": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_tokens_max": {
+    "message": "Up to $MAX$ tokens.",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_token_bad_format": {
+    "message": "\"$NAME$\" isn't a GitHub token (one that starts with github_pat_… or ghp_…).",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_selurl_not_url": {
+    "message": "That isn't a URL. Leave it empty to use the default."
+  },
+  "msg_selurl_https": {
+    "message": "Enter a URL that starts with https://."
+  },
+  "msg_selurl_raw": {
+    "message": "Enter a raw.githubusercontent.com URL (the URL you get by opening Raw)."
+  },
+  "msg_check_no_headings": {
+    "message": "There are no headings (## or ###)"
+  },
+  "msg_check_h3_first": {
+    "message": "There is a subheading (###) before the first heading (##)"
+  },
+  "msg_check_too_many_images": {
+    "message": "Local images: $N$. Up to $MAX$ go into the body",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_missing_images": {
+    "message": "Images named in the md but not received: $N$ ($LIST$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_tables": {
+    "message": "Tables: $N$ (note has no tables; turn them into lists)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_italics": {
+    "message": "Italics (*text*): $N$ (note has no italics, so only the text stays)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_html": {
+    "message": "HTML: $N$ (shown as plain text)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_footnotes": {
+    "message": "Footnotes ([^1]): $N$ (left as plain text)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_tasks": {
+    "message": "Checkboxes (- [ ]): $N$ (left as plain text)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_counts": {
+    "message": "$CHARS$ characters, about $MIN$ min, headings: $H$, images: $IMG$",
+    "placeholders": {
+      "chars": {
+        "content": "$1"
+      },
+      "min": {
+        "content": "$2"
+      },
+      "h": {
+        "content": "$3"
+      },
+      "img": {
+        "content": "$4"
+      }
+    }
+  },
+  "msg_check_problems": {
+    "message": "⚠ Check: to watch: $N$ ($COUNTS$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "counts": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_ok": {
+    "message": "✓ Check: $COUNTS$",
+    "placeholders": {
+      "counts": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_list_sep": {
+    "message": ", "
+  },
+  "msg_tables_listed": {
+    "message": "Turned tables into lists ($N$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_url_bad": {
+    "message": "This can't be read as a GitHub tree/blob URL: $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_url_unsupported": {
+    "message": "This URL isn't supported: $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_folder_no_article": {
+    "message": "This folder has no article ($NAMES$) (404): $DIR$",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "dir": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_no_md_to_read": {
+    "message": "There is no md to read"
+  },
+  "msg_folder_missing": {
+    "message": "This folder has no article (404). For a private repository, this also happens when the token can't read it. Check \"Token to use\"."
+  },
+  "msg_folder_list_failed": {
+    "message": "$MSG$ (couldn't read the folder's file list either: $WHY$)",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      },
+      "why": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_fm_yaml": {
+    "message": "The front matter can't be read as YAML: $WHY$",
+    "placeholders": {
+      "why": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_price_bad": {
+    "message": "Write price as a whole number of yen, 1 or more (e.g. price: 300). Current value: $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_target_not_note": {
+    "message": "This article's front matter says \"target: $TARGET$\", so no note draft is made. Open the editor it should go to, then press the toolbar icon. To put it in note, remove the target line or make it \"target: note\".",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_target_is_note": {
+    "message": "This article's front matter says \"target: note\", so it won't go into the page you have open. To make a note draft, press the toolbar icon on a note tab or another site's tab. To put it here, remove the target line or use a value other than note."
+  },
+  "msg_no_title": {
+    "message": "There is no title. Write it as title in the front matter."
+  },
+  "msg_paywall_no_price": {
+    "message": "The body has \"$MARKER$\" but no price. Add a price, or remove the marker line.",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_paywall_many": {
+    "message": "The body has $N$ \"$MARKER$\" lines (lines $LINES$). Use only one paywall line.",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "lines": {
+        "content": "$3"
+      }
+    }
+  },
+  "msg_paywall_not_found": {
+    "message": "Couldn't find where \"$MARKER$\" is in the body. Put blank lines around the marker.",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_paywall_nothing_before": {
+    "message": "There is no text before \"$MARKER$\". Put the marker after the free part.",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
   }
 }
