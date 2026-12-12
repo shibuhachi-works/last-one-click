@@ -9,7 +9,7 @@ import { canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDr
 import { CERTIFICATIONS, DATA_TYPES, parseListing, parseListingEn, type StoreItem } from "../tools/lib/store-listing.js";
 import { STORE_FORBIDDEN_CLICK_SUBSTRINGS, isForbiddenClickTextWith } from "../shared/forbidden-click.js";
 import { PassThrough } from "node:stream";
-import { fillAll, fillPage, waitEnter } from "../tools/lib/store-run.js";
+import { fillAll, fillPage, switchLanguage, waitEnter } from "../tools/lib/store-run.js";
 
 const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
 const LISTING_EN_MD = readFileSync(new URL("../extension/store/en/listing.md", import.meta.url), "utf8");
@@ -446,5 +446,59 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
     input.write("\n");
     const r = await Promise.race([second.then(() => "done"), new Promise((resolve) => setTimeout(() => resolve("timeout"), 1000))]);
     assert.equal(r, "done");
+  });
+});
+
+// 2026-12 のダッシュボード: 「ストアの掲載情報」の上に「編集中の言語」(見出し「言語」の選ぶ欄)がある
+describe("--lang=en: 「編集中の言語」を英語に切り替える", () => {
+  let browser: Browser;
+  before(async () => {
+    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
+  });
+  after(async () => {
+    await browser?.close();
+  });
+  // unsaved: 「下書きとして保存する」が押せる(保存していない変更がある)か。言語を選ぶと、説明が英語のものに変わる
+  const page = async (now: string, unsaved: boolean) => {
+    const p = await browser.newPage();
+    await p.setContent(
+      LISTING_HTML.replace(select("lang", "言語", "English", ["English", "日本語 – Japanese", "中文"]), select("lang", "言語", now, ["日本語 – ja （デフォルト）", "英語 – en"]))
+        .replace('<button onclick="window.saved = true">', `<button ${unsaved ? "" : "disabled"} onclick="window.saved = true">`)
+        .replace("function choose(id, o) {", "function choose(id, o) { if (id === 'lang') document.getElementById('desc').value = o.textContent.startsWith('英語') ? 'An extension' : 'ブラウザの拡張'; "),
+    );
+    await p.locator("#desc").fill("ブラウザの拡張");
+    return p;
+  };
+
+  it("日本語が選ばれていれば、英語を選んで true", async () => {
+    const p = await page("日本語 – ja （デフォルト）", false);
+    const logs: string[] = [];
+    assert.equal(await switchLanguage(p, "en", (s) => logs.push(s), 2000), true);
+    assert.deepEqual(await p.evaluate("window.chosen"), ["lang:英語 – en"]);
+    assert.equal(await p.locator("#desc").inputValue(), "An extension");
+    assert.match(logs.join("\n"), /「英語」に切り替えました/);
+    assert.equal(await p.evaluate("window.saved ?? false"), false);
+  });
+
+  it("もう英語なら、何も押さずに true", async () => {
+    const p = await page("英語 – en", true);
+    assert.equal(await switchLanguage(p, "en", () => {}, 500), true);
+    assert.equal(await p.evaluate("window.chosen ?? null"), null);
+  });
+
+  it("保存していない変更があれば、切り替えずに false(切り替えると消えるため)", async () => {
+    const p = await page("日本語 – ja （デフォルト）", true);
+    const logs: string[] = [];
+    assert.equal(await switchLanguage(p, "en", (s) => logs.push(s), 500), false);
+    assert.equal(await p.evaluate("window.chosen ?? null"), null);
+    assert.match(logs.join("\n"), /保存していない変更がある/);
+  });
+
+  it("言語の欄が無ければ、false(人が画面で選ぶ)", async () => {
+    const p = await browser.newPage();
+    await p.setContent(`<h2>ストアの掲載情報</h2>`);
+    const logs: string[] = [];
+    assert.equal(await switchLanguage(p, "en", (s) => logs.push(s), 500), false);
+    assert.match(logs.join("\n"), /見つからず/);
   });
 });
