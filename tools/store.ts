@@ -14,7 +14,7 @@
 //                            (入れる前に欄ごとの見分けと空きを出し、Enter で入れる)
 //                            --replace を付けると、各枠の今ある画像を「画像を削除」で消してから入れる(付けなければ消さない)。
 //                            消した画像は元に戻せないので、始める前にターミナルで y と答えたときだけ進め、確かめのダイアログの「削除」も押す
-//   --lang=en を付けると、英語の掲載内容を入れる(#383)。ダッシュボードの「ストアの掲載情報」の言語の欄を English にしてから使う(切り替えは人)
+//   --lang=en を付けると、英語の掲載内容を入れる(#383)。始める前に「編集中の言語」を英語に切り替える(保存していない変更があれば止める)
 //     fill --lang=en [--save] [--force]   「説明」に extension/store/en/listing.md の説明文を入れる(ほかの欄は言語ごとでないので触らない。--all は使えない)。
 //                                         画面の説明が日本語(かな)のままなら、言語の切り替え忘れと見て止める(--force でそれでも入れる)
 //     images --lang=en [--replace] [--save] [--force]  スクリーンショットの「ローカライズ版アセット」の枠に extension/store/en/ の 5 枚を入れる
@@ -32,7 +32,7 @@ import { chromium, type Browser } from "playwright";
 import { STORE_PROFILE_DIR, chromeArgs, chromeCandidates, dashboardPage, parsePort, readDashboard } from "./lib/store-chrome.js";
 import { detectPage } from "./lib/store-fill.js";
 import { BANNER_TEXT, showBanner } from "./lib/store-banner.js";
-import { descriptionIsJapanese, fillAll, fillPage, finish, waitEnter } from "./lib/store-run.js";
+import { descriptionIsJapanese, fillAll, fillPage, finish, switchLanguage, waitEnter } from "./lib/store-run.js";
 import { IMAGE_KIND_NAMES, deleteImages, findImageFields, planImages, storeImageFiles, uploadImages } from "./lib/store-images.js";
 import { parseListing, parseListingEn, type ListingLang } from "./lib/store-listing.js";
 
@@ -98,7 +98,7 @@ if (command === "open") {
 } else {
   console.log(
     "使い方: npm run store -- open | check | fill [listing.md] [--save] | fill --all --save [listing.md] | images [--replace] [--save] [--only=icon,screenshot,promoSmall,marquee]\n" +
-      "        英語の掲載内容: fill --lang=en [--save] [--force] | images --lang=en [--replace] [--save] [--force](ダッシュボードの言語を English にしてから)",
+      "        英語の掲載内容: fill --lang=en [--save] [--force] | images --lang=en [--replace] [--save] [--force](編集中の言語は英語に切り替える)",
   );
   process.exitCode = command ? 1 : 0;
 }
@@ -145,7 +145,11 @@ async function fill(dashboards: import("playwright").Page[]) {
     process.exitCode = 1;
     return;
   }
-  if (lang === "en") console.log("英語の掲載内容を入れます。ダッシュボードの言語の欄が English になっていることを、画面で確かめてください。\n");
+  // 英語は、「編集中の言語」を英語に切り替えてから入れる(保存していない変更があれば止める)
+  if (lang === "en" && !(await switchLanguage(targets[0].page, "en", (s) => console.log(s)))) {
+    process.exitCode = 1;
+    return;
+  }
   if ((await fillPage(targets[0].page, targets[0].kind, listing, source, run)) === "refused") process.exitCode = 1;
 }
 
@@ -163,11 +167,15 @@ async function images(dashboards: import("playwright").Page[]) {
     return;
   }
   const page = listingPages[0];
-  // 英語のスクリーンショットは「ローカライズ版アセット」に入れる。言語の欄が日本語のままだと日本語のローカライズ版に入ってしまうので、
-  // 画面の「説明」が日本語(かな)なら止める(--force で入れる)
+  // 英語のスクリーンショットは「ローカライズ版アセット」に入れるので、先に「編集中の言語」を英語に切り替える。
+  // 切り替えたあとも、画面の「説明」が日本語(かな)なら止める(英語の説明がまだ日本語の写しのとき。--force で入れる)
+  if (lang === "en" && !(await switchLanguage(page, "en", (s) => console.log(s)))) {
+    process.exitCode = 1;
+    return;
+  }
   if (lang === "en" && !force && (await descriptionIsJapanese(page))) {
-    console.error("画面の「説明」が日本語のままなので、入れずに止めました。ダッシュボードの言語の欄が English になっているかを確かめてください。");
-    console.error("English の説明が、日本語の写しから始まっているときだけ、--force を付けてもう一度実行してください(先に fill --lang=en で説明を入れると止まりません)。");
+    console.error("英語の「説明」が日本語のままなので、入れずに止めました(英語の説明が、日本語の写しから始まっているとき)。");
+    console.error("先に fill --lang=en で英語の説明を入れるか、それでも入れるときは、--force を付けてもう一度実行してください。");
     await showBanner(page, "stopped", BANNER_TEXT.stopped);
     process.exitCode = 1;
     return;
@@ -191,7 +199,7 @@ async function images(dashboards: import("playwright").Page[]) {
     return;
   }
   const kinds = lang === "en" ? ["screenshot"] : only;
-  if (lang === "en") console.log("\n英語のスクリーンショット(extension/store/en/)を入れます。ダッシュボードの言語の欄が English になっていることを、画面で確かめてください。");
+  if (lang === "en") console.log("\n英語のスクリーンショット(extension/store/en/)を入れます。");
   const plans = planImages(fields, files, replace).filter((p) => !kinds || kinds.includes(p.kind));
   console.log("");
   for (const p of plans) {

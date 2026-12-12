@@ -26,6 +26,47 @@ export type RunOptions = { save: boolean; confirm: () => Promise<void>; log: (s:
 
 export const PAGE_NAMES: Record<StorePage, string> = { listing: "ストアの掲載情報", privacy: "プライバシー" };
 
+/** 「編集中の言語」の選択肢の名前の先頭(2026-12 のダッシュボード: 「日本語 – ja （デフォルト）」「英語 – en」) */
+export const LANGUAGE_OPTION: Record<ListingLang, string> = { ja: "日本語", en: "英語" };
+
+/**
+ * 「ストアの掲載情報」の「編集中の言語」(見出し「言語」の選ぶ欄)を、lang の言語に切り替える。切り替えてよい状態なら true。
+ * - もう選ばれていれば、何もしない
+ * - 保存していない変更があれば、切り替えずに false(切り替えると消えるため)
+ * - 欄が見つからない・2 つある・選べないときも false(人が画面で選ぶ)
+ * 切り替えたあとは、「説明」の欄の中身が変わる(その言語のものになる)のを waitMs まで待つ(同じ中身のこともあるので、待ち切っても続ける)
+ */
+export async function switchLanguage(page: Page, lang: ListingLang, log: (s: string) => void, waitMs = 5000): Promise<boolean> {
+  const name = LANGUAGE_OPTION[lang];
+  const item = { label: "言語", type: "select" as const, value: name };
+  const [status] = await markFields(page, [item]);
+  if (status.state === "same") return true;
+  if (status.state !== "diff") {
+    log(`「編集中の言語」の欄が${status.state === "many" ? " 2 つ以上あり" : "見つからず"}、切り替えられませんでした。画面で「${name}」を選んでから、もう一度実行してください。`);
+    return false;
+  }
+  if (await hasUnsaved(page)) {
+    log(`保存していない変更があるので、編集中の言語を「${name}」に切り替えずに止めました(切り替えると消えるため)。保存するか読み込み直してから、もう一度実行してください。`);
+    return false;
+  }
+  const description = () => markFields(page, [{ label: "説明", type: "text" as const, value: "" }]).then(() => readMarkedText(page, 0));
+  const before = await description();
+  // 説明を読むと印が付け直されるので、言語の欄に印を付け直してから選ぶ
+  const statuses = await markFields(page, [item]);
+  const { errors } = await fillFields(page, [item], statuses);
+  if (errors.length) {
+    log(`編集中の言語を切り替えられませんでした(${errors.join("・")})。画面で「${name}」を選んでから、もう一度実行してください。`);
+    return false;
+  }
+  log(`編集中の言語を「${name}」に切り替えました。`);
+  for (const deadline = Date.now() + waitMs; Date.now() < deadline; ) {
+    if ((await description()) !== before) break;
+    await page.waitForTimeout(300);
+  }
+  await page.waitForTimeout(Math.min(1000, waitMs));
+  return true;
+}
+
 /**
  * 画面の「説明」が日本語(かな)か。英語の画像を入れる前に、言語の欄が English になっているかを見るのに使う(読むだけ)。
  * 欄が見つからない・空なら false
@@ -48,7 +89,7 @@ export async function fillPage(page: Page, kind: StorePage, listing: StoreListin
       if (item.type !== "text" || statuses[i].state !== "diff") continue;
       if (KANA.test((await readMarkedText(page, i)) ?? "")) {
         run.log(`画面: ${PAGE_NAMES[kind]}(${source} から)`);
-        run.log(`「${item.label}」が日本語のままなので、入れずに止めました。ダッシュボードの言語の欄が English になっているかを確かめてください。`);
+        run.log(`「${item.label}」が日本語のままなので、入れずに止めました。「編集中の言語」が英語になっているかを確かめてください。`);
         run.log("English の欄が、日本語の写しから始まっているときだけ、--force を付けてもう一度実行してください。");
         await showBanner(page, "stopped", BANNER_TEXT.stopped);
         return "refused";
