@@ -505,5 +505,618 @@
   },
   "popup_sns_hint_over": {
     "message": "上限を超えているので、そのままでは投稿できないかもしれません。"
+  },
+  "msg_thumb_not_carried": {
+    "message": "見出し画像「$NAME$」は大きいので引き継げませんでした。もう一度選んでください。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_carried_over": {
+    "message": "入力途中の内容を引き継ぎました。"
+  },
+  "msg_shown": {
+    "message": "表示しました。"
+  },
+  "msg_hidden": {
+    "message": "隠しました。"
+  },
+  "msg_saved": {
+    "message": "保存しました。"
+  },
+  "msg_open_note_editor_first": {
+    "message": "note のエディタを開いてから押してください。"
+  },
+  "msg_reload_note_tab": {
+    "message": "note のタブを再読み込みしてから、もう一度押してください。"
+  },
+  "msg_copied": {
+    "message": "コピーしました。"
+  },
+  "msg_fetched_press_copy": {
+    "message": "取得しました。「コピー」を押してください。"
+  },
+  "msg_copy_failed": {
+    "message": "コピーできませんでした。選んだ所を Cmd+C でコピーしてください。"
+  },
+  "msg_github_fetching": {
+    "message": "GitHub から取得中..."
+  },
+  "msg_pr_finding": {
+    "message": "PR の記事を探しています..."
+  },
+  "msg_pr_pick": {
+    "message": "記事が $N$ 本あります。読み込む記事を選んでください。",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_folder_label": {
+    "message": "$NAMES$ フォルダ",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_loaded_named": {
+    "message": "「$LABEL$」を読み込みました。",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_loaded": {
+    "message": "読み込みました。"
+  },
+  "msg_md_too_big": {
+    "message": "ファイルが大きすぎます($KB$ KB。2 MB まで)。",
+    "placeholders": {
+      "kb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_md_not_text": {
+    "message": "テキストのファイル(.md)を選んでください。"
+  },
+  "msg_md_loaded": {
+    "message": "$NAME$ を読み込みました。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_enter_title": {
+    "message": "タイトルを入れてください。"
+  },
+  "msg_pick_thumb_too": {
+    "message": "見出し画像も選んでください。"
+  },
+  "msg_pasted_md_name": {
+    "message": "貼り付けた md"
+  },
+  "msg_got_md": {
+    "message": "md ファイル: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_thumb": {
+    "message": "見出し画像: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_body_images": {
+    "message": "本文の画像: $N$ 枚",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_ignored": {
+    "message": "(ほか $N$ 個は使いません)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_received": {
+    "message": "$LIST$ を受け取りました。",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_received_from": {
+    "message": "$LABEL$ から $LIST$ を受け取りました。",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_thumb_missing_pick": {
+    "message": "\n見出し画像($NAME$)が見つかりません。選んでください。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_file_subtitle": {
+    "message": "字幕"
+  },
+  "msg_sns_file_image": {
+    "message": "SNS の画像"
+  },
+  "msg_pick_md_first": {
+    "message": "md ファイルを選んでください。"
+  },
+  "msg_building": {
+    "message": "記事を組み立て中..."
+  },
+  "msg_tab_open_failed": {
+    "message": "タブを開けませんでした。"
+  },
+  "msg_note_opened": {
+    "message": "note を開きました。続きは右下のバナーで案内します。"
+  },
+  "msg_bundled_selectors": {
+    "message": "\n注意: 同梱の selectors を使っています($WHY$)",
+    "placeholders": {
+      "why": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_moved_page": {
+    "message": "別のページに移っています。記事の編集画面で開き直してください。"
+  },
+  "msg_reload_page": {
+    "message": "ページを再読み込みしてから、もう一度押してください。"
+  },
+  "msg_rewrite_started": {
+    "message": "書き換えを始めました。続きは右下のバナーで案内します。"
+  },
+  "msg_sns_fill_failed": {
+    "message": "$SERVICE$ のタブに入れられませんでした。$SERVICE$ のタブでツールバーのアイコンを押して、ポップアップを開き直してください。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_fill_started": {
+    "message": "$SERVICE$ に入れ始めました。続きは $SERVICE$ の画面の右下の知らせで案内します。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_fill_failed_why": {
+    "message": "$SERVICE$ のタブに入れられませんでした($WHY$)。$SERVICE$ のタブでツールバーのアイコンを押して、ポップアップを開き直してください。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "why": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_too_big": {
+    "message": "ZIP ファイルが大きすぎます($MB$MB まで)。",
+    "placeholders": {
+      "mb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_unreadable": {
+    "message": "ZIP ファイルとして読めません。"
+  },
+  "msg_zip_unsupported": {
+    "message": "この ZIP は読めません。フォルダのままドロップしてください。"
+  },
+  "msg_zip_too_many": {
+    "message": "ZIP の中のファイルが多すぎます($N$ 個。$MAX$ 個まで)。",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_broken": {
+    "message": "ZIP ファイルが壊れています。"
+  },
+  "msg_zip_password": {
+    "message": "パスワード付きの ZIP は読めません。"
+  },
+  "msg_zip_entry_too_big": {
+    "message": "ZIP の中の $NAME$ が大きすぎます($MB$MB まで)。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "mb": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_total_too_big": {
+    "message": "ZIP の中身が大きすぎます(md と画像の合計で $MB$MB まで)。",
+    "placeholders": {
+      "mb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_entry_unreadable": {
+    "message": "ZIP の中の $NAME$ を読めません。フォルダのままドロップしてください。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_broken_entry": {
+    "message": "ZIP ファイルが壊れています($NAME$)。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_bundle_no_md": {
+    "message": "記事の md ファイルが入っていません。"
+  },
+  "msg_bundle_many_md": {
+    "message": "md ファイルが $N$ 個あります($LIST$$MORE$)。記事の md を article.md にしてください。",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      },
+      "more": {
+        "content": "$3"
+      }
+    }
+  },
+  "msg_bundle_more": {
+    "message": " ほか"
+  },
+  "msg_bundle_too_many": {
+    "message": "ファイルが多すぎます($MAX$ 個まで)。記事のフォルダだけをドロップしてください。",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_pr_no_repo": {
+    "message": "この PR のリポジトリが見つかりません。"
+  },
+  "msg_pr_no_sha": {
+    "message": "この PR の最新のコミットが読めませんでした。"
+  },
+  "msg_pr_no_files": {
+    "message": "この PR の変わったファイルが読めませんでした。"
+  },
+  "msg_pr_no_articles": {
+    "message": "この PR には記事(.md)がありません: $REF$",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_rate_limited": {
+    "message": "GitHub の回数の上限です。\nしばらく待つか、GitHub トークンを入れてください。"
+  },
+  "msg_pr_not_found": {
+    "message": "PR が見つかりません: $REF$。\n非公開のリポジトリなら、GitHub トークンを入れてください。",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_token_invalid": {
+    "message": "GitHub トークンが使えません。"
+  },
+  "msg_pr_forbidden": {
+    "message": "この PR を読めません: $REF$。\nGitHub トークンに「Pull requests: Read」の権限を付けてください。",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_pr_read_failed": {
+    "message": "PR を読めませんでした($STATUS$): $REF$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      },
+      "ref": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_tokens_max": {
+    "message": "トークンは $MAX$ 本までです。",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_token_bad_format": {
+    "message": "「$NAME$」は GitHub のトークンの形ではありません(github_pat_… か ghp_… で始まるもの)。",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_selurl_not_url": {
+    "message": "URL の形になっていません。空にすると既定値を使います。"
+  },
+  "msg_selurl_https": {
+    "message": "https:// で始まる URL を入れてください。"
+  },
+  "msg_selurl_raw": {
+    "message": "raw.githubusercontent.com の URL(「Raw」を開いた URL)を入れてください。"
+  },
+  "msg_check_no_headings": {
+    "message": "見出し(## と ###)が 1 つもありません"
+  },
+  "msg_check_h3_first": {
+    "message": "最初の大見出し(##)より前に、小見出し(###)があります"
+  },
+  "msg_check_too_many_images": {
+    "message": "手元の画像が $N$ 枚あります。本文に入るのは $MAX$ 枚までです",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_missing_images": {
+    "message": "md に書いたのに受け取っていない画像が $N$ 枚あります: $LIST$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_tables": {
+    "message": "表が $N$ 個あります(note に入りません。箇条書きにしてください)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_italics": {
+    "message": "斜体(*文字*)が $N$ か所あります(note に斜体が無いため、文字だけ残ります)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_html": {
+    "message": "HTML の書き方が $N$ か所あります(文字のまま出ます)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_footnotes": {
+    "message": "脚注([^1])が $N$ か所あります(文字のまま残ります)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_tasks": {
+    "message": "チェックボックス(- [ ])が $N$ 個あります(文字のまま残ります)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_counts": {
+    "message": "$CHARS$ 字・約 $MIN$ 分・見出し $H$・画像 $IMG$",
+    "placeholders": {
+      "chars": {
+        "content": "$1"
+      },
+      "min": {
+        "content": "$2"
+      },
+      "h": {
+        "content": "$3"
+      },
+      "img": {
+        "content": "$4"
+      }
+    }
+  },
+  "msg_check_problems": {
+    "message": "⚠ 点検: 気をつけること $N$ 件($COUNTS$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "counts": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_ok": {
+    "message": "✓ 点検: $COUNTS$",
+    "placeholders": {
+      "counts": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_list_sep": {
+    "message": "、"
+  },
+  "msg_tables_listed": {
+    "message": "表を箇条書きにしました($N$ つ)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_url_bad": {
+    "message": "GitHub の tree/blob URL として解釈できません: $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_url_unsupported": {
+    "message": "対応していない URL です: $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_folder_no_article": {
+    "message": "このフォルダに記事($NAMES$)がありません(404): $DIR$",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "dir": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_no_md_to_read": {
+    "message": "読む md がありません"
+  },
+  "msg_folder_missing": {
+    "message": "このフォルダに記事がありません(404)。非公開リポジトリの場合、トークンの参照権限が無い場合も同様です。「使うトークン」を確かめてください。"
+  },
+  "msg_folder_list_failed": {
+    "message": "$MSG$(フォルダの中の一覧も読めませんでした: $WHY$)",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      },
+      "why": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_fm_yaml": {
+    "message": "front matter が YAML として読めません: $WHY$",
+    "placeholders": {
+      "why": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_price_bad": {
+    "message": "price は 1 以上の整数(円)で書いてください(例: price: 300)。いまの値: $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_target_not_note": {
+    "message": "この記事は front matter に「target: $TARGET$」と書いてあるので、note の下書きは作りません。入れる先のエディタを開いてから、ツールバーのアイコンを押してください。note に入れるときは、target の行を消すか「target: note」にしてください。",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_target_is_note": {
+    "message": "この記事は front matter に「target: note」と書いてあるので、今開いているページには入れません。note の下書きを作るときは、note か、ほかのサイトのタブでツールバーのアイコンを押してください。入れるときは、target の行を消すか、note 以外の値にしてください。"
+  },
+  "msg_no_title": {
+    "message": "タイトルがありません。front matter の title に書いてください。"
+  },
+  "msg_paywall_no_price": {
+    "message": "本文に「$MARKER$」がありますが、price がありません。価格を入れるか、印の行を消してください。",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_paywall_many": {
+    "message": "本文に「$MARKER$」の行が $N$ つあります(本文の $LINES$ 行目)。有料の境目は 1 か所だけにしてください。",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "lines": {
+        "content": "$3"
+      }
+    }
+  },
+  "msg_paywall_not_found": {
+    "message": "「$MARKER$」の位置を本文の中で見つけられませんでした。印は、ほかの行と空行で分けて書いてください。",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_paywall_nothing_before": {
+    "message": "「$MARKER$」の前に本文がありません。印は、無料で読める部分のあとに書いてください。",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
   }
 }

@@ -1,6 +1,7 @@
 // 設定の「selectors/note.json の URL」の欄に入れられた値を、保存する前に確かめる。
 // 記事の URL をこの欄に入れてしまう間違いが起きたので、記事の欄(「GitHub から読み込む」)へ案内する。
 // 空は「既定値を使う」なので通す。
+import { t } from "./messages";
 
 /**
  * リポジトリの selectors/note.json。拡張が既定で読む先(フォークした場合はここか、ポップアップの「拡張機能の設定」で差し替える)。
@@ -20,14 +21,14 @@ export function checkSelectorsUrl(input: string): string | null {
   try {
     u = new URL(value);
   } catch {
-    return "URL の形になっていません。空にすると既定値を使います。";
+    return t("msg_selurl_not_url");
   }
-  if (u.protocol !== "https:") return "https:// で始まる URL を入れてください。";
+  if (u.protocol !== "https:") return t("msg_selurl_https");
 
   const path = u.pathname.toLowerCase();
   if (!path.endsWith(".json")) return SELECTORS_URL_ARTICLE_MESSAGE;
   if (u.hostname === "github.com") {
-    return "raw.githubusercontent.com の URL(「Raw」を開いた URL)を入れてください。";
+    return t("msg_selurl_raw");
   }
   return null;
 }

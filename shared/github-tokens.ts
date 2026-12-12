@@ -6,6 +6,7 @@
 // - 送るのは、覚えた(選んだ)トークン 1 本だけ。合うか試すために、ほかのトークンを送ることはしない
 // - 選んだことが無いアカウント・組織では、トークンが 1 本だけならそれを、2 本以上なら「なし」(送らない)にする
 //   (ほかの用途のトークンを、知らないうちに送らないため)
+import { t as msg } from "./messages";
 
 /** 登録できるトークンの数の上限 */
 export const MAX_GITHUB_TOKENS = 10;
@@ -155,10 +156,10 @@ export function normalizeGitHubTokens(rows: readonly GitHubToken[]): { tokens: G
   const tokens = rows
     .map((r) => ({ id: r.id, label: r.label.trim(), token: r.token.trim() }))
     .filter((r) => r.token !== "");
-  if (tokens.length > MAX_GITHUB_TOKENS) return { error: `トークンは ${MAX_GITHUB_TOKENS} 本までです。` };
+  if (tokens.length > MAX_GITHUB_TOKENS) return { error: msg("msg_tokens_max", [MAX_GITHUB_TOKENS]) };
   for (const [i, t] of tokens.entries()) {
     if (!isGitHubTokenFormat(t.token)) {
-      return { error: `「${githubTokenLabel(t, i)}」は GitHub のトークンの形ではありません(github_pat_… か ghp_… で始まるもの)。` };
+      return { error: msg("msg_token_bad_format", [githubTokenLabel(t, i, (n) => msg("popup_token_default", [n]))]) };
     }
   }
   return { tokens };

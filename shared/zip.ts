@@ -2,6 +2,7 @@
 // ライブラリは足さず、ブラウザ(と Node)に入っている DecompressionStream("deflate-raw") で解凍する。
 // ディスクには書き出さない。取り出すのは md と画像の候補だけで、大きさと個数に上限を付ける
 // (解凍すると極端に大きくなる ZIP で、ポップアップが固まらないように)。
+import { t } from "./messages";
 
 /** ZIP の中で、1 ファイルあたりの解凍後の上限 */
 export const MAX_ZIP_ENTRY_BYTES = 20 * 1024 * 1024;
@@ -26,19 +27,19 @@ export function isBundleFile(path: string): boolean {
 export async function readZip(buf: Uint8Array, keep: (path: string) => boolean = isBundleFile): Promise<ZipEntry[]> {
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const eocd = findEndOfCentralDirectory(view);
-  if (eocd < 0) throw new Error("ZIP ファイルとして読めません。");
+  if (eocd < 0) throw new Error(t("msg_zip_unreadable"));
   const count = view.getUint16(eocd + 10, true);
   const cdSize = view.getUint32(eocd + 12, true);
   const cdOffset = view.getUint32(eocd + 16, true);
-  if (count === 0xffff || cdOffset === 0xffffffff) throw new Error("この ZIP は読めません。フォルダのままドロップしてください。");
-  if (count > MAX_ZIP_ENTRIES) throw new Error(`ZIP の中のファイルが多すぎます(${count} 個。${MAX_ZIP_ENTRIES} 個まで)。`);
-  if (cdOffset + cdSize > buf.byteLength) throw new Error("ZIP ファイルが壊れています。");
+  if (count === 0xffff || cdOffset === 0xffffffff) throw new Error(t("msg_zip_unsupported"));
+  if (count > MAX_ZIP_ENTRIES) throw new Error(t("msg_zip_too_many", [count, MAX_ZIP_ENTRIES]));
+  if (cdOffset + cdSize > buf.byteLength) throw new Error(t("msg_zip_broken"));
 
   const out: ZipEntry[] = [];
   let total = 0;
   let p = cdOffset;
   for (let i = 0; i < count; i++) {
-    if (p + 46 > buf.byteLength || view.getUint32(p, true) !== 0x02014b50) throw new Error("ZIP ファイルが壊れています。");
+    if (p + 46 > buf.byteLength || view.getUint32(p, true) !== 0x02014b50) throw new Error(t("msg_zip_broken"));
     const flags = view.getUint16(p + 8, true);
     const method = view.getUint16(p + 10, true);
     const crc = view.getUint32(p + 16, true);
@@ -52,21 +53,21 @@ export async function readZip(buf: Uint8Array, keep: (path: string) => boolean =
     p += 46 + nameLen + extraLen + commentLen;
 
     if (path.endsWith("/") || !keep(path)) continue;
-    if (flags & 0x0001) throw new Error("パスワード付きの ZIP は読めません。");
-    if (size > MAX_ZIP_ENTRY_BYTES) throw new Error(`ZIP の中の ${baseName(path)} が大きすぎます(${MAX_ZIP_ENTRY_BYTES / 1024 / 1024}MB まで)。`);
+    if (flags & 0x0001) throw new Error(t("msg_zip_password"));
+    if (size > MAX_ZIP_ENTRY_BYTES) throw new Error(t("msg_zip_entry_too_big", [baseName(path), MAX_ZIP_ENTRY_BYTES / 1024 / 1024]));
     total += size;
-    if (total > MAX_ZIP_TOTAL_BYTES) throw new Error(`ZIP の中身が大きすぎます(md と画像の合計で ${MAX_ZIP_TOTAL_BYTES / 1024 / 1024}MB まで)。`);
+    if (total > MAX_ZIP_TOTAL_BYTES) throw new Error(t("msg_zip_total_too_big", [MAX_ZIP_TOTAL_BYTES / 1024 / 1024]));
 
-    if (localOffset + 30 > buf.byteLength || view.getUint32(localOffset, true) !== 0x04034b50) throw new Error("ZIP ファイルが壊れています。");
+    if (localOffset + 30 > buf.byteLength || view.getUint32(localOffset, true) !== 0x04034b50) throw new Error(t("msg_zip_broken"));
     const start = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
-    if (start + compSize > buf.byteLength) throw new Error("ZIP ファイルが壊れています。");
+    if (start + compSize > buf.byteLength) throw new Error(t("msg_zip_broken"));
     const raw = buf.subarray(start, start + compSize);
     let data: Uint8Array;
     if (method === 0) data = raw.slice();
     else if (method === 8) data = await inflateRaw(raw, size);
-    else throw new Error(`ZIP の中の ${baseName(path)} を読めません。フォルダのままドロップしてください。`);
+    else throw new Error(t("msg_zip_entry_unreadable", [baseName(path)]));
     // 長さが同じまま中身が壊れていても気づけるように、記録された CRC-32 と比べる
-    if (data.byteLength !== size || crc32(data) !== crc) throw new Error(`ZIP ファイルが壊れています(${baseName(path)})。`);
+    if (data.byteLength !== size || crc32(data) !== crc) throw new Error(t("msg_zip_broken_entry", [baseName(path)]));
     out.push({ path, data });
   }
   return out;
@@ -102,7 +103,7 @@ async function inflateRaw(raw: Uint8Array, expected: number): Promise<Uint8Array
     if (done) break;
     if (n + value.byteLength > expected) {
       await reader.cancel();
-      throw new Error("ZIP ファイルが壊れています。");
+      throw new Error(t("msg_zip_broken"));
     }
     out.set(value, n);
     n += value.byteLength;

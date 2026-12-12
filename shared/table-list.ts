@@ -13,6 +13,7 @@
 // - 列が 1 つだけの表は、見出しを太字の段落にし、その下に各行の値を箇条書きにする(見出しが空なら箇条書きだけ)
 // - セルの中の太字・リンクなどは、ほかの本文と同じ変換(SAFE_RENDERER など)を通す
 // - コードのかたまりの中の表の形の行は、marked が表として読まないので書き換わらない
+import { t } from "./messages";
 
 /** marked の表のトークンのうち、ここで使う所だけ */
 type TableCell = { tokens: unknown[] };
@@ -60,7 +61,7 @@ export function tableAsListRenderer(this: Parser, token: TableToken): string {
 
 /** 書き換えたことの知らせ(② とバナーに出す 1 行) */
 export function tableAsListNote(count: number): string {
-  return `表を箇条書きにしました(${count} つ)`;
+  return t("msg_tables_listed", [count]);
 }
 
 /** marked の lexer のトークンから、表の数を数える(引用・箇条書きの中の表も数える) */

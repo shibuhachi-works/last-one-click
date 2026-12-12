@@ -95,10 +95,11 @@ describe("ポップアップが使う言葉の名前", () => {
     assert.deepEqual(diffs, []);
   });
 
-  it("コードの t(\"…\") の名前が、どれも表にある", () => {
+  it("コードの t(\"…\")・msg(\"…\") の名前が、どれも表にある(拡張と shared)", () => {
     const missing: string[] = [];
-    for (const file of sourceFiles(join(ROOT, "src"))) {
-      for (const m of readFileSync(file, "utf8").matchAll(/\bt\(\s*"([a-z0-9_]+)"/g)) if (!JA[m[1]]) missing.push(`${file}: ${m[1]}`);
+    const shared = sourceFiles(fileURLToPath(new URL(".", import.meta.url))).filter((f) => !/\.test\.ts$/.test(f));
+    for (const file of [...sourceFiles(join(ROOT, "src")), ...shared]) {
+      for (const m of readFileSync(file, "utf8").matchAll(/\b(?:t|msg)\(\s*"([a-z0-9_]+)"/g)) if (!JA[m[1]]) missing.push(`${file}: ${m[1]}`);
     }
     assert.deepEqual(missing, []);
   });

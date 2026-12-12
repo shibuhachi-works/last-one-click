@@ -9,6 +9,7 @@ import { state } from "./state";
 import { notesText, extraSiteMessage } from "./extra-site-message";
 import { isWindow, markdownEl, titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, submitEl, skipReviewEl, insertTocEl, tablesAsListEl, creditLinkEl, submitNewEl } from "./elements";
 import { destination, checkTargetNow, waitingExtraSiteGrant } from "./destination";
+import { t } from "../i18n";
 
 /** 「note の下書きを作成」(書き換えのときは「この記事を書き換える」)。forceNew なら、書き換えずに新しい下書きを作る */
 export async function submitArticle(forceNew: boolean) {
@@ -19,12 +20,12 @@ export async function submitArticle(forceNew: boolean) {
   // 入れる先の並びも押せなくする(終わったら checkTargetNow で出し直す)
   for (const b of document.querySelectorAll<HTMLButtonElement>("#dest-picker button")) b.disabled = true;
   try {
-    if (!markdownEl.value.trim()) throw new Error("md ファイルを選んでください。");
+    if (!markdownEl.value.trim()) throw new Error(t("msg_pick_md_first"));
     if (waitingExtraSiteGrant()) throw new Error("追加の対応先の許可を確かめています。少し待ってから、もう一度押してください。");
     // 入れる先は押したときに 1 回だけ決め、確かめる(buildArticle)のにも送るのにも同じ先を使う
     const dest = destination();
 
-    setStatus("記事を組み立て中...", { near: "submit" });
+    setStatus(t("msg_building"), { near: "submit" });
     const article = await buildArticle({
       markdown: markdownEl.value,
       thumbnailFile: thumbnailEl.files?.[0] ?? null,
@@ -76,15 +77,15 @@ export async function submitArticle(forceNew: boolean) {
     const tab = await chrome.tabs.create({ url: selectors.newNoteUrl, active: false });
     if (tab.id === undefined) {
       await chrome.storage.local.remove(STORAGE.pendingArticle);
-      throw new Error("タブを開けませんでした。");
+      throw new Error(t("msg_tab_open_failed"));
     }
     await chrome.storage.local.set({ [STORAGE.pendingArticle]: { ...article, tabId: tab.id, skipBodyReview, insertToc, embedUrls } });
     await chrome.tabs.update(tab.id, { active: true });
 
     setStatus(
-      `note を開きました。続きは右下のバナーで案内します。` +
+      t("msg_note_opened") +
         (source === "remote" ? "" : `\n(selectors: ${source})`) +
-        (warning ? `\n注意: 同梱の selectors を使っています(${warning})` : ""),
+        (warning ? t("msg_bundled_selectors", [warning]) : ""),
       { error: Boolean(warning), near: "submit" },
     );
   } catch (e) {
@@ -107,16 +108,16 @@ export async function rewriteNoteTab(target: { tabId: number; key: string }, art
   if (problem) throw new Error(problem);
   // 押すまでのあいだに、そのタブで別の記事に移っていないか
   const tab = await chrome.tabs.get(target.tabId).catch(() => undefined);
-  if (noteEditKey(tab?.url) !== target.key) throw new Error("別のページに移っています。記事の編集画面で開き直してください。");
+  if (noteEditKey(tab?.url) !== target.key) throw new Error(t("msg_moved_page"));
   await chrome.storage.local.set({
     [STORAGE.pendingArticle]: { ...article, tabId: target.tabId, rewriteKey: target.key, skipBodyReview: false, insertToc: insertTocEl.checked, embedUrls: true },
   });
   const res = (await chrome.tabs.sendMessage(target.tabId, { type: "noteRewrite" } satisfies Message).catch(() => null)) as NoteRewriteResponse | null;
   if (!res?.ok) {
     await chrome.storage.local.remove(STORAGE.pendingArticle);
-    throw new Error(res?.error ?? "ページを再読み込みしてから、もう一度押してください。");
+    throw new Error(res?.error ?? t("msg_reload_page"));
   }
-  setStatus("書き換えを始めました。続きは右下のバナーで案内します。", { near: "submit" });
+  setStatus(t("msg_rewrite_started"), { near: "submit" });
   // note は、本文の欄にフォーカスがあるときだけ「+」(メニューを開く)の並びを出す。ポップアップにフォーカスが残っていると
   // 目次を入れられない(2026-12-02 実機)。記事のタブにフォーカスを渡す。ツールバーのポップアップは閉じる(閉じるとタブに戻る)
   if (isWindow) {

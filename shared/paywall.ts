@@ -14,6 +14,7 @@
 //   目印と同じ文字のブロックを探し、そのすぐ下の widget のボタンを返す。押すのは呼び出し側(safeClick を通す)。
 
 import { decodeEntities } from "./markdown-safe.js";
+import { listSep, t as msg } from "./messages";
 
 /** 有料の境目の印。前後の空白を除いて、この文字だけの行 */
 export const PAYWALL_MARKER = "<!-- ここから有料 -->";
@@ -63,9 +64,7 @@ export function replacePaywallMarker(content: string, token: string, ignore: Rea
   const lines = content.split("\n");
   const hits = findMarkerLines(content).filter((i) => !ignore.has(i));
   if (hits.length > 1) {
-    throw new Error(
-      `本文に「${PAYWALL_MARKER}」の行が ${hits.length} つあります(本文の ${hits.map((i) => i + 1).join("・")} 行目)。有料の境目は 1 か所だけにしてください。`,
-    );
+    throw new Error(msg("msg_paywall_many", [PAYWALL_MARKER, hits.length, hits.map((i) => i + 1).join(listSep())]));
   }
   if (hits.length === 0) return { content, found: false };
   // 前後を空行にして、目印だけの段落にする(箇条書きや段落の続きに混ざらないように)
@@ -87,11 +86,11 @@ export function makePaywallToken(markdown: string): string {
 export function takePaywallAnchor(html: string, token: string): { html: string; anchor: string } {
   const re = new RegExp(`<p>${token}</p>\\n?`);
   const m = html.match(re);
-  if (!m || m.index === undefined) throw new Error(`「${PAYWALL_MARKER}」の位置を本文の中で見つけられませんでした。印は、ほかの行と空行で分けて書いてください。`);
+  if (!m || m.index === undefined) throw new Error(msg("msg_paywall_not_found", [PAYWALL_MARKER]));
   const before = html.slice(0, m.index);
   const last = lastTopLevelBlock(before);
   if (last === undefined) {
-    throw new Error(`「${PAYWALL_MARKER}」の前に本文がありません。印は、無料で読める部分のあとに書いてください。`);
+    throw new Error(msg("msg_paywall_nothing_before", [PAYWALL_MARKER]));
   }
   return { html: before + html.slice(m.index + m[0].length), anchor: last };
 }
