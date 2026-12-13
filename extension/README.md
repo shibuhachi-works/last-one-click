@@ -1,5 +1,7 @@
 # Last One Click(Chrome 拡張)
 
+[English](README.en.md) | 日本語
+
 **The last one click is yours.**
 
 Markdown のファイルを選ぶだけで、note の下書き(タイトル・本文・見出し画像・ハッシュタグ・マガジン)を自動で組み立てる拡張です。
