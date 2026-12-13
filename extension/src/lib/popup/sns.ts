@@ -218,8 +218,14 @@ export async function fillSns() {
   try {
     const plan: SnsPlan = { tabId: target.tabId, serviceId: service.id, texts, translations, subtitles, quizzes, files: await collectSnsFiles(paths) };
     const res = (await chrome.runtime.sendMessage({ type: "snsFill", plan } satisfies Message).catch((e: unknown) => ({ ok: false, error: (e as Error).message }))) as SnsFillResponse | undefined;
-    if (!res?.ok) {
-      setStatus(res?.error ?? t("msg_sns_fill_failed", [service.name]), { error: true, near: "sns" });
+    if (!res) {
+      // 拡張の裏側(service worker)から返事が無い。ビルドし直したあと拡張を再読み込みしていない(裏側が前の版のまま)ときなど
+      console.warn("SNS の下書きの頼みに、service worker から返事がありませんでした");
+      setStatus(t("msg_sns_fill_no_reply", [service.name]), { error: true, near: "sns" });
+      return;
+    }
+    if (!res.ok) {
+      setStatus(res.error ?? t("msg_sns_fill_failed", [service.name]), { error: true, near: "sns" });
       return;
     }
     setStatus(t("msg_sns_fill_started", [service.name]), { near: "sns" });

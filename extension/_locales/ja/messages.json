@@ -2876,6 +2876,17 @@
   "yt_hint_go_next": {
     "message": "知らせの「次へ」を押すと、画面の「次へ」を押して次の画面に進みます(md に関連動画・字幕が無いので、「動画の要素」では何も入れません)。"
   },
+  "msg_sns_fill_no_reply": {
+    "message": "$SERVICE$ のタブに入れられませんでした(拡張の裏側から返事がありませんでした)。chrome://extensions で Last One Click を再読み込み(↻)し、$SERVICE$ のタブも読み込み直してから、ツールバーのアイコンでポップアップを開き直してください。",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_sender_rejected": {
+    "message": "拡張のポップアップ以外からの頼みなので、入れませんでした。ツールバーのアイコンでポップアップを開き直してください。"
+  },
   "popup_sns_row_quizzes": {
     "message": "クイズ"
   },

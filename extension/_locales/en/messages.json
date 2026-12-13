@@ -2876,6 +2876,17 @@
   "yt_hint_go_next": {
     "message": "Press \"Next\" in this notice to press \"Next\" on the screen and go on (the md has no related video or subtitles, so nothing goes into \"Video elements\")."
   },
+  "msg_sns_fill_no_reply": {
+    "message": "Couldn't fill the $SERVICE$ tab (no reply from the extension's background). Reload Last One Click (↻) in chrome://extensions, reload the $SERVICE$ tab too, then open the popup again from the toolbar icon.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_sender_rejected": {
+    "message": "Not filled, because the request didn't come from the extension's popup. Open the popup again from the toolbar icon."
+  },
   "popup_sns_row_quizzes": {
     "message": "Quizzes"
   },
