@@ -7,9 +7,9 @@ English | [日本語](README.md)
 An extension that fills the post screens of X, Threads, YouTube, Instagram and TikTok with the captions and settings written in one Markdown file. It also builds drafts for [note](https://note.com/), a Japanese blogging site (title, body, header image, hashtags, magazine).
 **It never presses the Post or Publish button.** Check the draft and press it yourself at the end.
 
-On the Chrome Web Store and chrome://extensions, it appears as "Last One Click - Markdown to post drafts" in English (from v0.2.3), and as "Last One Click - note と SNS の投稿の下書き" in Japanese. In narrow places such as the toolbar, it is "Last One Click".
+On the Chrome Web Store and chrome://extensions, it appears as "Last One Click - Markdown to post drafts" in English, and as "Last One Click - note と SNS の投稿の下書き" in Japanese. In narrow places such as the toolbar, it is "Last One Click".
 
-The popup, and the notices at the bottom right of note and the social media post screens, are in English when your browser's display language is not Japanese (from v0.2.3). This document uses the English names of the buttons. Some names are left in Japanese because the extension shows them in Japanese, or because they are on the service's own screen.
+The popup, and the notices at the bottom right of note and the social media post screens, are in English when your browser's display language is not Japanese. This document uses the English names of the buttons. Some names are left in Japanese because the extension shows them in Japanese, or because they are on the service's own screen.
 
 ## Install from the store
 
