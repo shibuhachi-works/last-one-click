@@ -1,5 +1,5 @@
 ---
-# Sample md for posting a short video to X, Threads, YouTube, Instagram and TikTok (from v0.2.1).
+# Sample md for posting a short video to X, Threads, YouTube, Instagram and TikTok.
 # This is the English version of post.md in the same folder. Choose the video on each site yourself,
 # and press the post / publish button yourself. The extension never presses it.
 title: Sample short video post             # For your own reference (not posted anywhere)
@@ -54,7 +54,7 @@ instagram_ai_label: no                    # AI label
 instagram_hide_likes: no                  # Hide like and view counts
 instagram_comments_off: no                # Turn off commenting
 
-# Instagram "Crop" -> "Edit" steps (from v0.2.1). Fills the items of the step on screen; press "次へ" (Next) on the notice (bottom right) to go to the next step ("Share" is never pressed)
+# Instagram "Crop" -> "Edit" steps. Fills the items of the step on screen; press "次へ" (Next) on the notice (bottom right) to go to the next step ("Share" is never pressed)
 instagram_ratio: "9:16"                   # Crop ratio: original, 1:1, 9:16 or 16:9
 instagram_cover: ./instagram-cover.png    # Cover image on the "Edit" step, relative to this md
 
