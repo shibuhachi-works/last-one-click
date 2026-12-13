@@ -7,6 +7,7 @@ import { parseFrontMatter } from "../../../../shared/article";
 import { postLabelOf, readSnsAccount, shownLabel, snsRequests, snsSettingRequests, type SnsAccount, type SnsService } from "../../../../shared/sns";
 import { snsServiceForUrl } from "../../../../shared/sns-services";
 import type { YoutubeTranslations } from "../../../../shared/sns-youtube-translations";
+import { quizTimeLabel, type YoutubeQuizzes } from "../../../../shared/sns-youtube-quiz";
 import { $, accountRow, setStatus } from "./dom";
 import { checkTargetNow, destination } from "./destination";
 import { pickedSnsService } from "./pick";
@@ -32,6 +33,16 @@ function translationsFor(service: SnsService): YoutubeTranslations | undefined {
   if (service.id !== "youtube") return undefined;
   try {
     return parseFrontMatter(markdownEl.value, parseYaml).data.youtubeTranslations;
+  } catch {
+    return undefined;
+  }
+}
+
+/** md の YouTube のクイズ(youtube_quizzes。YouTube のときだけ。無い・読めなければ undefined。#398) */
+function quizzesFor(service: SnsService): YoutubeQuizzes | undefined {
+  if (service.id !== "youtube") return undefined;
+  try {
+    return parseFrontMatter(markdownEl.value, parseYaml).data.youtubeQuizzes;
   } catch {
     return undefined;
   }
@@ -105,6 +116,12 @@ export function snsSummaryNodes(service: SnsService): Node[] {
   if (subtitles) rows.push([t("popup_sns_row_subtitles"), Object.entries(subtitles).map(([l, p]) => `${l}: ${p}`).join("・")]);
   const related = relatedFor(service, texts);
   if (related) rows.push([t("popup_sns_row_related"), related]);
+  // クイズは、数と時刻だけを並べる(動画エディタの「クイズ」の画面で入れる)
+  const quizzes = quizzesFor(service);
+  if (quizzes) {
+    const value = t("popup_sns_quiz_value", [quizzes.quizzes.length, quizzes.quizzes.map((q) => quizTimeLabel(q.at)).join("・")]);
+    rows.push([t("popup_sns_row_quizzes"), value + (quizzes.skipped ? t("popup_sns_quiz_skipped", [quizzes.skipped]) : "")]);
+  }
   const nodes: Node[] = [];
   if (rows.length === 0) {
     const keys = [...service.fields, ...(service.settings ?? [])].map((f) => `${f.key}:`).join("・");
@@ -138,6 +155,7 @@ export function renderSns() {
   const translations = translationsFor(service);
   const subtitles = subtitlesFor(service);
   const related = relatedFor(service, texts);
+  const quizzes = quizzesFor(service);
   const onTab = state.snsTarget?.service.id === service.id;
   let ready = false;
   let hint: string;
@@ -147,7 +165,7 @@ export function renderSns() {
     hint = t("popup_sns_hint_open_tab", [service.name]);
   } else if (!markdownEl.value.trim()) {
     hint = t("popup_sns_hint_need_md");
-  } else if (reqs.length + settings.length === 0 && !translations && !subtitles && !related) {
+  } else if (reqs.length + settings.length === 0 && !translations && !subtitles && !related && !quizzes) {
     hint = t("popup_sns_hint_no_text", [service.name]);
   } else {
     ready = true;
@@ -157,6 +175,7 @@ export function renderSns() {
     if (translations) hint += t("popup_sns_hint_translations");
     if (subtitles) hint += t("popup_sns_hint_subtitles");
     if (related || subtitles) hint += t("popup_sns_hint_related");
+    if (quizzes) hint += t("popup_sns_hint_quizzes");
     if (service.maxWeight && reqs.length) {
       const w = Math.max(...reqs.map((r) => (service.weight ?? ((t: string) => [...t].length))(r.request.text)));
       hint += t("popup_sns_hint_weight", [w, service.maxWeight]);
@@ -186,8 +205,9 @@ export async function fillSns() {
   const texts = snsTexts();
   const translations = translationsFor(service);
   const subtitles = subtitlesFor(service);
+  const quizzes = quizzesFor(service);
   const settings = snsSettingRequests(service, texts);
-  if (snsRequests(service, texts).length + settings.length === 0 && !translations && !subtitles && !relatedFor(service, texts)) return;
+  if (snsRequests(service, texts).length + settings.length === 0 && !translations && !subtitles && !quizzes && !relatedFor(service, texts)) return;
   // 渡すファイルは、このサービスの画像の設定(サムネイルなど)と字幕ファイルだけ
   const paths = [...settings.flatMap((r) => (r.request.kind === "image" ? [r.request.path] : [])), ...Object.values(subtitles ?? {})];
   // 頼んでいるあいだは押せなくする(続けて押すと、欄に文が 2 回入ることがあるため)
@@ -196,7 +216,7 @@ export async function fillSns() {
   filling = true;
   button.disabled = true;
   try {
-    const plan: SnsPlan = { tabId: target.tabId, serviceId: service.id, texts, translations, subtitles, files: await collectSnsFiles(paths) };
+    const plan: SnsPlan = { tabId: target.tabId, serviceId: service.id, texts, translations, subtitles, quizzes, files: await collectSnsFiles(paths) };
     const res = (await chrome.runtime.sendMessage({ type: "snsFill", plan } satisfies Message).catch((e: unknown) => ({ ok: false, error: (e as Error).message }))) as SnsFillResponse | undefined;
     if (!res?.ok) {
       setStatus(res?.error ?? t("msg_sns_fill_failed", [service.name]), { error: true, near: "sns" });

@@ -2875,5 +2875,132 @@
   },
   "yt_hint_go_next": {
     "message": "知らせの「次へ」を押すと、画面の「次へ」を押して次の画面に進みます(md に関連動画・字幕が無いので、「動画の要素」では何も入れません)。"
+  },
+  "popup_sns_row_quizzes": {
+    "message": "クイズ"
+  },
+  "popup_sns_quiz_value": {
+    "message": "$N$ 問($T$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "t": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_quiz_skipped": {
+    "message": "。読めない $N$ 問は入れません",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_quizzes": {
+    "message": " クイズは、YouTube Studio の動画エディタで「クイズ」の画面を開いて押すと入れます(「保存」は自分で押します)。"
+  },
+  "yt_quiz_screen_missing": {
+    "message": "YouTube の動画エディタの「クイズ」の画面が見つかりませんでした。YouTube Studio で動画の「エディタ」を開き、「クイズ」の画面(「クイズを追加」があるところ)を出してから、もう一度押してください。"
+  },
+  "yt_quiz_no_md": {
+    "message": "YouTube の動画エディタの「クイズ」の画面ですが、md に入れられるクイズ(youtube_quizzes)がありません。$H$",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_quiz_how": {
+    "message": "書き方: youtube_quizzes: の下に「- at: \"0:16\"」「question: 問題」「answers: [回答1, 回答2]」「correct: 1」を並べます(回答は 2〜4 個、correct は正解の番号)。"
+  },
+  "yt_quiz_existing": {
+    "message": "YouTube の動画エディタに、クイズがもう $N$ 問あります。上書きしないよう、何も入れませんでした。入れ直すときは、今のクイズを自分で消してから、もう一度押してください。",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_quiz_done": {
+    "message": "YouTube のクイズを $N$ 問入れました。時刻・回答・正解を確かめてから、自分で「保存」を押してください。",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_quiz_problems": {
+    "message": "YouTube のクイズで、入らなかったものがあります: $P$。画面で直してから、自分で「保存」を押してください。",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_quiz_not_added": {
+    "message": "クイズ $N$($T$)を足せませんでした",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "t": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_quiz_item": {
+    "message": "クイズ $N$($T$)の$F$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "t": {
+        "content": "$2"
+      },
+      "f": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_quiz_f_time": {
+    "message": "時刻"
+  },
+  "yt_quiz_f_time_invalid": {
+    "message": "時刻(欄の形に入りません)"
+  },
+  "yt_quiz_f_question": {
+    "message": "問題"
+  },
+  "yt_quiz_f_answer": {
+    "message": "回答 $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_quiz_f_correct": {
+    "message": "正解の丸(回答 $N$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_quiz_f_explanation": {
+    "message": "説明"
+  },
+  "yt_quiz_f_not_empty": {
+    "message": "(もう文字がありました)"
+  },
+  "yt_quiz_skipped": {
+    "message": " md の youtube_quizzes のうち $N$ 問は、書き方が読めないので入れていません(回答は 2〜4 個、correct は正解の番号)。",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
   }
 }

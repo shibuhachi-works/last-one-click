@@ -122,6 +122,7 @@ The filling flow, detailed rules for values, and character limits are in [templa
 | `youtube_subtitles_<language code>` | Subtitle files (`.srt`, `.vtt`, `.sbv`). Path relative to the md. Files in the same folder as the md with a language code in the name (such as `clip.ar.srt`) are used even if not written. When pressed on the video's "Languages" screen in Studio, other languages are added one by one from "Add language", and the video's own language is checked last and uploaded with "Upload file" |
 | `youtube_related` | The title or URL of the related video. After "Details", press "Next" in the notice at the bottom right to go on to "Video elements" and fill it in (subtitles for the video's language are also filled in here; other languages on Studio's "Subtitles" screen) |
 | `youtube_translations`, `youtube_title_<code>`, `youtube_<code>` | Titles and descriptions in other languages. Filled in on the "Title & description" dialog of a language under "Subtitles" |
+| `youtube_quizzes` | Quizzes (time, question, 2 to 4 answers, number of the right answer, explanation). Press the button on the Quiz screen of Studio's video editor to add them one by one. You press "Save" yourself (from v0.2.4) |
 
 #### Instagram
 

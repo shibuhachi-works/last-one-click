@@ -34,6 +34,8 @@ import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, pickYoutubeSubtitle, type YoutubeS
 import { YOUTUBE_STEP_SPEC, readYoutubeStepsBusy, readYoutubeUploadStep, type YoutubeStepPlan } from "../../../shared/sns-youtube-steps";
 import type { YoutubeSubtitleListResult, YoutubeSubtitleListRest } from "./youtube-subtitle-list";
 import type { DialogFieldResult, YoutubeLanguageDialogResult } from "./youtube-language-dialog";
+import type { QuizFieldResult, YoutubeQuizFillResult } from "./youtube-quiz";
+import { quizTimeLabel, type YoutubeQuiz, type YoutubeQuizzes } from "../../../shared/sns-youtube-quiz";
 import { getUiLang, listSep, t } from "../../../shared/messages";
 import { readPageLang, snsUiLanguageSupported } from "../../../shared/sns-ui-language";
 
@@ -45,6 +47,8 @@ export type SnsPlan = {
   texts: Partial<Record<SnsFrontMatterKey, string>>;
   translations?: YoutubeTranslations;
   subtitles?: YoutubeSubtitles;
+  /** YouTube のクイズ(md の youtube_quizzes。動画エディタの「クイズ」の画面に入れる。#398) */
+  quizzes?: YoutubeQuizzes;
   /** md に書いた画像・字幕ファイルの場所 → ポップアップが見つけたファイル(見つからなかったものは無い) */
   files: Record<string, SnsImageFile>;
 };
@@ -139,6 +143,13 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
       return fail(t("yt_sub_ambiguous", [read.ambiguous.join(listSep())]));
     }
     if (typeof read === "string" && read) return fillSubtitle(plan, subtitles, read, exec);
+    // 動画エディタの「クイズ」の画面が開いていれば、md のクイズだけを入れる(「詳細」の欄・設定には入れない。#398)
+    const quiz = (await exec({
+      func: (input: { quizzes: YoutubeQuiz[] }) =>
+        (globalThis as unknown as { __lastOneClickYoutubeQuizzes?: (i: { quizzes: YoutubeQuiz[] }) => Promise<YoutubeQuizFillResult> }).__lastOneClickYoutubeQuizzes?.(input),
+      args: [{ quizzes: plan.quizzes?.quizzes ?? [] }],
+    })) as YoutubeQuizFillResult | undefined;
+    if (quiz && quiz.screen) return quizOutcome(quiz, plan.quizzes);
   }
   // YouTube の「字幕」で「タイトルと説明」のダイアログが開いていれば、その言語のタイトルと説明だけを入れる
   // (md に訳が無くても、ダイアログが開いていれば「詳細」の欄には入れず、訳が無いことを知らせる)
@@ -176,6 +187,10 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
       if (list && list.page) return subtitleListOutcome(list);
     }
     const related = (plan.texts.youtube_related ?? "").trim();
+    // md にクイズだけがあり、「クイズ」の画面が開いていない
+    if (plan.quizzes && !subtitles && !translations && !related && reqs.length + settings.length === 0) {
+      return fail(t("yt_quiz_screen_missing"));
+    }
     // md に訳(youtube_translations など)が併記されていても、訳のダイアログが開いていなければ、アップロードの段を確かめる
     if ((subtitles || related) && reqs.length + settings.length === 0) {
       // 「詳細」に入れるものは無いが、アップロードのダイアログなら「次へ」で「動画の要素」に進んで関連動画・字幕を入れる
@@ -430,4 +445,35 @@ async function fillTranslation(translations: YoutubeTranslations, language: stri
   // 文字の欄だけなので、「動画を選んで」は出さない
   if (m.error) return fail(m.text);
   return { text: t("yt_tr_filled", [language, labels(reqs), postLabelOf(service)]), kind: "ok" };
+}
+
+/** クイズの欄 1 つの名前(知らせに出す) */
+function quizFieldLabel(f: QuizFieldResult): string {
+  if (f.key === "time") return f.result === "invalid" ? t("yt_quiz_f_time_invalid") : t("yt_quiz_f_time");
+  if (f.key === "answer") return t("yt_quiz_f_answer", [f.n ?? 0]);
+  if (f.key === "correct") return t("yt_quiz_f_correct", [f.n ?? 0]);
+  return t(f.key === "question" ? "yt_quiz_f_question" : "yt_quiz_f_explanation");
+}
+
+/** 動画エディタの「クイズ」の画面に入れた結果の知らせ(#398) */
+export function quizOutcome(r: Extract<YoutubeQuizFillResult, { screen: true }>, quizzes: YoutubeQuizzes | undefined): SnsOutcome {
+  const skipped = quizzes?.skipped ? t("yt_quiz_skipped", [quizzes.skipped]) : "";
+  if (r.existing) return fail(t("yt_quiz_existing", [r.existing]) + skipped);
+  if (!r.results || r.results.length === 0) return fail(t("yt_quiz_no_md", [t("yt_quiz_how")]) + skipped);
+  const problems: string[] = [];
+  r.results.forEach((q, i) => {
+    const time = quizTimeLabel(q.at);
+    if (!q.added) {
+      problems.push(t("yt_quiz_not_added", [i + 1, time]));
+      return;
+    }
+    for (const f of q.fields) {
+      if (f.result === "filled") continue;
+      const label = quizFieldLabel(f) + (f.result === "notEmpty" ? t("yt_quiz_f_not_empty") : "");
+      problems.push(t("yt_quiz_item", [i + 1, time, label]));
+    }
+  });
+  if (problems.length) return fail(t("yt_quiz_problems", [problems.join(listSep())]) + skipped);
+  const text = t("yt_quiz_done", [r.results.length]) + skipped;
+  return { text, kind: skipped ? "error" : "ok" };
 }

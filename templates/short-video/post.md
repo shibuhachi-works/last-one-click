@@ -50,6 +50,15 @@ youtube_translations:
       وصف يوتيوب باللغة العربية.
       #LastOneClick
 
+# ↓ YouTube のクイズ(v0.2.4 から)。YouTube Studio の動画エディタで「クイズ」の画面を開いて押すと、1 問ずつ足して入れる(「保存」は自分で押す)。
+#   at は出す時刻(分:秒)、answers は回答(2〜4 個)、correct は正解の番号(1 から)、explanation は説明(省略できる)
+youtube_quizzes:
+  - at: "0:05"
+    question: 拡張が押さないボタンはどれ？
+    answers: [公開, クイズを追加]
+    correct: 1
+    explanation: 公開のボタンは、いつも自分で押します。
+
 # ↓ Instagram の設定(スイッチ)。yes でオン、no でオフ(はい・いいえ も可)(今と違えば押す)
 instagram_ai_label: no                  # AI ラベル
 instagram_hide_likes: no                # 「いいね！」数と閲覧数を隠す

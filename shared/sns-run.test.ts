@@ -20,7 +20,7 @@ type Call = { what: string; world: string; args: unknown[] };
 
 /** 模擬のタブ。subtitleLanguage・dialogLanguage は開いている字幕の画面・「タイトルと説明」のダイアログの言語。lang はページの表示言語(html の lang) */
 function fakeTab(
-  opts: { lang?: string; busy?: boolean; subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null; subtitleList?: unknown; languageDialog?: unknown } = {},
+  opts: { lang?: string; busy?: boolean; subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null; subtitleList?: unknown; languageDialog?: unknown; quiz?: unknown } = {},
 ) {
   const calls: Call[] = [];
   const exec = async (i: SnsInject): Promise<unknown> => {
@@ -45,6 +45,12 @@ function fakeTab(
     if (i.func === fillSnsFields) {
       calls.push({ what: "fill", world, args });
       return (args[0] as unknown[]).map(() => "filled");
+    }
+    // 動画エディタの「クイズ」の画面に入れる({ quizzes }。#398)。YouTube では毎回確かめるので、opts.quiz を渡したテストだけ calls に残す
+    if (args.length === 1 && args[0] && typeof args[0] === "object" && !Array.isArray(args[0]) && "quizzes" in (args[0] as object)) {
+      if (opts.quiz === undefined) return { screen: false };
+      calls.push({ what: "quiz", world, args });
+      return opts.quiz;
     }
     // 新しい「言語」の画面の、開いている言語のダイアログにタイトルと説明を入れる({ translations })
     if (args.length === 1 && args[0] && typeof args[0] === "object" && !Array.isArray(args[0]) && "translations" in (args[0] as object)) {
@@ -449,5 +455,68 @@ describe("runSnsFill: 表示言語が日本語・英語以外の画面(#351)", (
     }), null);
     assert.equal(await snsUiLanguageError("x", async () => undefined), null);
     assert.equal(await snsUiLanguageError("x", async () => "es"), LANG_ERROR);
+  });
+});
+
+describe("runSnsFill: YouTube の動画エディタの「クイズ」の画面(#398)", () => {
+  const quizzes = {
+    quizzes: [
+      { at: 16, question: "問題", answers: ["約8分", "約8秒"], correct: 1 },
+      { at: 30, question: "問題2", answers: ["A", "B", "C"], correct: 3 },
+    ],
+    skipped: 0,
+  };
+  const filled = (keys: string[]) => keys.map((key) => ({ key, result: "filled" }));
+
+  it("画面が開いていれば、クイズだけを入れて、「保存」は自分で押すよう知らせる(「詳細」の欄には入れない)", async () => {
+    const tab = fakeTab({ quiz: { screen: true, results: [{ at: 16, added: true, fields: filled(["question", "answer", "answer", "correct", "time"]) }, { at: 30, added: true, fields: filled(["question", "time"]) }] } });
+    const out = await runSnsFill(plan("youtube", { texts: { youtube_title: "タイトル" }, quizzes }), tab.exec);
+    assert.deepEqual(tab.calls.map((c) => c.what), ["readSubtitle", "quiz"]);
+    assert.deepEqual(tab.calls[1]!.args, [{ quizzes: quizzes.quizzes }]);
+    assert.equal(out.kind, "ok");
+    assert.match(out.text, /クイズを 2 問入れました.*「保存」/);
+  });
+
+  it("入らなかった欄・足せなかったクイズを、番号と時刻で知らせる", async () => {
+    const tab = fakeTab({
+      quiz: {
+        screen: true,
+        results: [
+          { at: 16, added: true, fields: [{ key: "question", result: "filled" }, { key: "answer", n: 2, result: "notEmpty" }, { key: "time", result: "invalid" }] },
+          { at: 75, added: false, fields: [] },
+        ],
+      },
+    });
+    const out = await runSnsFill(plan("youtube", { quizzes }), tab.exec);
+    assert.equal(out.kind, "error");
+    assert.match(out.text, /クイズ 1\(0:16\)の回答 2\(もう文字がありました\)/);
+    assert.match(out.text, /クイズ 1\(0:16\)の時刻\(欄の形に入りません\)/);
+    assert.match(out.text, /クイズ 2\(1:15\)を足せませんでした/);
+  });
+
+  it("クイズがもう画面にあれば、上書きしないことを知らせる。md にクイズが無ければ、書き方を知らせる", async () => {
+    const existing = await runSnsFill(plan("youtube", { quizzes }), fakeTab({ quiz: { screen: true, existing: 1 } }).exec);
+    assert.equal(existing.kind, "error");
+    assert.match(existing.text, /クイズがもう 1 問あります/);
+    const none = fakeTab({ quiz: { screen: true } });
+    const out = await runSnsFill(plan("youtube", { texts: { youtube_title: "タイトル" } }), none.exec);
+    assert.deepEqual(none.calls.map((c) => c.what), ["readSubtitle", "quiz"]);
+    assert.deepEqual(none.calls[1]!.args, [{ quizzes: [] }]);
+    assert.match(out.text, /youtube_quizzes/);
+  });
+
+  it("md にクイズしか無く、「クイズ」の画面が開いていなければ、開き方を知らせる(「詳細」の欄に入れない)", async () => {
+    const tab = fakeTab({ quiz: { screen: false } });
+    const out = await runSnsFill(plan("youtube", { quizzes }), tab.exec);
+    assert.equal(out.kind, "error");
+    assert.match(out.text, /「クイズ」の画面が見つかりませんでした/);
+    assert.ok(!tab.calls.some((c) => c.what === "fill"));
+  });
+
+  it("読めないクイズがあれば、入れ終えても知らせる", async () => {
+    const tab = fakeTab({ quiz: { screen: true, results: [{ at: 16, added: true, fields: filled(["question", "time"]) }] } });
+    const out = await runSnsFill(plan("youtube", { quizzes: { quizzes: quizzes.quizzes.slice(0, 1), skipped: 1 } }), tab.exec);
+    assert.equal(out.kind, "error");
+    assert.match(out.text, /1 問は、書き方が読めない/);
   });
 });

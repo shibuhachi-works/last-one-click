@@ -3,6 +3,7 @@
 //   - 設定(タグ・ラジオボタン・画像)を入れる・字幕ファイルを入れる(押す操作は safeClick を通す)
 //   - YouTube Studio の「字幕」の画面(言語の一覧)では、md の字幕・タイトルと説明の言語を足し、まだ無い言語を 1 つ開いて入れる(lib/youtube-subtitle-list.ts)。
 //     言語のダイアログが開いていれば、その言語のタイトルと説明を入れる(lib/youtube-language-dialog.ts)
+//   - YouTube Studio の動画エディタの「クイズ」の画面では、md のクイズを足して入れる(lib/youtube-quiz.ts。「保存」は押さない)
 //   - 右下に知らせ(バナー)を出す。ポップアップは入れ始めたら閉じるので、途中と結果はここに出す(note・追加の対応先と同じ)
 //   - YouTube のアップロードのダイアログでは、知らせに「次へ」を出し、押されたら画面を 1 段ずつ進める(lib/youtube-steps.ts)
 //   - 段に分かれた投稿の画面(Instagram)は、今の段の項目を入れ、知らせの「次へ」で次の段に進める(lib/sns-steps-run.ts)
@@ -14,6 +15,7 @@ import { showYoutubeSteps, type YoutubeStepPlan } from "./lib/youtube-steps";
 import { fillYoutubeSubtitleList } from "./lib/youtube-subtitle-list";
 import { fillYoutubeLanguageDialog } from "./lib/youtube-language-dialog";
 import { runSnsStep, type SnsStepsInput } from "./lib/sns-steps-run";
+import { fillYoutubeQuizzes } from "./lib/youtube-quiz";
 
 /** SNS の画面に出す知らせの要素の id(追加の対応先の知らせとは分ける) */
 export const SNS_BANNER_ID = "last-one-click-sns-banner";
@@ -46,6 +48,7 @@ const g = globalThis as unknown as {
   __lastOneClickYoutubeSubtitle?: typeof fillYoutubeSubtitle;
   __lastOneClickYoutubeSubtitleList?: typeof fillYoutubeSubtitleList;
   __lastOneClickYoutubeLanguageDialog?: typeof fillYoutubeLanguageDialog;
+  __lastOneClickYoutubeQuizzes?: typeof fillYoutubeQuizzes;
   __lastOneClickSnsBanner?: typeof snsBanner;
   __lastOneClickYoutubeSteps?: typeof youtubeSteps;
   __lastOneClickSnsSteps?: typeof snsSteps;
@@ -54,6 +57,7 @@ g.__lastOneClickSnsSettings = fillSnsSettings;
 g.__lastOneClickYoutubeSubtitle = fillYoutubeSubtitle;
 g.__lastOneClickYoutubeSubtitleList = fillYoutubeSubtitleList;
 g.__lastOneClickYoutubeLanguageDialog = fillYoutubeLanguageDialog;
+g.__lastOneClickYoutubeQuizzes = fillYoutubeQuizzes;
 g.__lastOneClickSnsBanner = snsBanner;
 g.__lastOneClickYoutubeSteps = youtubeSteps;
 g.__lastOneClickSnsSteps = snsSteps;

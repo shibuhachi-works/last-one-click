@@ -8,6 +8,7 @@
 import { normalizeNoteAccount } from "./note-account.js";
 import { readYoutubeSubtitles, type YoutubeSubtitles } from "./sns-youtube-subtitles.js";
 import { SNS_FRONT_MATTER_KEYS, type SnsFrontMatterKey } from "./sns.js";
+import { readYoutubeQuizzes, type YoutubeQuizzes } from "./sns-youtube-quiz.js";
 import { mergeYoutubeTranslations, readYoutubeTranslations, readYoutubeTranslationsFromCodes, type YoutubeTranslations } from "./sns-youtube-translations.js";
 import { findFolderMarkdown, type GetContents } from "./github-folder.js";
 import { PAYWALL_MARKER, findMarkerLines, makePaywallToken, markerLinesInCode, replacePaywallMarker, takePaywallAnchor } from "./paywall.js";
@@ -63,6 +64,11 @@ export type FrontMatter = {
    * YouTube Studio で開いた言語の字幕の画面に、そのファイルをアップロードさせる(shared/sns-youtube-subtitles.ts)
    */
   youtubeSubtitles?: YoutubeSubtitles;
+  /**
+   * YouTube のクイズ(front matter の youtube_quizzes。時刻・問題・回答・正解の番号・説明。#398)。
+   * YouTube Studio の動画エディタの「クイズ」の画面に入れる(shared/sns-youtube-quiz.ts)
+   */
+  youtubeQuizzes?: YoutubeQuizzes;
 };
 
 /** 追加の対応先の「外部公開の範囲」。public は全文公開、limited は冒頭のみ公開 */
@@ -248,6 +254,8 @@ export function parseFrontMatter(md: string, parseYaml: YamlParse): { data: Fron
   if (youtubeTranslations) data.youtubeTranslations = youtubeTranslations;
   const youtubeSubtitles = readYoutubeSubtitles(obj);
   if (youtubeSubtitles) data.youtubeSubtitles = youtubeSubtitles;
+  const youtubeQuizzes = readYoutubeQuizzes(obj.youtube_quizzes);
+  if (youtubeQuizzes) data.youtubeQuizzes = youtubeQuizzes;
   const noteUrl = scalarToString(obj.note_url)?.trim();
   if (noteUrl) data.noteUrl = noteUrl;
   try {

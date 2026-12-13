@@ -2875,5 +2875,132 @@
   },
   "yt_hint_go_next": {
     "message": "Press \"Next\" in this notice to press \"Next\" on the screen and go on (the md has no related video or subtitles, so nothing goes into \"Video elements\")."
+  },
+  "popup_sns_row_quizzes": {
+    "message": "Quizzes"
+  },
+  "popup_sns_quiz_value": {
+    "message": "$N$ ($T$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "t": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_quiz_skipped": {
+    "message": "; $N$ unreadable, not filled",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_quizzes": {
+    "message": " Quizzes are filled when you press this on the Quiz screen of the video editor in YouTube Studio (you press Save yourself)."
+  },
+  "yt_quiz_screen_missing": {
+    "message": "Couldn't find the Quiz screen of the YouTube video editor. In YouTube Studio, open the video's Editor and show the Quiz screen (where \"Add quiz\" is), then try again."
+  },
+  "yt_quiz_no_md": {
+    "message": "This is the Quiz screen of the YouTube video editor, but the md has no quizzes that can be filled (youtube_quizzes). $H$",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_quiz_how": {
+    "message": "How to write: under youtube_quizzes:, list \"- at: \"0:16\"\", \"question: ...\", \"answers: [answer 1, answer 2]\" and \"correct: 1\" (2 to 4 answers; correct is the number of the right answer)."
+  },
+  "yt_quiz_existing": {
+    "message": "The YouTube video editor already has $N$ quiz(zes). Nothing was filled, so as not to overwrite them. To fill again, delete the current quizzes yourself, then try again.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_quiz_done": {
+    "message": "Filled $N$ YouTube quiz(zes). Check the times, answers and correct answers, then press Save yourself.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_quiz_problems": {
+    "message": "Some parts of the YouTube quizzes weren't filled: $P$. Fix them on the screen, then press Save yourself.",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_quiz_not_added": {
+    "message": "couldn't add quiz $N$ ($T$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "t": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_quiz_item": {
+    "message": "quiz $N$ ($T$): $F$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "t": {
+        "content": "$2"
+      },
+      "f": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_quiz_f_time": {
+    "message": "time"
+  },
+  "yt_quiz_f_time_invalid": {
+    "message": "time (doesn't fit the field)"
+  },
+  "yt_quiz_f_question": {
+    "message": "question"
+  },
+  "yt_quiz_f_answer": {
+    "message": "answer $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_quiz_f_correct": {
+    "message": "correct mark (answer $N$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_quiz_f_explanation": {
+    "message": "explanation"
+  },
+  "yt_quiz_f_not_empty": {
+    "message": " (already had text)"
+  },
+  "yt_quiz_skipped": {
+    "message": " $N$ of the md's youtube_quizzes couldn't be read and weren't filled (2 to 4 answers; correct is the number of the right answer).",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
   }
 }

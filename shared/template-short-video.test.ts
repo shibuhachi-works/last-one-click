@@ -73,6 +73,12 @@ for (const { file, languages } of SAMPLES) {
       }
     });
 
+    it("YouTube のクイズ(youtube_quizzes)が読め、読めないものが無い(v0.2.4 から)", () => {
+      const q = parseFrontMatter(src, parseYaml).data.youtubeQuizzes;
+      assert.ok(q && q.quizzes.length >= 1);
+      assert.equal(q.skipped, 0);
+    });
+
     it("X のキャプションは上限に収まる", () => {
       assert.ok(xWeight(sns.x ?? "") <= X_MAX_WEIGHT);
     });

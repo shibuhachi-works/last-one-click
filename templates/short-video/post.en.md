@@ -49,6 +49,16 @@ youtube_ar: |
   وصف يوتيوب باللغة العربية.
   #LastOneClick
 
+# YouTube quizzes (from v0.2.4). Open the Quiz screen of the video editor in YouTube Studio and press the button:
+# the extension adds them one by one (you press "Save" yourself).
+# at = time to show (min:sec), answers = 2 to 4 answers, correct = number of the right answer (from 1), explanation = optional
+youtube_quizzes:
+  - at: "0:05"
+    question: Which button does the extension never press?
+    answers: [Publish, Add quiz]
+    correct: 1
+    explanation: You always press Publish yourself.
+
 # Instagram settings (switches). yes = on, no = off (pressed only if different from now)
 instagram_ai_label: no                    # AI label
 instagram_hide_likes: no                  # Hide like and view counts
