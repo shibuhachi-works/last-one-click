@@ -1,5 +1,5 @@
 ---
-# ショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するときの md の見本(v0.2.1 から)。
+# ショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するときの md の見本。
 # 書き方は同じフォルダの README.md。動画は各サービスの画面で自分で選び、投稿のボタンも自分で押す
 title: ショート動画の投稿の見本          # 管理用の題(SNS には入れない)
 
@@ -21,18 +21,18 @@ youtube_paid_promotion: no              # 有料プロモーションを含む�
 youtube_ai: no                          # AI の使用(実在の人物や出来事を作り変えたか)
 youtube_remix: video_and_audio          # ショート リミックス。video_and_audio(動画と音声)か audio_only(音声のみ)。日本語の 動画と音声・音声のみ も可
 # youtube_playlists: [見本の再生リスト]   # 再生リスト。YouTube Studio に出る名前と同じに書く(無い名前は作らない)。自分のチャンネルにある名前に書き換えて、先頭の「# 」を外す
-youtube_thumbnail: ./youtube-thumbnail.png  # サムネイル(v0.2.1 から)。md と同じフォルダの画像(JPG か PNG。ショートは 9:16)。フォルダ・ZIP ごとか、md と一緒にドロップする
+youtube_thumbnail: ./youtube-thumbnail.png  # サムネイル。md と同じフォルダの画像(JPG か PNG。ショートは 9:16)。フォルダ・ZIP ごとか、md と一緒にドロップする
 
-# ↓ YouTube の字幕ファイル(v0.2.1 から)。youtube_subtitles_<言語コード> に、md と同じフォルダの字幕ファイル(.srt・.vtt・.sbv)を書く。
+# ↓ YouTube の字幕ファイル。youtube_subtitles_<言語コード> に、md と同じフォルダの字幕ファイル(.srt・.vtt・.sbv)を書く。
 #   Studio で言語の字幕の画面を開いて押すと、その言語のファイルを「ファイルをアップロード」(タイムコードあり)で入れる(「公開」は自分で押す)。
 #   コードで書けない言語は youtube_subtitles: に、画面に出る名前で書く。
-#   書かなくても、md と同じフォルダの字幕ファイルの名前に言語コードがあれば(youtube-subtitles.en.srt の en)、その言語のファイルとして使う(v0.2.1 から)
+#   書かなくても、md と同じフォルダの字幕ファイルの名前に言語コードがあれば(youtube-subtitles.en.srt の en)、その言語のファイルとして使う
 #   アップロードの「動画の要素」では「動画の言語」のものを入れる(動画の言語が決まっていなければ、いちばん上の言語)。動画の言語(この見本は日本語)の行も書いておく
 youtube_subtitles_ja: ./youtube-subtitles.ja.srt
 youtube_subtitles_en: ./youtube-subtitles.en.srt
 youtube_subtitles_ar: ./youtube-subtitles.ar.srt
 
-# ↓ YouTube の関連動画(v0.2.1 から)。動画のタイトルか URL を書く。アップロードの「詳細」に入れ終えたあと、知らせの「次へ」を押すと
+# ↓ YouTube の関連動画。動画のタイトルか URL を書く。アップロードの「詳細」に入れ終えたあと、知らせの「次へ」を押すと
 #   「動画の要素」に進み、「関連動画」でこれを検索して選ぶ(タイトルが同じ候補を先に。無ければ最初の候補)。字幕ファイルも言語ごとにここで入れる
 youtube_related: 見本の関連動画
 
@@ -55,7 +55,7 @@ instagram_ai_label: no                  # AI ラベル
 instagram_hide_likes: no                # 「いいね！」数と閲覧数を隠す
 instagram_comments_off: no              # コメントをオフにする
 
-# ↓ Instagram の「切り取る」→「編集」の段(v0.2.1 から)。入れ始めると今の画面の段の項目を入れ、知らせ(右下)の「次へ」で次の段に進める(「シェア」は押さない)
+# ↓ Instagram の「切り取る」→「編集」の段。入れ始めると今の画面の段の項目を入れ、知らせ(右下)の「次へ」で次の段に進める(「シェア」は押さない)
 instagram_ratio: "9:16"                  # 「切り取る」の比率。元の比率・1:1・9:16・16:9 のどれか
 instagram_cover: ./instagram-cover.png   # 「編集」のカバー(サムネイル)。md と同じフォルダの画像
 
@@ -65,8 +65,8 @@ tiktok_allow_reuse: yes                  # コンテンツの再利用を許可
 tiktok_allow_remix: yes                  # リミックスを許可
 tiktok_ai_label: no                     # AI 生成コンテンツ
 tiktok_age_restriction: no              # 視聴者制限(18 歳以上)
-tiktok_disclose: no                     # 投稿コンテンツを開示(ブランド・商品・サービスの宣伝)(v0.2.1 から)
-tiktok_your_brand: no                   # 開示をオンにすると出る「あなたのブランド」(tiktok_disclose: yes と一緒に書く)(v0.2.1 から)
+tiktok_disclose: no                     # 投稿コンテンツを開示(ブランド・商品・サービスの宣伝)
+tiktok_your_brand: no                   # 開示をオンにすると出る「あなたのブランド」(tiktok_disclose: yes と一緒に書く)
 ---
 
 ショート動画の投稿では、本文は使いません(note の記事にはしない見本です)。

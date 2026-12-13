@@ -68,16 +68,6 @@ export async function switchLanguage(page: Page, lang: ListingLang, log: (s: str
 }
 
 /**
- * 画面の「説明」が日本語(かな)か。英語の画像を入れる前に、言語の欄が English になっているかを見るのに使う(読むだけ)。
- * 欄が見つからない・空なら false
- */
-export async function descriptionIsJapanese(page: Page): Promise<boolean> {
-  const [status] = await markFields(page, [{ label: "説明", type: "text", value: "" }]);
-  if (status.state === "missing" || status.state === "many") return false;
-  return KANA.test((await readMarkedText(page, 0)) ?? "");
-}
-
-/**
  * 1 つの画面に入れる。入れるものが無ければ "none"、入れて保存したら "saved"、入れたが保存していなければ "unsaved"、
  * 英語のときに画面の欄が日本語のままで、何も入れずに止めたら "refused"
  */
@@ -179,9 +169,26 @@ export async function fillAll(
 }
 
 /** --save のときは、全部入れられたときだけ「下書きとして保存する」を押す。そうでなければ人に任せる。押したら true */
-export async function finish(page: Page, allDone: boolean, run: RunOptions): Promise<boolean> {
+/** 「下書きとして保存する」がちょうど 1 つあり、押せない状態(保存するものが無い)か */
+async function nothingToSave(page: Page): Promise<boolean> {
+  const buttons = page.locator("button, [role='button']").filter({ hasText: SAVE_DRAFT_TEXT });
+  if ((await buttons.count()) !== 1) return false;
+  return !(await hasUnsaved(page));
+}
+
+/**
+ * autoSaved: 入れたものをダッシュボードが入れた時点で保存する(画像。2026-12)とき true。このときだけ、ボタンが押せない状態を
+ * 「保存するものが無い」と見なす。文字の欄では、保存の通信中にもボタンが押せなくなるので、この見なしをしない(保存を打ち切らないため)
+ */
+export async function finish(page: Page, allDone: boolean, run: RunOptions, autoSaved = false): Promise<boolean> {
   // 画面の帯: 全部入れられたら「終わりました」、そうでなければ「止まりました」
   await showBanner(page, allDone ? "done" : "stopped", allDone ? BANNER_TEXT.done : BANNER_TEXT.stopped);
+  if (run.save && allDone && autoSaved && (await nothingToSave(page))) {
+    // 画像は、入れた時点でダッシュボードが保存する(2026-12)。保存するものが無いとボタンは押せないので、押さずに済ませる
+    await showBanner(page, "done", BANNER_TEXT.saved);
+    run.log(`「${SAVE_DRAFT_TEXT}」が押せない状態(保存するものが無い)なので、押しませんでした。画像は入れた時点で保存されています。審査のため送信は、自分で。`);
+    return true;
+  }
   if (run.save && allDone) {
     // 押したあとに始まった通信を数える。ダッシュボードは、保存を送っている最中にもボタンを押せなくするので、
     // ボタンだけを見て画面を移ると、送っている途中の保存が打ち切られる(説明だけが前のままに戻っていた)。

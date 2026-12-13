@@ -17,9 +17,10 @@
 //   --lang=en を付けると、英語の掲載内容を入れる(#383)。始める前に「編集中の言語」を英語に切り替える(保存していない変更があれば止める)
 //     fill --lang=en [--save] [--force]   「説明」に extension/store/en/listing.md の説明文を入れる(ほかの欄は言語ごとでないので触らない。--all は使えない)。
 //                                         画面の説明が日本語(かな)のままなら、言語の切り替え忘れと見て止める(--force でそれでも入れる)
-//     images --lang=en [--replace] [--save] [--force]  スクリーンショットの「ローカライズ版アセット」の枠に extension/store/en/ の 5 枚を入れる
-//                                         (アイコン・プロモタイルは言語ごとでないので入れない。画面の説明が日本語なら止める)
-//   スクリーンショットの欄が「ローカライズ版アセット」「全言語向けアセット」に分かれている画面では、日本語は全言語向け、英語はローカライズ版に入れる
+//     images --lang=en [--replace] [--save]  スクリーンショットの枠に extension/store/en/ の 5 枚を入れる(アイコン・プロモタイルは言語ごとでないので入れない)
+//   スクリーンショットの欄が「ローカライズ版アセット」「全言語向けアセット」に分かれている画面(2026-12)では、日本語は日本語のローカライズ版、
+//   英語は全言語向け(日本語以外の言語すべてに出る)に入れる。images は、先に「編集中の言語」をその言語に切り替える。
+//   英語の --replace は、英語のローカライズ版に残っているスクリーンショットも消す(残っていると、英語の人にはそちらが出るため)
 //   --save を付けると、全部入れられたときだけ、最後に「下書きとして保存する」を押す(付けなければ押さない)。
 //   「審査のため送信」は、どのときも押さない
 //
@@ -32,8 +33,8 @@ import { chromium, type Browser } from "playwright";
 import { STORE_PROFILE_DIR, chromeArgs, chromeCandidates, dashboardPage, parsePort, readDashboard } from "./lib/store-chrome.js";
 import { detectPage } from "./lib/store-fill.js";
 import { BANNER_TEXT, showBanner } from "./lib/store-banner.js";
-import { descriptionIsJapanese, fillAll, fillPage, finish, switchLanguage, waitEnter } from "./lib/store-run.js";
-import { IMAGE_KIND_NAMES, deleteImages, findImageFields, planImages, storeImageFiles, uploadImages } from "./lib/store-images.js";
+import { fillAll, fillPage, finish, switchLanguage, waitEnter } from "./lib/store-run.js";
+import { IMAGE_KIND_NAMES, deleteImages, findImageFields, planImages, storeImageFiles, targetScope, uploadImages } from "./lib/store-images.js";
 import { parseListing, parseListingEn, type ListingLang } from "./lib/store-listing.js";
 
 const port = parsePort(process.env.STORE_DEBUG_PORT);
@@ -98,7 +99,7 @@ if (command === "open") {
 } else {
   console.log(
     "使い方: npm run store -- open | check | fill [listing.md] [--save] | fill --all --save [listing.md] | images [--replace] [--save] [--only=icon,screenshot,promoSmall,marquee]\n" +
-      "        英語の掲載内容: fill --lang=en [--save] [--force] | images --lang=en [--replace] [--save] [--force](編集中の言語は英語に切り替える)",
+      "        英語の掲載内容: fill --lang=en [--save] [--force] | images --lang=en [--replace] [--save](編集中の言語は切り替える)",
   );
   process.exitCode = command ? 1 : 0;
 }
@@ -167,24 +168,21 @@ async function images(dashboards: import("playwright").Page[]) {
     return;
   }
   const page = listingPages[0];
-  // 英語のスクリーンショットは「ローカライズ版アセット」に入れるので、先に「編集中の言語」を英語に切り替える。
-  // 切り替えたあとも、画面の「説明」が日本語(かな)なら止める(英語の説明がまだ日本語の写しのとき。--force で入れる)
-  if (lang === "en" && !(await switchLanguage(page, "en", (s) => console.log(s)))) {
+  // スクリーンショットの区分(2026-12 の画面): 日本語は日本語のローカライズ版、英語は全言語向け(日本語以外の言語すべてに出る)。
+  // 先に「編集中の言語」をその言語に切り替える(日本語はローカライズ版に入れるため。英語は、英語のローカライズ版の残りを見るため)
+  if (!(await switchLanguage(page, lang, (s) => console.log(s)))) {
     process.exitCode = 1;
     return;
   }
-  if (lang === "en" && !force && (await descriptionIsJapanese(page))) {
-    console.error("英語の「説明」が日本語のままなので、入れずに止めました(英語の説明が、日本語の写しから始まっているとき)。");
-    console.error("先に fill --lang=en で英語の説明を入れるか、それでも入れるときは、--force を付けてもう一度実行してください。");
-    await showBanner(page, "stopped", BANNER_TEXT.stopped);
-    process.exitCode = 1;
-    return;
-  }
-  const fields = await findImageFields(page, lang);
-  console.log(`画像の欄: ${fields.length} 個${fields.some((f) => f.scope) ? `(区分のある欄は、${lang === "en" ? "ローカライズ版" : "全言語向け"}アセットだけ)` : ""}`);
+  const scope = targetScope(lang);
+  // 英語のローカライズ版に残っているスクリーンショット(英語の人には全言語向けより先に出る)。--replace のときは一緒に消す
+  const stale =
+    lang === "en" ? (await findImageFields(page, "localized")).filter((f) => f.kind === "screenshot" && f.scope === "localized").reduce((n, f) => n + f.existing, 0) : 0;
+  const fields = await findImageFields(page, scope);
+  console.log(`画像の欄: ${fields.length} 個${fields.some((f) => f.scope) ? `(区分のある欄は、${scope === "localized" ? "日本語のローカライズ版" : "全言語向け"}アセットだけ)` : ""}`);
   for (const f of fields) {
-    const scope = f.scope ? ` / 区分: ${f.scope === "localized" ? "ローカライズ版" : "全言語向け"}` : "";
-    console.log(`- ${f.kind ? IMAGE_KIND_NAMES[f.kind] : "見分けられない"}${scope} / 今ある画像: ${f.existing} 枚 / 形式: ${f.accept || "(指定なし)"} / 手がかり: ${f.hint || "(なし)"}`);
+    const area = f.scope ? ` / 区分: ${f.scope === "localized" ? "ローカライズ版" : "全言語向け"}` : "";
+    console.log(`- ${f.kind ? IMAGE_KIND_NAMES[f.kind] : "見分けられない"}${area} / 今ある画像: ${f.existing} 枚 / 形式: ${f.accept || "(指定なし)"} / 手がかり: ${f.hint || "(なし)"}`);
   }
   const unknown = (only ?? []).filter((k) => !(k in IMAGE_KIND_NAMES));
   if (unknown.length) {
@@ -199,7 +197,11 @@ async function images(dashboards: import("playwright").Page[]) {
     return;
   }
   const kinds = lang === "en" ? ["screenshot"] : only;
-  if (lang === "en") console.log("\n英語のスクリーンショット(extension/store/en/)を入れます。");
+  if (lang === "en") {
+    console.log("\n英語のスクリーンショット(extension/store/en/)を、全言語向けの欄に入れます(日本語以外の言語の人に出る)。");
+    if (stale > 0 && replace) console.log(`英語のローカライズ版に残っている ${stale} 枚も消します(残っていると、英語の人にはそちらが出るため)。`);
+    if (stale > 0 && !replace) console.log(`英語のローカライズ版に ${stale} 枚残っています。英語の人にはそちらが出ます。--replace を付けると一緒に消します。`);
+  }
   const plans = planImages(fields, files, replace).filter((p) => !kinds || kinds.includes(p.kind));
   console.log("");
   for (const p of plans) {
@@ -212,7 +214,7 @@ async function images(dashboards: import("playwright").Page[]) {
     return;
   }
   // --replace で消す画像があるときは、元に戻せないので、Enter ではなく y と打ったときだけ進める(このときだけ確かめのダイアログの「削除」も押す)
-  const toDelete = replace ? fields.filter((f) => f.kind && todo.some((p) => p.kind === f.kind)).reduce((n, f) => n + f.existing, 0) : 0;
+  const toDelete = replace ? fields.filter((f) => f.kind && todo.some((p) => p.kind === f.kind)).reduce((n, f) => n + f.existing, 0) + stale : 0;
   let confirmed = false;
   if (toDelete > 0) {
     console.log(`\n今ある画像を ${toDelete} 枚消してから、${todo.length} 種類を入れます。消した画像は元に戻せません(リポジトリの画像を入れ直すことはできます)。`);
@@ -235,11 +237,15 @@ async function images(dashboards: import("playwright").Page[]) {
     // 帯には種類の名前を書かない(欄の見分けに使う言葉なので)。何種類目かだけを出す
     await showBanner(page, "working", BANNER_TEXT.working(`画像を入れています(${i + 1}/${todo.length} 種類目)`));
     try {
+      if (replace && p.kind === "screenshot" && stale > 0) {
+        const d = await deleteImages(page, "screenshot", confirmed, undefined, "localized");
+        console.log(`- 英語のローカライズ版のスクリーンショット: ${d} 枚消しました`);
+      }
       if (replace) {
-        const d = await deleteImages(page, p.kind, confirmed, undefined, lang);
+        const d = await deleteImages(page, p.kind, confirmed, undefined, scope);
         console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: 今ある画像を ${d} 枚消しました`);
       }
-      const n = await uploadImages(page, p.kind, p.files, undefined, lang);
+      const n = await uploadImages(page, p.kind, p.files, undefined, scope);
       console.log(`- ${IMAGE_KIND_NAMES[p.kind]}: ${n} 枚を入れました`);
     } catch (e) {
       failed = true;
@@ -249,5 +255,5 @@ async function images(dashboards: import("playwright").Page[]) {
   console.log("画像の並び順も、画面で確かめてください。");
   if (failed && replace) console.log("途中で止まったときは、消した画像は戻りません。画面を見て、足りない画像は npm run store -- images で入れ直してください。");
   // 最初の見分けで入れないと決めた種類(見つからない・空きが足りないなど)があるときも、保存は人に任せる
-  await finish(page, !failed && plans.every((p) => !("skip" in p)), run);
+  await finish(page, !failed && plans.every((p) => !("skip" in p)), run, true);
 }
