@@ -62,17 +62,20 @@ const g = globalThis as unknown as {
   __lastOneClickSnsSteps?: typeof snsSteps;
   __lastOneClickYoutubeListAuto?: typeof youtubeListAuto;
 };
-g.__lastOneClickSnsSettings = fillSnsSettings;
-g.__lastOneClickYoutubeSubtitle = fillYoutubeSubtitle;
-g.__lastOneClickYoutubeSubtitleList = (...a: Parameters<typeof fillYoutubeSubtitleList>) => {
-  stopYoutubeListAuto();
-  return fillYoutubeSubtitleList(...a);
-};
-g.__lastOneClickYoutubeLanguageDialog = (...a: Parameters<typeof fillYoutubeLanguageDialog>) => {
-  stopYoutubeListAuto();
-  return fillYoutubeLanguageDialog(...a);
-};
+// 拡張のボタンがもう一度押されたら(どの入口から入っても)、YouTube の「言語」の画面で続けて入れている前の流れを止める。
+// 押されると service worker はまず「入れています」の知らせ(snsBanner)を出すので、そこでも止める
+// (続けて入れる流れの知らせは showPageBanner で出すので、ここは通らない)
+const stopping =
+  <A extends unknown[], R>(fn: (...a: A) => R) =>
+  (...a: A): R => {
+    stopYoutubeListAuto();
+    return fn(...a);
+  };
+g.__lastOneClickSnsSettings = stopping(fillSnsSettings);
+g.__lastOneClickYoutubeSubtitle = stopping(fillYoutubeSubtitle);
+g.__lastOneClickYoutubeSubtitleList = stopping(fillYoutubeSubtitleList);
+g.__lastOneClickYoutubeLanguageDialog = stopping(fillYoutubeLanguageDialog);
+g.__lastOneClickSnsBanner = stopping(snsBanner);
+g.__lastOneClickYoutubeSteps = stopping(youtubeSteps);
+g.__lastOneClickSnsSteps = stopping(snsSteps);
 g.__lastOneClickYoutubeListAuto = youtubeListAuto;
-g.__lastOneClickSnsBanner = snsBanner;
-g.__lastOneClickYoutubeSteps = youtubeSteps;
-g.__lastOneClickSnsSteps = snsSteps;

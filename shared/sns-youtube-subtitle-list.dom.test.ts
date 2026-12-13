@@ -544,4 +544,38 @@ describe("fillYoutubeSubtitleList: YouTube の「言語」の画面で、字幕�
     assert.deepEqual(await pressedNow(), []);
   });
 
+
+  it("続けて入れる: 待っているあいだに同じタブで別の動画に移ったら、前の動画の md は入れずに止まる", async () => {
+    const translations: YoutubeTranslations = { 英語: { title: "English title" }, アラビア語: { title: "عنوان" } };
+    // URL を変えられるように、似せた画面を URL から開く(外へは出ない)
+    await page.close();
+    page = await browser.newPage();
+    const html = studio();
+    await page.route("https://studio.test/**", (r) => r.fulfill({ body: html, contentType: "text/html" }));
+    await page.goto("https://studio.test/video/AAAAAAAAAAA/translations");
+    await page.addScriptTag({ content: script });
+    await press([], translations);
+    await startAuto("英語", [], translations, "titles:英語");
+    // 別の動画の「言語」の画面に移る(Studio は同じタブのまま URL だけが変わる)。画面の作りは同じまま
+    await page.evaluate(() => history.pushState(null, "", "/video/BBBBBBBBBBB/translations"));
+    await update();
+    await waitBanner("「言語」の画面を離れたので");
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await pressedNow(), []);
+  });
+
+  it("続けて入れる: 拡張のボタンがもう一度押されたら(字幕の画面に入れるときなど、どの入口でも)、前の流れは止まる", async () => {
+    const translations: YoutubeTranslations = { 英語: { title: "English title" }, アラビア語: { title: "عنوان" } };
+    await open(studio());
+    await press([], translations);
+    await startAuto("英語", [], translations, "titles:英語");
+    // service worker は、押されるとまず「入れています」の知らせを出す
+    await page.evaluate(() =>
+      (window as unknown as { __lastOneClickSnsBanner: (t: string, k: string, ti: string) => void }).__lastOneClickSnsBanner("入れています", "info", "Last One Click for YouTube"),
+    );
+    await update();
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await pressedNow(), []);
+  });
+
 });
