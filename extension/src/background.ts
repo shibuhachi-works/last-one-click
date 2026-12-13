@@ -47,8 +47,16 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse: (r: Wh
     openAndFillExtraSite(msg.article, msg.notes).catch((e) => console.warn("新規記事に入れられませんでした", e));
     return;
   }
-  if (msg?.type === "snsFill" && fromExtensionPage(sender)) {
-    startSnsFill(msg.plan).then(sendResponse, (e) => sendResponse({ ok: false, error: (e as Error).message }));
+  if (msg?.type === "snsFill") {
+    // 拡張のページ(ポップアップ)以外からは入れない。黙って返事をしないと、ポップアップに理由が出ないので、断ったことを返す
+    if (!fromExtensionPage(sender)) {
+      console.warn("SNS の下書きの頼みを断りました(拡張のページからではありません)", sender.url);
+      sendResponse({ ok: false, error: t("sns_sender_rejected") });
+      return;
+    }
+    // どこで止まったかを、service worker の Console で追えるようにする(サービスとタブの番号だけ。md の中身は出さない)
+    console.info("SNS の下書きの頼みを受け取りました", msg.plan?.serviceId, msg.plan?.tabId);
+    startSnsFill(msg.plan).then(sendResponse, (e) => sendResponse({ ok: false, error: (e as Error)?.message ?? String(e) }));
     return true;
   }
   if (msg?.type === "account" && fromExtensionPage(sender)) {
