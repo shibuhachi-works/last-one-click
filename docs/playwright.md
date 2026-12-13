@@ -45,7 +45,7 @@ npm run preview -- https://github.com/you/last-one-click/tree/main/posts/2026-10
 npm run draft -- https://github.com/you/last-one-click/tree/main/posts/2026-10-28-xxx
 ```
 
-URL は `tree/`(ディレクトリ)でも `blob/.../article.md`(ファイル)でも raw URL でも、PR の URL(`.../pull/123`)でも構いません(拡張の「GitHub から読み込む」と同じ。記事が 2 本以上ある PR は、記事のフォルダの URL を渡してください)。
+URL は `tree/`(ディレクトリ)でも `blob/.../article.md`(ファイル)でも raw URL でも、PR の URL(`.../pull/123`)でも構いません(拡張の「GitHub から読み込む」と同じ。記事が 2 本以上ある PR は、記事のフォルダの URL を渡してください)。リリースの URL は、読むときに拡張が接続の許可を求めるので、この版では使えません。
 
 - 引数なし: 公開設定(ハッシュタグ・マガジン・有料と価格・有料ライン)まで入れて止まります。ブラウザで確かめて「投稿する」を自分で押し、ブラウザを閉じると終わります
 - `--save`・`--hold`: 見張り役が使います([auto-draft-linux.md](auto-draft-linux.md))
