@@ -12,7 +12,7 @@ thumbnail: ./thumbnail.png       # 省略可。GitHub から読み込むとき�
 # category: 大 > 小            # 省略可。note には入れない。追加の対応先の編集画面で選ぶカテゴリ。「大きなカテゴリ > 小さなカテゴリ」か、小さなカテゴリだけ(1 つに決まるとき)
 # 外部公開: 全文公開            # 省略可。note には入れない。追加の対応先の「外部公開の範囲」。全文公開 か 冒頭のみ公開
 # 読了目安時間: 表示する        # 省略可。note には入れない。追加の対応先の読了目安時間を出すか。表示する か 表示しない
-# ↓ ショート動画を投稿するときの文(v0.2.1 から。省略可。note には入れない)。そのサービスの投稿画面のタブで拡張のウィンドウを開くと、「〜の下書きを作成」で欄に入る。動画は自分で選び、投稿のボタンも自分で押す
+# ↓ ショート動画を投稿するときの文(省略可。note には入れない)。そのサービスの投稿画面のタブで拡張のウィンドウを開くと、「〜の下書きを作成」で欄に入る。動画は自分で選び、投稿のボタンも自分で押す
 # (ハッシュタグ「#…」を含む文は "…" で囲む。囲まないと「 #」から後ろがコメントになって消える。複数行は「x: |」の次の行から字下げして書く)
 x: "X に投稿するときのキャプション #LastOneClick"
 threads: "Threads に投稿するときの文 #LastOneClick"
@@ -25,23 +25,23 @@ youtube_paid_promotion: いいえ           # 有料プロモーションを含�
 youtube_ai: いいえ                       # AI の使用(実在の人物や出来事を作り変えたか)
 youtube_remix: 動画と音声                # ショート リミックス。動画と音声 か 音声のみ(英語の video_and_audio・audio_only も可)
 # youtube_playlists: [見本の再生リスト]   # 再生リスト。YouTube Studio に出る名前と同じに書く(無い名前は作らない)。自分のチャンネルにある名前に書き換えて、先頭の「# 」を外す
-youtube_thumbnail: ./youtube-thumbnail.png  # YouTube のサムネイル(v0.2.1 から)。md と同じフォルダの画像(JPG か PNG。ショートは 9:16)
-youtube_subtitles_ar: ./youtube-subtitles.ar.srt  # YouTube の字幕ファイル(v0.2.1 から)。Studio で開いた言語の字幕の画面に、その言語のファイルを入れる
-youtube_related: 見本の関連動画           # YouTube の関連動画(v0.2.1 から)。動画のタイトルか URL。知らせの「次へ」で進んだ「動画の要素」で選ぶ
+youtube_thumbnail: ./youtube-thumbnail.png  # YouTube のサムネイル。md と同じフォルダの画像(JPG か PNG。ショートは 9:16)
+youtube_subtitles_ar: ./youtube-subtitles.ar.srt  # YouTube の字幕ファイル。Studio で開いた言語の字幕の画面に、その言語のファイルを入れる
+youtube_related: 見本の関連動画           # YouTube の関連動画。動画のタイトルか URL。知らせの「次へ」で進んだ「動画の要素」で選ぶ
 instagram: "Instagram のキャプション #LastOneClick"
 instagram_ai_label: いいえ               # ↓ Instagram の投稿画面のスイッチ。はい でオン、いいえ でオフ(書いた分だけ、今と違えば押す)。AI ラベル
 instagram_hide_likes: いいえ             # 「いいね！」数と閲覧数を隠す
 instagram_comments_off: いいえ           # コメントをオフにする
-instagram_ratio: "9:16"                  # Instagram の「切り取る」の比率(v0.2.1 から)。元の比率・1:1・9:16・16:9 のどれか。知らせの「次へ」で段ごとに進める
-instagram_cover: ./instagram-cover.png   # Instagram の「編集」のカバー(v0.2.1 から)。md と同じフォルダの画像
+instagram_ratio: "9:16"                  # Instagram の「切り取る」の比率。元の比率・1:1・9:16・16:9 のどれか。知らせの「次へ」で段ごとに進める
+instagram_cover: ./instagram-cover.png   # Instagram の「編集」のカバー。md と同じフォルダの画像
 tiktok: "TikTok のキャプション #LastOneClick"
 tiktok_allow_comments: はい              # ↓ TikTok の設定(「さらに表示」の中)。はい でオン、いいえ でオフ(書いた分だけ、今と違えば押す)。コメントを許可
 tiktok_allow_reuse: はい                 # コンテンツの再利用を許可
 tiktok_allow_remix: はい                 # リミックスを許可
 tiktok_ai_label: いいえ                  # AI 生成コンテンツ
 tiktok_age_restriction: いいえ           # 視聴者制限(18 歳以上)
-tiktok_disclose: いいえ                  # 投稿コンテンツを開示(ブランド・商品・サービスの宣伝)(v0.2.1 から)
-tiktok_your_brand: いいえ                # 開示をオンにすると出る「あなたのブランド」(tiktok_disclose: はい と一緒に書く)(v0.2.1 から)
+tiktok_disclose: いいえ                  # 投稿コンテンツを開示(ブランド・商品・サービスの宣伝)
+tiktok_your_brand: いいえ                # 開示をオンにすると出る「あなたのブランド」(tiktok_disclose: はい と一緒に書く)
 ---
 
 ## 最初の見出し
@@ -80,7 +80,7 @@ npm test
 
 ## 拡張の画面のスイッチで入るもの
 
-拡張の画面のオン・オフの設定は、スイッチの形です(v0.2.1 から。v0.2.0 まではチェックボックスで、「スイッチを切る」は「チェックを外す」と読み替えてください)。
+拡張の画面のオン・オフの設定は、スイッチの形です。
 
 ### 本文の画像
 
@@ -94,7 +94,7 @@ npm test
 
 ### 表
 
-note のエディタは表に対応していないので、拡張が表の 1 行を 1 つの箇条書きにして入れます(v0.2.1 から)。1 列目が太字になり、残りの列は「見出し: 値」で「 / 」でつながります。入れたくないときは、「記事の設定」で「表を箇条書きにして入れる」のスイッチを切ります(切ると、表は note に入りません)。
+note のエディタは表に対応していないので、拡張が表の 1 行を 1 つの箇条書きにして入れます。1 列目が太字になり、残りの列は「見出し: 値」で「 / 」でつながります。入れたくないときは、「記事の設定」で「表を箇条書きにして入れる」のスイッチを切ります(切ると、表は note に入りません)。
 
 | プラン | 料金 | 容量 |
 |---|---|---|
@@ -119,4 +119,4 @@ https://chromewebstore.google.com/detail/last-one-click/jomapffkhcdpnodaffobmpfo
 
 ## 使えない書き方
 
-斜体(`*文字*`)は note に無いので、文字だけが残ります。表は、上の「表」のとおり箇条書きになります(v0.2.0 までは入りません)。
+斜体(`*文字*`)は note に無いので、文字だけが残ります。表は、上の「表」のとおり箇条書きになります。
