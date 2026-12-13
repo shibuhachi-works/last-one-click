@@ -2,11 +2,12 @@
 // service worker で動くものを、タブに入れる操作(exec)を差し替えて確かめる。何をどの順でタブに入れるかと、知らせる文を見る
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { attachFiles, runSnsFill as runSnsFillOrNull, snsPageBusyError, type SnsExec, type SnsInject, type SnsPlan } from "../extension/src/lib/sns-run.js";
+import { attachFiles, runSnsFill as runSnsFillOrNull, snsPageBusyError, snsUiLanguageError, type SnsExec, type SnsInject, type SnsPlan } from "../extension/src/lib/sns-run.js";
 import { fillSnsFields, syncDraftText, type SnsImageFile } from "./sns.js";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS } from "./sns-youtube-subtitles.js";
 import { readYoutubeTranslationLanguage } from "./sns-youtube-translations.js";
 import { readYoutubeStepsBusy, readYoutubeUploadStep } from "./sns-youtube-steps.js";
+import { readPageLang } from "./sns-ui-language.js";
 
 /** 段に分かれていないサービスは、いつも知らせる文を返す(null にならない) */
 async function runSnsFill(plan: SnsPlan, exec: SnsExec) {
@@ -17,15 +18,17 @@ async function runSnsFill(plan: SnsPlan, exec: SnsExec) {
 
 type Call = { what: string; world: string; args: unknown[] };
 
-/** 模擬のタブ。subtitleLanguage・dialogLanguage は開いている字幕の画面・「タイトルと説明」のダイアログの言語 */
+/** 模擬のタブ。subtitleLanguage・dialogLanguage は開いている字幕の画面・「タイトルと説明」のダイアログの言語。lang はページの表示言語(html の lang) */
 function fakeTab(
-  opts: { busy?: boolean; subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null; subtitleList?: unknown; languageDialog?: unknown } = {},
+  opts: { lang?: string; busy?: boolean; subtitleLanguage?: unknown; dialogLanguage?: unknown; sync?: string; settings?: string; subtitle?: string; uploadStep?: string | null; subtitleList?: unknown; languageDialog?: unknown } = {},
 ) {
   const calls: Call[] = [];
   const exec = async (i: SnsInject): Promise<unknown> => {
     const args = i.args ?? [];
     const world = i.world ?? "ISOLATED";
     if (i.func === readYoutubeStepsBusy) return opts.busy ?? false;
+    // 表示言語を読むのは毎回の最初なので、calls には残さない(ほかのテストの呼んだ順を変えないため)
+    if (i.func === readPageLang) return opts.lang ?? "";
     if (i.func === readYoutubeTranslationLanguage) {
       const subtitle = args[0] === YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS;
       calls.push({ what: subtitle ? "readSubtitle" : "readDialog", world, args });
@@ -375,6 +378,7 @@ describe("runSnsFill: 段に分かれた投稿の画面(Instagram。v0.2.1 か�
   it("ページの __lastOneClickSnsSteps に入れるもの一式を渡すだけで、知らせはページが出す(null を返す)", async () => {
     const calls: unknown[][] = [];
     const exec: SnsExec = async (i) => {
+      if (i.func === readPageLang) return "";
       calls.push(i.args ?? []);
       return "done";
     };
@@ -390,10 +394,60 @@ describe("runSnsFill: 段に分かれた投稿の画面(Instagram。v0.2.1 か�
   });
 
   it("ほかの段を入れている途中・ページの関数が無いときは、エラーの知らせを返す", async () => {
-    const busy = await runSnsFillOrNull(plan("instagram", { texts: { instagram: "文" } }), async () => "busy");
+    const busy = await runSnsFillOrNull(plan("instagram", { texts: { instagram: "文" } }), async (i) => (i.func === readPageLang ? "" : "busy"));
     assert.equal(busy?.kind, "error");
     assert.match(busy!.text, /入れている途中です/);
-    const none = await runSnsFillOrNull(plan("instagram", { texts: { instagram: "文" } }), async () => undefined);
+    const none = await runSnsFillOrNull(plan("instagram", { texts: { instagram: "文" } }), async (i) => (i.func === readPageLang ? "" : undefined));
     assert.equal(none?.kind, "error");
+  });
+});
+
+describe("runSnsFill: 表示言語が日本語・英語以外の画面(#351)", () => {
+  const LANG_ERROR = "画面の表示言語を日本語か英語にしてから、もう一度押してください。";
+
+  it("lang が es なら、欄に入れる・押す操作を 1 回も呼ばずに、表示言語を変えるよう知らせる", async () => {
+    const tab = fakeTab({ lang: "es" });
+    const out = await runSnsFill(plan("tiktok", { texts: { tiktok: "キャプション", tiktok_allow_comments: "false" } }), tab.exec);
+    assert.deepEqual(tab.calls.map((c) => c.what), []);
+    assert.equal(out.kind, "error");
+    assert.equal(out.text, LANG_ERROR);
+  });
+
+  it("YouTube Studio なら、表示言語を変える場所も添える。字幕の画面などを読む前に止める", async () => {
+    const tab = fakeTab({ lang: "ko", subtitleLanguage: "英語" });
+    const out = await runSnsFill(plan("youtube", { texts: { youtube_title: "題" } }), tab.exec);
+    assert.deepEqual(tab.calls.map((c) => c.what), []);
+    assert.equal(out.kind, "error");
+    assert.ok(out.text.startsWith(LANG_ERROR));
+    assert.match(out.text, /YouTube Studio の表示言語は、右上のアカウントのメニューの「言語」で変えられます。/);
+  });
+
+  it("段に分かれた画面(Instagram)でも、ページの関数を呼ばずに止める", async () => {
+    const calls: unknown[] = [];
+    const out = await runSnsFillOrNull(plan("instagram", { texts: { instagram: "文" } }), async (i) => {
+      if (i.func === readPageLang) return "zh-Hant";
+      calls.push(i);
+      return "done";
+    });
+    assert.equal(calls.length, 0);
+    assert.equal(out?.kind, "error");
+    assert.equal(out?.text, LANG_ERROR);
+  });
+
+  for (const lang of ["ja", "ja-JP", "en-US", ""]) {
+    it(`lang が「${lang}」なら、今までどおり入れる`, async () => {
+      const tab = fakeTab({ lang });
+      const out = await runSnsFill(plan("x", { texts: { x: "X の文" } }), tab.exec);
+      assert.deepEqual(tab.calls.map((c) => c.what), ["fill"]);
+      assert.equal(out.kind, "ok");
+    });
+  }
+
+  it("lang を読めない(投げた・文字でない)ときは、止めずに進める", async () => {
+    assert.equal(await snsUiLanguageError("x", async () => {
+      throw new Error("no");
+    }), null);
+    assert.equal(await snsUiLanguageError("x", async () => undefined), null);
+    assert.equal(await snsUiLanguageError("x", async () => "es"), LANG_ERROR);
   });
 });

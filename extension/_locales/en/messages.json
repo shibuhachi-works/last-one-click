@@ -1914,6 +1914,12 @@
   "sns_service_unknown": {
     "message": "Couldn't tell which service to fill. Open the popup again."
   },
+  "sns_ui_lang_unsupported": {
+    "message": "Switch the page's display language to Japanese or English, then try again."
+  },
+  "sns_ui_lang_youtube_hint": {
+    "message": "In YouTube Studio, change it from Language in the account menu at the top right."
+  },
   "sns_continue": {
     "message": "Continue"
   },
