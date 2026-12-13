@@ -13,6 +13,8 @@ import { fillSnsSettings, fillYoutubeSubtitle } from "./lib/sns-settings-fill";
 import { showYoutubeSteps, type YoutubeStepPlan } from "./lib/youtube-steps";
 import { fillYoutubeSubtitleList } from "./lib/youtube-subtitle-list";
 import { fillYoutubeLanguageDialog } from "./lib/youtube-language-dialog";
+import { runYoutubeListAuto, stopYoutubeListAuto } from "./lib/youtube-subtitle-list-auto";
+import type { YoutubeListAutoInput } from "./lib/sns-run";
 import { runSnsStep, type SnsStepsInput } from "./lib/sns-steps-run";
 
 /** SNS の画面に出す知らせの要素の id(追加の対応先の知らせとは分ける) */
@@ -41,6 +43,15 @@ function snsSteps(input: SnsStepsInput & { title: string; accent?: string }) {
   return runSnsStep(input, banner);
 }
 
+/**
+ * YouTube の「言語」の画面で 1 つ入れた結果を出し、人が「更新」「公開」を押したら続けて次を入れる(lib/youtube-subtitle-list-auto.ts)。
+ * 待っているあいだに拡張のボタンがもう一度押されたら、下の 2 つの入口で前の流れを止めてから入れ直す
+ */
+function youtubeListAuto(text: string, kind: BannerKind, title: string, accent: string | undefined, input: YoutubeListAutoInput) {
+  const show = (msg: string, k: BannerKind, actions: BannerAction[]) => showPageBanner(msg, k, { id: SNS_BANNER_ID, title, accent, wait: SNS_WAIT, actions });
+  void runYoutubeListAuto(text, kind, input, show).catch((e) => show(t("page_error", [(e as Error).message]), "error", []));
+}
+
 const g = globalThis as unknown as {
   __lastOneClickSnsSettings?: typeof fillSnsSettings;
   __lastOneClickYoutubeSubtitle?: typeof fillYoutubeSubtitle;
@@ -49,11 +60,19 @@ const g = globalThis as unknown as {
   __lastOneClickSnsBanner?: typeof snsBanner;
   __lastOneClickYoutubeSteps?: typeof youtubeSteps;
   __lastOneClickSnsSteps?: typeof snsSteps;
+  __lastOneClickYoutubeListAuto?: typeof youtubeListAuto;
 };
 g.__lastOneClickSnsSettings = fillSnsSettings;
 g.__lastOneClickYoutubeSubtitle = fillYoutubeSubtitle;
-g.__lastOneClickYoutubeSubtitleList = fillYoutubeSubtitleList;
-g.__lastOneClickYoutubeLanguageDialog = fillYoutubeLanguageDialog;
+g.__lastOneClickYoutubeSubtitleList = (...a: Parameters<typeof fillYoutubeSubtitleList>) => {
+  stopYoutubeListAuto();
+  return fillYoutubeSubtitleList(...a);
+};
+g.__lastOneClickYoutubeLanguageDialog = (...a: Parameters<typeof fillYoutubeLanguageDialog>) => {
+  stopYoutubeListAuto();
+  return fillYoutubeLanguageDialog(...a);
+};
+g.__lastOneClickYoutubeListAuto = youtubeListAuto;
 g.__lastOneClickSnsBanner = snsBanner;
 g.__lastOneClickYoutubeSteps = youtubeSteps;
 g.__lastOneClickSnsSteps = snsSteps;

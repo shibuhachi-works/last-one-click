@@ -2886,5 +2886,36 @@
   },
   "sns_sender_rejected": {
     "message": "Not filled, because the request didn't come from the extension's popup. Open the popup again from the toolbar icon."
+  },
+  "yt_list_next_update_auto": {
+    "message": "Press \"Update\" and it continues with the rest. $R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_next_publish_auto": {
+    "message": "Press \"Publish\" (or \"Save draft\") and, once the subtitle screen closes, it continues with the rest. $R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_auto_stop": {
+    "message": "Stop continuing"
+  },
+  "yt_auto_stopped": {
+    "message": " Stopped continuing. Press the extension's button again to fill the rest."
+  },
+  "yt_auto_timeout": {
+    "message": " Nothing was pressed for 30 minutes, so it stopped continuing. Press the extension's button again to fill the rest."
+  },
+  "yt_auto_left": {
+    "message": "You left the \"Languages\" screen, so it stopped continuing. Press the extension's button again on the \"Languages\" screen to fill the rest."
+  },
+  "yt_auto_repeated": {
+    "message": " It filled the same item again (for example, the dialog was closed without \"Update\"), so it stopped continuing."
   }
 }
