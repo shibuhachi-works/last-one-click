@@ -3,7 +3,7 @@ import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
 import { findRelative, findThumbnail, pickArticleMarkdown } from "../../../../shared/bundle";
 import { fetchMarkdownFromGitHub, localImageNames, localImageSrcs } from "../article";
-import { setStatus } from "./dom";
+import { setStatus, type StatusPlace } from "./dom";
 import { state } from "./state";
 import { markdownEl, titleEl, markdownFileEl, markdownBoxEl, MAX_MD_BYTES, fieldsEditEl } from "./elements";
 import { checkTargetNow } from "./destination";
@@ -120,7 +120,8 @@ export async function loadLooseFiles(files: File[]) {
  * 本文に ![説明](ファイル名) で書いてある画像を本文の画像に、front matter の thumbnail に当たる画像を見出し画像にする
  * (ばらばらのドロップと違い、関係ない画像を見出し画像にはしない)
  */
-export async function loadBundle(items: Array<{ path: string; file: File }>, label: string) {
+/** near・note: 受け取りの知らせを出す所と、そのあとに足す文(GitHub のリリースから読んだときは、GitHub の欄の近くに、読まなかったファイルの名前を足す。#401) */
+export async function loadBundle(items: Array<{ path: string; file: File }>, label: string, { near = "drop", note = "" }: { near?: StatusPlace; note?: string } = {}) {
   const md = pickArticleMarkdown(items);
   await loadMarkdownFile(md.file);
   state.pickedMdName = md.path;
@@ -161,6 +162,6 @@ export async function loadBundle(items: Array<{ path: string; file: File }>, lab
   if (body.length) got.push(t("msg_got_body_images", [body.length]));
   for (const f of state.snsFiles.values()) got.push(`${snsFileLabel(f)}: ${f.name}`);
   const missingThumb = thumbName && !thumb ? t("msg_thumb_missing_pick", [thumbName]) : "";
-  setStatus(t("msg_received_from", [label, got.join(" / ")]) + missingThumb, { near: "drop" });
+  setStatus(t("msg_received_from", [label, got.join(" / ")]) + missingThumb + note, { near });
   checkTargetNow(); // target が入れる先と合わなければ、受け取りの知らせより先にこちらを出す
 }

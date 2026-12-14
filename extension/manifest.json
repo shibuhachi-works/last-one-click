@@ -35,7 +35,9 @@
     "https://raw.githubusercontent.com/*"
   ],
   "optional_host_permissions": [
-    "https://library.libecity.com/*"
+    "https://library.libecity.com/*",
+    "https://api.github.com/*",
+    "https://release-assets.githubusercontent.com/*"
   ],
   "content_scripts": [
     {

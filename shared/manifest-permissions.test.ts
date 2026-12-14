@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { EXTRA_SITE_ENABLED, EXTRA_SITE_ORIGIN } from "./extra-site.js";
+import { RELEASE_ORIGINS } from "./github-release.js";
 
 const guidance = "権限を変えるときは AGENTS.md の決まりを確かめ、このテストの一覧も同じ PR で直す";
 /** 許可した権限の一覧。extension/manifest.json・ビルドした dist/manifest.json・ストアに出す ZIP で同じ */
@@ -15,7 +16,8 @@ const expected = {
   ],
   matches: ["https://note.com/*", "https://editor.note.com/*"],
   // 追加の対応先。入れるときには求めず、そのサイトのページで「使えるようにする」を押したときに求める
-  optional_host_permissions: [EXTRA_SITE_ORIGIN],
+  // GitHub のリリースを読むときだけ求める(#401)。リリースのファイルは api.github.com から release-assets.githubusercontent.com へ転送される
+  optional_host_permissions: [EXTRA_SITE_ORIGIN, ...RELEASE_ORIGINS],
 };
 const forbiddenKeys = [
   "optional_permissions",
