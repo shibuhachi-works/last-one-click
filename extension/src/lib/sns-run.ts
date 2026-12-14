@@ -25,6 +25,7 @@ import { SNS_SERVICES } from "../../../shared/sns-services";
 import {
   YOUTUBE_TRANSLATION_FIELDS,
   YOUTUBE_TRANSLATION_LANGUAGE_SELECTORS,
+  isKnownYoutubeLanguage,
   pickYoutubeTranslation,
   readYoutubeTranslationLanguage,
   youtubeTranslationRequests,
@@ -291,6 +292,8 @@ export function attachFiles(requests: SnsSettingRequest[], files: Record<string,
 async function fillSubtitle(plan: SnsPlan, subtitles: YoutubeSubtitles | undefined, language: string, exec: SnsExec): Promise<SnsOutcome> {
   const hit = subtitles ? pickYoutubeSubtitle(subtitles, language) : undefined;
   if (!hit) {
+    // 見出しが言語の名前でない(動画の言語が決まっていないと「字幕」になる)
+    if (!isKnownYoutubeLanguage(language)) return fail(t("yt_sub_video_lang_unset", [language]));
     const has = subtitles ? t("yt_sub_has", [Object.keys(subtitles).join(listSep())]) : "";
     return fail(t("yt_sub_no_file_for_lang", [language, has]));
   }

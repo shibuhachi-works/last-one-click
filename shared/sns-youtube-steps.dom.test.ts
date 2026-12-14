@@ -42,6 +42,8 @@ type StudioOptions = {
   regional?: boolean;
   /** 動画の言語が決まっている(「字幕」の「追加」で言語のダイアログを出さず、字幕の画面がこの言語で開く) */
   videoLanguage?: string;
+  /** 動画の言語が決まっていないのに、言語のダイアログを出さず、字幕の画面がこの見出し(「字幕」など)で開く(2026-12-15 に出た形) */
+  captionsTitleOnly?: string;
 };
 
 const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
@@ -140,7 +142,7 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
       setTimeout(() => { if (t === "別の動画") $("#results").innerHTML = ""; $("#results").append(card); }, staleDelay);
     }
   });
-  const videoLanguage = ${JSON.stringify(o.videoLanguage ?? "")};
+  const videoLanguage = ${JSON.stringify(o.videoLanguage ?? o.captionsTitleOnly ?? "")};
   $("#subtitles-button button")?.addEventListener("click", () => {
     window.pressed.push("字幕の追加");
     if (!videoLanguage) return show($("#lang"), true);
@@ -383,6 +385,24 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
       "⚠ 「字幕」: 字幕の画面が動画の言語の「英語」で開きましたが、md にその言語の字幕ファイルがないので、入れていません(md にある言語: 「日本語」)",
     ]);
     assert.deepEqual(await page.evaluate(() => (window as unknown as { got: unknown[] }).got), []);
+  });
+
+  it("字幕の画面が言語の名前でない見出し(「字幕」)で開いたら、どの言語にも入れず、動画の言語を選ぶよう ⚠ で知らせる", async () => {
+    const plan: YoutubeStepPlan = {
+      subtitles: [
+        { language: "日本語", path: "./clip.ja.srt", file: file("clip.ja.srt") },
+        { language: "英語", path: "./clip.en.srt", file: file("clip.en.srt") },
+        { language: "アラビア語", path: "./clip.ar.srt", file: file("clip.ar.srt") },
+      ],
+    };
+    await open(studio({ captionsTitleOnly: "字幕" }), plan);
+    const elements = await press("次へ");
+    assert.equal(elements.state, "warn");
+    assert.deepEqual(elements.lines, [
+      "⚠ 「字幕」: 字幕の画面の見出しが「字幕」で、言語の名前ではないので、どの言語にも入れていません。動画の言語が決まっていないようです。字幕の画面を閉じ、「詳細」の「言語と字幕の認定」で動画の言語を選んでから、もう一度押してください",
+    ]);
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { got: unknown[] }).got), []);
+    assert.deepEqual(await pressed(), ["次へ", "字幕の追加"], "「ファイルをアップロード」は押さない");
   });
 
   it("1 つ目の言語が一覧に無ければ ✗ を出し、2 つ目の言語は入れない", async () => {

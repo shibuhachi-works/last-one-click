@@ -6,6 +6,7 @@ import { parseFrontMatter } from "./article.js";
 import {
   mergeYoutubeTranslations,
   normalizeLanguageName,
+  isKnownYoutubeLanguage,
   pickYoutubeTranslation,
   readYoutubeTranslations,
   readYoutubeTranslationsFromCodes,
@@ -147,5 +148,14 @@ describe("YouTube のほかの言語のタイトルと説明(md)", () => {
     assert.deepEqual(mergeYoutubeTranslations(undefined, codes), codes);
     assert.deepEqual(mergeYoutubeTranslations(primary, undefined), primary);
     assert.equal(mergeYoutubeTranslations(undefined, undefined), undefined);
+  });
+});
+
+describe("isKnownYoutubeLanguage", () => {
+  it("YouTube の言語の名前(日本語・英語の画面、地域・注記付き)は true、字幕の画面の見出しの「字幕」などは false", () => {
+    for (const n of ["日本語", "English", "アラビア語（動画の言語）", "Portuguese (Brazil)", "ポルトガル語（ブラジル）", "英語（アメリカ）", " Japanese (Video language) "]) {
+      assert.equal(isKnownYoutubeLanguage(n), true, n);
+    }
+    for (const n of ["字幕", "Subtitles", "Captions", "", "  "]) assert.equal(isKnownYoutubeLanguage(n), false, n);
   });
 });
