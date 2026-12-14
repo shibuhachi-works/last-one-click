@@ -51,7 +51,7 @@
     "message": "Token to use"
   },
   "popup_github_hint": {
-    "message": "Paste the URL of an article folder or of a pull request (…/pull/123)."
+    "message": "Paste the URL of an article folder, a pull request (…/pull/123) or a release (…/releases/tag/v1)."
   },
   "popup_github_article": {
     "message": "Article to load"
@@ -2886,6 +2886,52 @@
   },
   "sns_sender_rejected": {
     "message": "Not filled, because the request didn't come from the extension's popup. Open the popup again from the toolbar icon."
+  },
+  "msg_release_permission_denied": {
+    "message": "Permission to read GitHub releases was not granted.\nReading a release needs access to api.github.com and release-assets.githubusercontent.com, asked only when you read one."
+  },
+  "msg_release_fetching": {
+    "message": "Reading the files of release $TAG$...",
+    "placeholders": {
+      "tag": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_release_label": {
+    "message": "release $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_release_skipped": {
+    "message": "Files not read (anything other than md, images and subtitles, files too large, or past the limit): $NAMES$",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_release_not_found": {
+    "message": "Release not found: $REF$.\nFor a private repository, add a GitHub token.",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_release_failed": {
+    "message": "Could not read the release ($STATUS$): $REF$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      },
+      "ref": {
+        "content": "$2"
+      }
+    }
   },
   "yt_list_next_update_auto": {
     "message": "Press \"Update\" and it continues with the rest. $R$",

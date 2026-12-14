@@ -132,7 +132,7 @@ https://note.com/shibuhachi/n/n9c41926f2a3a
 
 ## 権限の理由(Permission justification)
 
-ダッシュボードでは、権限ごとに欄が出る。ホスト権限は `host_permissions` と `optional_host_permissions` をまとめて 1 つの欄(「ホスト権限 が必要な理由」)で聞かれるので、下の (1)〜(3) をまとめて貼る(v0.2.0 で 736 字。上限 1,000 字)。
+ダッシュボードでは、権限ごとに欄が出る。ホスト権限は `host_permissions` と `optional_host_permissions` をまとめて 1 つの欄(「ホスト権限 が必要な理由」)で聞かれるので、下の (1)〜(4) をまとめて貼る(上限 1,000 字。字数は `shared/store-limits.test.ts` で検査する)。
 
 | 欄 | 理由 |
 |---|---|
@@ -147,6 +147,7 @@ https://note.com/shibuhachi/n/n9c41926f2a3a
 (1) note.com / editor.note.com: note のエディタのページで content script を動かし、タイトル・本文・画像・ハッシュタグ・マガジンを入力するため。また、ログイン中のアカウントの名前とアイコンを表示するため、ユーザーの note のタブの中から、ログイン中のユーザーの情報を返す note の問い合わせ(GET)に 1 回だけ問い合わせる。ポップアップを開いたときに note のタブが無ければ(またはタブから返事が無ければ)、拡張の service worker から同じ問い合わせを 1 回だけ行う(Cookie は読まない。cookies 権限は持たない。定期的には問い合わせない)。結果は画面に出すだけで、保存も、note.com 以外への送信もしない。
 (2) raw.githubusercontent.com: 記事の Markdown・見出し画像・本文の画像を GitHub から読む(ユーザーが URL を渡したときだけ)のと、note の画面構成の変更に追従するためのセレクタ定義(JSON。コードではない)を読むため。
 (3) optional_host_permissions の 1 ホスト(追加の対応先): その記事の編集画面に、ユーザーが選んだ記事を下書きとして入れるため。インストール時には求めず、ユーザーがポップアップの「使えるようにする」を押したときだけ求める。ログイン中のアカウントの名前とアイコンを出すため、ページに名前が無いときだけ、同じサイトのマイページを 1 回 GET で読む(Cookie は読まない)。読んだものは画面に出すだけで、保存も、そのサイト以外への送信もしない。
+(4) optional_host_permissions の api.github.com / release-assets.githubusercontent.com: ユーザーが貼った GitHub のリリースの URL から、md・画像・字幕を読むため(ファイルは API から後者へ転送される)。リリースの URL で「読み込む」を押したときだけ求める。読むだけで書き込まない。
 ```
 
 ## リモートコード(Remote code)
@@ -167,5 +168,5 @@ https://note.com/shibuhachi/n/n9c41926f2a3a
 
 - スクリーンショット: `store/screenshot-1〜5.png`(1280x800、アルファなし PNG。構成は `ASSETS.md`)。note・SNS の画面そのものは写さない(記事本文・アカウント名が写らないようにする)。見本の文は中立な題材(週末の料理の動画など)にする
 - 小さなプロモタイル(任意): `store/promo-small.png`(440x280)
-- YouTube 動画(任意。掲載情報の「グラフィック アセット」の動画の欄): https://www.youtube.com/watch?v=gB_9mtI3LsU (使い方の動画、74 秒。チャンネル「シブハチワークス」)
+- YouTube 動画(任意。掲載情報の「グラフィック アセット」の動画の欄。ローカライズ版と全言語向けの 2 つの欄の両方に入れる): https://www.youtube.com/watch?v=gB_9mtI3LsU (使い方の動画、74 秒。チャンネル「シブハチワークス」)
 - アイコン: `icons/icon128.png`(元は `icons/icon.svg`。`npm run icons` で作り直す。画像生成はリポジトリ直下の Playwright を使うので、先に直下で `npm ci && npx playwright install chromium`)

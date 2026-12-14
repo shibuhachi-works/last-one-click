@@ -51,7 +51,7 @@
     "message": "使うトークン"
   },
   "popup_github_hint": {
-    "message": "記事のフォルダの URL か、PR の URL(…/pull/123)を貼ります。"
+    "message": "記事のフォルダの URL か、PR の URL(…/pull/123)、リリースの URL(…/releases/tag/v1)を貼ります。"
   },
   "popup_github_article": {
     "message": "読み込む記事"
@@ -2886,6 +2886,52 @@
   },
   "sns_sender_rejected": {
     "message": "拡張のポップアップ以外からの頼みなので、入れませんでした。ツールバーのアイコンでポップアップを開き直してください。"
+  },
+  "msg_release_permission_denied": {
+    "message": "GitHub のリリースを読むための権限が許可されませんでした。\nリリースを読むときだけ、api.github.com と release-assets.githubusercontent.com への接続の許可が要ります。"
+  },
+  "msg_release_fetching": {
+    "message": "リリース $TAG$ のファイルを読んでいます...",
+    "placeholders": {
+      "tag": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_release_label": {
+    "message": "リリース $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_release_skipped": {
+    "message": "読まなかったファイル(md・画像・字幕のほか、大きすぎるもの・多すぎる分): $NAMES$",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_release_not_found": {
+    "message": "リリースが見つかりません: $REF$。\n非公開のリポジトリなら、GitHub トークンを入れてください。",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_release_failed": {
+    "message": "リリースを読めませんでした($STATUS$): $REF$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      },
+      "ref": {
+        "content": "$2"
+      }
+    }
   },
   "yt_list_next_update_auto": {
     "message": "「更新」を押すと、続けて入れます。$R$",

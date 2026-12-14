@@ -8,9 +8,10 @@ import { t } from "./lib/i18n";
 import { checkSelectorsUrl } from "../../shared/selectors-url";
 import { VERSION_TAPS, nextTapCount, versionTapMessage } from "../../shared/version-egg";
 import { parsePullUrl } from "../../shared/github-pr";
+import { RELEASE_ORIGINS, parseReleaseUrl } from "../../shared/github-release";
 import { collectFolderFiles, type FsDirEntry, type FsFileEntry } from "../../shared/bundle";
 import { MAX_ZIP_ENTRIES, isBundleFile } from "../../shared/zip";
-import { findPullArticlesOnGitHub, fileToPayload, payloadToFile } from "./lib/article";
+import { fetchReleaseFiles, findPullArticlesOnGitHub, fileToPayload, payloadToFile } from "./lib/article";
 import { EXTRA_SITE_ENABLED, disableExtraSite, enableExtraSite, shouldOfferExtraSite, syncExtraSite } from "../../shared/extra-site";
 import { chromeExtraSiteApi } from "./lib/extra-site";
 import { safeClick } from "./lib/safe-click";
@@ -275,12 +276,24 @@ async function whileLoadingGitHub(run: () => Promise<void>) {
   }
 }
 
-$("github-load").addEventListener("click", () => void whileLoadingGitHub(async () => {
+$("github-load").addEventListener("click", () => {
+  // リリースの URL(#401)なら、押したその場で権限を求める(ボタンを押した直後でないと、Chrome が許可の画面を出さない)
+  const release = parseReleaseUrl(githubUrlEl.value);
+  const permitted = release ? chrome.permissions.request({ origins: RELEASE_ORIGINS }) : Promise.resolve(true);
+  void whileLoadingGitHub(async () => {
   githubPickEl.hidden = true;
   githubArticleEl.replaceChildren();
   // 選んだ「使うトークン」を URL のアカウント・組織に覚える(このあとの取得は、覚えたトークンだけを送る)
   await rememberChosenGitHubToken();
   const input = githubUrlEl.value.trim();
+  if (release) {
+    if (!(await permitted)) throw new Error(t("msg_release_permission_denied"));
+    setStatus(t("msg_release_fetching", [release.tag]), { near: "github" });
+    const { items, skipped } = await fetchReleaseFiles(release);
+    // 読まなかったファイル(動画など)は、受け取りの知らせのあとに足す
+    await loadBundle(items, t("msg_release_label", [release.tag]), { near: "github", note: skipped.length ? `\n${t("msg_release_skipped", [skipped.join(", ")])}` : "" });
+    return;
+  }
   const pull = parsePullUrl(input);
   if (!pull) {
     setStatus(t("msg_github_fetching"), { near: "github" });
@@ -299,7 +312,8 @@ $("github-load").addEventListener("click", () => void whileLoadingGitHub(async (
   for (const a of articles) githubArticleEl.append(new Option(a.label, a.url));
   setStatus(t("msg_pr_pick", [articles.length]), { near: "github" });
   githubPickEl.hidden = false;
-}));
+  });
+});
 
 $("github-pick-load").addEventListener("click", () => void whileLoadingGitHub(async () => {
   const opt = githubArticleEl.selectedOptions[0];

@@ -7,6 +7,8 @@ import { checkTarget, fetchArticleMarkdown, renderArticle, type Destination } fr
 import { isContentsApiUrl } from "../../../shared/github-folder";
 import { decideGitHubFetch, resolveThumbnailUrl } from "../../../shared/github-url";
 import { findPullArticles, isPullApiUrl, pullApiError, pullApiUrl, type PullRef } from "../../../shared/github-pr";
+import { isReleaseApiUrl, pickReleaseAssets, readReleaseAssets, releaseApiUrl, releaseAssetApiUrl, releaseAssetType, type ReleaseRef } from "../../../shared/github-release";
+import { t } from "./i18n";
 import { CJK_EMPHASIS_EXTENSIONS } from "../../../shared/cjk-emphasis";
 import { appendCreditHtml, withCreditHashtag } from "../../../shared/credit";
 import { MAX_PENDING_BYTES, collectBodyImageFiles, findDroppedImage, imageFileName, makeImageRenderer, makeMarkerTag, localImageNames as sharedLocalImageNames, localImageSrcs as sharedLocalImageSrcs, type BodyImageRef } from "../../../shared/body-images";
@@ -210,4 +212,32 @@ export async function findPullArticlesOnGitHub(ref: PullRef): ReturnType<typeof 
     if (!res.ok) throw new Error(pullApiError(res.status, ref, res.headers.get("x-ratelimit-remaining") === "0"));
     return res.json();
   });
+}
+
+/**
+ * GitHub のリリース(#401)に上がっている md・画像・字幕を読む。動画などほかのファイルは読まない(skipped に名前を返す)。
+ * 送り先は api.github.com のリリースの問い合わせだけ(isReleaseApiUrl)。ファイルは API が release-assets.githubusercontent.com へ転送して渡す
+ * (転送先へはトークンを送らない。ブラウザは別のサイトへの転送で Authorization を外す)。
+ * 読むには、リリースを読むときだけ求める権限(RELEASE_ORIGINS)が要る
+ */
+export async function fetchReleaseFiles(ref: ReleaseRef): Promise<{ items: Array<{ path: string; file: File }>; skipped: string[] }> {
+  const token = await githubTokenForUrl(releaseApiUrl(ref));
+  const get = async (url: string, accept: string): Promise<Response> => {
+    if (!isReleaseApiUrl(url)) throw new Error(`GitHub のリリースの問い合わせ以外には送りません: ${url}`);
+    const headers: Record<string, string> = { Accept: accept };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(url, { headers, credentials: "omit" });
+    const label = `${ref.repo} ${ref.tag}`;
+    if (res.status === 404) throw new Error(t("msg_release_not_found", [label]));
+    if (!res.ok) throw new Error(t("msg_release_failed", [String(res.status), label]));
+    return res;
+  };
+  const assets = readReleaseAssets(await (await get(releaseApiUrl(ref), "application/vnd.github+json")).json());
+  const { read, skipped } = pickReleaseAssets(assets);
+  const items: Array<{ path: string; file: File }> = [];
+  for (const a of read) {
+    const blob = await (await get(releaseAssetApiUrl(ref.repo, a.id), "application/octet-stream")).blob();
+    items.push({ path: a.name, file: new File([blob], a.name, { type: releaseAssetType(a.name) }) });
+  }
+  return { items, skipped };
 }
