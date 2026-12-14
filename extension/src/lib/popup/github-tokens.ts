@@ -86,7 +86,7 @@ export async function refreshGitHubTokenChoice(): Promise<void> {
   select.value = chooseGitHubToken(tokens, choices, choiceAccount);
 }
 
-/** 今「使うトークン」で選んでいるもの(トークンの ID か、「なし」) */
+/** 今「使うトークン」の欄で選んでいるもの(トークンの ID か、「なし」) */
 export function chosenGitHubTokenId(): string {
   return choiceEl().value;
 }
