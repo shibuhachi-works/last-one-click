@@ -27,7 +27,7 @@ import { loadGitHubArticle, loadMarkdownFile, loadLooseFiles, loadBundle, loadPa
 import { forgetSource, renderFieldsSummary, fieldsEdited, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./lib/popup/fields";
 import { submitArticle } from "./lib/popup/submit";
 import { renderArticleCheck } from "./lib/popup/check";
-import { rememberChosenGitHubToken, rememberChosenGitHubTokenForArticle, setupGitHubTokens } from "./lib/popup/github-tokens";
+import { chosenGitHubTokenId, rememberChosenGitHubToken, rememberChosenGitHubTokenForArticle, restoreGitHubTokenChoice, setupGitHubTokens } from "./lib/popup/github-tokens";
 import { refreshSnsTarget, fillSns } from "./lib/popup/sns";
 import { pressOnEnter } from "./lib/popup/enter-key";
 
@@ -281,7 +281,8 @@ $("github-load").addEventListener("click", () => {
   const release = parseReleaseUrl(githubUrlEl.value);
   if (release) {
     // 許可の画面が出ると、ツールバーのポップアップは閉じる。開き直したときに URL を戻して続けて読めるよう、先に覚えておく
-    void chrome.storage.session.set({ [STORAGE.pendingReleaseUrl]: { url: githubUrlEl.value.trim(), at: Date.now() } });
+    // 「使うトークン」の選択も一緒に覚える(覚える前に閉じても、開き直したときに同じトークンで読む)
+    void chrome.storage.session.set({ [STORAGE.pendingReleaseUrl]: { url: githubUrlEl.value.trim(), token: chosenGitHubTokenId(), at: Date.now() } });
   }
   const permitted = release ? chrome.permissions.request({ origins: RELEASE_ORIGINS }) : Promise.resolve(true);
   loadFromGitHub(release, permitted);
@@ -292,7 +293,7 @@ const PENDING_RELEASE_MS = 10 * 60 * 1000;
 
 // 許可の画面でポップアップが閉じたあとに開き直したら、URL を戻し、許可されていれば続けて読む(URL を入れ直さなくてよいように)
 void chrome.storage.session.get(STORAGE.pendingReleaseUrl).then(async (s) => {
-  const p = s[STORAGE.pendingReleaseUrl] as { url?: unknown; at?: unknown } | undefined;
+  const p = s[STORAGE.pendingReleaseUrl] as { url?: unknown; token?: unknown; at?: unknown } | undefined;
   if (!p) return;
   await chrome.storage.session.remove(STORAGE.pendingReleaseUrl);
   if (typeof p.url !== "string" || typeof p.at !== "number" || Date.now() - p.at > PENDING_RELEASE_MS) return;
@@ -300,7 +301,8 @@ void chrome.storage.session.get(STORAGE.pendingReleaseUrl).then(async (s) => {
   if (!release || githubUrlEl.value.trim()) return;
   githubUrlEl.value = p.url;
   $<HTMLDetailsElement>("github-fold").open = true;
-  githubUrlEl.dispatchEvent(new Event("input")); // 「使うトークン」を URL のアカウントに合わせる
+  // 「使うトークン」を URL のアカウントに合わせて選び直し、閉じる前に選んでいたトークンに戻す
+  await restoreGitHubTokenChoice(p.token);
   if (await chrome.permissions.contains({ origins: RELEASE_ORIGINS })) loadFromGitHub(release, Promise.resolve(true));
 });
 

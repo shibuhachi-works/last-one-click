@@ -915,11 +915,20 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     const url = "https://github.com/octo/repo/releases/tag/v1";
-    // 「読み込む」を押したときに覚える内容(許可の画面でポップアップが閉じた状態)
-    await popup.evaluate((url) => chrome.storage.session.set({ pendingReleaseUrl: { url, at: Date.now() } }), url);
+    // トークンを 2 本入れておく(選んだことの無いアカウントでは「なし」になる)
+    const tokens = [
+      { id: "tok-a", label: "仕事用", token: `ghp_${"a".repeat(36)}` },
+      { id: "tok-b", label: "別プロジェクト用", token: `ghp_${"b".repeat(36)}` },
+    ];
+    await popup.evaluate((tokens) => chrome.storage.local.set({ githubTokens: tokens }), tokens);
+    // 「読み込む」を押したときに覚える内容(許可の画面でポップアップが閉じた状態)。「使うトークン」の選択も覚える
+    await popup.evaluate((url) => chrome.storage.session.set({ pendingReleaseUrl: { url, token: "tok-b", at: Date.now() } }), url);
     await popup.reload();
     await popup.waitForFunction((url) => (document.getElementById("github-url") as HTMLInputElement).value === url, url, { timeout: 5_000 });
     assert.equal(await popup.locator("#github-fold").evaluate((el) => (el as HTMLDetailsElement).open), true);
+    // 閉じる前に選んでいたトークンに戻っている
+    await popup.waitForFunction(() => (document.getElementById("github-token-choice") as HTMLSelectElement).value === "tok-b", null, { timeout: 5_000 });
+    await popup.evaluate(() => chrome.storage.local.remove(["githubTokens", "githubTokenChoices", "githubTokenPins"]));
     // 一度戻したら消す(次に開いたときには戻さない)
     assert.deepEqual(await popup.evaluate(() => chrome.storage.session.get("pendingReleaseUrl")), {});
     // 古いもの(10 分より前)は戻さない
