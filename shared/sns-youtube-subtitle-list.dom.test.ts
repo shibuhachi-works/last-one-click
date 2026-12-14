@@ -545,6 +545,29 @@ describe("fillYoutubeSubtitleList: YouTube の「言語」の画面で、字幕�
   });
 
 
+  it("続けて入れる: 次の言語を入れている途中(言語の一覧が出るのを待っている間)に「止める」を押したら、そのあと何も押さず・入れない", async () => {
+    const translations: YoutubeTranslations = { 英語: { title: "English title" }, アラビア語: { title: "عنوان" } };
+    await open(studio());
+    await press([], translations);
+    await startAuto("英語", [], translations, "titles:英語");
+    // 言語の一覧がなかなか出ない(Studio が遅い)
+    await page.addStyleTag({ content: "#menu { display: none !important; }" });
+    await update();
+    await page.waitForFunction(() => (window as unknown as { pressed: string[] }).pressed.includes("言語を追加"), undefined, { timeout: 10_000 });
+    await page.evaluate(() => {
+      const root = document.getElementById("last-one-click-sns-banner")!.shadowRoot!;
+      [...root.querySelectorAll("button")].find((x) => x.textContent?.includes("続けて入れるのを止める"))!.click();
+    });
+    await waitBanner("続けて入れるのを止めました");
+    // 一覧が出ても、アラビア語は押さない・入れない
+    await page.evaluate(() => document.querySelectorAll("style").forEach((s) => s.textContent?.includes("#menu") && s.remove()));
+    await page.waitForTimeout(1500);
+    const pressed = await pressedNow();
+    assert.equal(pressed.at(-1), "言語を追加", pressed.join(","));
+    assert.ok(!pressed.includes("アラビア語"), pressed.join(","));
+    assert.notEqual((await fields()).title, "عنوان");
+  });
+
   it("続けて入れる: 待っているあいだに同じタブで別の動画に移ったら、前の動画の md は入れずに止まる", async () => {
     const translations: YoutubeTranslations = { 英語: { title: "English title" }, アラビア語: { title: "عنوان" } };
     // URL を変えられるように、似せた画面を URL から開く(外へは出ない)

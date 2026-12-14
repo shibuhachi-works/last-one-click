@@ -6,7 +6,7 @@
 //   同じタブで別の動画に移った・30 分押されなかった・知らせの「止める」が押された・拡張のボタンがもう一度押された(新しく入れ始める)
 import type { YoutubeListAutoInput } from "./sns-run";
 import { subtitleListOutcome, youtubeListStepKey } from "./sns-run";
-import { fillYoutubeSubtitleList, youtubeListTurn } from "./youtube-subtitle-list";
+import { fillYoutubeSubtitleList, youtubeListTurn, YoutubeListCancelled } from "./youtube-subtitle-list";
 import { t } from "./i18n";
 import type { BannerAction, BannerKind } from "./page-banner";
 
@@ -75,7 +75,14 @@ export async function runYoutubeListAuto(text: string, kind: BannerKind, input: 
     if (turn === "timeout") return show(`${current}${t("yt_auto_timeout")}`, "ok", []);
     // 入れる直前にも、同じ動画かを確かめる
     if (youtubeVideoPath() !== video) return show(t("yt_auto_left"), "ok", []);
-    const r = await fillYoutubeSubtitleList(input.requests, input.translations);
+    // 入れている途中(メニュー・ダイアログを待っている間)に止められたら、そこで止める(古い md で押さない・入れない)
+    let r: Awaited<ReturnType<typeof fillYoutubeSubtitleList>>;
+    try {
+      r = await fillYoutubeSubtitleList(input.requests, input.translations, () => autoState().gen === gen);
+    } catch (e) {
+      if (e instanceof YoutubeListCancelled) return;
+      throw e;
+    }
     if (autoState().gen !== gen) return;
     if (!r.page) return show(t("yt_auto_left"), "ok", []);
     // 押し終えたように見えたのに、まだダイアログが開いていた。待ち直す
