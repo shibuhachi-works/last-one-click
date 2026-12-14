@@ -911,6 +911,25 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("リリースの読み込みで権限を求めてポップアップが閉じても、開き直すとリリースの URL が戻っている(入れ直さなくてよい)", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    const url = "https://github.com/octo/repo/releases/tag/v1";
+    // 「読み込む」を押したときに覚える内容(許可の画面でポップアップが閉じた状態)
+    await popup.evaluate((url) => chrome.storage.session.set({ pendingReleaseUrl: { url, at: Date.now() } }), url);
+    await popup.reload();
+    await popup.waitForFunction((url) => (document.getElementById("github-url") as HTMLInputElement).value === url, url, { timeout: 5_000 });
+    assert.equal(await popup.locator("#github-fold").evaluate((el) => (el as HTMLDetailsElement).open), true);
+    // 一度戻したら消す(次に開いたときには戻さない)
+    assert.deepEqual(await popup.evaluate(() => chrome.storage.session.get("pendingReleaseUrl")), {});
+    // 古いもの(10 分より前)は戻さない
+    await popup.evaluate((url) => chrome.storage.session.set({ pendingReleaseUrl: { url, at: Date.now() - 11 * 60 * 1000 } }), url);
+    await popup.reload();
+    await popup.waitForTimeout(500);
+    assert.equal(await popup.locator("#github-url").inputValue(), "");
+    await popup.close();
+  });
+
   it("md が 2 つ以上あって記事の md が決められないときは、選ぶ欄を出し、選んだ md を読み込む", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);

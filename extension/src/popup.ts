@@ -279,7 +279,33 @@ async function whileLoadingGitHub(run: () => Promise<void>) {
 $("github-load").addEventListener("click", () => {
   // リリースの URL(#401)なら、押したその場で権限を求める(ボタンを押した直後でないと、Chrome が許可の画面を出さない)
   const release = parseReleaseUrl(githubUrlEl.value);
+  if (release) {
+    // 許可の画面が出ると、ツールバーのポップアップは閉じる。開き直したときに URL を戻して続けて読めるよう、先に覚えておく
+    void chrome.storage.session.set({ [STORAGE.pendingReleaseUrl]: { url: githubUrlEl.value.trim(), at: Date.now() } });
+  }
   const permitted = release ? chrome.permissions.request({ origins: RELEASE_ORIGINS }) : Promise.resolve(true);
+  loadFromGitHub(release, permitted);
+});
+
+/** リリースの読み込みで権限を求めたあと、開き直したポップアップで続けて読む長さ(これより前に覚えた URL は戻さない) */
+const PENDING_RELEASE_MS = 10 * 60 * 1000;
+
+// 許可の画面でポップアップが閉じたあとに開き直したら、URL を戻し、許可されていれば続けて読む(URL を入れ直さなくてよいように)
+void chrome.storage.session.get(STORAGE.pendingReleaseUrl).then(async (s) => {
+  const p = s[STORAGE.pendingReleaseUrl] as { url?: unknown; at?: unknown } | undefined;
+  if (!p) return;
+  await chrome.storage.session.remove(STORAGE.pendingReleaseUrl);
+  if (typeof p.url !== "string" || typeof p.at !== "number" || Date.now() - p.at > PENDING_RELEASE_MS) return;
+  const release = parseReleaseUrl(p.url);
+  if (!release || githubUrlEl.value.trim()) return;
+  githubUrlEl.value = p.url;
+  $<HTMLDetailsElement>("github-fold").open = true;
+  githubUrlEl.dispatchEvent(new Event("input")); // 「使うトークン」を URL のアカウントに合わせる
+  if (await chrome.permissions.contains({ origins: RELEASE_ORIGINS })) loadFromGitHub(release, Promise.resolve(true));
+});
+
+/** GitHub の URL(記事のフォルダ・md・PR・リリース)から読み込む。permitted はリリースを読む権限(リリースでなければ true) */
+function loadFromGitHub(release: ReturnType<typeof parseReleaseUrl>, permitted: Promise<boolean>) {
   void whileLoadingGitHub(async () => {
   githubPickEl.hidden = true;
   githubArticleEl.replaceChildren();
@@ -287,7 +313,10 @@ $("github-load").addEventListener("click", () => {
   await rememberChosenGitHubToken();
   const input = githubUrlEl.value.trim();
   if (release) {
-    if (!(await permitted)) throw new Error(t("msg_release_permission_denied"));
+    const ok = await permitted;
+    // 閉じずに済んだ(ウィンドウで開いている)ときは、覚えた URL は要らない
+    await chrome.storage.session.remove(STORAGE.pendingReleaseUrl);
+    if (!ok) throw new Error(t("msg_release_permission_denied"));
     setStatus(t("msg_release_fetching", [release.tag]), { near: "github" });
     const { items, skipped } = await fetchReleaseFiles(release);
     // 読まなかったファイル(動画など)は、受け取りの知らせのあとに足す
@@ -313,7 +342,7 @@ $("github-load").addEventListener("click", () => {
   setStatus(t("msg_pr_pick", [articles.length]), { near: "github" });
   githubPickEl.hidden = false;
   });
-});
+}
 
 $("github-pick-load").addEventListener("click", () => void whileLoadingGitHub(async () => {
   const opt = githubArticleEl.selectedOptions[0];
