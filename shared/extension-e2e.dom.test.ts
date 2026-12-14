@@ -911,6 +911,29 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("md が 2 つ以上あって記事の md が決められないときは、選ぶ欄を出し、選んだ md を読み込む", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    const zip = makeZip([
+      { name: "post/script.md", data: "台本\n" },
+      { name: "post/post.md", data: "---\ntitle: 選んだ記事\n---\n\n本文\n" },
+    ]);
+    await popup.evaluate(async (bytes) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([new Uint8Array(bytes)], "post.zip", { type: "application/zip" }));
+      document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, [...zip]);
+    await popup.locator("#status-drop .status-pick select").waitFor({ state: "visible", timeout: 5_000 });
+    assert.match((await popup.locator("#status-drop").textContent()) ?? "", /md ファイルが 2 個あります/);
+    assert.equal(await popup.locator("#status-drop").evaluate((el) => el.classList.contains("error")), false);
+    assert.deepEqual(await popup.locator("#status-drop .status-pick option").allTextContents(), ["post/script.md", "post/post.md"]);
+    await popup.locator("#status-drop .status-pick select").selectOption("post/post.md");
+    await safeClickLike(popup, "#status-drop .status-pick button");
+    await popup.waitForFunction(() => /post\/post\.md/.test(document.getElementById("status-drop")?.textContent ?? "") && !document.querySelector("#status-drop .status-pick"), null, { timeout: 5_000 });
+    assert.match(await popup.locator("#markdown").inputValue(), /title: 選んだ記事/);
+    await popup.close();
+  });
+
   it("X のタブでないときは、md に x: があっても「X の下書きを作成」を出さない(#258)", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);

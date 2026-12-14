@@ -8,9 +8,10 @@ const MD = /\.(md|markdown)$/i;
 
 /**
  * 記事の md を 1 つ選ぶ。md が 1 つならそれ。2 つ以上なら、いちばん浅い所にある article.md / index.md を選ぶ
- * (README.md などと並んでいても、見本と同じ名前なら選べる)。決められなければエラーにして、候補を知らせる
+ * (README.md などと並んでいても、見本と同じ名前なら選べる)。決められなければ、候補の md をすべて返す(人に選んでもらう)。
+ * md が無ければエラー
  */
-export function pickArticleMarkdown<T extends BundleItem>(items: T[]): T {
+export function chooseArticleMarkdown<T extends BundleItem>(items: T[]): T | T[] {
   const mds = items.filter((i) => MD.test(i.path));
   if (mds.length === 0) throw new Error(t("msg_bundle_no_md"));
   if (mds.length === 1) return mds[0];
@@ -19,6 +20,14 @@ export function pickArticleMarkdown<T extends BundleItem>(items: T[]): T {
     .filter((i) => /^(article|index)\.(md|markdown)$/i.test(baseName(i.path)))
     .sort((a, b) => depth(a.path) - depth(b.path));
   if (named.length && (named.length === 1 || depth(named[0].path) < depth(named[1].path))) return named[0];
+  return mds;
+}
+
+/** chooseArticleMarkdown と同じ。決められなければエラーにして、候補を知らせる */
+export function pickArticleMarkdown<T extends BundleItem>(items: T[]): T {
+  const picked = chooseArticleMarkdown(items);
+  if (!Array.isArray(picked)) return picked;
+  const mds = picked;
   const list = mds.slice(0, 5).map((i) => i.path).join(", ");
   throw new Error(t("msg_bundle_many_md", [mds.length, list, mds.length > 5 ? t("msg_bundle_more") : ""]));
 }
