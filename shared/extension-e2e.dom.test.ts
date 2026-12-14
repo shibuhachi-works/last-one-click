@@ -928,7 +928,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     assert.equal(await popup.locator("#status-drop").evaluate((el) => el.classList.contains("error")), false);
     assert.deepEqual(await popup.locator("#status-drop .status-pick option").allTextContents(), ["post/script.md", "post/post.md"]);
     await popup.locator("#status-drop .status-pick select").selectOption("post/post.md");
-    await popup.locator("#status-drop .status-pick button").click();
+    await safeClickLike(popup, "#status-drop .status-pick button");
     await popup.waitForFunction(() => /post\/post\.md/.test(document.getElementById("status-drop")?.textContent ?? "") && !document.querySelector("#status-drop .status-pick"), null, { timeout: 5_000 });
     assert.match(await popup.locator("#markdown").inputValue(), /title: 選んだ記事/);
     await popup.close();
