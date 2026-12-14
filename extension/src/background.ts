@@ -168,9 +168,24 @@ async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
         (globalThis as unknown as { __lastOneClickYoutubeSteps?: (t: string, k: string, ti: string, c: string, p: unknown) => void }).__lastOneClickYoutubeSteps?.(t, k, ti, c, p),
       args: [text, kind, title, service.color, steps],
     });
+  // YouTube の「言語」の画面で 1 つ入れたあとは、人が「更新」「公開」を押したら、ページの中で続けて次を入れる
+  const youtubeList = (text: string, kind: "ok" | "error", input: unknown) =>
+    exec({
+      func: (t: string, k: string, ti: string, c: string, i: unknown) =>
+        (globalThis as unknown as { __lastOneClickYoutubeListAuto?: (t: string, k: string, ti: string, c: string, i: unknown) => void }).__lastOneClickYoutubeListAuto?.(t, k, ti, c, i),
+      args: [text, kind, title, service.color, input],
+    });
   void runSnsFill(plan, exec)
     // null は、ページの側が知らせをもう出した(Instagram の段ごとの知らせ。「次へ」のボタン付き)
-    .then((out) => (out ? (out.youtubeSteps ? youtubeSteps(out.text, out.kind, out.youtubeSteps) : banner(out.text, out.kind)) : undefined))
+    .then((out) =>
+      out
+        ? out.youtubeList
+          ? youtubeList(out.text, out.kind, out.youtubeList)
+          : out.youtubeSteps
+            ? youtubeSteps(out.text, out.kind, out.youtubeSteps)
+            : banner(out.text, out.kind)
+        : undefined,
+    )
     .catch((e) => console.warn("SNS の知らせを出せませんでした", e))
     .finally(() => snsFilling.delete(tabId));
   return { ok: true };

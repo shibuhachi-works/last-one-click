@@ -465,4 +465,117 @@ describe("fillYoutubeSubtitleList: YouTube の「言語」の画面で、字幕�
     assert.deepEqual(r.result, { page: false });
     assert.deepEqual(r.pressed, []);
   });
+
+  /** 1 つ目を入れた結果から、人が「更新」「公開」を押すたびに続けて入れる流れを始める(service worker がするのと同じ) */
+  async function startAuto(text: string, reqs: YoutubeSubtitleRequest[], translations: YoutubeTranslations, step: string) {
+    await page.evaluate(
+      ({ text, reqs, translations, step }) => {
+        const w = window as unknown as { __lastOneClickYoutubeListAuto: (t: string, k: string, ti: string, c: string, i: unknown) => void; pressed: string[]; got: unknown[] };
+        w.pressed.length = 0;
+        w.got.length = 0;
+        w.__lastOneClickYoutubeListAuto(text, "ok", "Last One Click for YouTube", "#ff0000", { requests: reqs, translations, step });
+      },
+      { text, reqs, translations, step },
+    );
+  }
+  const bannerText = () =>
+    page.evaluate(() => document.getElementById("last-one-click-sns-banner")?.shadowRoot?.textContent ?? "");
+  const pressedNow = () => page.evaluate(() => [...(window as unknown as { pressed: string[] }).pressed]);
+  const gotNow = () => page.evaluate(() => [...(window as unknown as { got: unknown[] }).got]);
+  const waitShown = (id: string) => page.waitForFunction((id) => getComputedStyle(document.getElementById(id)!).display !== "none", id, { timeout: 10_000 });
+  const waitBanner = (text: string) => page.waitForFunction((text) => (document.getElementById("last-one-click-sns-banner")?.shadowRoot?.textContent ?? "").includes(text), text, { timeout: 10_000 });
+
+  it("続けて入れる: 1 回押したあとは、人が「更新」「公開」を押すたびに、英語の字幕・アラビア語のタイトルと説明・字幕を続けて入れる。最後は動画の言語を確かめて止まる", async () => {
+    const translations: YoutubeTranslations = { 英語: { title: "English title", description: "English description" }, アラビア語: { title: "عنوان", description: "وصف" } };
+    await open(studio());
+    const first = await press([en, ar, ja], translations);
+    assert.equal((first.result.translated as { language: string }).language, "英語");
+    await startAuto("英語のタイトルと説明を入れました", [en, ar, ja], translations, "titles:英語");
+    assert.match(await bannerText(), /続けて入れるのを止める/);
+    // 人が「更新」を押すまでは何もしない
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await pressedNow(), []);
+
+    await update();
+    await waitShown("modal");
+    await page.waitForFunction(() => (window as unknown as { got: unknown[] }).got.length === 1, undefined, { timeout: 10_000 });
+    assert.deepEqual(await gotNow(), [{ name: "clip.en.srt", language: "英語" }]);
+    await waitBanner("「公開」(か「ドラフトを保存」)を押して字幕の画面が閉じると、続けて入れます");
+
+    await publish();
+    await page.waitForFunction(() => (window as unknown as { fields: () => { title: string } }).fields().title === "عنوان", undefined, { timeout: 10_000 });
+    assert.deepEqual(await fields(), { title: "عنوان", description: "وصف" });
+
+    await update();
+    await page.waitForFunction(() => (window as unknown as { got: unknown[] }).got.length === 2, undefined, { timeout: 10_000 });
+    assert.deepEqual((await gotNow())[1], { name: "clip.ar.srt", language: "アラビア語" });
+
+    await publish();
+    // 動画の言語(日本語)は、確かめる知らせで止まる(「手動でアップロード」は押さない)
+    await waitBanner("あとは動画の言語");
+    await page.waitForTimeout(1500);
+    const pressed = await pressedNow();
+    assert.ok(!pressed.includes("手動でアップロード"), pressed.join(","));
+    assert.doesNotMatch(await bannerText(), /続けて入れるのを止める/);
+    assert.deepEqual(forbidden(pressed), []);
+  });
+
+  it("続けて入れる: 「更新」を押さずにダイアログを閉じたら、同じ言語に入れ直して止まる。知らせの「止める」でも止まる", async () => {
+    const translations: YoutubeTranslations = { 英語: { title: "English title" }, アラビア語: { title: "عنوان" } };
+    await open(studio());
+    await press([], translations);
+    await startAuto("英語", [], translations, "titles:英語");
+    await page.evaluate(() => (window as unknown as { closeByHand: () => void }).closeByHand());
+    await waitBanner("同じ所をもう一度入れたので");
+    assert.equal(await dialogShown(), true);
+    assert.equal((await fields()).title, "English title");
+
+    // 止める: 「止める」を押したら、「更新」を押しても続けない
+    await startAuto("英語", [], translations, "titles:英語");
+    await page.evaluate(() => {
+      const root = document.getElementById("last-one-click-sns-banner")!.shadowRoot!;
+      const b = [...root.querySelectorAll("button")].find((x) => x.textContent?.includes("続けて入れるのを止める"))!;
+      b.click();
+    });
+    await waitBanner("続けて入れるのを止めました");
+    await page.evaluate(() => ((window as unknown as { pressed: string[] }).pressed.length = 0));
+    await update();
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await pressedNow(), []);
+  });
+
+
+  it("続けて入れる: 待っているあいだに同じタブで別の動画に移ったら、前の動画の md は入れずに止まる", async () => {
+    const translations: YoutubeTranslations = { 英語: { title: "English title" }, アラビア語: { title: "عنوان" } };
+    // URL を変えられるように、似せた画面を URL から開く(外へは出ない)
+    await page.close();
+    page = await browser.newPage();
+    const html = studio();
+    await page.route("https://studio.test/**", (r) => r.fulfill({ body: html, contentType: "text/html" }));
+    await page.goto("https://studio.test/video/AAAAAAAAAAA/translations");
+    await page.addScriptTag({ content: script });
+    await press([], translations);
+    await startAuto("英語", [], translations, "titles:英語");
+    // 別の動画の「言語」の画面に移る(Studio は同じタブのまま URL だけが変わる)。画面の作りは同じまま
+    await page.evaluate(() => history.pushState(null, "", "/video/BBBBBBBBBBB/translations"));
+    await update();
+    await waitBanner("「言語」の画面を離れたので");
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await pressedNow(), []);
+  });
+
+  it("続けて入れる: 拡張のボタンがもう一度押されたら(字幕の画面に入れるときなど、どの入口でも)、前の流れは止まる", async () => {
+    const translations: YoutubeTranslations = { 英語: { title: "English title" }, アラビア語: { title: "عنوان" } };
+    await open(studio());
+    await press([], translations);
+    await startAuto("英語", [], translations, "titles:英語");
+    // service worker は、押されるとまず「入れています」の知らせを出す
+    await page.evaluate(() =>
+      (window as unknown as { __lastOneClickSnsBanner: (t: string, k: string, ti: string) => void }).__lastOneClickSnsBanner("入れています", "info", "Last One Click for YouTube"),
+    );
+    await update();
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await pressedNow(), []);
+  });
+
 });

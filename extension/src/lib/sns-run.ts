@@ -53,7 +53,31 @@ export type SnsPlan = {
  * 結果の知らせ。ok は入れ終えた、error は入らなかったものがある・入れられなかった。
  * youtubeSteps があれば(YouTube の「詳細」に入れたとき)、ページで知らせに「次へ」を付け、「動画の要素」でそれを入れる(lib/youtube-steps.ts)
  */
-export type SnsOutcome = { text: string; kind: "ok" | "error"; youtubeSteps?: YoutubeStepPlan };
+export type SnsOutcome = {
+  text: string;
+  kind: "ok" | "error";
+  youtubeSteps?: YoutubeStepPlan;
+  /** YouTube の「言語」の画面で、人が「更新」「公開」を押したら、ページで続けて次の言語を入れる(lib/youtube-subtitle-list-auto.ts) */
+  youtubeList?: YoutubeListAutoInput;
+  /** subtitleListOutcome が、人が押したあとに続けて入れられる結果だと判断した */
+  youtubeListContinues?: true;
+};
+
+/** 「言語」の画面で続けて入れるときに、ページに渡すもの(関数を含まない) */
+export type YoutubeListAutoInput = {
+  requests: YoutubeSubtitleRequest[];
+  translations: YoutubeTranslations | null;
+  /** 今入れた所(youtubeListStepKey)。同じ所をもう一度入れることになったら止める */
+  step: string;
+};
+
+/** 「言語」の画面で入れた所の印(「タイトルと説明」か「字幕」と、その言語) */
+export function youtubeListStepKey(r: YoutubeSubtitleListResult): string {
+  if (!r.page) return "";
+  if (r.translated) return `titles:${r.translated.language}`;
+  if (r.opened) return `subtitle:${r.opened.language}`;
+  return "";
+}
 
 /** タブに 1 回入れて、最初のフレームの答えを返す。func か files のどちらか。world を書かなければ ISOLATED */
 export type SnsInject = { func?: (...args: never[]) => unknown; args?: unknown[]; files?: string[]; world?: "MAIN" | "ISOLATED" };
@@ -167,13 +191,13 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
       if (dialog && dialog.open && !alreadyIn) return languageDialogOutcome(dialog, translations, !!subtitles);
       if (dialog && dialog.open && alreadyIn) {
         const list = await youtubeSubtitleList(exec, plan, translations);
-        return list && list.page && !list.busy ? subtitleListOutcome(list) : languageDialogOutcome(dialog, translations, !!subtitles);
+        return list && list.page && !list.busy ? withListAuto(list, plan, translations) : languageDialogOutcome(dialog, translations, !!subtitles);
       }
     }
     // 動画の「言語」の画面なら、まだ字幕(かタイトルと説明)を入れていない言語を 1 つ開いて入れる(「詳細」の欄・設定には入れない)
     if (service.id === "youtube" && (subtitles || translations)) {
       const list = await youtubeSubtitleList(exec, plan, translations);
-      if (list && list.page) return subtitleListOutcome(list);
+      if (list && list.page) return withListAuto(list, plan, translations);
     }
     const related = (plan.texts.youtube_related ?? "").trim();
     // md に訳(youtube_translations など)が併記されていても、訳のダイアログが開いていなければ、アップロードの段を確かめる
@@ -302,6 +326,14 @@ async function youtubeSubtitleList(exec: SnsExec, plan: SnsPlan, translations: Y
   })) as YoutubeSubtitleListResult | undefined;
 }
 
+/** 続けて入れられる結果なら、ページで続けるのに要るもの(字幕ファイルと、タイトルと説明)を付ける */
+function withListAuto(list: YoutubeSubtitleListResult, plan: SnsPlan, translations: YoutubeTranslations | undefined): SnsOutcome {
+  const out = list.page ? subtitleListOutcome(list) : fail(t("yt_auto_left"));
+  return out.youtubeListContinues
+    ? { ...out, youtubeList: { requests: youtubeStepPlan(plan).subtitles, translations: translations ?? null, step: youtubeListStepKey(list) } }
+    : out;
+}
+
 /** まだ入れていない 1 つの言語で、残っているもの(「英語」の字幕、「アラビア語」のタイトルと説明・字幕 など) */
 function restItemText(item: YoutubeSubtitleListRest): string {
   const what = [item.titles ? t("yt_rest_titles") : "", item.subtitle ? t("yt_rest_subtitle") : ""].filter(Boolean).join(getUiLang() === "ja" ? "・" : " and ") || t("yt_rest_subtitle");
@@ -313,13 +345,29 @@ export function restText(rest: YoutubeSubtitleListRest[]): string {
   return t("yt_rest_text", [restItemText(rest[0]!), rest.map(restItemText).join(getUiLang() === "ja" ? "、" : ", ")]);
 }
 
-/** 「字幕」の画面(言語の一覧)でまとめて入れた結果の知らせ */
-export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page: true }>): SnsOutcome {
+/**
+ * 人が「更新」「公開」を押したあと、ページで続けて次を入れられる結果か
+ * (タイトルと説明を入れて「更新」を待つか、ほかの言語の字幕の画面を開いて「公開」を待っていて、まだ残りがある)。
+ * 動画の言語(アップロードのダイアログの「続行」が要る)・入らなかったもの・確かめること(askVideo)では続けない
+ */
+export function youtubeListContinues(r: Extract<YoutubeSubtitleListResult, { page: true }>): boolean {
+  if (!r.rest.length || r.busy || r.stuck || r.askVideo) return false;
+  if (r.translated) return r.translated.fields.every((f) => f.result === "filled");
+  return !!r.opened && r.opened.result === "filled" && !r.opened.video;
+}
+
+/**
+ * 「字幕」の画面(言語の一覧)でまとめて入れた結果の知らせ。
+ * auto: 続けて入れられる結果なら、「押すと続けて入れる」と知らせ、youtubeListContinues を付ける(false なら「もう一度押すと」)
+ */
+export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page: true }>, auto = true): SnsOutcome {
   const q = (list: string[]) => list.map((x) => t("sns_quote", [x])).join(getUiLang() === "ja" ? "" : ", ");
   if (r.busy) {
     return fail(t("yt_list_busy"));
   }
-  const next = r.rest.length ? t("yt_list_next_publish", [restText(r.rest)]) : "";
+  const continues = auto && youtubeListContinues(r);
+  const cont = continues ? ({ youtubeListContinues: true } as const) : {};
+  const next = r.rest.length ? t(continues ? "yt_list_next_publish_auto" : "yt_list_next_publish", [restText(r.rest)]) : "";
   const noFile = r.noFile?.length
     ? t("yt_list_no_file", [q(r.noFile)])
     : "";
@@ -327,10 +375,11 @@ export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page
     const { language, fields } = r.translated;
     const failed = dialogFieldsError(language, fields);
     if (failed) return fail(failed);
-    const after = r.rest.length ? t("yt_list_next_update", [restText(r.rest)]) : "";
+    const after = r.rest.length ? t(continues ? "yt_list_next_update_auto" : "yt_list_next_update", [restText(r.rest)]) : "";
     return {
       text: `${t("yt_list_translated", [language, labels(fields)])}${after}${noFile}`,
       kind: "ok",
+      ...cont,
     };
   }
   if (r.askVideo) {
@@ -346,7 +395,7 @@ export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page
       const where = isVideo
         ? t("yt_list_video_filled", [language])
         : t("yt_list_sub_filled", [language]);
-      return { text: `${where}${next}${noFile}`, kind: "ok" };
+      return { text: `${where}${next}${noFile}`, kind: "ok", ...cont };
     }
     if (result === "missingFile") {
       return fail(t("yt_list_missing_file", [language]));

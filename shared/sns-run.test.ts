@@ -306,7 +306,9 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     const list = tab.calls.find((c) => c.what === "subtitleList");
     assert.deepEqual(list?.args, [[], translations]);
     assert.equal(out.kind, "ok");
-    assert.match(out.text, /「アラビア語」の言語のダイアログを開いて、「タイトル」・「説明」に入れました。中身を確かめてから、自分で「更新」を押してください。「更新」を押したあと、もう一度押すと、次は「英語」のタイトルと説明を入れます\(残り: 「英語」のタイトルと説明\)。/);
+    // 人が「更新」を押したら、ページで続けて次を入れる(もう一度押さなくてよい)。ページに渡すものも付ける
+    assert.match(out.text, /「アラビア語」の言語のダイアログを開いて、「タイトル」・「説明」に入れました。中身を確かめてから、自分で「更新」を押してください。「更新」を押すと、続けて入れます。次は「英語」のタイトルと説明を入れます\(残り: 「英語」のタイトルと説明\)。/);
+    assert.deepEqual(out.youtubeList, { requests: [], translations, step: "titles:アラビア語" });
 
     // タイトルと説明を入れたばかりの言語は、字幕だけが残ることを知らせる(同じ言語を「次」に出しても、何を入れるかが分かるように。2026-12-11 の実機)
     const sameNext = await runSnsFill(
@@ -328,7 +330,7 @@ describe("runSnsFill(SNS の投稿画面に入れる)", () => {
     assert.equal(sameNext.kind, "ok");
     assert.match(
       sameNext.text,
-      /もう一度押すと、次は「英語」の字幕を入れます\(残り: 「英語」の字幕、「アラビア語」のタイトルと説明・字幕、「日本語」の字幕\(動画の言語\)\)。/,
+      /「更新」を押すと、続けて入れます。次は「英語」の字幕を入れます\(残り: 「英語」の字幕、「アラビア語」のタイトルと説明・字幕、「日本語」の字幕\(動画の言語\)\)。/,
     );
     assert.doesNotMatch(sameNext.text, /次の「英語」に入れます/);
 

@@ -312,3 +312,17 @@ export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translat
     return result({});
   });
 }
+
+/**
+ * 人が「更新」「公開」を押し終えて、次を入れられる状態か(fillYoutubeSubtitleList が busy を返さない状態)。
+ * 字幕の画面・アップロードのダイアログが閉じていて、言語のダイアログが無いか、1 つだけで「更新」がグレー(保存済み)のとき true。
+ * 「言語」の画面でなくなったら "left"。読むだけで、押さない
+ */
+export function youtubeListTurn(): boolean | "left" {
+  const onPage = YOUTUBE_ADD_LANGUAGE_BUTTON.some((s) => findShown(s).length > 0) || findShown(UPLOAD_DEFAULT_BUTTON).length > 0;
+  if (!onPage) return "left";
+  const openNow = (selector: string) => Array.from(document.querySelectorAll(selector)).some(isOpen);
+  if (openNow(YOUTUBE_SUBTITLE_UPLOAD_DIALOG) || openNow(CAPTIONS_MODAL)) return false;
+  const dialogs = openLanguageDialogs();
+  return dialogs.length === 0 || (dialogs.length === 1 && dialogUpdateState(dialogs[0]!) === "saved");
+}
