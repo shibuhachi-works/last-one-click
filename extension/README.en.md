@@ -142,7 +142,7 @@ magazine: Magazine name      # optional
 
 ### Handing over by drag and drop
 
-The md file and header image can also be handed over by dropping them onto the popup (both at once is fine). You can also drop an article folder, or a ZIP of the md and images, as is (if there are two or more md files, `article.md` or `index.md` is read as the article; the md and images in a ZIP are limited to 60MB and 1000 files in total). For a folder or ZIP, images written in the body become body images, and the image matching the front matter's `thumbnail` becomes the header image. Drop onto the "Drop an md file and images (folders and ZIPs work too)" box in the popup. You can also press "Open in window" at the top right to make it a separate window and then drop (what you have entered so far comes along).
+The md file and header image can also be handed over by dropping them onto the popup (both at once is fine). You can also drop an article folder, or a ZIP of the md and images, as is (if there are two or more md files, `article.md` or `index.md` is read as the article, and if neither exists, a box to choose the md appears (from v0.2.4); the md and images in a ZIP are limited to 60MB and 1000 files in total). For a folder or ZIP, images written in the body become body images, and the image matching the front matter's `thumbnail` becomes the header image. Drop onto the "Drop an md file and images (folders and ZIPs work too)" box in the popup. You can also press "Open in window" at the top right to make it a separate window and then drop (what you have entered so far comes along).
 
 ### Header image
 

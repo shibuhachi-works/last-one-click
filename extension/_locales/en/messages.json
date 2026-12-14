@@ -809,6 +809,20 @@
       }
     }
   },
+  "msg_bundle_pick_md": {
+    "message": "There are $N$ md files. Choose the one to load as the article.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_bundle_pick_label": {
+    "message": "md to load as the article"
+  },
+  "msg_bundle_pick_load": {
+    "message": "Load this md"
+  },
   "msg_bundle_more": {
     "message": " and more"
   },

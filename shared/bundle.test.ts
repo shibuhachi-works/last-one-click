@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { collectFolderFiles, findRelative, findThumbnail, mimeTypeOf, pickArticleMarkdown, type FsDirEntry, type FsFileEntry } from "./bundle.js";
+import { chooseArticleMarkdown, collectFolderFiles, findRelative, findThumbnail, mimeTypeOf, pickArticleMarkdown, type FsDirEntry, type FsFileEntry } from "./bundle.js";
 import { isBundleFile } from "./zip.js";
 
 const items = (...paths: string[]) => paths.map((path) => ({ path }));
@@ -12,6 +12,13 @@ describe("記事のフォルダ・ZIP の振り分け", () => {
     assert.throws(() => pickArticleMarkdown(items("p/a.md", "p/b.md")), /md ファイルが 2 個あります.*article\.md にしてください/);
     assert.throws(() => pickArticleMarkdown(items("p/a/article.md", "p/b/article.md")), /md ファイルが 2 個あります/);
     assert.throws(() => pickArticleMarkdown(items("p/a.png")), /md ファイルが入っていません/);
+  });
+
+  it("chooseArticleMarkdown: 決められないときは、エラーにせず候補の md をすべて返す(人に選んでもらう)", () => {
+    assert.equal((chooseArticleMarkdown(items("p/a.png", "p/post.md")) as { path: string }).path, "p/post.md");
+    assert.equal((chooseArticleMarkdown(items("p/README.md", "p/article.md")) as { path: string }).path, "p/article.md");
+    assert.deepEqual((chooseArticleMarkdown(items("intro-13-script.md", "intro-13.md", "clip.en.srt")) as Array<{ path: string }>).map((i) => i.path), ["intro-13-script.md", "intro-13.md"]);
+    assert.throws(() => chooseArticleMarkdown(items("p/a.png")), /md ファイルが入っていません/);
   });
 
   it("findThumbnail: md からの相対パスで探し、無ければファイル名で探す。URL は扱わない", () => {
