@@ -809,6 +809,20 @@
       }
     }
   },
+  "msg_bundle_pick_md": {
+    "message": "There are $N$ md files. Choose the one to load as the article.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_bundle_pick_label": {
+    "message": "md to load as the article"
+  },
+  "msg_bundle_pick_load": {
+    "message": "Load this md"
+  },
   "msg_bundle_more": {
     "message": " and more"
   },
@@ -2718,6 +2732,14 @@
   },
   "yt_sub_lang_other": {
     "message": "the subtitle screen that opened was for \"$S$\", so nothing was added. Close it and check the language",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_video_lang_unset": {
+    "message": "the subtitle screen opened with the heading \"$S$\", which is not a language name, so nothing was added. The video's language does not seem to be set: close the subtitle screen, choose the video's language under \"Language and captions certification\" in \"Details\", then press again",
     "placeholders": {
       "s": {
         "content": "$1"

@@ -911,6 +911,57 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("リリースの読み込みで権限を求めてポップアップが閉じても、開き直すとリリースの URL が戻っている(入れ直さなくてよい)", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    const url = "https://github.com/octo/repo/releases/tag/v1";
+    // トークンを 2 本入れておく(選んだことの無いアカウントでは「なし」になる)
+    const tokens = [
+      { id: "tok-a", label: "仕事用", token: `ghp_${"a".repeat(36)}` },
+      { id: "tok-b", label: "別プロジェクト用", token: `ghp_${"b".repeat(36)}` },
+    ];
+    await popup.evaluate((tokens) => chrome.storage.local.set({ githubTokens: tokens }), tokens);
+    // 「読み込む」を押したときに覚える内容(許可の画面でポップアップが閉じた状態)。「使うトークン」の選択も覚える
+    await popup.evaluate((url) => chrome.storage.session.set({ pendingReleaseUrl: { url, token: "tok-b", at: Date.now() } }), url);
+    await popup.reload();
+    await popup.waitForFunction((url) => (document.getElementById("github-url") as HTMLInputElement).value === url, url, { timeout: 5_000 });
+    assert.equal(await popup.locator("#github-fold").evaluate((el) => (el as HTMLDetailsElement).open), true);
+    // 閉じる前に選んでいたトークンに戻っている
+    await popup.waitForFunction(() => (document.getElementById("github-token-choice") as HTMLSelectElement).value === "tok-b", null, { timeout: 5_000 });
+    await popup.evaluate(() => chrome.storage.local.remove(["githubTokens", "githubTokenChoices", "githubTokenPins"]));
+    // 一度戻したら消す(次に開いたときには戻さない)
+    assert.deepEqual(await popup.evaluate(() => chrome.storage.session.get("pendingReleaseUrl")), {});
+    // 古いもの(10 分より前)は戻さない
+    await popup.evaluate((url) => chrome.storage.session.set({ pendingReleaseUrl: { url, at: Date.now() - 11 * 60 * 1000 } }), url);
+    await popup.reload();
+    await popup.waitForTimeout(500);
+    assert.equal(await popup.locator("#github-url").inputValue(), "");
+    await popup.close();
+  });
+
+  it("md が 2 つ以上あって記事の md が決められないときは、選ぶ欄を出し、選んだ md を読み込む", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    const zip = makeZip([
+      { name: "post/script.md", data: "台本\n" },
+      { name: "post/post.md", data: "---\ntitle: 選んだ記事\n---\n\n本文\n" },
+    ]);
+    await popup.evaluate(async (bytes) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([new Uint8Array(bytes)], "post.zip", { type: "application/zip" }));
+      document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, [...zip]);
+    await popup.locator("#status-drop .status-pick select").waitFor({ state: "visible", timeout: 5_000 });
+    assert.match((await popup.locator("#status-drop").textContent()) ?? "", /md ファイルが 2 個あります/);
+    assert.equal(await popup.locator("#status-drop").evaluate((el) => el.classList.contains("error")), false);
+    assert.deepEqual(await popup.locator("#status-drop .status-pick option").allTextContents(), ["post/script.md", "post/post.md"]);
+    await popup.locator("#status-drop .status-pick select").selectOption("post/post.md");
+    await safeClickLike(popup, "#status-drop .status-pick button");
+    await popup.waitForFunction(() => /post\/post\.md/.test(document.getElementById("status-drop")?.textContent ?? "") && !document.querySelector("#status-drop .status-pick"), null, { timeout: 5_000 });
+    assert.match(await popup.locator("#markdown").inputValue(), /title: 選んだ記事/);
+    await popup.close();
+  });
+
   it("X のタブでないときは、md に x: があっても「X の下書きを作成」を出さない(#258)", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);

@@ -42,6 +42,27 @@ export function setStatus(msg: string, { error = false, near }: { error?: boolea
   }
 }
 
+/**
+ * 知らせのあとに、選ぶ欄(セレクト)と「読み込む」ボタンを出す(記事の md が決められないとき、どれを読むかを選ぶ)。
+ * 次に setStatus で知らせを出すと、欄も消える
+ */
+export function setStatusPick(msg: string, choices: string[], { near, label, buttonText, onPick }: { near: StatusPlace; label: string; buttonText: string; onPick: (choice: string) => void }) {
+  setStatus(msg, { near });
+  const el = document.getElementById(STATUS_IDS[near]);
+  if (!el) return;
+  const row = document.createElement("div");
+  row.className = "row status-pick";
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", label);
+  for (const c of choices) select.append(new Option(c, c));
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = buttonText;
+  button.addEventListener("click", () => onPick(select.value));
+  row.append(select, button);
+  el.append(row);
+}
+
 /** アカウントの 1 行の中身: 「(ドメイン):」と、[アイコン] 名前 (@ID)。アイコンは https のときだけ */
 export function accountRow(host: string, iconUrl: unknown, name?: string, suffix?: string): Node[] {
   const label = document.createElement("span");

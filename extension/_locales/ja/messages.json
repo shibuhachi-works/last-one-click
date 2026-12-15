@@ -809,6 +809,20 @@
       }
     }
   },
+  "msg_bundle_pick_md": {
+    "message": "md ファイルが $N$ 個あります。記事として読み込む md を選んでください。",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_bundle_pick_label": {
+    "message": "記事として読み込む md"
+  },
+  "msg_bundle_pick_load": {
+    "message": "この md を読み込む"
+  },
   "msg_bundle_more": {
     "message": " ほか"
   },
@@ -2718,6 +2732,14 @@
   },
   "yt_sub_lang_other": {
     "message": "開いた字幕の画面の言語が「$S$」だったので、入れていません。字幕の画面を閉じて、言語を確かめてください",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_video_lang_unset": {
+    "message": "字幕の画面の見出しが「$S$」で、言語の名前ではないので、どの言語にも入れていません。動画の言語が決まっていないようです。字幕の画面を閉じ、「詳細」の「言語と字幕の認定」で動画の言語を選んでから、もう一度押してください",
     "placeholders": {
       "s": {
         "content": "$1"

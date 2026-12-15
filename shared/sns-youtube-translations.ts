@@ -127,6 +127,22 @@ export function isSameYoutubeLanguage(a: string, b: string): boolean {
   return !!n && sameLanguageNames(a).includes(n);
 }
 
+/**
+ * YouTube の言語の名前か(youtube-languages.ts の一覧の、日本語の画面・英語の画面の名前。地域の括弧書き・「（動画の言語）」などの注記は外して比べる)。
+ * 字幕の画面の見出しが言語の名前でない(動画の言語が決まっていないと「字幕」になる)ことを見分けるのに使う
+ */
+export function isKnownYoutubeLanguage(name: string): boolean {
+  const n = normalizeLanguageName(name);
+  if (!n) return false;
+  const base = baseLanguage(n);
+  return Object.values(YOUTUBE_LANGUAGES).some((l) =>
+    youtubeLanguageNames(l).some((x) => {
+      const k = normalizeLanguageName(x);
+      return k === n || baseLanguage(k) === base;
+    }),
+  );
+}
+
 /** 名前(比べる形)と、同じ言語のほかの画面の名前 */
 function sameLanguageNames(name: string): string[] {
   const n = normalizeLanguageName(name);

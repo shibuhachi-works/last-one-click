@@ -1,9 +1,9 @@
 // 記事を受け取る: GitHub から読む・md ファイル・ばらばらのドロップ・記事のフォルダや ZIP(popup.ts から分けた。動きは変えていない)。
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
-import { findRelative, findThumbnail, pickArticleMarkdown } from "../../../../shared/bundle";
+import { chooseArticleMarkdown, findRelative, findThumbnail } from "../../../../shared/bundle";
 import { fetchMarkdownFromGitHub, localImageNames, localImageSrcs } from "../article";
-import { setStatus, type StatusPlace } from "./dom";
+import { setStatus, setStatusPick, type StatusPlace } from "./dom";
 import { state } from "./state";
 import { markdownEl, titleEl, markdownFileEl, markdownBoxEl, MAX_MD_BYTES, fieldsEditEl } from "./elements";
 import { checkTargetNow } from "./destination";
@@ -121,8 +121,20 @@ export async function loadLooseFiles(files: File[]) {
  * (ばらばらのドロップと違い、関係ない画像を見出し画像にはしない)
  */
 /** near・note: 受け取りの知らせを出す所と、そのあとに足す文(GitHub のリリースから読んだときは、GitHub の欄の近くに、読まなかったファイルの名前を足す。#401) */
-export async function loadBundle(items: Array<{ path: string; file: File }>, label: string, { near = "drop", note = "" }: { near?: StatusPlace; note?: string } = {}) {
-  const md = pickArticleMarkdown(items);
+export async function loadBundle(items: Array<{ path: string; file: File }>, label: string, { near = "drop", note = "", mdPath }: { near?: StatusPlace; note?: string; mdPath?: string } = {}) {
+  const chosen = mdPath ? items.find((i) => i.path === mdPath) : chooseArticleMarkdown(items);
+  if (!chosen) return;
+  if (Array.isArray(chosen)) {
+    // 記事の md が決められない(md が 2 つ以上あり、article.md も index.md も無い)。どれを読むかを選んでもらう
+    setStatusPick(t("msg_bundle_pick_md", [chosen.length]), chosen.map((i) => i.path), {
+      near,
+      label: t("msg_bundle_pick_label"),
+      buttonText: t("msg_bundle_pick_load"),
+      onPick: (path) => void loadBundle(items, label, { near, note, mdPath: path }).catch((e: unknown) => setStatus((e as Error).message, { error: true, near })),
+    });
+    return;
+  }
+  const md = chosen;
   await loadMarkdownFile(md.file);
   state.pickedMdName = md.path;
   const imgs = items.filter((i) => i !== md && i.file.type.startsWith("image/"));
