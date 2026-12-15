@@ -136,6 +136,8 @@ export const STORAGE = {
   insertImages: "insertImages",
   /** 「ウィンドウで開く」で入力途中の状態を新しいウィンドウへ渡す(chrome.storage.session。受け取ったら消す) */
   windowHandoff: "windowHandoff",
+  /** リリースの読み込みで権限を求めたときの URL(許可の画面でポップアップが閉じても、開き直したときに続けて読む。chrome.storage.session) */
+  pendingReleaseUrl: "pendingReleaseUrl",
 } as const;
 
 /** ポップアップ → 別ウィンドウに引き継ぐ入力状態 */

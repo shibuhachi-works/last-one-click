@@ -86,6 +86,21 @@ export async function refreshGitHubTokenChoice(): Promise<void> {
   select.value = chooseGitHubToken(tokens, choices, choiceAccount);
 }
 
+/** 今「使うトークン」の欄で選んでいるもの(トークンの ID か、「なし」) */
+export function chosenGitHubTokenId(): string {
+  return choiceEl().value;
+}
+
+/**
+ * URL が変わったあとに「使うトークン」を選び直し、id のトークンがあればそれを選ぶ
+ * (リリースの許可の画面でポップアップが閉じたあと、開き直したときに、閉じる前の選択に戻す)
+ */
+export async function restoreGitHubTokenChoice(id: unknown): Promise<void> {
+  await refreshGitHubTokenChoice();
+  const select = choiceEl();
+  if (typeof id === "string" && [...select.options].some((o) => o.value === id)) select.value = id;
+}
+
 /** 読み込む前に、選んだトークンを URL のアカウント・組織に覚える(以後の取得は、覚えたトークンだけを送る) */
 export async function rememberChosenGitHubToken(): Promise<void> {
   // 前の PR の読み込みで、フォークの記事にだけ使った選択は持ち越さない
