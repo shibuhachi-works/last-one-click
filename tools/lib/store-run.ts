@@ -22,7 +22,7 @@ export function waitEnter(input: NodeJS.ReadableStream): Promise<void> {
  * lang: 入れる掲載内容の言語(既定 ja)。en のときは、画面の文字の欄に日本語(かな)が入っていれば入れずに止める
  *   (ダッシュボードの言語を English にし忘れて、日本語の説明を英語で上書きしないため。#383)。force で、それでも入れる
  */
-export type RunOptions = { save: boolean; confirm: () => Promise<void>; log: (s: string) => void; saveWaitMs?: number; lang?: ListingLang; force?: boolean };
+export type RunOptions = { save: boolean; confirm: () => Promise<void>; log: (s: string) => void; saveWaitMs?: number; lang?: ListingLang; force?: boolean; langWaitMs?: number };
 
 export const PAGE_NAMES: Record<StorePage, string> = { listing: "ストアの掲載情報", privacy: "プライバシー" };
 
@@ -153,6 +153,11 @@ export async function fillAll(
       }
     }
     if (i > 0) run.log("");
+    // 「編集中の言語」が英語のままだと、日本語の説明が英語の欄に入る。掲載情報は、先に日本語に切り替えてから入れる(保存していない変更があれば止める)
+    if (kind === "listing" && !(await switchLanguage(page, run.lang ?? "ja", run.log, run.langWaitMs))) {
+      run.log(`「${PAGE_NAMES.privacy}」の画面には移らずに止めました。`);
+      return false;
+    }
     let r = await fillPage(page, kind, listing, source, run);
     // 欄が全部同じでも、保存したとは限らない(fill を --save なしで実行したあとなど)。保存していない変更が残っていれば、保存してから移る
     if (r === "none" && (await hasUnsaved(page))) {

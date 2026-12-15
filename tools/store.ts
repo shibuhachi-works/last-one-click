@@ -146,8 +146,9 @@ async function fill(dashboards: import("playwright").Page[]) {
     process.exitCode = 1;
     return;
   }
-  // 英語は、「編集中の言語」を英語に切り替えてから入れる(保存していない変更があれば止める)
-  if (lang === "en" && !(await switchLanguage(targets[0].page, "en", (s) => console.log(s)))) {
+  // 掲載情報は、「編集中の言語」をその言語に切り替えてから入れる(保存していない変更があれば止める)。
+  // 日本語でも切り替える: 英語のままだと、日本語の説明が英語の欄に入る(2026-12)
+  if (targets[0].kind === "listing" && !(await switchLanguage(targets[0].page, lang, (s) => console.log(s)))) {
     process.exitCode = 1;
     return;
   }
