@@ -84,8 +84,23 @@ const findShown = (selector: string): HTMLElement[] => Array.from(document.query
 /** ytcp-button などの外側の要素なら、中のボタンを押す */
 const pressTarget = (el: HTMLElement): HTMLElement => (el.tagName === "BUTTON" ? el : (el.querySelector<HTMLElement>("button") ?? el));
 
-async function until<T>(get: () => T | undefined | null | false, times: number, ms = 100): Promise<T | undefined> {
+/** 続けて入れる流れが止められた(fillYoutubeSubtitleList の alive が false になった)。待ったあと、押す前・入れる前に投げる */
+export class YoutubeListCancelled extends Error {
+  constructor() {
+    super("youtube list auto cancelled");
+  }
+}
+
+const untilAlive = <T>(get: () => T | undefined | null | false, times: number, alive?: () => boolean) => until(get, times, 100, alive);
+
+/** alive が false なら YoutubeListCancelled を投げる(止められたあとに、古い md で押さない・入れないため) */
+function checkAlive(alive?: () => boolean): void {
+  if (alive && !alive()) throw new YoutubeListCancelled();
+}
+
+async function until<T>(get: () => T | undefined | null | false, times: number, ms = 100, alive?: () => boolean): Promise<T | undefined> {
   for (let i = 0; i <= times; i++) {
+    checkAlive(alive);
     const v = get();
     if (v) return v;
     if (i < times) await wait(ms);
@@ -128,14 +143,14 @@ const pressEscape = (target: Element) => {
 };
 
 /** 「言語を追加」で言語を選ぶ。言語のダイアログが開けば true */
-async function addLanguage(language: string): Promise<boolean> {
+async function addLanguage(language: string, alive?: () => boolean): Promise<boolean> {
   const add = YOUTUBE_ADD_LANGUAGE_BUTTON.map(findShown).find((x) => x.length) ?? [];
   if (add.length !== 1) return false;
   safeClick(pressTarget(add[0]!), "「言語を追加」");
   const items = await until(() => {
     const list = findShown(LANGUAGE_ITEM);
     return list.length ? list : undefined;
-  }, 30);
+  }, 30, 100, alive);
   const code = languageCode(language);
   const item =
     (code ? items?.find((el) => el.getAttribute("test-id") === code) : undefined) ??
@@ -145,8 +160,9 @@ async function addLanguage(language: string): Promise<boolean> {
     pressEscape(items?.[0] ?? document.body);
     return false;
   }
+  checkAlive(alive);
   safeClick(item, `言語の一覧の「${language}」`);
-  return !!(await until(dialogShown, 50));
+  return !!(await until(dialogShown, 50, 100, alive));
 }
 
 /** 言語のダイアログが開いて、中身が出ている */
@@ -169,9 +185,13 @@ type Target = { language: string; sub?: YoutubeSubtitleRequest; tr?: YoutubeTran
  *   欄にもう文字があれば入っているとみて、同じ言語の字幕・次の言語へ進む
  * - 字幕ファイルは、言語のダイアログの「手動字幕起こし」の「追加」で字幕の画面を開いて入れる
  * 「言語」の画面でなければ { page: false }(何も押さない)
+ * alive(続けて入れるとき): 待ったあと、押す前・入れる前に確かめ、false なら YoutubeListCancelled を投げる(止められた流れで押さない・入れない)
  */
-export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translations?: YoutubeTranslations | null): Promise<YoutubeSubtitleListResult> {
+export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translations?: YoutubeTranslations | null, alive?: () => boolean): Promise<YoutubeSubtitleListResult> {
   return withForbid(LIST_FORBID, async () => {
+    const until = <T>(get: () => T | undefined | null | false, times: number) => untilAlive(get, times, alive);
+    const check = () => checkAlive(alive);
+    check();
     const onPage = YOUTUBE_ADD_LANGUAGE_BUTTON.some((s) => findShown(s).length > 0) || findShown(UPLOAD_DEFAULT_BUTTON).length > 0;
     if (!onPage) return { page: false } as const;
     const videoLanguage = readVideoLanguage();
@@ -216,12 +236,14 @@ export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translat
     const closeDialog = async () => {
       const dialog = openLanguageDialogs()[0];
       if (!dialog) return true;
+      check();
       pressEscape(dialog);
       if (await until(() => openLanguageDialogs().length === 0, 10)) return true;
       // 「更新」が押せる(保存していない変更がある)ときは、✕ で閉じると変更が消えるので押さない
       if (dialogUpdateState(dialog) === "unsaved") return false;
       const close = findDialogCloseButton(dialog);
       if (!close) return false;
+      check();
       safeClick(close, "言語のダイアログの「閉じる」(✕)");
       return !!(await until(() => openLanguageDialogs().length === 0, 30));
     };
@@ -240,6 +262,7 @@ export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translat
       return result({ busy: true });
     }
     const finish = async (target: YoutubeSubtitleRequest, video = false) => {
+      check();
       const r = await fillYoutubeSubtitle(target);
       if (r === "filled") here.add(target.language);
       return result({ opened: { language: target.language, result: r, ...(video ? { video: true } : {}) } });
@@ -260,6 +283,7 @@ export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translat
         }
         const up = findShown(UPLOAD_DEFAULT_BUTTON)[0];
         if (!up) return result({ stuck: { language: sub.language, at: "upload" } });
+        check();
         safeClick(pressTarget(up), `動画の言語(${sub.language})の「手動でアップロード」`);
         if (!(await until(() => findShown(YOUTUBE_SUBTITLE_UPLOAD_DIALOG).length > 0, 50))) return result({ stuck: { language: sub.language, at: "upload" } });
         return finish(sub, true);
@@ -270,13 +294,14 @@ export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translat
         // 一覧にもうある言語: ダイアログを開いて、タイトルと説明・字幕の「追加」を見る(ファイルが要るかは、そのあとで見る)
         const name = row.querySelector<HTMLElement>(ROW_LANGUAGE);
         if (!name) return result({ stuck: { language: target.language, at: "dialog" } });
+        check();
         safeClick(name, `一覧の「${target.language}」`);
         if (!(await until(dialogShown, 50))) return result({ stuck: { language: target.language, at: "dialog" } });
       } else if (!tr && !sub?.file) {
         // 一覧に無く、入れるもの(タイトルと説明・字幕ファイル)も無い言語は足さない
         if (sub) noFile.add(sub.language);
         continue;
-      } else if (!(await addLanguage(target.language))) {
+      } else if (!(await addLanguage(target.language, alive))) {
         return result({ stuck: { language: target.language, at: dialogShown() ? "dialog" : "menu" } });
       }
       if (tr) {
@@ -286,6 +311,7 @@ export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translat
         if (!dialog || (typeof shownLanguage === "string" && !sameLanguage(target.language, shownLanguage))) {
           return result({ stuck: { language: target.language, at: "dialog" } });
         }
+        check();
         const fields = await fillDialogTranslation(dialog, tr);
         if (!fields) return result({ stuck: { language: target.language, at: "fields" } });
         if (fields.every((f) => f.result === "notEmpty")) {
@@ -305,6 +331,7 @@ export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translat
         if (!(await closeDialog())) return result({ stuck: { language: target.language, at: "close" } });
         continue;
       }
+      check();
       safeClick(pressTarget(add), `「${sub.language}」の「手動字幕起こし」の「追加」`);
       if (!(await until(() => findShown(CAPTIONS_MODAL).length > 0, 50))) return result({ stuck: { language: sub.language, at: "editor" } });
       return finish(sub);
