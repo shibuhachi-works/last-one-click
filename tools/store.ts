@@ -294,7 +294,8 @@ async function images(page: import("playwright").Page, lang: ListingLang, run: R
   const todo = plans.filter((p) => !("skip" in p));
   if (todo.length === 0) {
     console.log("入れるものはありません。");
-    return true;
+    // 入れないと決めた種類(欄が見つからない・空きが足りないなど)があれば、入れられていないので止まったとする(submit が次へ進まないように)
+    return plans.every((p) => !("skip" in p));
   }
   // --replace で消す画像があるときは、元に戻せないので、Enter ではなく y と打ったときだけ進める(このときだけ確かめのダイアログの「削除」も押す)
   const toDelete = replace ? fields.filter((f) => f.kind && todo.some((p) => p.kind === f.kind)).reduce((n, f) => n + f.existing, 0) + stale : 0;
