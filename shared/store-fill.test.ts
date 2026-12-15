@@ -9,7 +9,7 @@ import { canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDr
 import { CERTIFICATIONS, DATA_TYPES, parseListing, parseListingEn, type StoreItem } from "../tools/lib/store-listing.js";
 import { STORE_FORBIDDEN_CLICK_SUBSTRINGS, isForbiddenClickTextWith } from "../shared/forbidden-click.js";
 import { PassThrough } from "node:stream";
-import { fillAll, fillPage, finish, switchLanguage, waitEnter } from "../tools/lib/store-run.js";
+import { fillAll, fillPage, finish, runSteps, switchLanguage, waitEnter } from "../tools/lib/store-run.js";
 
 const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
 const LISTING_EN_MD = readFileSync(new URL("../extension/store/en/listing.md", import.meta.url), "utf8");
@@ -558,5 +558,41 @@ describe("--save で、保存するものが無いとき(画像は入れた時�
     const logs: string[] = [];
     assert.equal(await finish(p, true, { save: true, confirm: async () => {}, log: (s) => logs.push(s) }), false);
     assert.doesNotMatch(logs.join("\n"), /保存するものが無い/);
+  });
+});
+
+describe("submit: 手順を順に進め、止まったらそこで止める", () => {
+  it("全部うまくいけば、順に全部進めて true", async () => {
+    const done: string[] = [];
+    const logs: string[] = [];
+    const step = (name: string) => ({ name, run: async () => (done.push(name), true) });
+    assert.equal(await runSteps([step("英語の説明"), step("英語のスクリーンショット"), step("日本語の画像")], (s) => logs.push(s)), true);
+    assert.deepEqual(done, ["英語の説明", "英語のスクリーンショット", "日本語の画像"]);
+    assert.match(logs.join("\n"), /1\/3: 英語の説明[\s\S]*3\/3: 日本語の画像[\s\S]*3 つの手順が全部終わりました/);
+  });
+
+  it("どれかが false なら、残りは進めずに false。それより前の手順を伝える", async () => {
+    const done: string[] = [];
+    const logs: string[] = [];
+    const steps = [
+      { name: "英語の説明", run: async () => (done.push("a"), true) },
+      { name: "英語のスクリーンショット", run: async () => (done.push("b"), false) },
+      { name: "日本語の画像", run: async () => (done.push("c"), true) },
+    ];
+    assert.equal(await runSteps(steps, (s) => logs.push(s)), false);
+    assert.deepEqual(done, ["a", "b"]);
+    assert.match(logs.join("\n"), /2\/3「英語のスクリーンショット」で止まりました。それより前\(英語の説明\)は保存してあります/);
+  });
+
+  it("手順が例外を投げても、止めて false(残りは進めない)", async () => {
+    const logs: string[] = [];
+    let after = false;
+    const steps = [
+      { name: "英語の説明", run: async (): Promise<boolean> => { throw new Error("画面が閉じられた"); } },
+      { name: "日本語の画像", run: async () => (after = true) },
+    ];
+    assert.equal(await runSteps(steps, (s) => logs.push(s)), false);
+    assert.equal(after, false);
+    assert.match(logs.join("\n"), /止めました\(画面が閉じられた\)[\s\S]*1\/2「英語の説明」で止まりました/);
   });
 });
