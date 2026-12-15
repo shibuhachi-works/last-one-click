@@ -21,6 +21,10 @@
 //   スクリーンショットの欄が「ローカライズ版アセット」「全言語向けアセット」に分かれている画面(2026-12)では、日本語は日本語のローカライズ版、
 //   英語は全言語向け(日本語以外の言語すべてに出る)に入れる。images は、先に「編集中の言語」をその言語に切り替える。
 //   英語の --replace は、英語のローカライズ版に残っているスクリーンショットも消す(残っていると、英語の人にはそちらが出るため)
+//   npm run store -- submit [--replace] [--force]
+//                            2 回目以降の申請で、上の fill・images をまとめて 1 回で行う。英語の説明 → 英語のスクリーンショット →
+//                            日本語の画像 → 日本語の掲載情報 → プライバシーの順に、1 つずつ入れて保存してから次へ進む(編集中の言語は切り替える)。
+//                            確かめは始める前の 1 回だけ(--replace は画像を消すので y と打ったときだけ)。どこかで止まれば、そこで止める
 //   --save を付けると、全部入れられたときだけ、最後に「下書きとして保存する」を押す(付けなければ押さない)。
 //   「審査のため送信」は、どのときも押さない
 //
@@ -30,10 +34,10 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { chromium, type Browser } from "playwright";
-import { STORE_PROFILE_DIR, chromeArgs, chromeCandidates, dashboardPage, parsePort, readDashboard } from "./lib/store-chrome.js";
+import { STORE_PROFILE_DIR, chromeArgs, chromeCandidates, dashboardPage, editUrl, parsePort, readDashboard } from "./lib/store-chrome.js";
 import { detectPage } from "./lib/store-fill.js";
 import { BANNER_TEXT, showBanner } from "./lib/store-banner.js";
-import { fillAll, fillPage, finish, switchLanguage, waitEnter } from "./lib/store-run.js";
+import { fillAll, fillPage, finish, moveTo, runSteps, switchLanguage, waitEnter, type RunOptions } from "./lib/store-run.js";
 import { IMAGE_KIND_NAMES, deleteImages, findImageFields, planImages, storeImageFiles, targetScope, uploadImages } from "./lib/store-images.js";
 import { parseListing, parseListingEn, type ListingLang } from "./lib/store-listing.js";
 
@@ -69,7 +73,7 @@ if (command === "open") {
   console.log("初めてのときは、その Chrome で Google にログインして、ダッシュボードを開いてください。");
   console.log("開けたら、別のターミナルで npm run store -- check を実行してください。");
   console.log("使い終わったら、その Chrome は閉じてください。");
-} else if (command === "check" || command === "fill" || command === "images") {
+} else if (command === "check" || command === "fill" || command === "images" || command === "submit") {
   const browser = await connect();
   try {
     const pages = browser.contexts().flatMap((c) => c.pages());
@@ -89,8 +93,11 @@ if (command === "open") {
       }
     } else if (command === "fill") {
       await fill(dashboards);
+    } else if (command === "submit") {
+      await submit(dashboards);
     } else {
-      await images(dashboards);
+      const page = await listingPage(dashboards);
+      if (page && !(await images(page, lang, run, true))) process.exitCode = 1;
     }
   } finally {
     // つなぐのをやめるだけ。Chrome は閉じない(人が閉じる)
@@ -99,7 +106,8 @@ if (command === "open") {
 } else {
   console.log(
     "使い方: npm run store -- open | check | fill [listing.md] [--save] | fill --all --save [listing.md] | images [--replace] [--save] [--only=icon,screenshot,promoSmall,marquee]\n" +
-      "        英語の掲載内容: fill --lang=en [--save] [--force] | images --lang=en [--replace] [--save](編集中の言語は切り替える)",
+      "        英語の掲載内容: fill --lang=en [--save] [--force] | images --lang=en [--replace] [--save](編集中の言語は切り替える)\n" +
+      "        まとめて入れる: submit [--replace] [--force](英語の説明・画像 → 日本語の画像・掲載情報・プライバシー。1 つずつ保存する)",
   );
   process.exitCode = command ? 1 : 0;
 }
@@ -155,8 +163,79 @@ async function fill(dashboards: import("playwright").Page[]) {
   if ((await fillPage(targets[0].page, targets[0].kind, listing, source, run)) === "refused") process.exitCode = 1;
 }
 
-async function images(dashboards: import("playwright").Page[]) {
-  const files = storeImageFiles(path.resolve("extension"), lang);
+/**
+ * submit: 2 回目以降の申請の入れ直しを 1 回で行う。英語の説明 → 英語の画像 → 日本語の画像 → 日本語の掲載情報・プライバシーの順に、
+ * 1 つずつ入れて保存してから次へ進む(編集中の言語を切り替えると、保存していない入力は消えるため)。どこかで止まれば、そこで止める。
+ * 始める前に 1 回だけ確かめる(--replace のときは、画像を消すので y と打ったときだけ進める)。「審査のため送信」は押さない
+ */
+async function submit(dashboards: import("playwright").Page[]) {
+  if (lang !== "ja" || all || only || positional.length) {
+    console.error("submit には --lang・--all・--only・listing.md は付けられません(英語と日本語の両方を、決まった md と画像で入れます)。");
+    process.exitCode = 1;
+    return;
+  }
+  const items = dashboards.filter((p) => editUrl(p.url(), "listing") !== null);
+  if (items.length !== 1) {
+    console.error(
+      items.length === 0
+        ? "アイテムの画面(ストアの掲載情報・プライバシーなど)が開いていません。ダッシュボードで拡張を開いてから、もう一度実行してください。"
+        : "アイテムの画面のタブが 2 つ以上開いています。1 つだけを残してください。",
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const page = items[0];
+  const enPath = path.resolve("extension/store/en/listing.md");
+  const jaPath = path.resolve("extension/store/listing.md");
+  const en = parseListingEn(readFileSync(enPath, "utf8"));
+  const ja = parseListing(readFileSync(jaPath, "utf8"));
+  const verb = replace ? "今ある画像を消してから入れ" : "空いている枠に入れ";
+  console.log("次の順に、1 つずつ入れて保存します(「審査のため送信」は押しません)。");
+  console.log("  1. 英語の説明(extension/store/en/listing.md)");
+  console.log(`  2. 英語のスクリーンショット(extension/store/en/。全言語向けの欄に${verb}る)`);
+  console.log(`  3. 日本語の画像(extension/store/。${verb}る)`);
+  console.log("  4. 日本語の掲載情報 → プライバシー(extension/store/listing.md)");
+  console.log("編集中の言語は、ヘルパーが切り替えます。途中で止まったら、それより前の手順は保存してあります。");
+  if (replace) {
+    console.log("\n--replace なので、今ある画像を消します。消した画像は元に戻せません(リポジトリの画像を入れ直すことはできます)。");
+    console.log("進めるときは y と打って Enter / やめるときは Enter だけ(または Ctrl+C)");
+    const answer = await new Promise<string>((resolve) => process.stdin.once("data", (d) => resolve(String(d).trim())));
+    process.stdin.pause();
+    if (answer !== "y" && answer !== "Y") {
+      console.log("やめました。画面は変えていません。");
+      return;
+    }
+  } else {
+    console.log("\nEnter で始める / Ctrl+C でやめる");
+    await waitEnter(process.stdin);
+  }
+  // 確かめは始める前の 1 回だけ。どの手順も保存する(保存しないと、言語を切り替えたときや画面を移ったときに消える)
+  const base = { save: true, confirm: async () => {}, log: (t: string) => console.log(t), force };
+  const enRun: RunOptions = { ...base, lang: "en" };
+  const jaRun: RunOptions = { ...base, lang: "ja" };
+  const ok = await runSteps(
+    [
+      {
+        name: "英語の説明",
+        run: async () => {
+          if (!(await moveTo(page, "listing", base))) return false;
+          if (!(await switchLanguage(page, "en", base.log))) return false;
+          const r = await fillPage(page, "listing", en, path.relative(process.cwd(), enPath), enRun);
+          return r === "saved" || r === "none";
+        },
+      },
+      { name: "英語のスクリーンショット", run: () => images(page, "en", enRun, false) },
+      { name: "日本語の画像", run: () => images(page, "ja", jaRun, false) },
+      { name: "日本語の掲載情報とプライバシー", run: () => fillAll([page], ja, path.relative(process.cwd(), jaPath), jaRun) },
+    ],
+    base.log,
+  );
+  if (!ok) process.exitCode = 1;
+  else console.log("動画の URL(ローカライズ版・全言語向けの 2 つの欄)は、画面で確かめてください。");
+}
+
+/** 開いている「ストアの掲載情報」の画面。ちょうど 1 つでなければ、理由を出して null */
+async function listingPage(dashboards: import("playwright").Page[]) {
   const listingPages = [];
   for (const page of dashboards) if ((await detectPage(page)) === "listing") listingPages.push(page);
   if (listingPages.length !== 1) {
@@ -166,15 +245,20 @@ async function images(dashboards: import("playwright").Page[]) {
         : "「ストアの掲載情報」の画面が 2 つ以上開いています。入れる画面のタブだけを残してください。",
     );
     process.exitCode = 1;
-    return;
+    return null;
   }
-  const page = listingPages[0];
+  return listingPages[0];
+}
+
+/**
+ * 「ストアの掲載情報」の画面に lang の画像を入れる。止めずに終われば true(入れるものが無いときも)。
+ * ask: 入れる前にターミナルで確かめる(submit は始める前にまとめて確かめるので false。このとき --replace の削除も確かめ済みとする)
+ */
+async function images(page: import("playwright").Page, lang: ListingLang, run: RunOptions, ask: boolean): Promise<boolean> {
+  const files = storeImageFiles(path.resolve("extension"), lang);
   // スクリーンショットの区分(2026-12 の画面): 日本語は日本語のローカライズ版、英語は全言語向け(日本語以外の言語すべてに出る)。
   // 先に「編集中の言語」をその言語に切り替える(日本語はローカライズ版に入れるため。英語は、英語のローカライズ版の残りを見るため)
-  if (!(await switchLanguage(page, lang, (s) => console.log(s)))) {
-    process.exitCode = 1;
-    return;
-  }
+  if (!(await switchLanguage(page, lang, (s) => console.log(s)))) return false;
   const scope = targetScope(lang);
   // 英語のローカライズ版に残っているスクリーンショット(英語の人には全言語向けより先に出る)。--replace のときは一緒に消す
   const stale =
@@ -188,14 +272,12 @@ async function images(dashboards: import("playwright").Page[]) {
   const unknown = (only ?? []).filter((k) => !(k in IMAGE_KIND_NAMES));
   if (unknown.length) {
     console.error(`--only に分からない種類があります: ${unknown.join(", ")}(使えるのは ${Object.keys(IMAGE_KIND_NAMES).join(", ")})`);
-    process.exitCode = 1;
-    return;
+    return false;
   }
   // 英語で入れるのはスクリーンショットだけ(アイコン・プロモタイルは言語ごとに分けられない)
   if (lang === "en" && (only ?? []).some((k) => k !== "screenshot")) {
     console.error("英語で入れられる画像はスクリーンショットだけです(--only=screenshot)。アイコン・プロモタイルは言語ごとではありません。");
-    process.exitCode = 1;
-    return;
+    return false;
   }
   const kinds = lang === "en" ? ["screenshot"] : only;
   if (lang === "en") {
@@ -212,19 +294,22 @@ async function images(dashboards: import("playwright").Page[]) {
   const todo = plans.filter((p) => !("skip" in p));
   if (todo.length === 0) {
     console.log("入れるものはありません。");
-    return;
+    // 入れないと決めた種類(欄が見つからない・空きが足りないなど)があれば、入れられていないので止まったとする(submit が次へ進まないように)
+    return plans.every((p) => !("skip" in p));
   }
   // --replace で消す画像があるときは、元に戻せないので、Enter ではなく y と打ったときだけ進める(このときだけ確かめのダイアログの「削除」も押す)
   const toDelete = replace ? fields.filter((f) => f.kind && todo.some((p) => p.kind === f.kind)).reduce((n, f) => n + f.existing, 0) + stale : 0;
-  let confirmed = false;
-  if (toDelete > 0) {
+  let confirmed = !ask;
+  if (!ask) {
+    // submit: 始める前に確かめてある
+  } else if (toDelete > 0) {
     console.log(`\n今ある画像を ${toDelete} 枚消してから、${todo.length} 種類を入れます。消した画像は元に戻せません(リポジトリの画像を入れ直すことはできます)。`);
     console.log("進めるときは y と打って Enter / やめるときは Enter だけ(または Ctrl+C)");
     const answer = await new Promise<string>((resolve) => process.stdin.once("data", (d) => resolve(String(d).trim())));
     process.stdin.pause();
     if (answer !== "y" && answer !== "Y") {
       console.log("やめました。画面は変えていません。");
-      return;
+      return true;
     }
     confirmed = true;
   } else {
@@ -256,5 +341,8 @@ async function images(dashboards: import("playwright").Page[]) {
   console.log("画像の並び順も、画面で確かめてください。");
   if (failed && replace) console.log("途中で止まったときは、消した画像は戻りません。画面を見て、足りない画像は npm run store -- images で入れ直してください。");
   // 最初の見分けで入れないと決めた種類(見つからない・空きが足りないなど)があるときも、保存は人に任せる
-  await finish(page, !failed && plans.every((p) => !("skip" in p)), run, true);
+  const allDone = !failed && plans.every((p) => !("skip" in p));
+  const saved = await finish(page, allDone, run, true);
+  // --save なしなら、保存は人がするので、全部入れられたら true
+  return allDone && (saved || !run.save);
 }

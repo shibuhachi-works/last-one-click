@@ -107,6 +107,59 @@ export async function fillPage(page: Page, kind: StorePage, listing: StoreListin
   return (await finish(page, canAutoSave(statuses, result), run)) ? "saved" : "unsaved";
 }
 
+/**
+ * 同じタブで、アイテムの kind の画面に移る。もうその画面なら何もしない。移れたら true。
+ * 保存していない変更があれば、移ると消えるので移らずに false
+ */
+export async function moveTo(page: Page, kind: StorePage, run: Pick<RunOptions, "log">, toUrl: (url: string, kind: StorePage) => string | null = editUrl): Promise<boolean> {
+  if ((await detectPage(page)) === kind) return true;
+  // 画面を移ると、保存していない変更は消える。入れた画面は保存してあるので、ここで残っているのは、始める前からの変更
+  if (await hasUnsaved(page)) {
+    run.log("今の画面に、保存していない変更があります。画面を移ると消えるので、確かめて保存してから、もう一度実行してください。");
+    return false;
+  }
+  const url = toUrl(page.url(), kind);
+  if (!url) {
+    run.log(`「${PAGE_NAMES[kind]}」の画面の場所が分かりませんでした。ダッシュボードで拡張を開いてから、もう一度実行してください。`);
+    return false;
+  }
+  // 移れなければ(保存していない変更の確かめなど)止める
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => {});
+  for (let t = 0; t < 40; t++) {
+    if ((await detectPage(page).catch(() => null)) === kind) return true;
+    await page.waitForTimeout(500);
+  }
+  run.log(`「${PAGE_NAMES[kind]}」の画面に移れませんでした。画面を確かめてください。`);
+  return false;
+}
+
+/** submit の 1 つの手順。run は、うまくいけば true(止まったら false) */
+export type Step = { name: string; run: () => Promise<boolean> };
+
+/**
+ * 手順を順に進め、どれかが止まったら、そこで止める(残りは進めない)。全部終われば true。
+ * 終わった手順は保存してあるので、止まったところを直してから、もう一度最初から実行してよい(同じものは入れ直さない)
+ */
+export async function runSteps(steps: Step[], log: (s: string) => void): Promise<boolean> {
+  for (const [i, step] of steps.entries()) {
+    log(`\n===== ${i + 1}/${steps.length}: ${step.name} =====`);
+    let ok = false;
+    try {
+      ok = await step.run();
+    } catch (e) {
+      log(`止めました(${(e as Error).message})`);
+    }
+    if (!ok) {
+      const done = steps.slice(0, i).map((s) => s.name);
+      log(`\n${i + 1}/${steps.length}「${step.name}」で止まりました。${done.length ? `それより前(${done.join("・")})は保存してあります。` : ""}`);
+      log("画面と上の表示を確かめて直してから、もう一度実行してください(同じものは入れ直しません)。");
+      return false;
+    }
+  }
+  log(`\n${steps.length} つの手順が全部終わりました(審査のため送信は、自分で)。`);
+  return true;
+}
+
 /** 「ストアの掲載情報」→「プライバシー」の順に、同じタブで画面を移りながら入れる。保存できなかった画面からは移らない */
 /**
  * toUrl: 同じアイテムの別の画面の URL を作る(既定は editUrl。ダッシュボードの URL でなければ null)。
@@ -133,25 +186,7 @@ export async function fillAll(
   const page = items[0];
   const kinds: StorePage[] = ["listing", "privacy"];
   for (const [i, kind] of kinds.entries()) {
-    if ((await detectPage(page)) !== kind) {
-      // 画面を移ると、保存していない変更は消える。入れた画面は保存してあるので、ここで残っているのは、始める前からの変更
-      if (await hasUnsaved(page)) {
-        run.log("今の画面に、保存していない変更があります。画面を移ると消えるので、確かめて保存してから、もう一度実行してください。");
-        return false;
-      }
-      const url = toUrl(page.url(), kind)!;
-      // 入れた画面は保存してあるので、画面を移っても入力は消えない。移れなければ(保存していない変更の確かめなど)止める
-      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => {});
-      let ok = false;
-      for (let t = 0; t < 40 && !ok; t++) {
-        ok = (await detectPage(page).catch(() => null)) === kind;
-        if (!ok) await page.waitForTimeout(500);
-      }
-      if (!ok) {
-        run.log(`「${PAGE_NAMES[kind]}」の画面に移れませんでした。画面を確かめてください。`);
-        return false;
-      }
-    }
+    if (!(await moveTo(page, kind, run, toUrl))) return false;
     if (i > 0) run.log("");
     // 「編集中の言語」が英語のままだと、日本語の説明が英語の欄に入る。掲載情報は、先に日本語に切り替えてから入れる(保存していない変更があれば止める)
     if (kind === "listing" && !(await switchLanguage(page, run.lang ?? "ja", run.log, run.langWaitMs))) {
