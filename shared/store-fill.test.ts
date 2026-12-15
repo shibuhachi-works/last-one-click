@@ -357,10 +357,41 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
     return page;
   };
   const PRIVACY_OK = PRIVACY_HTML().replace('maxlength="100"', 'maxlength="1000"');
-  const run = (logs: string[]) => ({ save: true, confirm: async () => {}, log: (t: string) => logs.push(t), saveWaitMs: 2000 });
+  const run = (logs: string[]) => ({ save: true, confirm: async () => {}, log: (t: string) => logs.push(t), saveWaitMs: 2000, langWaitMs: 300 });
+  // 2026-12 の画面: 「言語」は編集中の言語。選ぶと、説明がその言語のものに変わる。lang は始めの編集中の言語
+  const bilingual = (lang: string) =>
+    LISTING_HTML.replace(select("lang", "言語", "English", ["English", "日本語 – Japanese", "中文"]), select("lang", "言語", lang, ["日本語 – ja （デフォルト）", "英語 – en"])).replace(
+      "function choose(id, o) {",
+      "function choose(id, o) { if (id === 'lang') document.getElementById('desc').value = o.textContent.startsWith('英語') ? 'An extension' : 'ブラウザの拡張'; ",
+    );
+  // 保存していない変更が無い状態で始め、欄に入れると「下書きとして保存する」が押せるようになる
+  const clean = (html: string) =>
+    html.replace('<button onclick="window.saved = true">', '<button disabled onclick="window.saved = true">') +
+    `<script>document.addEventListener("input", () => document.querySelectorAll("button").forEach((b) => { b.disabled = false; }), true);</script>`;
+  // 編集中の言語がもう日本語の画面(切り替えずに入れる)
+  const LISTING_JA = bilingual("日本語 – ja （デフォルト）");
+  const LANG_JA = select("lang", "言語", "日本語 – ja （デフォルト）", ["日本語 – ja （デフォルト）", "英語 – en"]);
+
+  it("編集中の言語が英語なら、日本語に切り替えてから入れる(英語の説明を日本語で上書きしない)", async () => {
+    const page = await dashboard(clean(bilingual("英語 – en")), PRIVACY_OK);
+    const logs: string[] = [];
+    assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl), true);
+    assert.equal(await page.evaluate(`sessionStorage.getItem("saved")`), "listing;privacy;");
+    assert.match(logs.join("\n"), /編集中の言語を「日本語」に切り替えました[\s\S]*画面: ストアの掲載情報/);
+  });
+
+  it("英語のままで保存していない変更があれば、切り替えずに止め、何も入れない", async () => {
+    const page = await dashboard(bilingual("英語 – en"), PRIVACY_OK);
+    await page.locator("#desc").fill("An extension (edited)");
+    const logs: string[] = [];
+    assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl), false);
+    assert.equal(await page.locator("#desc").inputValue(), "An extension (edited)");
+    assert.equal(page.url(), `${BASE}/listing`);
+    assert.match(logs.join("\n"), /保存していない変更がある[\s\S]*「プライバシー」の画面には移らずに止めました/);
+  });
 
   it("両方の画面に入れ、それぞれ保存してから次へ移る。送信は押さない", async () => {
-    const page = await dashboard(LISTING_HTML, PRIVACY_OK);
+    const page = await dashboard(LISTING_JA, PRIVACY_OK);
     const logs: string[] = [];
     assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl), true);
     assert.equal(page.url(), `${BASE}/privacy`);
@@ -372,7 +403,7 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
 
   it("保存のボタンが押せなくなっても、保存の通信が終わるまで待ってから次の画面へ移る", async () => {
     // 本物のダッシュボードは、保存を送っている最中にもボタンを押せなくする。ボタンだけを見て移ると、送っている途中の保存が打ち切られる
-    const page = await dashboard(LISTING_HTML + "<i data-save-slow></i>", PRIVACY_OK);
+    const page = await dashboard(LISTING_JA + "<i data-save-slow></i>", PRIVACY_OK);
     const logs: string[] = [];
     assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl), true);
     assert.equal(page.url(), `${BASE}/privacy`);
@@ -380,7 +411,7 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
   });
 
   it("掲載情報で入れられない欄があれば、保存せず、プライバシーへも移らない", async () => {
-    const page = await dashboard(LISTING_HTML, PRIVACY_OK);
+    const page = await dashboard(LISTING_JA, PRIVACY_OK);
     const listing = { pages: { ...data.pages, listing: data.pages.listing.map((it): StoreItem => (it.label === "カテゴリ" ? { label: "カテゴリ", type: "select", value: "旅行" } : it)) } };
     const logs: string[] = [];
     assert.equal(await fillAll([page], listing, "listing.md", run(logs), toUrl), false);
@@ -391,7 +422,7 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
 
   it("掲載情報が同じなら保存せずに移り、プライバシーだけ入れて保存する", async () => {
     // 掲載情報の画面に入れる欄が無い(全部同じ)ときの代わりに、掲載情報の欄を 0 にする
-    const same = await dashboard(`<!doctype html><meta charset="utf-8"><h2>ストアの掲載情報</h2>`, PRIVACY_OK);
+    const same = await dashboard(`<!doctype html><meta charset="utf-8"><h2>ストアの掲載情報</h2>${LANG_JA}`, PRIVACY_OK);
     const listing = { pages: { ...data.pages, listing: [] } };
     const logs: string[] = [];
     assert.equal(await fillAll([same], listing, "listing.md", run(logs), toUrl), true);
@@ -401,7 +432,7 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
 
   it("保存のボタンを押しても保存できたと分からない(ボタンが押せるまま)ときは、プライバシーへ移らない", async () => {
     // 本物のダッシュボードは、保存できると「下書きとして保存する」が押せなくなる(保存するものが無い)。押せるままなら、保存に失敗したかもしれない
-    const page = await dashboard(LISTING_HTML + "<i data-save-fails></i>", PRIVACY_OK);
+    const page = await dashboard(LISTING_JA + "<i data-save-fails></i>", PRIVACY_OK);
     const logs: string[] = [];
     assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl), false);
     assert.equal(page.url(), `${BASE}/listing`);
@@ -411,7 +442,7 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
 
   it("欄が全部同じでも、保存していない変更が残っていれば(保存のボタンが押せる)、保存してから移る", async () => {
     // fill(--save なし)で入れたあと保存せずに fill --all --save を実行したときなど。値が同じでも、保存したとは限らない
-    const page = await dashboard(`<!doctype html><meta charset="utf-8"><h2>ストアの掲載情報</h2>${COMMON}`, PRIVACY_OK);
+    const page = await dashboard(`<!doctype html><meta charset="utf-8"><h2>ストアの掲載情報</h2>${LANG_JA}${COMMON}`, PRIVACY_OK);
     const listing = { pages: { ...data.pages, listing: [] } };
     const logs: string[] = [];
     assert.equal(await fillAll([page], listing, "listing.md", run(logs), toUrl), true);
@@ -420,7 +451,7 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
   });
 
   it("始めのタブが別の画面で、保存していない変更があれば、移らずに止める", async () => {
-    const page = await dashboard(LISTING_HTML, PRIVACY_OK, "status", `<!doctype html><meta charset="utf-8"><h2>ステータス</h2>${COMMON}`);
+    const page = await dashboard(LISTING_JA, PRIVACY_OK, "status", `<!doctype html><meta charset="utf-8"><h2>ステータス</h2>${COMMON}`);
     const logs: string[] = [];
     assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl), false);
     assert.equal(page.url(), `${BASE}/status`);
