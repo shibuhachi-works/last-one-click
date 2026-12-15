@@ -17,7 +17,7 @@ import {
 } from "../../../shared/sns-youtube-steps";
 import type { SnsFieldResult } from "../../../shared/sns";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, type YoutubeSubtitleRequest } from "../../../shared/sns-youtube-subtitles";
-import { isSameYoutubeLanguage, pickYoutubeTranslation, readYoutubeTranslationLanguage } from "../../../shared/sns-youtube-translations";
+import { isKnownYoutubeLanguage, isSameYoutubeLanguage, pickYoutubeTranslation, readYoutubeTranslationLanguage } from "../../../shared/sns-youtube-translations";
 import { showPageBanner, type BannerAction, type BannerKind, type PageBannerOptions } from "./page-banner";
 import { safeClick, safeKey, withForbid } from "./safe-click";
 import { SNS_FORBID, fillYoutubeSubtitle } from "./sns-settings-fill";
@@ -283,6 +283,10 @@ export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]
     const byLanguage = Object.fromEntries(reqs.map((r) => [r.language, r]));
     const hit = pickYoutubeTranslation(byLanguage, shownLanguage)?.translation;
     if (!hit) {
+      // 見出しが言語の名前でない(動画の言語が決まっていないと「字幕」になる)。どの言語にも入れず、動画の言語を選ぶよう知らせる
+      if (!isKnownYoutubeLanguage(shownLanguage)) {
+        return { line: `⚠ ${t("yt_sub_label_bare")}: ${t("yt_sub_video_lang_unset", [shownLanguage])}`, opened: true };
+      }
       const has = quotedList(reqs.map((r) => r.language));
       return { line: `⚠ ${t("yt_sub_label_bare")}: ${t("yt_sub_video_lang_no_file", [shownLanguage, has])}`, opened: true };
     }
