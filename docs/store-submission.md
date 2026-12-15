@@ -3,6 +3,30 @@
 拡張をストアに置くまでの手順。**「審査のため送信」(公開)は人の作業**(AI はやらない)。2 回目以降の版は、ZIP のアップロードだけを Actions の「リリースを作る」が行う(3. の「Actions でアップロードする」)。説明文・URL・カテゴリ・言語・成人向けコンテンツ・プライバシーの回答は `npm run store -- fill`(2 つの画面をまとめて入れて保存するときは `fill --all --save`)、画像は `npm run store -- images --replace` で入れられる(申請ヘルパー。`docs/playwright.md`)。
 掲載文・権限の理由・プライバシーの回答はすべて `extension/store/listing.md` にある。画面に貼るだけ。
 
+## 早見表(2 回目以降の申請ヘルパー)
+
+リポジトリの直下で打つ(`extension/` ではない)。詳しくは [docs/playwright.md](playwright.md) の「Chrome ウェブストアのダッシュボード」。ZIP は Actions の「リリースを作る」が上げるので、ここでは作らない。
+
+```bash
+# 1. 申請用の Chrome を開く(このターミナルは開いたまま。開いた Chrome でログインし、ダッシュボードを開く)
+npm run store -- open
+# 2. 別のターミナルで、つながるか確かめる(読むだけ)
+npm run store -- check
+# 3. 日本語の説明・URL・カテゴリなどと、プライバシーをまとめて入れて保存する
+npm run store -- fill --all --save
+# 4. 日本語の画像を入れ直す(「ストアの掲載情報」の画面で。消す前に y を聞かれる)
+npm run store -- images --replace
+# 5. 英語の説明を入れる
+npm run store -- fill --lang=en --save
+# 6. 英語の画像を入れ直す(全言語向けの欄に入る)
+npm run store -- images --lang=en --replace
+# 7. 送る直前に、もう一度。2 つの画面とも「入れるものはありません」と出ればそろっている
+npm run store -- fill --all --save
+```
+
+- 動画の URL はヘルパーでは入らない。日本語・英語それぞれで、ローカライズ版と全言語向けの欄の両方に入っているかを目で確かめる(下の「ダッシュボードで申請する」)
+- 「審査のため送信」は、ヘルパーも押さない。最後に人が押す
+
 ## 0. 先に決めること
 
 - **公開範囲**: 「公開」にする(ストアの検索で見つかり、誰でも無料で入れられる)。`selectors/note.json` は 2026-10-29 に実機で全工程 ✓ を確認済み。note の画面が変わって ✗ になったときは、`selectors/note.json` を直して main に push すれば、拡張を出し直さずに全員に届く。限定公開(URL を知っている人だけ)にしたいときは、公開範囲だけを切り替えられる
