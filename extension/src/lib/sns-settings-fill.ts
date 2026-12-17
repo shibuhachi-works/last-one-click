@@ -3,6 +3,7 @@
 // - クリックは safeClick だけを通す(AGENTS.md)。押すのは、md で選んだ値のラジオボタンと、md の値と違うスイッチだけ。「公開」「シェア」「次へ」「保存」は押さない
 // - タグは欄に 1 つずつ入れ、safeKey の Enter で確定する(クリックはしない)
 // - もう選ばれているラジオボタン・もう入っているタグは、そのままにする(押さない・重ねない)
+// - 動画の言語(menu)は、プルダウンを開くボタンと md の言語の項目だけを押す
 // - 再生リスト(checklist)は、ダイアログを開くボタン・md の名前のチェックボックス・「完了」だけを押す。チェックを外すことはしない
 import type { SnsExpand, SnsFieldResult, SnsImageFile, SnsSettingRequest } from "../../../shared/sns";
 import {
@@ -196,7 +197,7 @@ function findMenuOptions(req: Extract<SnsSettingRequest, { kind: "menu" }>): HTM
   const hits = [
     ...new Set(
       findAll(req.scope).flatMap((sc) =>
-        Array.from(sc.querySelectorAll<HTMLElement>('[role="button"], button, [role="menuitem"], [role="option"]')).filter(
+        Array.from(sc.querySelectorAll<HTMLElement>('[role="button"], button, [role="menuitem"], [role="option"], tp-yt-paper-item')).filter(
           (b) =>
             shown(b) &&
             (want.includes(norm(b.textContent ?? "")) || want.includes(norm(textWithoutIcons(b))) || want.includes(norm(b.getAttribute("aria-label") ?? ""))),
