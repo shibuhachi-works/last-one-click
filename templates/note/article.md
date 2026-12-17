@@ -23,7 +23,7 @@ youtube_kids: いいえ                     # ↓ YouTube の「詳細」のラ�
 youtube_age_restriction: いいえ          # 18 歳以上に制限するか
 youtube_paid_promotion: いいえ           # 有料プロモーションを含むか
 youtube_ai: いいえ                       # AI の使用(実在の人物や出来事を作り変えたか)
-youtube_language: ja                     # YouTube の動画の言語。言語コード(ja・en など)か、Studio に出る言語の名前(「すべて表示」の「動画の言語」で選ぶ)
+youtube_language: ja                     # YouTube の動画の言語(v0.2.5 から)。言語コード(ja・en など)か、Studio に出る言語の名前(「すべて表示」の「動画の言語」で選ぶ)
 youtube_remix: 動画と音声                # ショート リミックス。動画と音声 か 音声のみ(英語の video_and_audio・audio_only も可)
 # youtube_playlists: [見本の再生リスト]   # 再生リスト。YouTube Studio に出る名前と同じに書く(無い名前は作らない)。自分のチャンネルにある名前に書き換えて、先頭の「# 」を外す
 youtube_thumbnail: ./youtube-thumbnail.png  # YouTube のサムネイル。md と同じフォルダの画像(JPG か PNG。ショートは 9:16)
