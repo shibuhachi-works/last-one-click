@@ -497,7 +497,7 @@ export function splitNames(value: string): string[] {
 }
 
 /**
- * md に書いた動画の言語(言語コードか、Studio に出る言語の名前。大文字・小文字と全角・半角は問わない)を、一覧の言語にする。知らなければ undefined
+ * md に書いた動画の言語(言語コードか、Studio に出る言語の名前。大文字・小文字・全角・半角と空白は問わない)を、一覧の言語にする。知らなければ undefined
  */
 export function youtubeLanguageOf(value: string): YoutubeLanguage | undefined {
   const code = youtubeLanguageCodeOf(value);
@@ -512,8 +512,10 @@ export function youtubeLanguageCodeOf(value: string): string | undefined {
   const v = value.normalize("NFKC").trim();
   const code = youtubeLanguageCode(v);
   if (code) return code;
-  const key = v.toLowerCase();
-  return Object.entries(YOUTUBE_LANGUAGES).find(([, l]) => youtubeLanguageNames(l).some((n) => n.normalize("NFKC").toLowerCase() === key))?.[0];
+  // Studio の名前は「英語 (イギリス)」、一覧は「英語（イギリス）」のように空白の有無が違うので、空白を除いて比べる
+  const nameKey = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+  const key = nameKey(v);
+  return Object.entries(YOUTUBE_LANGUAGES).find(([, l]) => youtubeLanguageNames(l).some((n) => nameKey(n) === key))?.[0];
 }
 
 /** 入れる設定(md に値があるものだけ)。無ければ空 */

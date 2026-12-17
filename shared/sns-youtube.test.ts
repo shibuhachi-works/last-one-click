@@ -115,6 +115,9 @@ describe("ショート動画の投稿: YouTube の設定(タグ・ラジオボ�
     assert.equal(youtubeLanguageOf("pt_br")?.en, "Portuguese (Brazil)");
     assert.equal(youtubeLanguageOf("en-GB")?.ja, "英語（イギリス）");
     assert.equal(youtubeLanguageOf("English (UK)")?.ja, "英語（イギリス）");
+    // Studio の画面に出るままの名前(括弧の前に空白)でも引ける
+    assert.equal(youtubeLanguageOf("英語 (イギリス)")?.en, "English (United Kingdom)");
+    assert.equal(youtubeLanguageOf("ポルトガル語 (ブラジル)")?.en, "Portuguese (Brazil)");
     assert.equal(youtubeLanguageOf("klingon"), undefined);
     const [r] = snsSettingRequests(YOUTUBE_SERVICE, { youtube_language: "ja" });
     assert.equal(r!.request.kind, "menu");
