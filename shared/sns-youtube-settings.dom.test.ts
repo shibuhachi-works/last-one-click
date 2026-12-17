@@ -306,7 +306,8 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
     assert.deepEqual(r.pressed, []);
   });
 
-  // 「言語と字幕の認定」の「動画の言語」のプルダウン(推測した作り)。押すと少し遅れて一覧(tp-yt-paper-listbox)が出て、項目を押すと選ばれて閉じる。
+  // 「言語と字幕の認定」の「動画の言語」のプルダウン。プルダウンは 2026-12-17 に保存した「詳細」の画面の HTML、
+  // 開いた一覧(aria-label が「動画の言語」、tp-yt-paper-item の test-id が言語コード、名前は「英語 (イギリス)」)も同じ日に保存した HTML に合わせた。押すと少し遅れて一覧(tp-yt-paper-listbox)が出て、項目を押すと選ばれて閉じる。
   // 「字幕の認定」のプルダウンも並べ、押されないことを見る
   const language = (current = "なし") =>
     studio({ noAdvanced: true }).replace(
@@ -315,8 +316,10 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
       <ytcp-form-select id="caption-cert"><ytcp-dropdown-trigger role="button" aria-label="字幕の認定" onclick="window.pressed.push('字幕の認定')"><span>字幕の認定</span><span>なし</span></ytcp-dropdown-trigger></ytcp-form-select>
       </ytcp-uploads-dialog>
       <ytcp-playlist-creation-dialog><ytcp-playlist-metadata-editor><ytcp-form-language-input><ytcp-dropdown-trigger role="button" onclick="window.pressed.push('再生リストの言語')"><span>タイトルと説明</span><span>日本語</span></ytcp-dropdown-trigger></ytcp-form-language-input></ytcp-playlist-metadata-editor></ytcp-playlist-creation-dialog>
-      <ytcp-text-menu id="lang-menu" style="display:none"><tp-yt-paper-listbox role="listbox">
-        ${["英語", "英語（イギリス）", "日本語", "ポルトガル語（ブラジル）"].map((n) => `<tp-yt-paper-item role="option"><yt-formatted-string>${n}</yt-formatted-string></tp-yt-paper-item>`).join("")}
+      <ytcp-text-menu id="lang-menu" style="display:none"><tp-yt-paper-listbox role="listbox" aria-label="動画の言語">
+        ${[["en", "英語"], ["en-GB", "英語 (イギリス)"], ["ja", "日本語"], ["pt-BR", "ポルトガル語 (ブラジル)"], ["es-419", "スペイン語（ラテンアメリカ）"], ["iw", "ヘブライ語"]]
+          .map(([id, n]) => `<tp-yt-paper-item ${id === "es-419" ? "" : `test-id="${id}" `}class="selectable-item" role="option"><ytcp-ve role="none"><tp-yt-paper-item-body><div>${n}</div></tp-yt-paper-item-body></ytcp-ve></tp-yt-paper-item>`)
+          .join("")}
       </tp-yt-paper-listbox></ytcp-text-menu>
       <script>{
         const menu = document.getElementById("lang-menu");
@@ -345,11 +348,23 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
     assert.deepEqual(await langState(), { value: "日本語", opens: 1, open: false });
   });
 
-  it("動画の言語: 名前で書いても、地域付きの言語でも、同じ名前の項目だけを押す(「英語」と「英語（イギリス）」を取り違えない)", async () => {
+  it("動画の言語: 項目の test-id(言語コード)で選ぶ。名前で書いても、Studio の表記が一覧と違っても(「英語 (イギリス)」)、「英語」と取り違えない", async () => {
     assert.deepEqual((await run(language(), { youtube_language: "English" })).results, ["filled"]);
     assert.equal((await langState()).value, "英語");
-    assert.deepEqual((await run(language(), { youtube_language: "pt-BR" })).results, ["filled"]);
-    assert.equal((await langState()).value, "ポルトガル語（ブラジル）");
+    assert.deepEqual((await run(language(), { youtube_language: "en-GB" })).results, ["filled"]);
+    assert.equal((await langState()).value, "英語 (イギリス)");
+    assert.deepEqual((await run(language(), { youtube_language: "ポルトガル語（ブラジル）" })).results, ["filled"]);
+    assert.equal((await langState()).value, "ポルトガル語 (ブラジル)");
+  });
+
+  it("動画の言語: Studio の test-id が一覧のコードと違う言語(ヘブライ語の iw)も選ぶ", async () => {
+    assert.deepEqual((await run(language(), { youtube_language: "he" })).results, ["filled"]);
+    assert.equal((await langState()).value, "ヘブライ語");
+  });
+
+  it("動画の言語: test-id の無い項目は、名前が同じものを選ぶ", async () => {
+    assert.deepEqual((await run(language(), { youtube_language: "es-419" })).results, ["filled"]);
+    assert.equal((await langState()).value, "スペイン語（ラテンアメリカ）");
   });
 
   it("動画の言語: 一覧に無い言語は押さずに notFound、知らない値は開かずに invalid", async () => {

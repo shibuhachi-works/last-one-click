@@ -193,6 +193,15 @@ function textWithoutIcons(el: Element): string {
 }
 
 function findMenuOptions(req: Extract<SnsSettingRequest, { kind: "menu" }>): HTMLElement[] {
+  // 項目の test-id(YouTube の言語の一覧では言語コード。2026-12-17 に保存した実機の HTML)が同じものを先に探す。
+  // 画面に出る名前は Studio と一覧で表記が揺れる(「英語 (アメリカ合衆国)」と「英語（アメリカ）」)ので、コードのほうが確か
+  if (req.ids?.length) {
+    const ids = req.ids.map((i) => i.toLowerCase());
+    const byId = [
+      ...new Set(findAll(req.scope).flatMap((sc) => Array.from(sc.querySelectorAll<HTMLElement>("[test-id]")).filter((b) => shown(b) && ids.includes((b.getAttribute("test-id") ?? "").toLowerCase())))),
+    ];
+    if (byId.length) return byId.filter((b) => !byId.some((o) => o !== b && b.contains(o)));
+  }
   const want = req.texts.map(norm);
   const hits = [
     ...new Set(

@@ -84,7 +84,7 @@ export const YOUTUBE_SERVICE: SnsService = {
     // 動画の言語。「すべて表示」の中の「言語と字幕の認定」の「動画の言語」のプルダウン(ytcp-form-language-input の ytcp-dropdown-trigger)を開き、
     // 出た一覧(tp-yt-paper-listbox の項目)から、md の言語の Studio に出る名前(日本語・英語の画面)と同じ項目を押す。
     // 「字幕の認定」は法的な意味のある選択なので入れない。
-    // セレクタは公開されている YouTube Studio の作りから推測したもので、実機ではまだ確かめていない。当たらなかったら、実機で確かめて足す(古いものは消さない)
+    // セレクタは 2026-12-17 にメンテナーが保存した「詳細」の画面(プルダウンと開いた一覧)の HTML から取った。押す動きは実機でまだ確かめていない
     {
       key: "youtube_language",
       label: "動画の言語",
@@ -97,7 +97,12 @@ export const YOUTUBE_SERVICE: SnsService = {
         "ytcp-video-metadata-editor ytcp-form-language-input ytcp-dropdown-trigger",
         "ytcp-uploads-dialog #language-input ytcp-dropdown-trigger",
       ],
-      scope: ["ytcp-text-menu tp-yt-paper-listbox", "tp-yt-paper-listbox", '[role="listbox"]'],
+      // 一覧は ytcp-text-menu の tp-yt-paper-listbox(aria-label が「動画の言語」)。項目の tp-yt-paper-item の test-id が言語コード(2026-12-17 の実機)
+      scope: [
+        'ytcp-text-menu tp-yt-paper-listbox[aria-label="動画の言語"]',
+        'ytcp-text-menu tp-yt-paper-listbox[aria-label="Video language"]',
+        "ytcp-text-menu tp-yt-paper-listbox",
+      ],
     },
     // サムネイル。「詳細」の「サムネイル」の「ファイルをアップロード」が開くファイルの欄(ytcp-thumbnail-uploader の input#file-loader。隠れている)に、
     // md の youtube_thumbnail に書いた画像を入れる(ファイルを選ぶ画面は開かない)。ショートでも出る(推奨は 9:16・JPG か PNG)。

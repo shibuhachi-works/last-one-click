@@ -444,8 +444,11 @@ export type SnsSettingRequest =
   | { kind: "checklist"; label: string; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] }; names: string[] }
   /** path は md に書いた画像の場所。file はポップアップが見つけた画像(見つからなければ無い) */
   | { kind: "image"; label: string; selectors: string[]; path: string; file?: SnsImageFile }
-  /** texts は md で選んだ値の項目のボタンの文字(どれかと同じボタンを押す) */
-  | { kind: "menu"; label: string; trigger: string[]; scope: string[]; texts: string[] }
+  /**
+   * texts は md で選んだ値の項目のボタンの文字(どれかと同じボタンを押す)。
+   * ids は項目の test-id(YouTube の言語の一覧は、項目の test-id が言語コード)。あれば、文字より先に test-id が同じ項目を探す
+   */
+  | { kind: "menu"; label: string; trigger: string[]; scope: string[]; texts: string[]; ids?: string[] }
   | { kind: "invalid"; label: string };
 
 /** はい・いいえの値の書き方のゆれを、choices の名前にそろえる(YAML の true/false・yes/no も受ける) */
@@ -497,11 +500,20 @@ export function splitNames(value: string): string[] {
  * md に書いた動画の言語(言語コードか、Studio に出る言語の名前。大文字・小文字と全角・半角は問わない)を、一覧の言語にする。知らなければ undefined
  */
 export function youtubeLanguageOf(value: string): YoutubeLanguage | undefined {
+  const code = youtubeLanguageCodeOf(value);
+  return code ? YOUTUBE_LANGUAGES[code] : undefined;
+}
+
+/** Studio の「動画の言語」の一覧の test-id が、一覧のコードと違う言語(2026-12-17 の実機: ヘブライ語は古いコードの iw) */
+const STUDIO_LANGUAGE_IDS: Readonly<Record<string, readonly string[]>> = { he: ["iw"] };
+
+/** youtubeLanguageOf と同じに引いた言語の、一覧のコード(ja・en-US など)。知らなければ undefined */
+export function youtubeLanguageCodeOf(value: string): string | undefined {
   const v = value.normalize("NFKC").trim();
   const code = youtubeLanguageCode(v);
-  if (code) return YOUTUBE_LANGUAGES[code];
+  if (code) return code;
   const key = v.toLowerCase();
-  return Object.values(YOUTUBE_LANGUAGES).find((l) => youtubeLanguageNames(l).some((n) => n.normalize("NFKC").toLowerCase() === key));
+  return Object.entries(YOUTUBE_LANGUAGES).find(([, l]) => youtubeLanguageNames(l).some((n) => n.normalize("NFKC").toLowerCase() === key))?.[0];
 }
 
 /** 入れる設定(md に値があるものだけ)。無ければ空 */
@@ -531,11 +543,12 @@ export function snsSettingRequests(
         return { setting, request: texts ? { kind: "menu", label: setting.label, trigger: setting.trigger, scope: setting.scope, texts } : { kind: "invalid", label: setting.label } };
       }
       if (setting.kind === "language") {
-        const lang = youtubeLanguageOf(value);
+        const code = youtubeLanguageCodeOf(value);
+        const lang = code ? YOUTUBE_LANGUAGES[code] : undefined;
         return {
           setting,
           request: lang
-            ? { kind: "menu", label: setting.label, trigger: setting.trigger, scope: setting.scope, texts: youtubeLanguageNames(lang) }
+            ? { kind: "menu", label: setting.label, trigger: setting.trigger, scope: setting.scope, texts: youtubeLanguageNames(lang), ids: [code!, ...(STUDIO_LANGUAGE_IDS[code!] ?? [])] }
             : { kind: "invalid", label: setting.label },
         };
       }
