@@ -90,7 +90,13 @@ export const YOUTUBE_SERVICE: SnsService = {
       label: "動画の言語",
       labelEn: "Video language",
       kind: "language",
-      trigger: ["ytcp-form-language-input ytcp-dropdown-trigger", "#language-input ytcp-dropdown-trigger"],
+      // 再生リストを作るダイアログ(ytcp-playlist-creation-dialog)にも、再生リストのタイトルと説明の言語の ytcp-form-language-input がある
+      // (2026-12-17 に保存した実機の HTML)。それを押さないよう、アップロードのダイアログと動画の「詳細」の中だけで探す
+      trigger: [
+        "ytcp-uploads-dialog ytcp-form-language-input ytcp-dropdown-trigger",
+        "ytcp-video-metadata-editor ytcp-form-language-input ytcp-dropdown-trigger",
+        "ytcp-uploads-dialog #language-input ytcp-dropdown-trigger",
+      ],
       scope: ["ytcp-text-menu tp-yt-paper-listbox", "tp-yt-paper-listbox", '[role="listbox"]'],
     },
     // サムネイル。「詳細」の「サムネイル」の「ファイルをアップロード」が開くファイルの欄(ytcp-thumbnail-uploader の input#file-loader。隠れている)に、

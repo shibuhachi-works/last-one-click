@@ -314,6 +314,7 @@ describe("fillSnsSettings: YouTube Studio の「詳細」の設定(DOM。#258)",
       `<ytcp-form-language-input id="language-input"><ytcp-dropdown-trigger role="button" aria-label="動画の言語"><span class="label">動画の言語</span><span id="lang-value">${current}</span></ytcp-dropdown-trigger></ytcp-form-language-input>
       <ytcp-form-select id="caption-cert"><ytcp-dropdown-trigger role="button" aria-label="字幕の認定" onclick="window.pressed.push('字幕の認定')"><span>字幕の認定</span><span>なし</span></ytcp-dropdown-trigger></ytcp-form-select>
       </ytcp-uploads-dialog>
+      <ytcp-playlist-creation-dialog><ytcp-playlist-metadata-editor><ytcp-form-language-input><ytcp-dropdown-trigger role="button" onclick="window.pressed.push('再生リストの言語')"><span>タイトルと説明</span><span>日本語</span></ytcp-dropdown-trigger></ytcp-form-language-input></ytcp-playlist-metadata-editor></ytcp-playlist-creation-dialog>
       <ytcp-text-menu id="lang-menu" style="display:none"><tp-yt-paper-listbox role="listbox">
         ${["英語", "英語（イギリス）", "日本語", "ポルトガル語（ブラジル）"].map((n) => `<tp-yt-paper-item role="option"><yt-formatted-string>${n}</yt-formatted-string></tp-yt-paper-item>`).join("")}
       </tp-yt-paper-listbox></ytcp-text-menu>
