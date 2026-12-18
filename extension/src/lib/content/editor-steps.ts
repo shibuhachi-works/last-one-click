@@ -67,7 +67,7 @@ async function deleteAllIn(el: HTMLElement, byKey: boolean) {
   sel?.removeAllRanges();
   sel?.addRange(range);
   await sleep(200);
-  if (byKey && safeKey(el, "書き換え: 今の本文を消す", "Backspace")) return;
+  if (byKey && safeKey(el, "書き換え: 今の本文を消す", "Backspace", { ignoreOwnText: true })) return;
   document.execCommand("delete", false);
 }
 

@@ -831,7 +831,9 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
   it("execCommand で消すと前の本文が戻るエディタでも、消し直すときはキーで消して、新しい本文を入れる", async () => {
     const { editor, popup } = await openRewrite("n0123abcd");
     try {
-      const { text, body } = await rewriteWith(editor, popup, "key-only");
+      // 前の本文に、押さないボタンの名前(「投稿する」「下書き保存」)が書いてあっても、本文を消すキーは止めない
+      const old = `${OLD_LONG}<p>最後に「投稿する」を押します。途中で「下書き保存」してもかまいません</p>`;
+      const { text, body } = await rewriteWith(editor, popup, "key-only", old);
       assert.match(text, /書き換えました/);
       assert.match(text, /今の本文を消す ✓\(消しました\(2 回目\)\)/);
       assert.match(body, /新しい本文です/);
