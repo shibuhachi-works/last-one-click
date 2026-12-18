@@ -3033,5 +3033,36 @@
   },
   "page_rw_line_failed": {
     "message": "⚠️ Couldn't draw the paid line again.\nDraw it on the page."
+  },
+  "page_rw_line_unknown": {
+    "message": "Couldn't confirm where the paid line is ($REASON$). Saving now may change which part is paid.\nBefore saving, check the line in \"Paid area settings\" in the publish settings",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_reason_notext": {
+    "message": "the block just above the previous line had no text, such as an image or a divider"
+  },
+  "page_rw_line_reason_many": {
+    "message": "$COUNT$ paragraphs have the same text as \"$ANCHOR$\"",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_rw_line_unknown_head": {
+    "message": "⚠️ Couldn't confirm where the paid line is. Check it before saving."
+  },
+  "page_rw_line_where_notext": {
+    "message": "it is now below a block with no text, such as an image or a divider"
+  },
+  "page_rw_line_redrawn": {
+    "message": "✅ Drew the paid line again."
   }
 }

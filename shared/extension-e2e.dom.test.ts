@@ -848,11 +848,14 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
   // note が記事の先頭に置き直した。保存すると記事の全部が有料になるので、知らせて、公開設定の画面で引き直せるようにする
   const PAID_OLD = "<p>無料の最後の段落です</p><paywall-line class=\"paywallLine\" contenteditable=\"false\"></paywall-line><p>前の有料の段落です</p>";
   const PAID_MD = "---\ntitle: 新しいタイトル\n---\n\n新しい本文です\n\n無料の最後の段落です\n\n新しい有料の段落です\n";
-  /** 書き換えを始める。新しい本文が貼られたあと、note と同じく有料ラインを置き直す(top: 本文の先頭 / kept: 前と同じ段落の下) */
-  async function rewritePaid(editor: Page, popup: Page, place: "top" | "kept") {
+  /**
+   * 書き換えを始める。新しい本文が貼られたあと、note と同じく有料ラインを置き直す(top: 本文の先頭 / kept: 前と同じ段落の下)。
+   * leftover: 貼ったあとに、この文字の段落(前の本文の段落)を残す(#296 の体)
+   */
+  async function rewritePaid(editor: Page, popup: Page, place: "top" | "kept", opts: { old?: string; md?: string; leftover?: string } = {}) {
     await popup.locator("#rewrite-box").waitFor({ state: "visible", timeout: 10_000 });
     await editor.evaluate(
-      ([old, place]) => {
+      ([old, place, leftover]) => {
         const body = document.getElementById("body")!;
         body.innerHTML = old;
         body.addEventListener("paste", () =>
@@ -863,15 +866,83 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
             const at = Array.from(body.children).find((c) => c.textContent === "無料の最後の段落です");
             if (place === "kept" && at) at.after(line);
             else body.prepend(line);
+            if (leftover) {
+              const p = document.createElement("p");
+              p.textContent = leftover;
+              body.append(p);
+            }
           }, 200),
         );
       },
-      [PAID_OLD, place] as const,
+      [opts.old ?? PAID_OLD, place, opts.leftover ?? ""] as const,
     );
-    await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(PAID_MD) });
+    await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(opts.md ?? PAID_MD) });
     await popup.locator("#fields").waitFor({ state: "visible" });
     await safeClickLike(popup, "#submit");
-    await editor.waitForFunction(() => /書き換えました|書き換えられませんでした|有料ラインの位置が変わりました/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""), null, { timeout: 40_000 });
+    await editor.waitForFunction(
+      () => /書き換えました|書き換えられませんでした|有料ラインの位置が|前の本文が残っています/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""),
+      null,
+      { timeout: 40_000 },
+    );
+    return rewriteBanner(editor);
+  }
+
+  /**
+   * 人が公開設定の画面を開いた体にする(「有料エリア設定」のボタンが出る)。押すと、有料エリア設定の画面(ラインはいま先頭)になる。
+   * 「ラインをこの場所に変更」を押すと、そのすぐ上の段落の文字を window.__lineAt に足す
+   */
+  async function mockPublishSettings(editor: Page) {
+    await editor.evaluate(() => {
+      const w = window as unknown as { __lineAt: string[] };
+      w.__lineAt = [];
+      const open = document.createElement("button");
+      open.type = "button";
+      open.textContent = "有料エリア設定";
+      open.addEventListener("click", () => {
+        const c = document.createElement("div");
+        c.className = "ProseMirror paywall-setting";
+        const texts = ["新しい本文です", "無料の最後の段落です", "新しい有料の段落です"];
+        // widget は各段落の上と、最後の段落の下にある
+        for (const text of texts) {
+          const wdg = document.createElement("div");
+          wdg.className = "ProseMirror-widget";
+          c.append(wdg);
+          const p = document.createElement("p");
+          p.textContent = text;
+          c.append(p);
+        }
+        const last = document.createElement("div");
+        last.className = "ProseMirror-widget";
+        c.append(last);
+        document.body.append(c);
+        // 注: 名前付きの関数を作らない(esbuild の keepNames が __name を入れ、ページ側では未定義になる)
+        const wx = w as unknown as { __place: (index: number) => void };
+        wx.__place = function (index: number) {
+          c.querySelectorAll(".ProseMirror-widget").forEach(function (wdg, i) {
+            const b = document.createElement("button");
+            if (i === index) {
+              b.id = "paywall-line";
+              b.textContent = "このラインより先を有料にする";
+            } else {
+              b.textContent = "ラインをこの場所に変更";
+              b.addEventListener("click", function () {
+                w.__lineAt.push(texts[i - 1] ?? "(先頭)");
+                wx.__place(i);
+              });
+            }
+            wdg.replaceChildren(b);
+          });
+        };
+        wx.__place(0);
+      });
+      document.body.prepend(open);
+    });
+  }
+
+  /** 「有料ラインを引く」を押し、引き直せた/引き直せなかったの知らせが出るまで待つ */
+  async function clickRedraw(editor: Page) {
+    await editor.locator("#lastclick-pigeon-banner").getByRole("button", { name: "有料ラインを引く" }).click();
+    await editor.waitForFunction(() => /有料ラインを引き直しました|有料ラインを引き直せませんでした/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""), null, { timeout: 20_000 });
     return rewriteBanner(editor);
   }
 
@@ -903,56 +974,13 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       await line.click();
       await editor.waitForFunction(() => /公開設定の画面が開いていません/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""), null, { timeout: 10_000 });
 
-      // 人が公開設定の画面を開いた体にする(「有料エリア設定」のボタンが出る)。押すと、有料エリア設定の画面(ラインはいま先頭)になる
-      await editor.evaluate(() => {
-        const w = window as unknown as { __lineAt: string[] };
-        w.__lineAt = [];
-        const open = document.createElement("button");
-        open.type = "button";
-        open.textContent = "有料エリア設定";
-        open.addEventListener("click", () => {
-          const c = document.createElement("div");
-          c.className = "ProseMirror paywall-setting";
-          const texts = ["新しい本文です", "無料の最後の段落です", "新しい有料の段落です"];
-          for (const text of texts) {
-            const wdg = document.createElement("div");
-            wdg.className = "ProseMirror-widget";
-            c.append(wdg);
-            const p = document.createElement("p");
-            p.textContent = text;
-            c.append(p);
-          }
-          document.body.append(c);
-          // widget は各段落の上にあるので、「無料の最後の段落です」のすぐ下は 3 つ目の widget。いまは先頭(0 番目)
-          // 段落の後ろにも widget が要るので、最後に 1 つ足す
-          const last = document.createElement("div");
-          last.className = "ProseMirror-widget";
-          c.append(last);
-          // 注: 名前付きの関数を作らない(esbuild の keepNames が __name を入れ、ページ側では未定義になる)
-          const wx = w as unknown as { __place: (index: number) => void };
-          wx.__place = function (index: number) {
-            c.querySelectorAll(".ProseMirror-widget").forEach(function (wdg, i) {
-              const b = document.createElement("button");
-              if (i === index) {
-                b.id = "paywall-line";
-                b.textContent = "このラインより先を有料にする";
-              } else {
-                b.textContent = "ラインをこの場所に変更";
-                b.addEventListener("click", function () {
-                  w.__lineAt.push(texts[i - 1] ?? "(先頭)");
-                  wx.__place(i);
-                });
-              }
-              wdg.replaceChildren(b);
-            });
-          };
-          wx.__place(0);
-        });
-        document.body.prepend(open);
-      });
-      await editor.locator("#lastclick-pigeon-banner").getByRole("button", { name: "有料ラインを引く" }).click();
-      await editor.waitForFunction(() => /有料ラインを引き直しました|有料ラインを引き直せませんでした/.test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""), null, { timeout: 20_000 });
-      assert.match(await rewriteBanner(editor), /有料ラインを引き直しました/);
+      await mockPublishSettings(editor);
+      const after = await clickRedraw(editor);
+      assert.match(after, /✅ 有料ラインを引き直しました。\n位置を確かめてから、自分で保存してください。/);
+      // 書き換えの結果も残し、「有料ライン ✗」は引き直した結果に置き換える
+      assert.match(after, /今の本文を消す ✓/);
+      assert.match(after, /有料エリア ✓/);
+      assert.doesNotMatch(after, /有料ライン ✗/);
       assert.deepEqual(await editor.evaluate(() => (window as unknown as { __lineAt: string[] }).__lineAt), ["無料の最後の段落です"]);
       // 記事を保存するボタン・公開設定へ進むボタンは押さない
       assert.deepEqual(await saveClicks(editor), { "save-draft": 0, "go-publish": 0 });
@@ -962,6 +990,55 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     }
   });
 
+  it("前の本文が残っていて有料ラインも動いたときは、引き直したあとも、前の本文が残っている知らせを 1 行目に残す", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const paid = "これは書き換える前の有料の段落で、十分に長い文です";
+      const old = `<p>無料の最後の段落です</p><paywall-line class="paywallLine" contenteditable="false"></paywall-line><p>${paid}</p>`;
+      const text = await rewritePaid(editor, popup, "top", { old, leftover: paid });
+      assert.match(text, /⚠️ 前の本文が残っています。保存せずに閉じてください。/);
+      assert.match(text, /有料ライン ✗ 有料ラインの位置が変わりました/);
+      await mockPublishSettings(editor);
+      const after = await clickRedraw(editor);
+      assert.match(after, /⚠️ 前の本文が残っています。保存せずに閉じてください。/);
+      assert.match(after, /✅ 有料ラインを引き直しました。/);
+      assert.doesNotMatch(after, /自分で保存してください/);
+      assert.match(after, /前の本文が残っていないか ✗/);
+      assert.deepEqual(await saveClicks(editor), { "save-draft": 0, "go-publish": 0 });
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  it("前のラインのすぐ上が文字の無いブロック(区切り線など)なら、位置を確かめられないと 1 行目で知らせ、引き直すボタンは出さない", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const old = "<p>無料の段落です</p><hr><paywall-line class=\"paywallLine\" contenteditable=\"false\"></paywall-line><p>前の有料の段落です</p>";
+      const text = await rewritePaid(editor, popup, "top", { old });
+      assert.match(text, /⚠️ 有料ラインの位置を確かめられませんでした。保存する前に確かめてください。/);
+      assert.match(text, /有料ライン ✗ 有料ラインの位置を確かめられませんでした\(前のラインのすぐ上が、画像・区切り線など文字の無いブロックでした\)/);
+      assert.equal(await editor.locator("#lastclick-pigeon-banner").getByRole("button", { name: "有料ラインを引く" }).count(), 0);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  it("目印の段落と同じ文字の段落が 2 つ以上あれば、ラインがその下にあっても ✓ にせず、確かめられないと知らせる", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const md = "---\ntitle: 新しいタイトル\n---\n\n無料の最後の段落です\n\n新しい本文です\n\n無料の最後の段落です\n\n新しい有料の段落です\n";
+      const text = await rewritePaid(editor, popup, "kept", { md });
+      assert.match(text, /⚠️ 有料ラインの位置を確かめられませんでした。/);
+      assert.match(text, /「無料の最後の段落です」と同じ文字の段落が 2 つあります/);
+      assert.doesNotMatch(text, /有料ライン ✓/);
+      assert.equal(await editor.locator("#lastclick-pigeon-banner").getByRole("button", { name: "有料ラインを引く" }).count(), 0);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
   it("消しても前の本文が戻り続けるなら、本文は入れずに知らせる(#296)", async () => {
     const { editor, popup } = await openRewrite("n0123abcd");
     try {

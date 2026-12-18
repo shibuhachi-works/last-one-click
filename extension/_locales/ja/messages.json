@@ -3033,5 +3033,36 @@
   },
   "page_rw_line_failed": {
     "message": "⚠️ 有料ラインを引き直せませんでした。\n画面で引き直してください。"
+  },
+  "page_rw_line_unknown": {
+    "message": "有料ラインの位置を確かめられませんでした($REASON$)。このまま保存すると、有料の範囲が変わっているかもしれません。\n保存する前に、公開設定の「有料エリア設定」でラインの位置を確かめてください",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_reason_notext": {
+    "message": "前のラインのすぐ上が、画像・区切り線など文字の無いブロックでした"
+  },
+  "page_rw_line_reason_many": {
+    "message": "「$ANCHOR$」と同じ文字の段落が $COUNT$ つあります",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_rw_line_unknown_head": {
+    "message": "⚠️ 有料ラインの位置を確かめられませんでした。保存する前に確かめてください。"
+  },
+  "page_rw_line_where_notext": {
+    "message": "文字の無いブロック(画像・区切り線など)の下に移りました"
+  },
+  "page_rw_line_redrawn": {
+    "message": "✅ 有料ラインを引き直しました。"
   }
 }

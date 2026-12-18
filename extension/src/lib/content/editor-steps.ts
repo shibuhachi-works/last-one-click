@@ -86,21 +86,25 @@ export async function clearBodyOnce(S: Selectors) {
   throw new StopError(t("page_clear_reverted"));
 }
 
+/** 本文の直下のブロック(ラインが何かに包まれていても、本文の中での位置で見る) */
+function topBlockOf(body: HTMLElement, el: Element): Element {
+  let block: Element = el;
+  while (block.parentElement && block.parentElement !== body) block = block.parentElement;
+  return block;
+}
+
 /**
- * 本文の中の有料ライン(note のエディタでは本文の直下の 1 ブロック)の、すぐ上のブロックの文字。
- * ラインが無ければ undefined、ラインが本文の先頭にあれば ""。
+ * 本文の中の有料ライン(note のエディタでは本文の直下の 1 ブロック)の、すぐ上のブロック。
+ * ラインが無ければ undefined。first はラインが本文の先頭にあるとき true、text はすぐ上のブロックの文字(画像・区切り線などは "")。
  * 書き換えは本文を全部消して入れ直すので、ラインも一緒に消え、note が先頭に置き直す(2026-12-18 実機)。その前後で比べるために使う
  */
-export function paywallLineAnchor(S: Selectors): string | undefined {
+export function paywallLineAnchor(S: Selectors): { first: boolean; text: string } | undefined {
   const sel = S.publishSettings.editorPaywallLine;
   for (const body of Array.from(document.querySelectorAll<HTMLElement>(S.body))) {
     const line = body.querySelector(sel);
     if (!line) continue;
-    // 本文の直下のブロックまで上がる(ラインが何かに包まれていても、本文の中での位置で見る)
-    let block: Element = line;
-    while (block.parentElement && block.parentElement !== body) block = block.parentElement;
-    const prev = block.previousElementSibling;
-    return prev ? (prev.textContent ?? "").trim() : "";
+    const prev = topBlockOf(body, line).previousElementSibling;
+    return prev ? { first: false, text: (prev.textContent ?? "").trim() } : { first: true, text: "" };
   }
   return undefined;
 }
@@ -117,14 +121,56 @@ export function shortAnchor(text: string): string {
 }
 
 /**
- * 書き換えたあと、有料ラインが anchor(引きたい段落の文字)のすぐ下にあるか。無ければ、どこに移ったかを添えて投げる
+ * 有料ラインの位置が前と違う、または確かめられないときに投げる。
+ * redraw: 拡張が「有料エリア設定」で引き直せる(目印の段落が本文に 1 つだけある)とき true
+ * unknown: 位置を確かめられない(動いたとは限らない)とき true
+ */
+export class PaywallLineError extends Error {
+  constructor(message: string, readonly redraw: boolean, readonly unknown: boolean) {
+    super(message);
+  }
+}
+
+/** 本文の直下のブロックのうち、文字が anchor と同じものの数(ラインそのものは数えない) */
+function countAnchorBlocks(S: Selectors, anchor: string): number {
+  const key = anchorKey(anchor);
+  const sel = S.publishSettings.editorPaywallLine;
+  let n = 0;
+  for (const body of Array.from(document.querySelectorAll<HTMLElement>(S.body))) {
+    for (const el of Array.from(body.children)) {
+      if (el.matches(sel) || el.querySelector(sel)) continue;
+      if (anchorKey(el.textContent ?? "") === key) n++;
+    }
+  }
+  return n;
+}
+
+/**
+ * 前の有料ラインのすぐ上のブロックに文字が無い(画像・区切り線など)ため、どこに引けばよいか文字で決められないとき。
+ * ラインが先頭にあったときとは違い、無料の範囲があったので、位置を確かめられないと知らせる
+ */
+export function paywallLineUnknownNoText(): never {
+  throw new PaywallLineError(t("page_rw_line_unknown", [t("page_rw_line_reason_notext")]), false, true);
+}
+
+/**
+ * 書き換えたあと、有料ラインが anchor(引きたい段落の文字)のすぐ下にあるか。
+ * 同じ文字の段落が 2 つ以上あれば、どちらの下かを文字では決められないので、確かめられないとして投げる。
+ * 違えば、どこに移ったかを添えて投げる
  */
 export function checkPaywallLineKept(S: Selectors, anchor: string) {
+  const count = countAnchorBlocks(S, anchor);
+  if (count > 1) throw new PaywallLineError(t("page_rw_line_unknown", [t("page_rw_line_reason_many", [shortAnchor(anchor), count])]), false, true);
   const now = paywallLineAnchor(S);
-  if (now !== undefined && now !== "" && anchorKey(now) === anchorKey(anchor)) return t("page_rw_line_kept", [shortAnchor(anchor)]);
-  const where =
-    now === undefined ? t("page_rw_line_where_gone") : now === "" ? t("page_rw_line_where_top") : t("page_rw_line_where_other", [shortAnchor(now)]);
-  throw new Error(t("page_rw_line_moved", [where, shortAnchor(anchor)]));
+  if (now && !now.first && now.text && anchorKey(now.text) === anchorKey(anchor)) return t("page_rw_line_kept", [shortAnchor(anchor)]);
+  const where = !now
+    ? t("page_rw_line_where_gone")
+    : now.first
+      ? t("page_rw_line_where_top")
+      : now.text
+        ? t("page_rw_line_where_other", [shortAnchor(now.text)])
+        : t("page_rw_line_where_notext");
+  throw new PaywallLineError(t("page_rw_line_moved", [where, shortAnchor(anchor)]), count === 1, false);
 }
 
 /** エディタのいちばん上(タイトル欄)まで画面を戻す。ページ全体と、エディタを包むスクロールする箱のどちらにも効くようにする */
