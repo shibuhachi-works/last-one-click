@@ -13,11 +13,11 @@ import { leftoverLines, leftoverMessage } from "../../shared/rewrite-leftover";
 import { htmlToText } from "../../shared/markdown-safe";
 import { tableAsListNote } from "../../shared/table-list";
 import { STORAGE, type AccountResponse, type ArticlePayload, type DiagnoseResponse, type Message, type NoteArticleResponse, type NoteRewriteResponse, type Selectors, type SelectorsResponse, type WhoAmIResponse } from "./lib/types";
-import { clearBody, bodyText, scrollToTop, fillTitle, type TocRef, insertToc, pasteBody, embedUrlLines, insertBodyImages } from "./lib/content/editor-steps";
+import { clearBody, bodyText, scrollToTop, fillTitle, type TocRef, insertToc, pasteBody, embedUrlLines, insertBodyImages, paywallLineAnchor, checkPaywallLineKept } from "./lib/content/editor-steps";
 import { setThumbnail } from "./lib/content/eyecatch";
 import { fillPublishSettings, setPaidPrice, setPaywallLine, selectMagazine } from "./lib/content/publish-settings";
 import { step, banner, StopError } from "./lib/content/banner";
-import { waitFor } from "./lib/content/dom";
+import { waitFor, findByText } from "./lib/content/dom";
 import { withForbid } from "./lib/safe-click";
 
 const PENDING_TTL_MS = 10 * 60 * 1000;
@@ -219,6 +219,9 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   await step(t("page_step_title"), results, () => fillTitle(titleEl, article));
   // 前の本文の文字を覚えておく。入れ終えたあとに残っていないかを確かめるため(#296)
   const before = bodyText(S);
+  // 有料記事の有料ライン(本文の中の 1 ブロック)のすぐ上の段落の文字。本文を入れ直すとラインも消え、note が先頭に置き直すので、
+  // 入れ終えたあとに同じ段落の下にあるかを確かめ、違えば知らせて、引き直せるようにする
+  const oldLineAnchor = paywallLineAnchor(S);
   // 今の本文を消せなかったら、本文の工程(目次・本文・画像・埋め込み)は入れない(前の本文と混ざらないように)
   const cleared = await step(t("page_step_clear"), results, () => clearBody(S));
   if (cleared) {
@@ -240,6 +243,10 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   } else {
     results.push(t("page_body_skipped"));
   }
+  // 引き直す位置: md に「ここから有料」の印があればその位置、無ければ前のラインの位置(前のラインが先頭にあったときは確かめない)
+  const lineAnchor = article.paywallAnchor ?? oldLineAnchor;
+  const checkLine = cleared && oldLineAnchor !== undefined && !!lineAnchor;
+  if (checkLine) await step(t("page_step_rw_paywall"), results, () => checkPaywallLineKept(S, lineAnchor));
   // 見出し画像は、ボタンを selectors の指定か文字で見つけたときだけ入れる(位置で探すと、すでにある見出し画像の
   // 「削除」などのアイコンを押すおそれがあるため)
   await step(t("page_step_thumb"), results, () => setThumbnail(S, article, { guessButton: false }));
@@ -250,9 +257,14 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   const failed = results.some((r) => r.includes("✗"));
   // 前の本文が残っているときは、保存すると前の本文ごと公開されるので、たたんだままでも見える 1 行目で止める(#296)
   const leftover = results.some((r) => r.startsWith(`${leftoverStep()} ✗`));
+  // 有料ラインが動いたときも、保存すると有料の範囲が変わるので、たたんだままでも見える 1 行目で知らせる
+  const lineMoved = checkLine && results.some((r) => r.startsWith(`${t("page_step_rw_paywall")} ✗`));
   const skipped = rewriteSkippedLines(article);
+  const actions =
+    lineMoved && lineAnchor ? [{ label: t("page_line"), onClick: () => runRewritePaywallLine(S, lineAnchor, keyRef, account) }] : [];
   banner(
     accountWarning(results) +
+      (lineMoved && !leftover ? `${t("page_rw_line_head")}\n` : "") +
       (leftover
         ? `${t("page_rw_leftover")}\n\n`
         : moved
@@ -263,9 +275,33 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
       (skipped.length ? `${t("page_rw_skipped_head")}\n${skipped.join("\n")}\n\n` : "") +
       results.join("\n"),
     leftover ? "error" : failed || moved ? "warn" : "ok",
-    [],
+    actions,
     account ?? (await readAccount(S)),
   );
+}
+
+/**
+ * 書き換えのバナーの「有料ラインを引く」から呼ぶ。人が自分で公開設定の画面(「公開に進む」の先)を開いたあとに、
+ * 「有料エリア設定」を押して anchor の段落の下にラインを引き、止まる。「公開に進む」「更新する」「投稿する」は押さない。
+ * 書き換えと同じく、押さない文字(下書き保存・公開に進む)を足して包む
+ */
+async function runRewritePaywallLine(S: Selectors, anchor: string, keyRef: ArticleKeyRef, account: CurrentUser | null) {
+  const again = [{ label: t("page_line"), onClick: () => runRewritePaywallLine(S, anchor, keyRef, account) }];
+  if (!isSameArticle(keyRef.key, articleKey(location.pathname))) {
+    banner(t("page_other_article_back"), "warn", again, account);
+    return;
+  }
+  const P = S.publishSettings;
+  // 公開設定の画面(「有料エリア設定」のボタンがある)か、有料エリア設定の画面が開いているときだけ引く
+  if (!document.querySelector(P.paywallContainer) && !findByText("button", P.paidAreaButtonText)) {
+    banner(t("page_rw_line_need_screen"), "warn", again, account);
+    return;
+  }
+  banner(t("page_drawing_line"));
+  const results: string[] = [];
+  await withForbid(NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS, () => step(t("page_step_paywall"), results, () => setPaywallLine(S, anchor)));
+  const ok = !results.some((r) => r.includes(" ✗ "));
+  banner(`${ok ? t("page_rw_line_done") : t("page_rw_line_failed")}\n\n${results.join("\n")}`, ok ? "ok" : "warn", ok ? [] : again, account);
 }
 
 /**

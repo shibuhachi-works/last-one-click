@@ -2985,5 +2985,53 @@
   },
   "yt_auto_repeated": {
     "message": " It filled the same item again (for example, the dialog was closed without \"Update\"), so it stopped continuing."
+  },
+  "page_step_rw_paywall": {
+    "message": "Paid line"
+  },
+  "page_rw_line_kept": {
+    "message": "Still below \"$ANCHOR$\"",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_moved": {
+    "message": "The paid line moved ($WHERE$). Saving now changes which part is paid.\nBefore saving, open \"Paid area settings\" in the publish settings and draw it again below \"$ANCHOR$\". Once the publish settings are open, you can also use \"Draw the paid line\" on this banner",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "anchor": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_rw_line_where_top": {
+    "message": "it is now at the top, so the whole article is paid"
+  },
+  "page_rw_line_where_gone": {
+    "message": "it is gone from the body"
+  },
+  "page_rw_line_where_other": {
+    "message": "it is now below \"$NOW$\"",
+    "placeholders": {
+      "now": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_head": {
+    "message": "⚠️ The paid line moved. Draw it again before saving."
+  },
+  "page_rw_line_need_screen": {
+    "message": "⚠️ The publish settings aren't open.\nPress note's \"Proceed to publish\" yourself, check that the article type is \"Paid\", then press \"Draw the paid line\" again. The extension never presses \"Proceed to publish\"."
+  },
+  "page_rw_line_done": {
+    "message": "✅ Drew the paid line again.\nCheck where it is, then save it yourself."
+  },
+  "page_rw_line_failed": {
+    "message": "⚠️ Couldn't draw the paid line again.\nDraw it on the page."
   }
 }

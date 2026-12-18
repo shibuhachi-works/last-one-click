@@ -86,6 +86,47 @@ export async function clearBodyOnce(S: Selectors) {
   throw new StopError(t("page_clear_reverted"));
 }
 
+/**
+ * 本文の中の有料ライン(note のエディタでは本文の直下の 1 ブロック)の、すぐ上のブロックの文字。
+ * ラインが無ければ undefined、ラインが本文の先頭にあれば ""。
+ * 書き換えは本文を全部消して入れ直すので、ラインも一緒に消え、note が先頭に置き直す(2026-12-18 実機)。その前後で比べるために使う
+ */
+export function paywallLineAnchor(S: Selectors): string | undefined {
+  const sel = S.publishSettings.editorPaywallLine;
+  for (const body of Array.from(document.querySelectorAll<HTMLElement>(S.body))) {
+    const line = body.querySelector(sel);
+    if (!line) continue;
+    // 本文の直下のブロックまで上がる(ラインが何かに包まれていても、本文の中での位置で見る)
+    let block: Element = line;
+    while (block.parentElement && block.parentElement !== body) block = block.parentElement;
+    const prev = block.previousElementSibling;
+    return prev ? (prev.textContent ?? "").trim() : "";
+  }
+  return undefined;
+}
+
+/** 有料ラインの目印の文字を比べるための形(findPaywallTarget と同じく、NFKC にして空白を詰める) */
+export function anchorKey(text: string): string {
+  return text.normalize("NFKC").replace(/[\s　]+/g, "");
+}
+
+/** 知らせに出す目印の文字(長ければ先頭だけ) */
+export function shortAnchor(text: string): string {
+  const s = text.replace(/\s+/g, " ").trim();
+  return s.length > 30 ? `${s.slice(0, 30)}…` : s;
+}
+
+/**
+ * 書き換えたあと、有料ラインが anchor(引きたい段落の文字)のすぐ下にあるか。無ければ、どこに移ったかを添えて投げる
+ */
+export function checkPaywallLineKept(S: Selectors, anchor: string) {
+  const now = paywallLineAnchor(S);
+  if (now !== undefined && now !== "" && anchorKey(now) === anchorKey(anchor)) return t("page_rw_line_kept", [shortAnchor(anchor)]);
+  const where =
+    now === undefined ? t("page_rw_line_where_gone") : now === "" ? t("page_rw_line_where_top") : t("page_rw_line_where_other", [shortAnchor(now)]);
+  throw new Error(t("page_rw_line_moved", [where, shortAnchor(anchor)]));
+}
+
 /** エディタのいちばん上(タイトル欄)まで画面を戻す。ページ全体と、エディタを包むスクロールする箱のどちらにも効くようにする */
 export function scrollToTop(titleEl: HTMLElement) {
   titleEl.scrollIntoView({ block: "start", behavior: "auto" });
