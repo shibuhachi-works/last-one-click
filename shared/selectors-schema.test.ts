@@ -38,12 +38,12 @@ describe("validateSelectorsJson", () => {
     );
   });
 
-  it("有料エリアの部品(paywallContainer / paywallWidget / paywallChangeButtonText / paywallLine)は省略でき、既定値になる(足すだけにする)", () => {
+  it("有料エリアの部品(paywallContainer / paywallWidget / paywallChangeButtonText / paywallLine / editorPaywallLine)は省略でき、既定値になる(足すだけにする)", () => {
     const j = clone();
-    for (const k of ["paywallContainer", "paywallWidget", "paywallChangeButtonText", "paywallLine"]) delete j.publishSettings[k];
+    for (const k of ["paywallContainer", "paywallWidget", "paywallChangeButtonText", "paywallLine", "editorPaywallLine"]) delete j.publishSettings[k];
     const v = validateSelectorsJson(j).publishSettings;
     const want = { ...DEFAULT_PAYWALL, paywallChangeButtonText: [...DEFAULT_PAYWALL.paywallChangeButtonText] };
-    const pick = (p: typeof v) => ({ paywallContainer: p.paywallContainer, paywallWidget: p.paywallWidget, paywallChangeButtonText: p.paywallChangeButtonText, paywallLine: p.paywallLine });
+    const pick = (p: typeof v) => ({ paywallContainer: p.paywallContainer, paywallWidget: p.paywallWidget, paywallChangeButtonText: p.paywallChangeButtonText, paywallLine: p.paywallLine, editorPaywallLine: p.editorPaywallLine });
     assert.deepEqual(pick(v), want);
     // 同梱の JSON は既定値と同じ値を持つ
     assert.deepEqual(pick(validateSelectorsJson(bundled).publishSettings), want);

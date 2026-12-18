@@ -55,6 +55,11 @@ export type SelectorsJson = {
     paywallChangeButtonText: string[];
     /** いまのライン(「このラインより先を有料にする」)。押さない。ラインが動いたかを確かめるのに使う。省略時は "#paywall-line" */
     paywallLine: string;
+    /**
+     * 記事の編集画面の本文の中の有料ライン(note のエディタでは本文の 1 ブロック)。押さない。
+     * 書き換えで本文を入れ直したあと、ラインが元の段落の下にあるかを確かめるのに使う。省略時は DEFAULT_PAYWALL.editorPaywallLine
+     */
+    editorPaywallLine: string;
   };
   /**
    * 本文の先頭に目次を入れるときに押すもの(note のエディタの「+」→「目次」)。
@@ -111,11 +116,14 @@ export const DEFAULT_PAYWALL: {
   readonly paywallWidget: string;
   readonly paywallChangeButtonText: readonly string[];
   readonly paywallLine: string;
+  readonly editorPaywallLine: string;
 } = {
   paywallContainer: ".ProseMirror.paywall-setting",
   paywallWidget: ".ProseMirror-widget",
   paywallChangeButtonText: ["ラインをこの場所に変更"],
   paywallLine: "#paywall-line",
+  // 2026-12-18 の記事の編集画面の HTML: 本文(.ProseMirror)の直下に <paywall-line class="paywallLine" contenteditable="false">
+  editorPaywallLine: "paywall-line, .paywallLine",
 };
 
 /**
@@ -233,6 +241,8 @@ export function validateSelectorsJson(input: unknown): SelectorsJson {
           ? [...DEFAULT_PAYWALL.paywallChangeButtonText]
           : strList(p.paywallChangeButtonText, "publishSettings.paywallChangeButtonText"),
       paywallLine: p.paywallLine === undefined ? DEFAULT_PAYWALL.paywallLine : str(p.paywallLine, "publishSettings.paywallLine"),
+      editorPaywallLine:
+        p.editorPaywallLine === undefined ? DEFAULT_PAYWALL.editorPaywallLine : str(p.editorPaywallLine, "publishSettings.editorPaywallLine"),
     },
     toc: toc
       ? {
