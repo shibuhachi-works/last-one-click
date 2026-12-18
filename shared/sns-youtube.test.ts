@@ -118,6 +118,10 @@ describe("ショート動画の投稿: YouTube の設定(タグ・ラジオボ�
     // Studio の画面に出るままの名前(括弧の前に空白)でも引ける
     assert.equal(youtubeLanguageOf("英語 (イギリス)")?.en, "English (United Kingdom)");
     assert.equal(youtubeLanguageOf("ポルトガル語 (ブラジル)")?.en, "Portuguese (Brazil)");
+    // Studio の日本語の画面の名前が、一覧の名前と違う言語(2026-12-17 の実機の「動画の言語」の一覧と比べたもの)
+    assert.equal(youtubeLanguageOf("英語 (アメリカ合衆国)")?.en, "English (United States)");
+    assert.equal(youtubeLanguageOf("スペイン語 (アメリカ合衆国)")?.en, "Spanish (United States)");
+    assert.equal(youtubeLanguageOf("ペルシア語")?.en, "Persian");
     assert.equal(youtubeLanguageOf("klingon"), undefined);
     const [r] = snsSettingRequests(YOUTUBE_SERVICE, { youtube_language: "ja" });
     assert.equal(r!.request.kind, "menu");
