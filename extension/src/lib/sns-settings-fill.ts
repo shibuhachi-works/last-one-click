@@ -3,6 +3,7 @@
 // - クリックは safeClick だけを通す(AGENTS.md)。押すのは、md で選んだ値のラジオボタンと、md の値と違うスイッチだけ。「公開」「シェア」「次へ」「保存」は押さない
 // - タグは欄に 1 つずつ入れ、safeKey の Enter で確定する(クリックはしない)
 // - もう選ばれているラジオボタン・もう入っているタグは、そのままにする(押さない・重ねない)
+// - 動画の言語(menu)は、プルダウンを開くボタンと md の言語の項目だけを押す
 // - 再生リスト(checklist)は、ダイアログを開くボタン・md の名前のチェックボックス・「完了」だけを押す。チェックを外すことはしない
 import type { SnsExpand, SnsFieldResult, SnsImageFile, SnsSettingRequest } from "../../../shared/sns";
 import {
@@ -192,11 +193,20 @@ function textWithoutIcons(el: Element): string {
 }
 
 function findMenuOptions(req: Extract<SnsSettingRequest, { kind: "menu" }>): HTMLElement[] {
+  // 項目の test-id(YouTube の言語の一覧では言語コード。2026-12-17 に保存した実機の HTML)が同じものを先に探す。
+  // 画面に出る名前は Studio と一覧で表記が揺れる(「英語 (アメリカ合衆国)」と「英語（アメリカ）」)ので、コードのほうが確か
+  if (req.ids?.length) {
+    const ids = req.ids.map((i) => i.toLowerCase());
+    const byId = [
+      ...new Set(findAll(req.scope).flatMap((sc) => Array.from(sc.querySelectorAll<HTMLElement>("[test-id]")).filter((b) => shown(b) && ids.includes((b.getAttribute("test-id") ?? "").toLowerCase())))),
+    ];
+    if (byId.length) return byId.filter((b) => !byId.some((o) => o !== b && b.contains(o)));
+  }
   const want = req.texts.map(norm);
   const hits = [
     ...new Set(
       findAll(req.scope).flatMap((sc) =>
-        Array.from(sc.querySelectorAll<HTMLElement>('[role="button"], button, [role="menuitem"], [role="option"]')).filter(
+        Array.from(sc.querySelectorAll<HTMLElement>('[role="button"], button, [role="menuitem"], [role="option"], tp-yt-paper-item')).filter(
           (b) =>
             shown(b) &&
             (want.includes(norm(b.textContent ?? "")) || want.includes(norm(textWithoutIcons(b))) || want.includes(norm(b.getAttribute("aria-label") ?? ""))),

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "./article.js";
-import { matchesService, snsFillMessage, snsRequests, snsSettingRequests, splitNames, splitTags } from "./sns.js";
+import { matchesService, problemOf, settingChoices, snsFillMessage, snsRequests, snsSettingRequests, splitNames, splitTags, youtubeLanguageOf } from "./sns.js";
 import { snsServiceForUrl } from "./sns-services.js";
 import { YOUTUBE_SERVICE } from "./sns-youtube.js";
 
@@ -108,5 +108,31 @@ describe("ショート動画の投稿: YouTube の設定(タグ・ラジオボ�
     assert.match(partial.text, /「年齢制限」の欄が見つかりませんでした/);
     assert.doesNotMatch(partial.text, /「詳細」を開いてから/);
     assert.match(snsFillMessage(YOUTUBE_SERVICE, f, ["notFound", "notFound"]).text, /「詳細」を開いてから、もう一度押してください/);
+  });
+
+  it("動画の言語(youtube_language): 言語コードか Studio に出る名前で書け、その言語の Studio の名前の項目を押す指示になる", () => {
+    for (const v of ["ja", "JA", "ja-JP", "日本語", "Japanese", "ｊａ"]) assert.equal(youtubeLanguageOf(v)?.en, "Japanese", v);
+    assert.equal(youtubeLanguageOf("pt_br")?.en, "Portuguese (Brazil)");
+    assert.equal(youtubeLanguageOf("en-GB")?.ja, "英語（イギリス）");
+    assert.equal(youtubeLanguageOf("English (UK)")?.ja, "英語（イギリス）");
+    // Studio の画面に出るままの名前(括弧の前に空白)でも引ける
+    assert.equal(youtubeLanguageOf("英語 (イギリス)")?.en, "English (United Kingdom)");
+    assert.equal(youtubeLanguageOf("ポルトガル語 (ブラジル)")?.en, "Portuguese (Brazil)");
+    // Studio の日本語の画面の名前が、一覧の名前と違う言語(2026-12-17 の実機の「動画の言語」の一覧と比べたもの)
+    assert.equal(youtubeLanguageOf("英語 (アメリカ合衆国)")?.en, "English (United States)");
+    assert.equal(youtubeLanguageOf("スペイン語 (アメリカ合衆国)")?.en, "Spanish (United States)");
+    assert.equal(youtubeLanguageOf("ペルシア語")?.en, "Persian");
+    assert.equal(youtubeLanguageOf("klingon"), undefined);
+    const [r] = snsSettingRequests(YOUTUBE_SERVICE, { youtube_language: "ja" });
+    assert.equal(r!.request.kind, "menu");
+    assert.deepEqual(r!.request.kind === "menu" && r!.request.texts, ["日本語", "Japanese"]);
+  });
+
+  it("動画の言語: 分からない値は invalid で、知らせには書き方の例を出す(言語の一覧は並べない)", () => {
+    const [r] = snsSettingRequests(YOUTUBE_SERVICE, { youtube_language: "klingon" });
+    assert.equal(r!.request.kind, "invalid");
+    const msg = problemOf({ label: r!.setting.label, choices: settingChoices(r!.setting) }, "invalid");
+    assert.match(msg, /動画の言語/);
+    assert.match(msg, /ja, en, pt-BR/);
   });
 });

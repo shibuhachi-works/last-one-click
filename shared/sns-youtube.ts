@@ -81,6 +81,29 @@ export const YOUTUBE_SERVICE: SnsService = {
       // 英語でも書ける(video_and_audio・audio_only。大文字・小文字、「_」「-」・空白のちがいは問わない)
       aliases: { "video and audio": "動画と音声", "audio only": "音声のみ" },
     },
+    // 動画の言語。「すべて表示」の中の「言語と字幕の認定」の「動画の言語」のプルダウン(ytcp-form-language-input の ytcp-dropdown-trigger)を開き、
+    // 出た一覧(tp-yt-paper-listbox の項目)から、md の言語の Studio に出る名前(日本語・英語の画面)と同じ項目を押す。
+    // 「字幕の認定」は法的な意味のある選択なので入れない。
+    // セレクタは 2026-12-17 にメンテナーが保存した「詳細」の画面(プルダウンと開いた一覧)の HTML から取った。押す動きは実機でまだ確かめていない
+    {
+      key: "youtube_language",
+      label: "動画の言語",
+      labelEn: "Video language",
+      kind: "language",
+      // 再生リストを作るダイアログ(ytcp-playlist-creation-dialog)にも、再生リストのタイトルと説明の言語の ytcp-form-language-input がある
+      // (2026-12-17 に保存した実機の HTML)。それを押さないよう、アップロードのダイアログと動画の「詳細」の中だけで探す
+      trigger: [
+        "ytcp-uploads-dialog ytcp-form-language-input ytcp-dropdown-trigger",
+        "ytcp-video-metadata-editor ytcp-form-language-input ytcp-dropdown-trigger",
+        "ytcp-uploads-dialog #language-input ytcp-dropdown-trigger",
+      ],
+      // 一覧は ytcp-text-menu の tp-yt-paper-listbox(aria-label が「動画の言語」)。項目の tp-yt-paper-item の test-id が言語コード(2026-12-17 の実機)
+      scope: [
+        'ytcp-text-menu tp-yt-paper-listbox[aria-label="動画の言語"]',
+        'ytcp-text-menu tp-yt-paper-listbox[aria-label="Video language"]',
+        "ytcp-text-menu tp-yt-paper-listbox",
+      ],
+    },
     // サムネイル。「詳細」の「サムネイル」の「ファイルをアップロード」が開くファイルの欄(ytcp-thumbnail-uploader の input#file-loader。隠れている)に、
     // md の youtube_thumbnail に書いた画像を入れる(ファイルを選ぶ画面は開かない)。ショートでも出る(推奨は 9:16・JPG か PNG)。
     // セレクタは 2026-12-07 にメンテナーが保存した、ショートの「詳細」の画面の HTML から取った。入れる動きは実機でまだ確かめていない
