@@ -732,7 +732,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
 
   // 有料記事の書き換えで、消したはずの前の本文が新しい本文の下に残った(#296)。エディタが前の本文を描き直す動きを、模擬の画面で再現する
   const OLD_LONG = "<p>これは書き換える前の本文の最初の段落で、十分に長い文です</p><h2>前の版の見出し</h2><p>これは書き換える前の本文の最後の段落で、やはり長い文です</p>";
-  async function rewriteWith(editor: Page, popup: Page, restore: "none" | "once" | "always" | "after-paste", old = OLD_LONG) {
+  async function rewriteWith(editor: Page, popup: Page, restore: "none" | "once" | "always" | "after-paste" | "key-only", old = OLD_LONG) {
     await popup.locator("#rewrite-box").waitFor({ state: "visible", timeout: 10_000 });
     await editor.evaluate(
       ([old, mode]) => {
@@ -740,6 +740,23 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
         body.innerHTML = old;
         let restored = 0;
         if (mode === "none") return;
+        if (mode === "key-only") {
+          // 実機の note(2026-12-18。目次・画像・埋め込みの多い有料記事): execCommand で消しても前の本文が描き直されるが、
+          // 全部選んで Backspace を押すと、エディタが自分で消す(ProseMirror のキーの処理の体)
+          let byEditor = false;
+          body.addEventListener("keydown", (e) => {
+            const sel = window.getSelection();
+            if (e.key !== "Backspace" || !sel || sel.isCollapsed) return;
+            e.preventDefault();
+            byEditor = true;
+            body.innerHTML = "<p><br></p>";
+          });
+          new MutationObserver(() => {
+            if (byEditor || (body.innerText ?? "").trim() !== "") return;
+            setTimeout(() => (body.innerHTML = old), 300);
+          }).observe(body, { childList: true, subtree: true, characterData: true });
+          return;
+        }
         if (mode === "after-paste") {
           // 新しい本文を貼ったあとに、前の本文が下に戻る
           body.addEventListener("paste", () => setTimeout(() => body.insertAdjacentHTML("beforeend", old), 100));
@@ -811,12 +828,26 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     }
   });
 
+  it("execCommand で消すと前の本文が戻るエディタでも、消し直すときはキーで消して、新しい本文を入れる", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const { text, body } = await rewriteWith(editor, popup, "key-only");
+      assert.match(text, /書き換えました/);
+      assert.match(text, /今の本文を消す ✓\(消しました\(2 回目\)\)/);
+      assert.match(body, /新しい本文です/);
+      assert.doesNotMatch(body, /書き換える前の本文/);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
   it("消しても前の本文が戻り続けるなら、本文は入れずに知らせる(#296)", async () => {
     const { editor, popup } = await openRewrite("n0123abcd");
     try {
       const { text, body } = await rewriteWith(editor, popup, "always");
       assert.match(text, /書き換えられませんでした/);
-      assert.match(text, /今の本文を消す ✗ 今の本文を消せませんでした\(消しても前の本文が戻りました\)/);
+      assert.match(text, /今の本文を消す ✗ 今の本文を消せませんでした\(消しても空にならないか、前の本文が戻りました\)。本文は入れていません。note の画面で本文を全部選んで消してから/);
       assert.match(text, /本文 —\(今の本文を消せなかったので、入れていません/);
       assert.doesNotMatch(body, /新しい本文です/);
     } finally {
