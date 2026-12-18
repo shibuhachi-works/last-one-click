@@ -82,14 +82,24 @@ export function safePress(el: HTMLElement, context: string, at: { x: number; y: 
  * キーボードでボタンを押す(keydown → keyup)。禁止クリックの判定は safeClick と同じ。
  * pointer / click に反応しない部品(キー操作だけ別のハンドラで開くもの)向けの最後の手段
  */
-export function safeKey(el: HTMLElement, context: string, key: "Enter" | " " | "Backspace", opts: { ignoreOwnValue?: boolean } = {}) {
+/** キーを押した体にする。ページの側がキーを受けて既定の動きを止めた(自分で処理した)ら true */
+export function safeKey(
+  el: HTMLElement,
+  context: string,
+  key: "Enter" | " " | "Backspace",
+  opts: { ignoreOwnValue?: boolean; ignoreOwnText?: boolean } = {},
+): boolean {
   // ignoreOwnValue: 打つ欄(タグの欄など)の値は、人が書いた文字でボタンの名前ではないので、判定から外す。
-  // 欄の aria-label・親のボタンの文字などは、今までどおり見る
-  const own = opts.ignoreOwnValue && el instanceof HTMLInputElement ? el.value : null;
+  // ignoreOwnText: 本文の欄(contenteditable)の中身は記事の文章で、ボタンの名前ではないので、判定から外す
+  // (記事に「投稿する」と書いてあっても、本文を消すキーは止めない)。ボタンの中の欄なら外さない。
+  // どちらも、欄の aria-label・親のボタンの文字などは、今までどおり見る
+  const editable = opts.ignoreOwnText && el.isContentEditable && !el.closest('button, [role="button"], a');
+  const own = opts.ignoreOwnValue && el instanceof HTMLInputElement ? el.value : editable ? el.textContent : null;
   const labels = collectClickLabels(el);
-  const ownIndex = own === null ? -1 : labels.lastIndexOf(own);
+  const ownIndex = own === null ? -1 : labels.indexOf(own);
   assertClickAllowed(ownIndex === -1 ? labels : labels.filter((_, i) => i !== ownIndex), context, scopedForbid);
   const init = { key, code: key === " " ? "Space" : key, bubbles: true, cancelable: true, composed: true };
-  el.dispatchEvent(new KeyboardEvent("keydown", init));
+  const handled = !el.dispatchEvent(new KeyboardEvent("keydown", init));
   el.dispatchEvent(new KeyboardEvent("keyup", init));
+  return handled;
 }

@@ -1369,7 +1369,7 @@
     }
   },
   "page_clear_reverted": {
-    "message": "Couldn't clear the current body (the old body came back after clearing). The body was not added"
+    "message": "Couldn't clear the current body (it didn't become empty, or the old body came back after clearing). The body was not added. Select the whole body on note, delete it, then try again"
   },
   "page_toc_manual": {
     "message": "At the top of the body, press \"+\" → 「目次」 (Table of contents)"

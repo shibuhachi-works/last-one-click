@@ -53,7 +53,13 @@ export function bodyText(S: Selectors): string {
   return lines.join("\n");
 }
 
-async function deleteAllIn(el: HTMLElement) {
+/**
+ * 本文の欄の中身を全部選んで消す。
+ * byKey: 選んだあと Backspace を押した体にし、エディタ(note の ProseMirror)に自分で消させる。
+ * 長い記事(目次・画像・埋め込みが多い有料記事)では、execCommand で消してもエディタが前の本文を描き直し、何度消しても戻った。
+ * 人が全部選んで Delete を押すと消えた(2026-12-18 実機)ので、消し直すときはキーで消す。エディタがキーを受けなければ、今までどおり execCommand で消す
+ */
+async function deleteAllIn(el: HTMLElement, byKey: boolean) {
   el.focus();
   const range = document.createRange();
   range.selectNodeContents(el);
@@ -61,6 +67,7 @@ async function deleteAllIn(el: HTMLElement) {
   sel?.removeAllRanges();
   sel?.addRange(range);
   await sleep(200);
+  if (byKey && safeKey(el, "書き換え: 今の本文を消す", "Backspace", { ignoreOwnText: true })) return;
   document.execCommand("delete", false);
 }
 
@@ -68,7 +75,8 @@ export async function clearBodyOnce(S: Selectors) {
   await waitFor(S.body, 10_000);
   for (let attempt = 0; attempt <= CLEAR_RETRIES; attempt++) {
     // 本文の欄が 2 つ以上あっても、全部の中身を消す(文字の無い区切り線などだけでも消す。前の版と同じく、中身を見ずに全部選んで消す)
-    for (const el of Array.from(document.querySelectorAll<HTMLElement>(S.body))) await deleteAllIn(el);
+    // 1 回目は今までどおり execCommand で、消し直すときはキーで消す
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(S.body))) await deleteAllIn(el, attempt > 0);
     const empty = await waitUntil(() => (bodiesEmpty(S) ? true : null), 3_000);
     if (!empty) continue;
     // 空になったあとも、しばらく空のままかを確かめる。消した直後は空でも、エディタが前の本文を描き直すことがある(#296)
