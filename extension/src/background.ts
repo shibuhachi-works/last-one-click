@@ -15,6 +15,7 @@
 import { t } from "./lib/i18n";
 import { fetchCurrentUser } from "../../shared/current-user";
 import { EXTRA_SITE_ENABLED, EXTRA_SITE_NEW_ARTICLE_URL, fillProbe, isExtraSiteUrl, syncExtraSite, waitForNewEditor } from "../../shared/extra-site";
+import { isFromExtensionPage } from "../../shared/message-sender";
 import { chromeExtraSiteApi } from "./lib/extra-site";
 import { loadSelectors } from "./lib/selectors";
 import { SNS_PAGE_SCRIPT, runSnsFill, snsPageBusyError, snsServiceById, type SnsInject, type SnsPlan } from "./lib/sns-run";
@@ -68,9 +69,9 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse: (r: Wh
   }
 });
 
-/** 拡張のページ(ポップアップ)から来たメッセージか */
+/** 拡張のページ(ポップアップ)から来たメッセージか(判定の中身は shared/message-sender.ts) */
 function fromExtensionPage(sender: chrome.runtime.MessageSender): boolean {
-  return sender.id === chrome.runtime.id && !!sender.url?.startsWith(chrome.runtime.getURL(""));
+  return isFromExtensionPage(sender, chrome.runtime.id, chrome.runtime.getURL(""));
 }
 
 /**
