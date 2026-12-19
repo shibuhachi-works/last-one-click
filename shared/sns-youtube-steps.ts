@@ -49,12 +49,17 @@ export const YOUTUBE_STEP_SPEC: YoutubeStepSpec = {
   steps: YOUTUBE_UPLOAD_STEPS,
 };
 
-/** 「動画の要素」の関連動画・字幕の作り(推測。実機で未確認) */
+/**
+ * 「動画の要素」の関連動画・字幕の作り。関連動画の「追加」・選ぶダイアログ・検索の欄・候補は、2026-12-17 にメンテナーが保存した、
+ * 関連動画のダイアログを開いた画面の HTML から取った(ショートのアップロード)。字幕は推測で、実機で未確認
+ */
 export const YOUTUBE_ELEMENTS = {
   /** 「動画の要素」の中身(この中で「関連動画」「字幕」の行を探す。無ければダイアログ全体) */
   root: ["ytcp-uploads-video-elements", "ytcp-uploads-dialog"],
   /** 関連動画の「追加」(ドロップダウン)。当たらなければ、「関連動画」の文字のある行のボタンを探す */
   relatedTrigger: [
+    // 2026-12-17 の実機: ytcp-shorts-content-links-picker の中の ytcp-button#shorts-content-links-add-button(文字は「追加」)
+    "ytcp-shorts-content-links-picker #shorts-content-links-add-button",
     "ytcp-uploads-video-elements #related-video-button",
     "ytcp-uploads-video-elements ytcp-video-related-video ytcp-dropdown-trigger",
     "ytcp-uploads-dialog ytcp-shorts-related-video-picker ytcp-dropdown-trigger",
@@ -64,7 +69,9 @@ export const YOUTUBE_ELEMENTS = {
   /** 関連動画を選ぶダイアログ */
   relatedDialog: ["ytcp-video-pick-dialog tp-yt-paper-dialog", "ytcp-related-video-picker-dialog tp-yt-paper-dialog", "ytcp-video-pick-dialog", "tp-yt-paper-dialog[opened]", '[role="dialog"]'],
   /** ダイアログの検索の欄 */
-  relatedSearch: ["input#search-input", 'input[type="search"]', 'input[aria-label*="検索"]', 'input[aria-label*="Search" i]', "input#text-input", 'input[type="text"]'],
+  // 2026-12-17 の実機: 「自分の動画を検索」の input#search-yours(type も aria-label も無く、前の候補のどれにも当たらなかった)。
+  // 隣の「他のチャンネルの動画を検索」(input#search-any)は、別のタブなので使わない
+  relatedSearch: ["input#search-yours", "input#search-input", 'input[type="search"]', 'input[aria-label*="検索"]', 'input[aria-label*="Search" i]', "input#text-input", 'input[type="text"]'],
   /** 出た候補 1 つずつ */
   relatedCandidates: ["ytcp-video-pick-dialog-contents ytcp-entity-card", "ytcp-entity-card", "ytcp-video-row", '[role="option"]', '[role="listitem"]', ".video-card"],
   /** 候補の中のタイトル */

@@ -44,6 +44,8 @@ type StudioOptions = {
   videoLanguage?: string;
   /** 動画の言語が決まっていないのに、言語のダイアログを出さず、字幕の画面がこの見出し(「字幕」など)で開く(2026-12-15 に出た形) */
   captionsTitleOnly?: string;
+  /** 関連動画を、2026-12-17 にメンテナーが保存した実機の作りにする(ytcp-shorts-content-links-picker の「追加」、type の無い input#search-yours、タイトルに id の無い候補) */
+  realPick?: boolean;
 };
 
 const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
@@ -57,7 +59,8 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
     </ytcp-stepper>
     <ytcp-uploads-details class="page"><div>タイトル(必須)</div></ytcp-uploads-details>
     <ytcp-uploads-video-elements class="page" style="display:none">
-      ${o.noRelated ? "" : `<div class="row"><div>関連動画</div><div>視聴者を別の動画に案内します</div><ytcp-button ${o.relatedId ? 'id="related-video-button"' : ""} class="related"><button>追加</button></ytcp-button></div>`}
+      ${o.noRelated || !o.realPick ? "" : `<ytcp-shorts-content-links-picker is-upload-layout=""><div id="upload-container"><ytcp-uploads-video-element><div><h3>関連動画</h3><span>この動画に他の動画を接続します</span></div><div slot="Actions"><ytcp-button id="shorts-content-links-add-button" type="tonal"><ytcp-button-shape><button aria-label="追加"><div>追加</div></button></ytcp-button-shape></ytcp-button></div></ytcp-uploads-video-element></div></ytcp-shorts-content-links-picker>`}
+      ${o.noRelated || o.realPick ? "" : `<div class="row"><div>関連動画</div><div>視聴者を別の動画に案内します</div><ytcp-button ${o.relatedId ? 'id="related-video-button"' : ""} class="related"><button>追加</button></ytcp-button></div>`}
       ${o.noSubtitles ? "" : `<div class="row"><div>字幕を追加</div><div>字幕を追加して、より多くの視聴者に届けます</div><ytcp-button id="subtitles-button"><button>追加</button></ytcp-button></div>`}
       <div class="row"><div>終了画面を追加</div><ytcp-button id="endscreens-button"><button onclick="window.pressed.push('終了画面')">追加</button></ytcp-button></div>
     </ytcp-uploads-video-elements>
@@ -70,7 +73,11 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
 </ytcp-uploads-dialog>
 <ytcp-video-pick-dialog>
   <tp-yt-paper-dialog id="pick" role="dialog" style="display:none">
-    <input id="search-input" type="text" aria-label="動画を検索">
+    ${
+      o.realPick
+        ? '<tp-yt-paper-tabs role="tablist"><tp-yt-paper-tab id="search-yours-tab" role="tab" aria-selected="true"><input id="search-yours" autocomplete="off" placeholder="自分の動画を検索"></tp-yt-paper-tab><tp-yt-paper-tab id="search-any-tab" role="tab" aria-selected="false"><input id="search-any" autocomplete="off" placeholder="他のチャンネルの動画を検索"></tp-yt-paper-tab></tp-yt-paper-tabs>'
+        : '<input id="search-input" type="text" aria-label="動画を検索">'
+    }
     <div id="results">${o.staleResults ? '<ytcp-entity-card><div id="title">前から出ている動画</div></ytcp-entity-card>' : ""}</div>
   </tp-yt-paper-dialog>
 </ytcp-video-pick-dialog>
@@ -127,17 +134,20 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
     for (let i = 0; i < 4; i++) document.getElementById("step-badge-" + i).removeAttribute("state");
     setTimeout(draw, 400);
   });
-  const related = document.querySelector("ytcp-button.related button");
+  const realPick = ${o.realPick ? "true" : "false"};
+  const related = document.querySelector("ytcp-button.related button, #shorts-content-links-add-button button");
   related?.addEventListener("click", () => { window.pressed.push("関連動画の追加"); show($("#pick"), true); });
-  $("#search-input").addEventListener("keydown", (e) => {
+  $("#search-any")?.addEventListener("keydown", () => { window.pressed.push("他のチャンネルの検索"); });
+  ($("#search-input") ?? $("#search-yours")).addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
-    const q = $("#search-input").value;
+    const q = ($("#search-input") ?? $("#search-yours")).value;
     window.searched = q;
     // 実際の画面のように、検索の結果が届くまでは前の候補が残る(staleResults)
     if (staleDelay < 100) $("#results").innerHTML = "";
     for (const t of ["別の動画", "最後の1クリックは自分で"]) {
       const card = document.createElement("ytcp-entity-card");
-      card.innerHTML = '<img src="https://i.ytimg.com/vi/' + (t === "別の動画" ? "aaaaaaaaaaa" : "dQw4w9WgXcQ") + '/default.jpg"><div id="title">' + t + "</div>";
+      card.innerHTML = '<img src="https://i.ytimg.com/vi/' + (t === "別の動画" ? "aaaaaaaaaaa" : "dQw4w9WgXcQ") + '/default.jpg">' + (realPick ? '<div id="content"><div></div><div>' + t + '</div><div> </div></div>' : '<div id="title">' + t + "</div>");
+      if (realPick) { card.setAttribute("role", "option"); card.setAttribute("aria-label", t + ", 未選択"); }
       card.addEventListener("click", () => { window.pressed.push("候補: " + t); window.chosen = t; show($("#pick"), false); });
       setTimeout(() => { if (t === "別の動画") $("#results").innerHTML = ""; $("#results").append(card); }, staleDelay);
     }
@@ -467,6 +477,15 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     assert.equal(await page.evaluate(() => (window as unknown as { searched: string }).searched), "dQw4w9WgXcQ");
     assert.deepEqual(r.lines, ["✓ 「関連動画」(https://youtu.be/dQw4w9WgXcQ): 「最後の1クリックは自分で」を選びました"]);
     assert.equal(r.state, "ok");
+  });
+
+  it("関連動画: 実機の作り(2026-12-17 に保存した HTML)で、「追加」を押し、「自分の動画を検索」に入れて、タイトルの同じ候補を選ぶ", async () => {
+    await open(studio({ realPick: true }), { related: "最後の1クリックは自分で", subtitles: [] });
+    const r = await press("次へ");
+    assert.equal(await page.evaluate(() => (window as unknown as { searched: string }).searched), "最後の1クリックは自分で");
+    assert.deepEqual(r.lines, ["✓ 「関連動画」(最後の1クリックは自分で): 「最後の1クリックは自分で」を選びました"]);
+    assert.ok((await pressed()).includes("関連動画の追加"));
+    assert.ok(!(await pressed()).includes("他のチャンネルの検索"), "「他のチャンネルの動画を検索」には入れない");
   });
 
   it("タイトルの同じ候補が無ければ最初の候補を選び、⚠ で知らせる", async () => {
