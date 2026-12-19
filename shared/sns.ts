@@ -6,6 +6,7 @@
 // - サービスごとの欄(セレクタ)は shared/sns-<サービス>.ts に書き、shared/sns-services.ts で並べる
 
 import { getUiLang, listSep, t } from "./messages";
+import { YOUTUBE_LANGUAGES, youtubeLanguageCode, youtubeLanguageNames, type YoutubeLanguage } from "./youtube-languages";
 
 /** md の front matter で、サービスのキャプションに使う項目の名前(note には入れない) */
 export const SNS_FRONT_MATTER_KEYS = [
@@ -21,6 +22,8 @@ export const SNS_FRONT_MATTER_KEYS = [
   "youtube_remix",
   "youtube_playlists",
   "youtube_thumbnail",
+  // 動画の言語(言語コードか、Studio に出る言語の名前)。「詳細」の「すべて表示」の「言語と字幕の認定」の「動画の言語」で選ぶ
+  "youtube_language",
   // 関連動画(動画のタイトルか URL)。「詳細」ではなく、アップロードの「動画の要素」で入れる(shared/sns-youtube-steps.ts)
   "youtube_related",
   "instagram",
@@ -395,6 +398,8 @@ export type SnsSteps = {
  *   同じ名前の項目にチェックを入れ、「完了」(done。ボタンの文字)を押して閉じる。もうチェックが入っていれば押さない。外すことはしない(YouTube の再生リスト)
  * - menu: ボタン(trigger)で開く選ぶ項目(scope の中の、文字が options の値のボタン)から、md の値の項目を 1 つ押す(Instagram の「切り取る」の比率)。
  *   項目がもう出ていれば trigger は押さない
+ * - language: menu と同じく、ボタン(trigger)で開く項目から 1 つ押す。md の値は言語コード(ja・en・pt-BR など)か、Studio に出る言語の名前で、
+ *   shared/youtube-languages.ts の一覧で引き、その言語の Studio に出る名前(日本語・英語の画面)の項目を押す(YouTube の「動画の言語」)
  * - image: ファイルを選ぶ欄(input type=file。隠れていてもよい)に、md に書いた場所の画像を入れる(YouTube のサムネイル)。
  *   クリックはしない(ファイルを選ぶ画面は開かない)。画像は、ポップアップが md と一緒に受け取った画像から探して渡す
  */
@@ -413,6 +418,7 @@ export type SnsSetting =
   | { key: SnsFrontMatterKey; label: string; labelEn?: string; kind: "switch"; selectors: string[]; rowText: string[]; absentIsOff?: boolean }
   | { key: SnsFrontMatterKey; label: string; labelEn?: string; kind: "checklist"; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] } }
   | { key: SnsFrontMatterKey; label: string; labelEn?: string; kind: "image"; selectors: string[] }
+  | { key: SnsFrontMatterKey; label: string; labelEn?: string; kind: "language"; trigger: string[]; scope: string[] }
   | {
       key: SnsFrontMatterKey;
       label: string;
@@ -438,8 +444,11 @@ export type SnsSettingRequest =
   | { kind: "checklist"; label: string; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] }; names: string[] }
   /** path は md に書いた画像の場所。file はポップアップが見つけた画像(見つからなければ無い) */
   | { kind: "image"; label: string; selectors: string[]; path: string; file?: SnsImageFile }
-  /** texts は md で選んだ値の項目のボタンの文字(どれかと同じボタンを押す) */
-  | { kind: "menu"; label: string; trigger: string[]; scope: string[]; texts: string[] }
+  /**
+   * texts は md で選んだ値の項目のボタンの文字(どれかと同じボタンを押す)。
+   * ids は項目の test-id(YouTube の言語の一覧は、項目の test-id が言語コード)。あれば、文字より先に test-id が同じ項目を探す
+   */
+  | { kind: "menu"; label: string; trigger: string[]; scope: string[]; texts: string[]; ids?: string[] }
   | { kind: "invalid"; label: string };
 
 /** はい・いいえの値の書き方のゆれを、choices の名前にそろえる(YAML の true/false・yes/no も受ける) */
@@ -487,6 +496,28 @@ export function splitNames(value: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * md に書いた動画の言語(言語コードか、Studio に出る言語の名前。大文字・小文字・全角・半角と空白は問わない)を、一覧の言語にする。知らなければ undefined
+ */
+export function youtubeLanguageOf(value: string): YoutubeLanguage | undefined {
+  const code = youtubeLanguageCodeOf(value);
+  return code ? YOUTUBE_LANGUAGES[code] : undefined;
+}
+
+/** Studio の「動画の言語」の一覧の test-id が、一覧のコードと違う言語(2026-12-17 の実機: ヘブライ語は古いコードの iw) */
+const STUDIO_LANGUAGE_IDS: Readonly<Record<string, readonly string[]>> = { he: ["iw"] };
+
+/** youtubeLanguageOf と同じに引いた言語の、一覧のコード(ja・en-US など)。知らなければ undefined */
+export function youtubeLanguageCodeOf(value: string): string | undefined {
+  const v = value.normalize("NFKC").trim();
+  const code = youtubeLanguageCode(v);
+  if (code) return code;
+  // Studio の名前は「英語 (イギリス)」、一覧は「英語（イギリス）」のように空白の有無が違うので、空白を除いて比べる
+  const nameKey = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+  const key = nameKey(v);
+  return Object.entries(YOUTUBE_LANGUAGES).find(([, l]) => youtubeLanguageNames(l).some((n) => nameKey(n) === key))?.[0];
+}
+
 /** 入れる設定(md に値があるものだけ)。無ければ空 */
 export function snsSettingRequests(
   service: SnsService,
@@ -512,6 +543,16 @@ export function snsSettingRequests(
         const v = value.trim().normalize("NFKC");
         const texts = setting.options[v] ?? setting.options[setting.aliases?.[choiceAliasKey(v)] ?? ""];
         return { setting, request: texts ? { kind: "menu", label: setting.label, trigger: setting.trigger, scope: setting.scope, texts } : { kind: "invalid", label: setting.label } };
+      }
+      if (setting.kind === "language") {
+        const code = youtubeLanguageCodeOf(value);
+        const lang = code ? YOUTUBE_LANGUAGES[code] : undefined;
+        return {
+          setting,
+          request: lang
+            ? { kind: "menu", label: setting.label, trigger: setting.trigger, scope: setting.scope, texts: youtubeLanguageNames(lang), ids: [code!, ...(STUDIO_LANGUAGE_IDS[code!] ?? [])] }
+            : { kind: "invalid", label: setting.label },
+        };
       }
       if (setting.kind === "switch") {
         const v = normalizeChoice(value);
@@ -539,6 +580,8 @@ export function settingChoices(setting: SnsSetting): Record<string, string[]> | 
   if (setting.kind === "choice") return setting.choices;
   if (setting.kind === "switch") return { はい: [], いいえ: [] };
   if (setting.kind === "menu") return setting.options;
+  // 言語は数が多いので、書き方の例だけを出す
+  if (setting.kind === "language") return { "ja, en, pt-BR …": [] };
   return undefined;
 }
 
