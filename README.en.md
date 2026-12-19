@@ -118,6 +118,7 @@ The filling flow, detailed rules for values, and character limits are in [templa
 | `youtube_kids`, `youtube_age_restriction`, `youtube_paid_promotion`, `youtube_ai` | Made for kids, age restriction, paid promotion, and use of AI. Only the radio button matching `yes` or `no` is pressed |
 | `youtube_remix` | Shorts remixing. `video_and_audio` or `audio_only` |
 | `youtube_playlists` | Playlists, by the names shown in YouTube Studio. Names that don't exist are not created; you are told instead |
+| `youtube_language` | Video language (from v0.2.5). A language code (`en`, `ja`, `pt-BR`, ...) or the name shown in YouTube Studio. Chosen in "Video language" under "Show more" in "Details" ("Caption certification" is not chosen) |
 | `youtube_thumbnail` | The thumbnail image (JPG or PNG). Path relative to the md |
 | `youtube_subtitles_<language code>` | Subtitle files (`.srt`, `.vtt`, `.sbv`). Path relative to the md. Files in the same folder as the md with a language code in the name (such as `clip.ar.srt`) are used even if not written. When pressed on the video's "Languages" screen in Studio, other languages are added one by one from "Add language", and the video's own language is checked last and uploaded with "Upload file" |
 | `youtube_related` | The title or URL of the related video. After "Details", press "Next" in the notice at the bottom right to go on to "Video elements" and fill it in (subtitles for the video's language are also filled in here; other languages on Studio's "Subtitles" screen) |
