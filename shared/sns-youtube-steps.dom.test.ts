@@ -30,6 +30,10 @@ type StudioOptions = {
   startElements?: boolean;
   /** 関連動画のダイアログに、前から候補(最初の候補)が出ていて、検索の結果は遅れて入れ替わる */
   staleResults?: boolean;
+  /** 関連動画のダイアログに前から出ている候補(自分の動画)。検索しても同じ候補のまま変わらない(動画が少ないチャンネルで、どれも検索の語を含む。2026-12-20 実機) */
+  sameResults?: string[];
+  /** 動画の言語が決まっていないので、「字幕」の「追加」が押せない(disabled・aria-disabled。2026-12-20 実機) */
+  subtitlesDisabled?: boolean;
   /** 言語を選んだあと、ytcp-button の中の「確認」を押すと字幕の画面が開く */
   langConfirm?: boolean;
   /** 字幕の画面の見出しの言語が、画面が開いてから少し遅れて出る(late)か、出ない(none) */
@@ -61,7 +65,7 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
     <ytcp-uploads-video-elements class="page" style="display:none">
       ${o.noRelated || !o.realPick ? "" : `<ytcp-shorts-content-links-picker is-upload-layout=""><div id="upload-container"><ytcp-uploads-video-element><div><h3>関連動画</h3><span>この動画に他の動画を接続します</span></div><div slot="Actions"><ytcp-button id="shorts-content-links-add-button" type="tonal"><ytcp-button-shape><button aria-label="追加"><div>追加</div></button></ytcp-button-shape></ytcp-button></div></ytcp-uploads-video-element></div></ytcp-shorts-content-links-picker>`}
       ${o.noRelated || o.realPick ? "" : `<div class="row"><div>関連動画</div><div>視聴者を別の動画に案内します</div><ytcp-button ${o.relatedId ? 'id="related-video-button"' : ""} class="related"><button>追加</button></ytcp-button></div>`}
-      ${o.noSubtitles ? "" : `<div class="row"><div>字幕を追加</div><div>字幕を追加して、より多くの視聴者に届けます</div><ytcp-button id="subtitles-button"><button>追加</button></ytcp-button></div>`}
+      ${o.noSubtitles ? "" : `<div class="row"><div>字幕を追加</div><div>字幕を追加して、より多くの視聴者に届けます</div><ytcp-button id="subtitles-button"${o.subtitlesDisabled ? ' disabled aria-disabled="true"' : ""}><button${o.subtitlesDisabled ? ' disabled aria-disabled="true"' : ""}>追加</button></ytcp-button></div>`}
       <div class="row"><div>終了画面を追加</div><ytcp-button id="endscreens-button"><button onclick="window.pressed.push('終了画面')">追加</button></ytcp-button></div>
     </ytcp-uploads-video-elements>
     <ytcp-uploads-checks class="page" style="display:none">著作権: 問題は見つかりませんでした</ytcp-uploads-checks>
@@ -78,7 +82,7 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
         ? '<tp-yt-paper-tabs role="tablist"><tp-yt-paper-tab id="search-yours-tab" role="tab" aria-selected="true"><input id="search-yours" autocomplete="off" placeholder="自分の動画を検索"></tp-yt-paper-tab><tp-yt-paper-tab id="search-any-tab" role="tab" aria-selected="false"><input id="search-any" autocomplete="off" placeholder="他のチャンネルの動画を検索"></tp-yt-paper-tab></tp-yt-paper-tabs>'
         : '<input id="search-input" type="text" aria-label="動画を検索">'
     }
-    <div id="results">${o.staleResults ? '<ytcp-entity-card><div id="title">前から出ている動画</div></ytcp-entity-card>' : ""}</div>
+    <div id="results">${o.staleResults ? '<ytcp-entity-card><div id="title">前から出ている動画</div></ytcp-entity-card>' : ""}${(o.sameResults ?? []).map((t) => `<ytcp-entity-card class="same"><div id="title">${t}</div></ytcp-entity-card>`).join("")}</div>
   </tp-yt-paper-dialog>
 </ytcp-video-pick-dialog>
 <ytcp-language-picker>
@@ -138,10 +142,16 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
   const related = document.querySelector("ytcp-button.related button, #shorts-content-links-add-button button");
   related?.addEventListener("click", () => { window.pressed.push("関連動画の追加"); show($("#pick"), true); });
   $("#search-any")?.addEventListener("keydown", () => { window.pressed.push("他のチャンネルの検索"); });
+  document.querySelectorAll("ytcp-entity-card.same").forEach((card) => {
+    const t = card.textContent.trim();
+    card.addEventListener("click", () => { window.pressed.push("候補: " + t); window.chosen = t; show($("#pick"), false); });
+  });
+  const sameResults = ${o.sameResults ? "true" : "false"};
   ($("#search-input") ?? $("#search-yours")).addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     const q = ($("#search-input") ?? $("#search-yours")).value;
     window.searched = q;
+    if (sameResults) return;
     // 実際の画面のように、検索の結果が届くまでは前の候補が残る(staleResults)
     if (staleDelay < 100) $("#results").innerHTML = "";
     for (const t of ["別の動画", "最後の1クリックは自分で"]) {
@@ -333,6 +343,28 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     const r = await press("次へ");
     assert.equal(await page.evaluate(() => (window as unknown as { chosen: string }).chosen), "最後の1クリックは自分で");
     assert.deepEqual(r.lines, ["✓ 「関連動画」(最後の1クリックは自分で): 「最後の1クリックは自分で」を選びました"]);
+  });
+
+  it("検索しても候補が前と同じままでも、どの候補も検索の語を含むなら、検索の結果とみなして選ぶ", async () => {
+    await open(studio({ sameResults: ["【3問クイズ】ことわざ", "【3問クイズ】漢字"] }), { related: "3問クイズ", subtitles: [] });
+    const r = await press("次へ");
+    assert.equal(await page.evaluate(() => (window as unknown as { searched: string }).searched), "3問クイズ");
+    assert.equal(await page.evaluate(() => (window as unknown as { chosen: string }).chosen), "【3問クイズ】ことわざ");
+    assert.match(r.lines[0]!, /^⚠ 「関連動画」\(3問クイズ\): 「【3問クイズ】ことわざ」を選びました/);
+  });
+
+  it("検索しても候補が前と同じままで、検索の語を含まない候補があれば、選ばずに知らせる", async () => {
+    await open(studio({ sameResults: ["【3問クイズ】ことわざ", "別の動画"] }), { related: "3問クイズ", subtitles: [] });
+    const r = await press("次へ");
+    assert.ok(!(await pressed()).some((p) => p.startsWith("候補: ")), "候補を押さない");
+    assert.match(r.lines[0]!, /^✗ 「関連動画」\(3問クイズ\): 「3問クイズ」で検索しましたが、候補が検索の結果に変わりませんでした/);
+  });
+
+  it("「字幕」の「追加」が押せない(動画の言語が決まっていない)なら押さず、動画の言語を選ぶよう知らせる", async () => {
+    await open(studio({ subtitlesDisabled: true }), { subtitles: [{ language: "日本語", path: "./clip.ja.srt", file: file("clip.ja.srt") }] });
+    const r = await press("次へ");
+    assert.match(r.lines[0]!, /^✗ 「字幕」\(日本語\): 「字幕」の「追加」が押せない状態です。YouTube は動画の言語を選ぶまで字幕を追加させません/);
+    assert.ok(!(await pressed()).includes("字幕の追加"));
   });
 
   it("言語を選んだあとの「確認」が ytcp-button の中の button でも、1 つとして押す", async () => {

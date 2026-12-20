@@ -204,8 +204,11 @@ export async function fillYoutubeRelated(related: YoutubeRelated): Promise<strin
     }));
     const i = pickRelatedCandidate(candidates, related);
     const sameAsQuery = related.videoId ? candidates[i]!.text?.includes(related.videoId) : norm(candidates[i]!.title) === norm(related.query);
-    // 候補が検索の前と同じまま(結果に入れ替わったか分からない)なら、md と同じものがあるときだけ選ぶ
-    if (!updated && !sameAsQuery) return `✗ ${label}: ${t("yt_related_not_updated", [related.query])}`;
+    // 候補が検索の前と同じまま(結果に入れ替わったか分からない)なら、md と同じものがあるときか、
+    // どの候補も検索の語を含むとき(動画の少ないチャンネルでは、最初の候補と検索の結果が同じになる。2026-12-20 実機)だけ選ぶ
+    const q = norm(related.query);
+    const allMatch = !related.videoId && !!q && candidates.every((c) => norm(c.title).includes(q));
+    if (!updated && !sameAsQuery && !allMatch) return `✗ ${label}: ${t("yt_related_not_updated", [related.query])}`;
     const card = cards[i]!;
     const title = candidates[i]!.title.slice(0, 60);
     try {
@@ -237,6 +240,8 @@ export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]
     if (adds.length === 0 && root) adds = buttonNear(root, YOUTUBE_ELEMENTS.subtitlesLabel, YOUTUBE_ELEMENTS.addText);
     if (adds.length === 0) return { line: `✗ ${label}: ${t("yt_sub_add_missing")}`, opened: false };
     if (adds.length > 1) return { line: `✗ ${label}: ${t("yt_sub_add_many")}`, opened: false };
+    // 動画の言語が決まっていないと、YouTube は「追加」を押せなくする(「字幕を追加する前に、動画の言語を選択してください」。2026-12-20 実機)
+    if (disabled(adds[0]!)) return { line: `✗ ${label}: ${t("yt_sub_add_disabled")}`, opened: false };
     const before = new Set(openDialogs(YOUTUBE_ELEMENTS.languageDialog));
     try {
       adds[0]!.scrollIntoView?.({ block: "center" });
