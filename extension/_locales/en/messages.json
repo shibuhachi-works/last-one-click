@@ -2724,6 +2724,9 @@
       }
     }
   },
+  "yt_sub_add_disabled": {
+    "message": "The \"Add\" button for subtitles is disabled. YouTube doesn't allow subtitles until the video language is set. Add youtube_language: to the md, or choose the video language under \"Language\" on the Details step, then add the subtitles"
+  },
   "yt_sub_editor_missing": {
     "message": "pressed \"Add\", but the subtitle screen didn't open (looked for: ytve-captions-editor-modal)"
   },

@@ -32,6 +32,8 @@ type StudioOptions = {
   staleResults?: boolean;
   /** 関連動画のダイアログに前から出ている候補(自分の動画)。検索しても同じ候補のまま変わらない(動画が少ないチャンネルで、どれも検索の語を含む。2026-12-20 実機) */
   sameResults?: string[];
+  /** 動画の言語が決まっていないので、「字幕」の「追加」が押せない(disabled・aria-disabled。2026-12-20 実機) */
+  subtitlesDisabled?: boolean;
   /** 言語を選んだあと、ytcp-button の中の「確認」を押すと字幕の画面が開く */
   langConfirm?: boolean;
   /** 字幕の画面の見出しの言語が、画面が開いてから少し遅れて出る(late)か、出ない(none) */
@@ -63,7 +65,7 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
     <ytcp-uploads-video-elements class="page" style="display:none">
       ${o.noRelated || !o.realPick ? "" : `<ytcp-shorts-content-links-picker is-upload-layout=""><div id="upload-container"><ytcp-uploads-video-element><div><h3>関連動画</h3><span>この動画に他の動画を接続します</span></div><div slot="Actions"><ytcp-button id="shorts-content-links-add-button" type="tonal"><ytcp-button-shape><button aria-label="追加"><div>追加</div></button></ytcp-button-shape></ytcp-button></div></ytcp-uploads-video-element></div></ytcp-shorts-content-links-picker>`}
       ${o.noRelated || o.realPick ? "" : `<div class="row"><div>関連動画</div><div>視聴者を別の動画に案内します</div><ytcp-button ${o.relatedId ? 'id="related-video-button"' : ""} class="related"><button>追加</button></ytcp-button></div>`}
-      ${o.noSubtitles ? "" : `<div class="row"><div>字幕を追加</div><div>字幕を追加して、より多くの視聴者に届けます</div><ytcp-button id="subtitles-button"><button>追加</button></ytcp-button></div>`}
+      ${o.noSubtitles ? "" : `<div class="row"><div>字幕を追加</div><div>字幕を追加して、より多くの視聴者に届けます</div><ytcp-button id="subtitles-button"${o.subtitlesDisabled ? ' disabled aria-disabled="true"' : ""}><button${o.subtitlesDisabled ? ' disabled aria-disabled="true"' : ""}>追加</button></ytcp-button></div>`}
       <div class="row"><div>終了画面を追加</div><ytcp-button id="endscreens-button"><button onclick="window.pressed.push('終了画面')">追加</button></ytcp-button></div>
     </ytcp-uploads-video-elements>
     <ytcp-uploads-checks class="page" style="display:none">著作権: 問題は見つかりませんでした</ytcp-uploads-checks>
@@ -356,6 +358,13 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     const r = await press("次へ");
     assert.ok(!(await pressed()).some((p) => p.startsWith("候補: ")), "候補を押さない");
     assert.match(r.lines[0]!, /^✗ 「関連動画」\(3問クイズ\): 「3問クイズ」で検索しましたが、候補が検索の結果に変わりませんでした/);
+  });
+
+  it("「字幕」の「追加」が押せない(動画の言語が決まっていない)なら押さず、動画の言語を選ぶよう知らせる", async () => {
+    await open(studio({ subtitlesDisabled: true }), { subtitles: [{ language: "日本語", path: "./clip.ja.srt", file: file("clip.ja.srt") }] });
+    const r = await press("次へ");
+    assert.match(r.lines[0]!, /^✗ 「字幕」\(日本語\): 「字幕」の「追加」が押せない状態です。YouTube は動画の言語を選ぶまで字幕を追加させません/);
+    assert.ok(!(await pressed()).includes("字幕の追加"));
   });
 
   it("言語を選んだあとの「確認」が ytcp-button の中の button でも、1 つとして押す", async () => {

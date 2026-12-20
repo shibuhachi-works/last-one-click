@@ -2724,6 +2724,9 @@
       }
     }
   },
+  "yt_sub_add_disabled": {
+    "message": "「字幕」の「追加」が押せない状態です。YouTube は動画の言語を選ぶまで字幕を追加させません。md に youtube_language: を書くか、「詳細」の「言語」で動画の言語を選んでから、字幕を入れてください"
+  },
   "yt_sub_editor_missing": {
     "message": "「追加」を押しましたが、字幕の画面が開きませんでした(探したもの: ytve-captions-editor-modal)"
   },

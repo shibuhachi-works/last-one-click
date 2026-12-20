@@ -240,6 +240,8 @@ export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]
     if (adds.length === 0 && root) adds = buttonNear(root, YOUTUBE_ELEMENTS.subtitlesLabel, YOUTUBE_ELEMENTS.addText);
     if (adds.length === 0) return { line: `✗ ${label}: ${t("yt_sub_add_missing")}`, opened: false };
     if (adds.length > 1) return { line: `✗ ${label}: ${t("yt_sub_add_many")}`, opened: false };
+    // 動画の言語が決まっていないと、YouTube は「追加」を押せなくする(「字幕を追加する前に、動画の言語を選択してください」。2026-12-20 実機)
+    if (disabled(adds[0]!)) return { line: `✗ ${label}: ${t("yt_sub_add_disabled")}`, opened: false };
     const before = new Set(openDialogs(YOUTUBE_ELEMENTS.languageDialog));
     try {
       adds[0]!.scrollIntoView?.({ block: "center" });
