@@ -490,11 +490,11 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
 
       await safeClickLike(popup, "details:has(#advanced-toggle) > summary");
       await safeClickLike(popup, "#advanced-toggle");
-      // ① の先頭に URL の欄が出て、ファイル・貼り付けはたたむ
-      assert.equal(await popup.locator("#github-url").isVisible(), true);
-      assert.equal(await popup.locator("#dropzone").isVisible(), false);
-      assert.equal(await popup.locator("#paste-fold").isVisible(), false);
-      assert.equal((await popup.locator("#step-source").textContent())?.trim(), "① 記事を読み込む");
+      // ① の先頭に URL の欄が出て、ファイル・貼り付けはたたむ(画面の切り替えを待ってから確かめる)
+      await popup.locator("#github-url").waitFor({ state: "visible", timeout: 5_000 });
+      await popup.locator("#dropzone").waitFor({ state: "hidden", timeout: 5_000 });
+      await popup.locator("#paste-fold").waitFor({ state: "hidden", timeout: 5_000 });
+      await popup.waitForFunction(() => document.getElementById("step-source")?.textContent?.trim() === "① 記事を読み込む", null, { timeout: 5_000 });
       assert.match((await popup.locator("#step-check-empty").textContent()) ?? "", /GitHub の URL を読み込むと/);
       const firstInStep = await popup.evaluate(() => {
         const h = document.getElementById("step-source");
@@ -504,17 +504,17 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
 
       // ボタンで出し入れできる
       await safeClickLike(popup, "#file-source-toggle");
-      assert.equal(await popup.locator("#dropzone").isVisible(), true);
-      assert.equal(await popup.locator("#paste-fold").isVisible(), true);
+      await popup.locator("#dropzone").waitFor({ state: "visible", timeout: 5_000 });
+      await popup.locator("#paste-fold").waitFor({ state: "visible", timeout: 5_000 });
       assert.equal(await popup.locator("#file-source-toggle").getAttribute("aria-expanded"), "true");
       await safeClickLike(popup, "#file-source-toggle");
-      assert.equal(await popup.locator("#dropzone").isVisible(), false);
+      await popup.locator("#dropzone").waitFor({ state: "hidden", timeout: 5_000 });
 
       // 開き直しても、上級者向けなら URL の欄から打てる
       await popup.reload();
       await popup.waitForFunction(() => (document.getElementById("advanced-toggle") as HTMLInputElement | null)?.checked === true);
       await popup.waitForFunction(() => document.activeElement?.id === "github-url", null, { timeout: 5_000 });
-      assert.equal(await popup.locator("#dropzone").isVisible(), false);
+      await popup.locator("#dropzone").waitFor({ state: "hidden", timeout: 5_000 });
     } finally {
       // ほかのテストのために、上級者向けを切って戻す
       await popup.evaluate(async () => {
