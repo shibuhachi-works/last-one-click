@@ -11,7 +11,12 @@ import { YOUTUBE_LANGUAGES, youtubeLanguageCode, youtubeLanguageNames, type Yout
 /** md の front matter で、サービスのキャプションに使う項目の名前(note には入れない) */
 export const SNS_FRONT_MATTER_KEYS = [
   "x",
+  // X の投票(選択肢 2〜4 個)と期間(1d・2h30m・30m など)。投稿の画面の「投票を追加」で開いた欄に入れる(shared/sns-x.ts)
+  "x_poll",
+  "x_poll_duration",
   "threads",
+  // Threads のアンケート(選択肢 2〜4 個)。投稿の画面の「アンケートを追加」で開いた欄に入れる(shared/sns-threads.ts)
+  "threads_poll",
   "youtube_title",
   "youtube",
   "youtube_tags",
@@ -400,6 +405,9 @@ export type SnsSteps = {
  *   項目がもう出ていれば trigger は押さない
  * - language: menu と同じく、ボタン(trigger)で開く項目から 1 つ押す。md の値は言語コード(ja・en・pt-BR など)か、Studio に出る言語の名前で、
  *   shared/youtube-languages.ts の一覧で引き、その言語の Studio に出る名前(日本語・英語の画面)の項目を押す(YouTube の「動画の言語」)
+ * - poll: 投票(X の投票・Threads のアンケート)。選択肢の欄(inputs)が出ていなければ、開くボタン(trigger)を 1 回押し、md の選択肢(「,」区切りか [a, b])を
+ *   上の欄から順に入れる。欄が足りなければ「選択肢を追加」(addChoice)を押す(Threads は、入れると次の欄が出る)。duration があれば、期間の
+ *   プルダウン(select。日・時間・分)を md の期間に合わせる(押さずに値を変える)。選択肢は minChoices〜maxChoices 個、1 個 maxLength 文字まで
  * - image: ファイルを選ぶ欄(input type=file。隠れていてもよい)に、md に書いた場所の画像を入れる(YouTube のサムネイル)。
  *   クリックはしない(ファイルを選ぶ画面は開かない)。画像は、ポップアップが md と一緒に受け取った画像から探して渡す
  */
@@ -419,6 +427,23 @@ export type SnsSetting =
   | { key: SnsFrontMatterKey; label: string; labelEn?: string; kind: "checklist"; trigger: string[]; dialog: string[]; done: { selectors: string[]; text: string[] } }
   | { key: SnsFrontMatterKey; label: string; labelEn?: string; kind: "image"; selectors: string[] }
   | { key: SnsFrontMatterKey; label: string; labelEn?: string; kind: "language"; trigger: string[]; scope: string[] }
+  | {
+      key: SnsFrontMatterKey;
+      label: string;
+      labelEn?: string;
+      kind: "poll";
+      /** 投票の欄を開くボタン */
+      trigger: string[];
+      /** 選択肢の欄(上から順に入れる) */
+      inputs: string[];
+      /** 欄を 1 つ足すボタン(無いサービスは、入れると次の欄が出る) */
+      addChoice?: string[];
+      minChoices: number;
+      maxChoices: number;
+      maxLength: number;
+      /** 期間。key の値(1d・2h30m など)を、日・時間・分のプルダウンに入れる */
+      duration?: { key: SnsFrontMatterKey; days: string[]; hours: string[]; minutes: string[] };
+    }
   | {
       key: SnsFrontMatterKey;
       label: string;
@@ -449,7 +474,42 @@ export type SnsSettingRequest =
    * ids は項目の test-id(YouTube の言語の一覧は、項目の test-id が言語コード)。あれば、文字より先に test-id が同じ項目を探す
    */
   | { kind: "menu"; label: string; trigger: string[]; scope: string[]; texts: string[]; ids?: string[] }
+  /** duration は分で数えた期間と、日・時間・分のプルダウン(md に期間が無ければ無い) */
+  | {
+      kind: "poll";
+      label: string;
+      trigger: string[];
+      inputs: string[];
+      addChoice?: string[];
+      choices: string[];
+      duration?: { minutes: number; days: string[]; hours: string[]; minuteSelectors: string[] };
+    }
+  /** 投票の選択肢の数・長さ、期間の書き方が合わない(ページでは何もしない) */
+  | { kind: "badPoll"; label: string }
   | { kind: "invalid"; label: string };
+
+/** 投票の期間の上限と下限(分。X は 5 分〜7 日) */
+export const POLL_MIN_MINUTES = 5;
+export const POLL_MAX_MINUTES = 7 * 24 * 60;
+
+/**
+ * 投票の期間(1d・2h30m・30m・1日・3時間・30分 など。組み合わせてよい)を分にする。書き方が違うか、5 分〜7 日の外なら undefined。
+ * 単位の無い数は、日か時間か分からないので受けない
+ */
+export function parsePollDuration(value: string): number | undefined {
+  const v = value.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, "");
+  if (!v) return undefined;
+  const unit: Record<string, number> = { d: 1440, day: 1440, days: 1440, 日: 1440, h: 60, hour: 60, hours: 60, 時間: 60, m: 1, min: 1, mins: 1, minute: 1, minutes: 1, 分: 1 };
+  const re = /(\d+)(days?|d|日|hours?|h|時間|minutes?|mins?|min|m|分)/gy;
+  let total = 0;
+  let pos = 0;
+  for (let m = re.exec(v); m; m = re.exec(v)) {
+    total += Number(m[1]) * unit[m[2]!]!;
+    pos = re.lastIndex;
+  }
+  if (pos !== v.length || total < POLL_MIN_MINUTES || total > POLL_MAX_MINUTES) return undefined;
+  return total;
+}
 
 /** はい・いいえの値の書き方のゆれを、choices の名前にそろえる(YAML の true/false・yes/no も受ける) */
 export function normalizeChoice(value: string): string {
@@ -554,6 +614,28 @@ export function snsSettingRequests(
             : { kind: "invalid", label: setting.label },
         };
       }
+      if (setting.kind === "poll") {
+        const choices = splitNames(value);
+        const tooLong = choices.some((c) => [...c].length > setting.maxLength);
+        const durationText = setting.duration ? (texts[setting.duration.key] ?? "").trim() : "";
+        const minutes = durationText ? parsePollDuration(durationText) : undefined;
+        if (choices.length < setting.minChoices || choices.length > setting.maxChoices || tooLong || (durationText && minutes === undefined)) {
+          return { setting, request: { kind: "badPoll", label: setting.label } };
+        }
+        const d = setting.duration;
+        return {
+          setting,
+          request: {
+            kind: "poll",
+            label: setting.label,
+            trigger: setting.trigger,
+            inputs: setting.inputs,
+            ...(setting.addChoice ? { addChoice: setting.addChoice } : {}),
+            choices,
+            ...(d && minutes !== undefined ? { duration: { minutes, days: d.days, hours: d.hours, minuteSelectors: d.minutes } } : {}),
+          },
+        };
+      }
       if (setting.kind === "switch") {
         const v = normalizeChoice(value);
         return {
@@ -600,7 +682,21 @@ export function matchesService(service: Pick<SnsService, "hosts">, url: string |
  * 欄・設定 1 つの結果。missingItem は一覧(checklist)に md の名前の項目が無かった(ほかの名前には入れた)、
  * pressDone は一覧にチェックを入れたが「完了」で閉じられなかった(ダイアログは開いたまま)
  */
-export type SnsFieldResult = "filled" | "notFound" | "many" | "notEmpty" | "failed" | "invalid" | "missingItem" | "pressDone" | "missingFile" | "wrongType";
+export type SnsFieldResult =
+  | "filled"
+  | "notFound"
+  | "many"
+  | "notEmpty"
+  | "failed"
+  | "invalid"
+  | "missingItem"
+  | "pressDone"
+  | "missingFile"
+  | "wrongType"
+  /** 投票の選択肢の数・長さ、期間の書き方が合わない */
+  | "badPoll"
+  /** 投票を開くボタンが押せない(X は画像・動画を付けた投稿に投票を付けられない) */
+  | "pollDisabled";
 
 /** ページに渡す、欄 1 つ分の指示 */
 export type SnsFillRequest = { selectors: string[]; text: string; replace: boolean };
@@ -977,6 +1073,10 @@ export function problemOf(f: ShownField, result: SnsFieldResult): string {
       return t("sns_field_wrong_type", [label]);
     case "pressDone":
       return t("sns_field_press_done", [label]);
+    case "badPoll":
+      return t("sns_field_bad_poll", [label]);
+    case "pollDisabled":
+      return t("sns_field_poll_disabled", [label]);
     default:
       return t("sns_field_failed", [label]);
   }

@@ -1865,6 +1865,22 @@
       }
     }
   },
+  "sns_field_bad_poll": {
+    "message": "「$L$」の書き方が合いません(選択肢は 2〜4 個、1 個 25 文字まで。期間は 1d・2h30m・30m のように、5 分〜7 日で書いてください)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_poll_disabled": {
+    "message": "「$L$」を付けるボタンが押せない状態です。画像・動画を付けた投稿には投票を付けられないことがあります。投票は動画を付けない投稿(返信など)に付けてください",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
   "sns_field_filled": {
     "message": "「$L$」に入れました",
     "placeholders": {

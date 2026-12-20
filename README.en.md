@@ -102,12 +102,14 @@ The filling flow, detailed rules for values, and character limits are in [templa
 | Key | Description |
 |---|---|
 | `x` | The caption for X. Filled into the post field |
+| `x_poll`, `x_poll_duration` | X poll (from v0.2.5). 2 to 4 choices as `[a, b]` (up to 25 characters each). It presses "Add poll" and fills the choices. The duration is like `1d`, `2h30m` or `30m`, between 5 minutes and 7 days (if omitted, X's default of 1 day). A post with images or a video can't take a poll (put it in a reply or another post) |
 
 #### Threads
 
 | Key | Description |
 |---|---|
 | `threads` | The text of the Threads post (up to 500 characters). If the field already has text, it stops without erasing it |
+| `threads_poll` | Threads poll (from v0.2.5). 2 to 4 choices as `[a, b]` (up to 25 characters each). It presses "Add a poll" and fills the choices |
 
 #### YouTube
 

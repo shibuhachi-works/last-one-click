@@ -1865,6 +1865,22 @@
       }
     }
   },
+  "sns_field_bad_poll": {
+    "message": "\"$L$\" isn't written the right way (2 to 4 choices, up to 25 characters each; write the duration like 1d, 2h30m or 30m, between 5 minutes and 7 days)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_poll_disabled": {
+    "message": "The button to add \"$L$\" can't be pressed. A post with images or a video may not take a poll; add the poll to a post without a video (such as a reply)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
   "sns_field_filled": {
     "message": "Filled \"$L$\"",
     "placeholders": {

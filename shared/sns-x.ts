@@ -1,4 +1,4 @@
-// ショート動画の投稿(#258): X。投稿の欄に、md の x: の文を入れる
+// ショート動画の投稿(#258): X。投稿の欄に、md の x: の文を入れる。x_poll: があれば投票を付けて選択肢を入れる(「ポストする」は押さない)
 import type { SnsService } from "./sns.js";
 
 /** X の 1 つの投稿の上限(半角の文字数で数えた重み。全角は 2、URL は 23。X の有料プランでは長く書ける) */
@@ -46,6 +46,28 @@ export const X_SERVICE: SnsService = {
     },
     namePrefix: "@",
   },
+  settings: [
+    {
+      // 投票(#…)。セレクタは、X の画面の data-testid(createPollButton など)と、ボタンの名前から決めた。実機でまだ確かめていない。
+      // 当たらなかったら、実機で保存した画面の HTML から足す(古いものは消さない)。X は画像・動画を付けた投稿に投票を付けられない
+      key: "x_poll",
+      label: "投票",
+      labelEn: "Poll",
+      kind: "poll",
+      trigger: ['[data-testid="createPollButton"]', 'button[aria-label="投票を追加"]', 'button[aria-label="Add poll"]'],
+      inputs: ['input[name^="Choice"]', 'input[placeholder^="選択肢"]', 'input[placeholder^="Choice"]'],
+      addChoice: ['[data-testid="addPollChoice"]', '[aria-label="選択肢を追加"]', '[aria-label="Add a choice"]'],
+      minChoices: 2,
+      maxChoices: 4,
+      maxLength: 25,
+      duration: {
+        key: "x_poll_duration",
+        days: ['[data-testid="selectPollDays"]', 'select[id*="Days" i]'],
+        hours: ['[data-testid="selectPollHours"]', 'select[id*="Hours" i]'],
+        minutes: ['[data-testid="selectPollMinutes"]', 'select[id*="Minutes" i]'],
+      },
+    },
+  ],
   postLabel: "ポストする",
   postLabelEn: "Post",
   openHint: "投稿の画面(ホームの上の欄か「ポストする」で開く画面)だけを開いてから、もう一度押してください。",

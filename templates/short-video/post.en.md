@@ -7,6 +7,11 @@ title: Sample short video post             # For your own reference (not posted 
 # Captions. Wrap any text that contains "#" in "..." (otherwise everything after " #" is dropped as a YAML comment)
 x: "Caption for X #LastOneClick"
 threads: "Text for Threads #LastOneClick"
+# X poll and Threads poll (from v0.2.5). 2 to 4 choices, up to 25 characters each. The extension opens the poll and fills the choices (it doesn't press Post).
+# X can't attach a poll to a post with images or a video, so if you attach a video, put the poll in another post (such as a reply)
+x_poll: [Yes, No]
+x_poll_duration: 1d                       # X poll duration: like 1d, 2h30m or 30m, between 5 minutes and 7 days (if omitted, X's default of 1 day)
+threads_poll: [Yes, No]
 youtube_title: "YouTube title #Shorts"
 youtube: |
   YouTube description. For multiple lines, write "youtube: |" and indent the lines below it.
