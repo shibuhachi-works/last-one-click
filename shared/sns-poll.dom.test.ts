@@ -22,7 +22,8 @@ function settingsScript(): string {
 const options = (n: number, selected: number) => Array.from({ length: n }, (_, i) => `<option value="${i}" ${i === selected ? "selected" : ""}>${i}</option>`).join("");
 
 // X の「ポストする」の画面。「投票を追加」で選択肢 2 つと期間のプルダウンが出る。「選択肢を追加」で 4 つまで増える
-const xPage = (opts: { disabled?: boolean; inline?: boolean } = {}) => `<!doctype html><html><body>
+const xPage = (opts: { disabled?: boolean; inline?: boolean; homePollOpen?: boolean } = {}) => `<!doctype html><html><body>
+${opts.homePollOpen ? '<div class="home"><div data-testid="tweetTextarea_0" contenteditable="true"></div><div id="home-poll"><input name="Choice1" value="前の1"><input name="Choice2" value="前の2"><button data-testid="addPollChoice" aria-label="選択肢を追加" onclick="window.pressed.push(\'home-add\')">+</button></div></div>' : ""}
 ${opts.inline ? '<div class="home"><div data-testid="tweetTextarea_0" contenteditable="true"></div><button data-testid="createPollButton" aria-label="投票を追加" onclick="window.pressed.push(\'home-poll\')">p</button></div>' : ""}
 <div role="dialog" aria-modal="true">
   <div data-testid="tweetTextarea_0" contenteditable="true"></div>
@@ -135,6 +136,16 @@ describe("fillSnsSettings: X の投票・Threads のアンケート(DOM)", () =>
     assert.deepEqual(r.results, ["filled"]);
     assert.deepEqual(r.values, ["A", "B"]);
     assert.deepEqual(r.pressed, []);
+  });
+
+  it("X: 後ろのホームで投票が開いていても、前の画面の「投票を追加」を押して前の画面に入れる(後ろの選択肢は変えない)", async () => {
+    const r = await run(X_SERVICE, xPage({ homePollOpen: true }), { x_poll: "[A, B, C]" });
+    assert.deepEqual(r.results, ["filled"]);
+    assert.deepEqual(r.values, ["A", "B", "C"]);
+    assert.deepEqual(r.clicks, ["投票を追加", "選択肢を追加"]);
+    assert.deepEqual(r.pressed, []);
+    const home = await page.evaluate(() => Array.from(document.querySelectorAll("#home-poll input")).map((i) => (i as HTMLInputElement).value));
+    assert.deepEqual(home, ["前の1", "前の2"]);
   });
 
   it("X: 投票がもう開いていれば「投票を追加」は押さず、多く残った選択肢は空にする", async () => {

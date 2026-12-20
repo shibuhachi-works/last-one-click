@@ -1,6 +1,8 @@
 // X の投票(x_poll・x_poll_duration)と Threads のアンケート(threads_poll)の、md の値の読み方
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { parse as parseYaml } from "yaml";
+import { parseFrontMatter } from "./article.js";
 import { parsePollDuration, problemOf, snsSettingRequests } from "./sns.js";
 import { X_SERVICE } from "./sns-x.js";
 import { THREADS_SERVICE } from "./sns-threads.js";
@@ -55,6 +57,17 @@ describe("snsSettingRequests: 投票", () => {
     assert.deepEqual(kinds({ x_poll: `[${"あ".repeat(26)}, b]` }), ["badPoll"]);
     assert.deepEqual(kinds({ x_poll: `[${"あ".repeat(25)}, b]` }), ["poll"]);
     assert.deepEqual(kinds({ x_poll: "[a, b]", x_poll_duration: "8d" }), ["badPoll"]);
+  });
+
+  it("md の配列の選択肢は、中に「、」「,」があっても 1 つの選択肢のまま(front matter から読む)", () => {
+    const md = '---\ntitle: t\nx_poll: ["赤、青", "その他, 未定"]\nthreads_poll: ["A、B", "C", "D", "E"]\n---\n本文\n';
+    const sns = parseFrontMatter(md, parseYaml).data.sns ?? {};
+    const [x] = snsSettingRequests(X_SERVICE, sns);
+    assert.equal(x!.request.kind, "poll");
+    if (x!.request.kind === "poll") assert.deepEqual(x!.request.choices, ["赤、青", "その他, 未定"]);
+    const [th] = snsSettingRequests(THREADS_SERVICE, sns);
+    assert.equal(th!.request.kind, "poll");
+    if (th!.request.kind === "poll") assert.deepEqual(th!.request.choices, ["A、B", "C", "D", "E"]);
   });
 
   it("Threads: 選択肢を読む(期間は持たない)", () => {

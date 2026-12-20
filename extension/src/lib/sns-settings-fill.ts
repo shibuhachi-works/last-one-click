@@ -360,12 +360,14 @@ async function fillChecklist(req: Extract<SnsSettingRequest, { kind: "checklist"
 }
 
 /**
- * 前に開いているダイアログ(aria-modal)の中で当たるものがあれば、それだけにする。X は「ポストする」で開く画面の後ろに、
- * ホームの上の欄(と投票のボタン)が残るため(shared/sns.ts の fillSnsFields と同じ考え)
+ * 入れる先の投稿画面。前に開いているダイアログ(aria-modal。重なっていれば後ろに書かれた、いちばん前のもの)があればその中だけ、
+ * 無ければページ全体。X は「ポストする」で開く画面の後ろに、ホームの上の欄(と、開いた投票)が残る。前の画面に選択肢がまだ無くても、
+ * 後ろの投票に入れないよう、選択肢の有無より先に決める(本文も前の画面に入る。shared/sns.ts の fillSnsFields)
  */
-function preferModal(els: HTMLElement[]): HTMLElement[] {
-  const inModal = els.filter((e) => e.closest('[aria-modal="true"]'));
-  return inModal.length ? inModal : els;
+function pollScope(): (els: HTMLElement[]) => HTMLElement[] {
+  const modals = findAll(['[aria-modal="true"]']);
+  const front = modals.filter((m) => !modals.some((o) => o !== m && m.contains(o))).at(-1);
+  return (els) => (front ? els.filter((e) => front.contains(e)) : els);
 }
 
 /** 押せる要素にする(当たったのがアイコン(svg)なら、囲んでいるボタン) */
@@ -396,8 +398,8 @@ function setFieldText(el: HTMLElement, text: string): void {
 const fieldText = (el: HTMLElement) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : (el.textContent ?? ""));
 
 /** プルダウン(select)の値を変える(押さない)。React の画面にも伝わるよう、値を入れて change を起こす */
-function setSelect(selectors: string[], value: number): boolean {
-  const [sel] = preferModal(findAll(selectors));
+function setSelect(selectors: string[], value: number, scope: (els: HTMLElement[]) => HTMLElement[]): boolean {
+  const [sel] = scope(findAll(selectors));
   if (!(sel instanceof HTMLSelectElement)) return false;
   const v = String(value);
   if (sel.value === v) return true;
@@ -414,9 +416,10 @@ function setSelect(selectors: string[], value: number): boolean {
  * 開くボタンが押せない(X は画像・動画を付けた投稿に投票を付けられない)なら、押さずに "pollDisabled"
  */
 async function fillPoll(req: Extract<SnsSettingRequest, { kind: "poll" }>): Promise<SnsFieldResult> {
-  const inputs = () => preferModal(findAll(req.inputs));
+  const scope = pollScope();
+  const inputs = () => scope(findAll(req.inputs));
   if (inputs().length === 0) {
-    const triggers = [...new Set(preferModal(findAll(req.trigger)).map(pressable))].filter((t): t is HTMLElement => t !== null);
+    const triggers = [...new Set(scope(findAll(req.trigger)).map(pressable))].filter((t): t is HTMLElement => t !== null);
     if (triggers.length === 0) return "notFound";
     if (triggers.length > 1) return "many";
     if (isDisabled(triggers[0]!)) return "pollDisabled";
@@ -431,7 +434,7 @@ async function fillPoll(req: Extract<SnsSettingRequest, { kind: "poll" }>): Prom
   for (let n = 0; n < req.choices.length; n++) {
     let list = inputs();
     if (list.length <= n && req.addChoice) {
-      const [add] = preferModal(findAll(req.addChoice)).map(pressable);
+      const [add] = scope(findAll(req.addChoice)).map(pressable);
       if (add && !isDisabled(add)) {
         try {
           safeClick(add, `投稿画面の「${req.label}」の選択肢を追加するボタン`);
@@ -454,9 +457,9 @@ async function fillPoll(req: Extract<SnsSettingRequest, { kind: "poll" }>): Prom
   if (req.duration) {
     const m = req.duration.minutes;
     const ok =
-      setSelect(req.duration.days, Math.floor(m / 1440)) &&
-      setSelect(req.duration.hours, Math.floor((m % 1440) / 60)) &&
-      setSelect(req.duration.minuteSelectors, m % 60);
+      setSelect(req.duration.days, Math.floor(m / 1440), scope) &&
+      setSelect(req.duration.hours, Math.floor((m % 1440) / 60), scope) &&
+      setSelect(req.duration.minuteSelectors, m % 60, scope);
     if (!ok) return "failed";
   }
   return "filled";
