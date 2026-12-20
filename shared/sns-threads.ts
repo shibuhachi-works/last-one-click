@@ -31,6 +31,29 @@ export const THREADS_SERVICE: SnsService = {
     fromJsonObject: { selector: 'script[type="application/json"]', key: "viewer", nameKey: "username", iconKey: "profile_picture_url" },
     namePrefix: "@",
   },
+  settings: [
+    {
+      // アンケート。投稿の画面(dialog)の「アンケートを追加」で、選択肢の欄(はい・いいえ・別の選択肢を追加)が出て、入れると次の欄が出る。
+      // セレクタはボタンの名前と欄の placeholder から決めた。実機でまだ確かめていない。当たらなかったら、実機で保存した画面の HTML から足す
+      key: "threads_poll",
+      label: "アンケート",
+      labelEn: "Poll",
+      kind: "poll",
+      trigger: [
+        'div[role="dialog"] [aria-label="アンケートを追加"]',
+        'div[role="dialog"] [aria-label="アンケート"]',
+        'div[role="dialog"] [aria-label="Add a poll"]',
+        'div[role="dialog"] [aria-label="Poll"]',
+      ],
+      inputs: [
+        'div[role="dialog"] input[placeholder="はい"], div[role="dialog"] input[placeholder="いいえ"], div[role="dialog"] input[placeholder="別の選択肢を追加"]',
+        'div[role="dialog"] input[placeholder="Yes"], div[role="dialog"] input[placeholder="No"], div[role="dialog"] input[placeholder="Add another option"]',
+      ],
+      minChoices: 2,
+      maxChoices: 4,
+      maxLength: 25,
+    },
+  ],
   postLabel: "投稿",
   postLabelEn: "Post",
   // 投稿の画面の右下の「投稿」に知らせが重なるので、入れ終えた知らせはたたんで出す(印を押すと開く)

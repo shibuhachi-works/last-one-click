@@ -202,6 +202,9 @@ export async function fetchArticleMarkdown(
  * - price は正の整数(`300` / `"300"`)だけ。ほかの値は止めずに priceError / priceRaw に残す(ほかの項目は読む)
  * front matter が無ければ data は空で、content は入力のまま。YAML として読めなければエラー。
  */
+/** md の配列を、要素の中の「,」「、」で分けないよう JSON の形で渡す項目 */
+const JSON_ARRAY_KEYS: readonly string[] = ["youtube_playlists", "x_poll", "threads_poll"];
+
 export function parseFrontMatter(md: string, parseYaml: YamlParse): { data: FrontMatter; content: string } {
   // 空の front matter("---" の直後に "---")も直後の区切り行で閉じる(?? で「ブロックなし」を先に試す)
   const m = md.match(/^---\r?\n(?:([\s\S]*?)\r?\n)??---\r?\n?/);
@@ -237,10 +240,10 @@ export function parseFrontMatter(md: string, parseYaml: YamlParse): { data: Fron
   if (noteAccount) data.noteAccount = noteAccount;
   for (const key of SNS_FRONT_MATTER_KEYS) {
     // タグは [a, b] の配列でも書ける(「,」でつないで渡し、shared/sns.ts の splitTags で分ける)。
-    // 再生リストの名前は「,」「、」を含むことがあるので、配列は JSON の形で渡し、splitNames で要素のまま分ける
+    // 再生リストの名前・投票の選択肢は「,」「、」を含むことがあるので、配列は JSON の形で渡し、splitNames で要素のまま分ける
     const raw = obj[key];
     const items = Array.isArray(raw) ? raw.map((x) => scalarToString(x)?.trim() ?? "").filter(Boolean) : undefined;
-    const v = (items ? (key === "youtube_playlists" ? JSON.stringify(items) : items.join(", ")) : scalarToString(raw))?.trim();
+    const v = (items ? (JSON_ARRAY_KEYS.includes(key) ? JSON.stringify(items) : items.join(", ")) : scalarToString(raw))?.trim();
     if (v) (data.sns ??= {})[key] = v;
   }
   // youtube_translations のほか、youtube_title_en・youtube_en のような言語コードの形でも書ける(同じ言語は youtube_translations が先)

@@ -4,7 +4,18 @@
 // 動画は人が選ぶ。投稿のボタンは押さない。設定(タグ・ラジオボタンなど)は sns-settings.js の中で safeClick を通して押す
 import { parse as parseYaml } from "yaml";
 import { parseFrontMatter } from "../../../../shared/article";
-import { postLabelOf, readSnsAccount, shownLabel, snsRequests, snsSettingRequests, type SnsAccount, type SnsService } from "../../../../shared/sns";
+import {
+  postLabelOf,
+  readSnsAccount,
+  shownLabel,
+  snsRequests,
+  snsSettingRequests,
+  type SnsAccount,
+  type SnsFrontMatterKey,
+  type SnsService,
+  type SnsSetting,
+  type SnsSettingRequest,
+} from "../../../../shared/sns";
 import { snsServiceForUrl } from "../../../../shared/sns-services";
 import type { YoutubeTranslations } from "../../../../shared/sns-youtube-translations";
 import { $, accountRow, setStatus } from "./dom";
@@ -91,12 +102,20 @@ async function readAccount(tabId: number, service: SnsService) {
 /** 入れているあいだか(続けて押すと、欄に文が 2 回入ることがあるため、押せなくしておく) */
 let filling = false;
 
+/** ② に出す設定の値。投票は選択肢を「 / 」でつなぎ、期間があれば後ろに付ける(md の [a, b] の形のままでは読みにくいため) */
+function settingSummary(setting: SnsSetting, request: SnsSettingRequest, texts: Partial<Record<SnsFrontMatterKey, string>>): string {
+  const raw = texts[setting.key] ?? "";
+  if (setting.kind !== "poll" || request.kind !== "poll") return raw;
+  const duration = setting.duration ? (texts[setting.duration.key] ?? "").trim() : "";
+  return `${request.choices.join(" / ")}${duration ? ` (${duration})` : ""}`;
+}
+
 /** ② に出す、そのサービスに入る文と設定(md に無ければ、何を書けばよいか) */
 export function snsSummaryNodes(service: SnsService): Node[] {
   const texts = snsTexts();
   const rows: [string, string][] = [
     ...snsRequests(service, texts).map((r): [string, string] => [shownLabel(r.field), r.request.text]),
-    ...snsSettingRequests(service, texts).map((r): [string, string] => [shownLabel(r.setting), texts[r.setting.key] ?? ""]),
+    ...snsSettingRequests(service, texts).map((r): [string, string] => [shownLabel(r.setting), settingSummary(r.setting, r.request, texts)]),
   ];
   // YouTube の、ほかの言語のタイトルと説明は、言語の名前だけを並べる(「字幕」で開いたダイアログに、その言語のものを入れる)
   const translations = translationsFor(service);

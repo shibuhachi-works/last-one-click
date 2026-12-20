@@ -16,6 +16,9 @@ thumbnail: ./thumbnail.png       # 省略可。GitHub から読み込むとき�
 # (ハッシュタグ「#…」を含む文は "…" で囲む。囲まないと「 #」から後ろがコメントになって消える。複数行は「x: |」の次の行から字下げして書く)
 x: "X に投稿するときのキャプション #LastOneClick"
 threads: "Threads に投稿するときの文 #LastOneClick"
+x_poll: [はい, いいえ]                    # X の投票(v0.2.5 から)。選択肢 2〜4 個、1 個 25 文字まで。画像・動画を付けた投稿には付けられない
+x_poll_duration: 1d                      # X の投票の期間(v0.2.5 から)。1d・2h30m・30m のように、5 分〜7 日
+threads_poll: [はい, いいえ]              # Threads のアンケート(v0.2.5 から)。選択肢 2〜4 個、1 個 25 文字まで
 youtube_title: YouTube のタイトル
 youtube: YouTube の説明
 youtube_tags: [LastOneClick, 個人開発]   # YouTube のタグ(「すべて表示」の中の欄に 1 つずつ入る)

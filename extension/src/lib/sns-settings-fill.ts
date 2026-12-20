@@ -5,6 +5,7 @@
 // - もう選ばれているラジオボタン・もう入っているタグは、そのままにする(押さない・重ねない)
 // - 動画の言語(menu)は、プルダウンを開くボタンと md の言語の項目だけを押す
 // - 再生リスト(checklist)は、ダイアログを開くボタン・md の名前のチェックボックス・「完了」だけを押す。チェックを外すことはしない
+// - 投票(poll)は、投票を開くボタンと「選択肢を追加」だけを押す。選択肢は欄に値を入れ、期間はプルダウンの値を変える(押さない)
 import type { SnsExpand, SnsFieldResult, SnsImageFile, SnsSettingRequest } from "../../../shared/sns";
 import {
   YOUTUBE_SUBTITLE_FILE_INPUT,
@@ -358,6 +359,112 @@ async function fillChecklist(req: Extract<SnsSettingRequest, { kind: "checklist"
   return missing ? "missingItem" : "filled";
 }
 
+/**
+ * 入れる先の投稿画面。前に開いているダイアログ(aria-modal。重なっていれば後ろに書かれた、いちばん前のもの)があればその中だけ、
+ * 無ければページ全体。X は「ポストする」で開く画面の後ろに、ホームの上の欄(と、開いた投票)が残る。前の画面に選択肢がまだ無くても、
+ * 後ろの投票に入れないよう、選択肢の有無より先に決める(本文も前の画面に入る。shared/sns.ts の fillSnsFields)
+ */
+function pollScope(): (els: HTMLElement[]) => HTMLElement[] {
+  const modals = findAll(['[aria-modal="true"]']);
+  const front = modals.filter((m) => !modals.some((o) => o !== m && m.contains(o))).at(-1);
+  return (els) => (front ? els.filter((e) => front.contains(e)) : els);
+}
+
+/** 押せる要素にする(当たったのがアイコン(svg)なら、囲んでいるボタン) */
+function pressable(el: Element): HTMLElement | null {
+  return (el.closest('[role="button"], button') as HTMLElement | null) ?? (el instanceof HTMLElement ? el : null);
+}
+
+const isDisabled = (el: HTMLElement) => el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true";
+
+/** 欄に値を入れる(input・textarea は値を入れて input を起こす。書ける欄(contenteditable)は中を選んで insertText) */
+function setFieldText(el: HTMLElement, text: string): void {
+  el.focus();
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    const proto = el instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, text);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const sel = getSelection();
+  sel?.removeAllRanges();
+  sel?.addRange(range);
+  document.execCommand("insertText", false, text);
+}
+
+const fieldText = (el: HTMLElement) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : (el.textContent ?? ""));
+
+/** プルダウン(select)の値を変える(押さない)。React の画面にも伝わるよう、値を入れて change を起こす */
+function setSelect(selectors: string[], value: number, scope: (els: HTMLElement[]) => HTMLElement[]): boolean {
+  const [sel] = scope(findAll(selectors));
+  if (!(sel instanceof HTMLSelectElement)) return false;
+  const v = String(value);
+  if (sel.value === v) return true;
+  if (!Array.from(sel.options).some((o) => o.value === v)) return false;
+  Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(sel, v);
+  sel.dispatchEvent(new Event("input", { bubbles: true }));
+  sel.dispatchEvent(new Event("change", { bubbles: true }));
+  return sel.value === v;
+}
+
+/**
+ * 投票(X の投票・Threads のアンケート)。選択肢の欄が無ければ、開くボタンを 1 回押して出るのを待つ。md の選択肢を上の欄から順に入れ、
+ * 欄が足りなければ「選択肢を追加」を押す(無いサービスは、入れると次の欄が出るのを待つ)。期間はプルダウンの値を変える。
+ * 開くボタンが押せない(X は画像・動画を付けた投稿に投票を付けられない)なら、押さずに "pollDisabled"
+ */
+async function fillPoll(req: Extract<SnsSettingRequest, { kind: "poll" }>): Promise<SnsFieldResult> {
+  const scope = pollScope();
+  const inputs = () => scope(findAll(req.inputs));
+  if (inputs().length === 0) {
+    const triggers = [...new Set(scope(findAll(req.trigger)).map(pressable))].filter((t): t is HTMLElement => t !== null);
+    if (triggers.length === 0) return "notFound";
+    if (triggers.length > 1) return "many";
+    if (isDisabled(triggers[0]!)) return "pollDisabled";
+    try {
+      safeClick(triggers[0]!, `投稿画面の「${req.label}」`);
+    } catch {
+      return "failed";
+    }
+    for (let i = 0; i < 20 && inputs().length === 0; i++) await wait(100);
+    if (inputs().length === 0) return "failed";
+  }
+  for (let n = 0; n < req.choices.length; n++) {
+    let list = inputs();
+    if (list.length <= n && req.addChoice) {
+      const [add] = scope(findAll(req.addChoice)).map(pressable);
+      if (add && !isDisabled(add)) {
+        try {
+          safeClick(add, `投稿画面の「${req.label}」の選択肢を追加するボタン`);
+        } catch {
+          return "failed";
+        }
+      }
+    }
+    for (let i = 0; i < 10 && list.length <= n; i++) {
+      await wait(100);
+      list = inputs();
+    }
+    const el = list[n];
+    if (!el) return "failed";
+    if (fieldText(el) !== req.choices[n]) setFieldText(el, req.choices[n]!);
+    if (fieldText(el) !== req.choices[n]) return "failed";
+  }
+  // 前に入れた選択肢が md より多く残っていれば、空にする(3・4 個目は空でよい)
+  for (const el of inputs().slice(req.choices.length)) if (fieldText(el) !== "") setFieldText(el, "");
+  if (req.duration) {
+    const m = req.duration.minutes;
+    const ok =
+      setSelect(req.duration.days, Math.floor(m / 1440), scope) &&
+      setSelect(req.duration.hours, Math.floor((m % 1440) / 60), scope) &&
+      setSelect(req.duration.minuteSelectors, m % 60, scope);
+    if (!ok) return "failed";
+  }
+  return "filled";
+}
+
 /** 設定を順に入れる。設定ごとに結果を返す(SnsFieldResult)。この中でだけ、投稿画面の SNS_FORBID も押さない */
 export function fillSnsSettings(requests: SnsSettingRequest[], expand?: SnsExpand): Promise<SnsFieldResult[]> {
   return withForbid(SNS_FORBID, async () => {
@@ -365,6 +472,8 @@ export function fillSnsSettings(requests: SnsSettingRequest[], expand?: SnsExpan
     const results: SnsFieldResult[] = [];
     for (const req of requests) {
       if (req.kind === "invalid") results.push("invalid");
+      else if (req.kind === "badPoll") results.push("badPoll");
+      else if (req.kind === "poll") results.push(await fillPoll(req));
       else if (req.kind === "tags") results.push(await fillTags(req));
       else if (req.kind === "switch") results.push(await fillSwitch(req));
       else if (req.kind === "checklist") results.push(await fillChecklist(req));
