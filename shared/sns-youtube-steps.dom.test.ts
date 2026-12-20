@@ -34,6 +34,12 @@ type StudioOptions = {
   sameResults?: string[];
   /** 動画の言語が決まっていないので、「字幕」の「追加」が押せない(disabled・aria-disabled。2026-12-20 実機) */
   subtitlesDisabled?: boolean;
+  /** 「追加」は押せない状態で出て、この時間(ms)のあとに押せるようになる(「詳細」で動画の言語を選んですぐ進んだとき。2026-12-20 実機) */
+  subtitlesEnableAfter?: number;
+  /** 「追加」を押してから字幕の画面が開くまでの時間(ms。1 回目は字幕の画面の読み込みで遅い) */
+  captionsDelay?: number;
+  /** 字幕の画面の見出しが、開いてすぐは「字幕」で、1 秒あとに動画の言語の名前に変わる(2026-12-20 実機。1 回目だけ) */
+  titleFirstBare?: boolean;
   /** 言語を選んだあと、ytcp-button の中の「確認」を押すと字幕の画面が開く */
   langConfirm?: boolean;
   /** 字幕の画面の見出しの言語が、画面が開いてから少し遅れて出る(late)か、出ない(none) */
@@ -65,7 +71,7 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
     <ytcp-uploads-video-elements class="page" style="display:none">
       ${o.noRelated || !o.realPick ? "" : `<ytcp-shorts-content-links-picker is-upload-layout=""><div id="upload-container"><ytcp-uploads-video-element><div><h3>関連動画</h3><span>この動画に他の動画を接続します</span></div><div slot="Actions"><ytcp-button id="shorts-content-links-add-button" type="tonal"><ytcp-button-shape><button aria-label="追加"><div>追加</div></button></ytcp-button-shape></ytcp-button></div></ytcp-uploads-video-element></div></ytcp-shorts-content-links-picker>`}
       ${o.noRelated || o.realPick ? "" : `<div class="row"><div>関連動画</div><div>視聴者を別の動画に案内します</div><ytcp-button ${o.relatedId ? 'id="related-video-button"' : ""} class="related"><button>追加</button></ytcp-button></div>`}
-      ${o.noSubtitles ? "" : `<div class="row"><div>字幕を追加</div><div>字幕を追加して、より多くの視聴者に届けます</div><ytcp-button id="subtitles-button"${o.subtitlesDisabled ? ' disabled aria-disabled="true"' : ""}><button${o.subtitlesDisabled ? ' disabled aria-disabled="true"' : ""}>追加</button></ytcp-button></div>`}
+      ${o.noSubtitles ? "" : `<div class="row"><div>字幕を追加</div><div>字幕を追加して、より多くの視聴者に届けます</div><ytcp-button id="subtitles-button"${o.subtitlesDisabled || o.subtitlesEnableAfter ? ' disabled aria-disabled="true"' : ""}><button${o.subtitlesDisabled || o.subtitlesEnableAfter ? ' disabled aria-disabled="true"' : ""}>追加</button></ytcp-button></div>`}
       <div class="row"><div>終了画面を追加</div><ytcp-button id="endscreens-button"><button onclick="window.pressed.push('終了画面')">追加</button></ytcp-button></div>
     </ytcp-uploads-video-elements>
     <ytcp-uploads-checks class="page" style="display:none">著作権: 問題は見つかりませんでした</ytcp-uploads-checks>
@@ -166,9 +172,14 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
   $("#subtitles-button button")?.addEventListener("click", () => {
     window.pressed.push("字幕の追加");
     if (!videoLanguage) return show($("#lang"), true);
-    $("#video-editor-captions-modal-title").textContent = videoLanguage;
-    setTimeout(() => show($("ytve-captions-editor-modal"), true), 50);
+    $("#video-editor-captions-modal-title").textContent = ${o.titleFirstBare ? '"字幕"' : "videoLanguage"};
+    ${o.titleFirstBare ? 'setTimeout(() => { $("#video-editor-captions-modal-title").textContent = videoLanguage; }, 1000);' : ""}
+    setTimeout(() => show($("ytve-captions-editor-modal"), true), ${o.captionsDelay ?? 50});
   });
+  const enableAfter = ${o.subtitlesEnableAfter ?? 0};
+  if (enableAfter) setTimeout(() => {
+    for (const el of document.querySelectorAll("#subtitles-button, #subtitles-button button")) { el.removeAttribute("disabled"); el.removeAttribute("aria-disabled"); }
+  }, enableAfter);
   for (const it of document.querySelectorAll("#lang tp-yt-paper-item")) {
     it.addEventListener("click", () => {
       window.pressed.push("言語: " + it.textContent.trim());
@@ -365,6 +376,26 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     const r = await press("次へ");
     assert.match(r.lines[0]!, /^✗ 「字幕」\(日本語\): 「字幕」の「追加」が押せない状態です。YouTube は動画の言語を選ぶまで字幕を追加させません/);
     assert.ok(!(await pressed()).includes("字幕の追加"));
+  });
+
+  it("「追加」が少しのあいだ押せない状態でも、押せるようになるのを待って字幕を入れる(1 回目だけ入らなかった)", async () => {
+    await open(studio({ subtitlesEnableAfter: 1500, videoLanguage: "日本語" }), { subtitles: [{ language: "日本語", path: "./clip.ja.srt", file: file("clip.ja.srt") }] });
+    const r = await press("次へ");
+    assert.ok((await pressed()).includes("字幕の追加"));
+    assert.match(r.lines[0]!, /^✓ 「字幕」\(日本語\)/);
+  });
+
+  it("字幕の画面の見出しが、開いてすぐは「字幕」で少しあとに言語の名前に変わっても、待ってその言語の字幕を入れる(1 回目だけ止まっていた)", async () => {
+    await open(studio({ titleFirstBare: true, videoLanguage: "日本語" }), { subtitles: [{ language: "日本語", path: "./clip.ja.srt", file: file("clip.ja.srt") }] });
+    const r = await press("次へ");
+    assert.match(r.lines[0]!, /^✓ 「字幕」\(日本語\)/);
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { got: Array<{ language: string }> }).got.map((g) => g.language)), ["日本語"]);
+  });
+
+  it("字幕の画面が開くまで時間がかかっても(1 回目の読み込み)、待って入れる", async () => {
+    await open(studio({ captionsDelay: 4000, videoLanguage: "日本語" }), { subtitles: [{ language: "日本語", path: "./clip.ja.srt", file: file("clip.ja.srt") }] });
+    const r = await press("次へ");
+    assert.match(r.lines[0]!, /^✓ 「字幕」\(日本語\)/);
   });
 
   it("言語を選んだあとの「確認」が ytcp-button の中の button でも、1 つとして押す", async () => {
