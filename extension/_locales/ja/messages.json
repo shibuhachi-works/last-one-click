@@ -2985,5 +2985,84 @@
   },
   "yt_auto_repeated": {
     "message": "同じ所をもう一度入れたので(「更新」を押さずに閉じたなど)、続けて入れるのは止めました。"
+  },
+  "page_step_rw_paywall": {
+    "message": "有料ライン"
+  },
+  "page_rw_line_kept": {
+    "message": "「$ANCHOR$」の下のままです",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_moved": {
+    "message": "有料ラインの位置が変わりました($WHERE$)。このまま保存すると、有料の範囲が変わります。\n保存する前に、公開設定の「有料エリア設定」で「$ANCHOR$」の下に引き直してください。公開設定の画面を開いたら、このバナーの「有料ラインを引く」でも引けます",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "anchor": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_rw_line_where_top": {
+    "message": "記事の先頭に移り、記事の全部が有料になっています"
+  },
+  "page_rw_line_where_gone": {
+    "message": "本文から消えました"
+  },
+  "page_rw_line_where_other": {
+    "message": "「$NOW$」の下に移りました",
+    "placeholders": {
+      "now": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_head": {
+    "message": "⚠️ 有料ラインの位置が変わりました。保存する前に引き直してください。"
+  },
+  "page_rw_line_need_screen": {
+    "message": "⚠️ 公開設定の画面が開いていません。\nnote の「公開に進む」を自分で押し、記事タイプが「有料」になっているのを確かめてから、もう一度「有料ラインを引く」を押してください。拡張は「公開に進む」を押しません。"
+  },
+  "page_rw_line_done": {
+    "message": "✅ 有料ラインを引き直しました。\n位置を確かめてから、自分で保存してください。"
+  },
+  "page_rw_line_failed": {
+    "message": "⚠️ 有料ラインを引き直せませんでした。\n画面で引き直してください。"
+  },
+  "page_rw_line_unknown": {
+    "message": "有料ラインの位置を確かめられませんでした($REASON$)。このまま保存すると、有料の範囲が変わっているかもしれません。\n保存する前に、公開設定の「有料エリア設定」でラインの位置を確かめてください",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_reason_notext": {
+    "message": "前のラインのすぐ上が、画像・区切り線など文字の無いブロックでした"
+  },
+  "page_rw_line_reason_many": {
+    "message": "「$ANCHOR$」と同じ文字の段落が $COUNT$ つあります",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_rw_line_unknown_head": {
+    "message": "⚠️ 有料ラインの位置を確かめられませんでした。保存する前に確かめてください。"
+  },
+  "page_rw_line_where_notext": {
+    "message": "文字の無いブロック(画像・区切り線など)の下に移りました"
+  },
+  "page_rw_line_redrawn": {
+    "message": "✅ 有料ラインを引き直しました。"
   }
 }

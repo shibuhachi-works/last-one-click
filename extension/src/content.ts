@@ -13,11 +13,11 @@ import { leftoverLines, leftoverMessage } from "../../shared/rewrite-leftover";
 import { htmlToText } from "../../shared/markdown-safe";
 import { tableAsListNote } from "../../shared/table-list";
 import { STORAGE, type AccountResponse, type ArticlePayload, type DiagnoseResponse, type Message, type NoteArticleResponse, type NoteRewriteResponse, type Selectors, type SelectorsResponse, type WhoAmIResponse } from "./lib/types";
-import { clearBody, bodyText, scrollToTop, fillTitle, type TocRef, insertToc, pasteBody, embedUrlLines, insertBodyImages } from "./lib/content/editor-steps";
+import { clearBody, bodyText, scrollToTop, fillTitle, type TocRef, insertToc, pasteBody, embedUrlLines, insertBodyImages, paywallLineAnchor, checkPaywallLineKept, paywallLineUnknownNoText, PaywallLineError } from "./lib/content/editor-steps";
 import { setThumbnail } from "./lib/content/eyecatch";
 import { fillPublishSettings, setPaidPrice, setPaywallLine, selectMagazine } from "./lib/content/publish-settings";
 import { step, banner, StopError } from "./lib/content/banner";
-import { waitFor } from "./lib/content/dom";
+import { waitFor, findByText } from "./lib/content/dom";
 import { withForbid } from "./lib/safe-click";
 
 const PENDING_TTL_MS = 10 * 60 * 1000;
@@ -219,6 +219,9 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   await step(t("page_step_title"), results, () => fillTitle(titleEl, article));
   // 前の本文の文字を覚えておく。入れ終えたあとに残っていないかを確かめるため(#296)
   const before = bodyText(S);
+  // 有料記事の有料ライン(本文の中の 1 ブロック)のすぐ上の段落の文字。本文を入れ直すとラインも消え、note が先頭に置き直すので、
+  // 入れ終えたあとに同じ段落の下にあるかを確かめ、違えば知らせて、引き直せるようにする
+  const oldLineAnchor = paywallLineAnchor(S);
   // 今の本文を消せなかったら、本文の工程(目次・本文・画像・埋め込み)は入れない(前の本文と混ざらないように)
   const cleared = await step(t("page_step_clear"), results, () => clearBody(S));
   if (cleared) {
@@ -240,6 +243,21 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   } else {
     results.push(t("page_body_skipped"));
   }
+  // 引き直す位置: md に「ここから有料」の印があればその位置、無ければ前のラインのすぐ上の段落。
+  // 前のラインが先頭にあったときは(md に印が無ければ)確かめない。すぐ上が文字の無いブロック(画像・区切り線など)なら、確かめられないと知らせる
+  const lineAnchor = article.paywallAnchor ?? oldLineAnchor?.text ?? "";
+  const checkLine = cleared && oldLineAnchor !== undefined && (!!article.paywallAnchor || !oldLineAnchor.first);
+  let lineError: PaywallLineError | undefined;
+  if (checkLine) {
+    await step(t("page_step_rw_paywall"), results, () => {
+      try {
+        return lineAnchor ? checkPaywallLineKept(S, lineAnchor) : paywallLineUnknownNoText();
+      } catch (e) {
+        if (e instanceof PaywallLineError) lineError = e;
+        throw e;
+      }
+    });
+  }
   // 見出し画像は、ボタンを selectors の指定か文字で見つけたときだけ入れる(位置で探すと、すでにある見出し画像の
   // 「削除」などのアイコンを押すおそれがあるため)
   await step(t("page_step_thumb"), results, () => setThumbnail(S, article, { guessButton: false }));
@@ -250,9 +268,22 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   const failed = results.some((r) => r.includes("✗"));
   // 前の本文が残っているときは、保存すると前の本文ごと公開されるので、たたんだままでも見える 1 行目で止める(#296)
   const leftover = results.some((r) => r.startsWith(`${leftoverStep()} ✗`));
+  // 有料ラインが動いたとき(確かめられないときも)、保存すると有料の範囲が変わるので、たたんだままでも見える 1 行目で知らせる
+  const lineHead = lineError ? t(lineError.unknown ? "page_rw_line_unknown_head" : "page_rw_line_head") : "";
   const skipped = rewriteSkippedLines(article);
+  const skippedText = skipped.length ? `${t("page_rw_skipped_head")}\n${skipped.join("\n")}\n\n` : "";
+  // 引き直したあとのバナーにも、ほかの工程の結果(前の本文が残っている・失敗した工程)を引き継ぐ
+  const prior: RewritePrior = {
+    results,
+    skippedText,
+    leftover,
+    otherFailed: moved || results.some((r) => r.includes("✗") && !r.startsWith(`${t("page_step_rw_paywall")} ✗`)),
+  };
+  const actions =
+    lineError?.redraw && lineAnchor ? [{ label: t("page_line"), onClick: () => runRewritePaywallLine(S, lineAnchor, keyRef, account, prior) }] : [];
   banner(
     accountWarning(results) +
+      (lineHead && !leftover ? `${lineHead}\n` : "") +
       (leftover
         ? `${t("page_rw_leftover")}\n\n`
         : moved
@@ -260,12 +291,60 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
         : failed
           ? `${t("page_rw_partial")}\n\n`
           : `${t("page_rw_done")}\n\n`) +
-      (skipped.length ? `${t("page_rw_skipped_head")}\n${skipped.join("\n")}\n\n` : "") +
+      skippedText +
       results.join("\n"),
     leftover ? "error" : failed || moved ? "warn" : "ok",
-    [],
+    actions,
     account ?? (await readAccount(S)),
   );
+}
+
+/** 書き換えの結果のうち、有料ラインを引き直したあとのバナーにも残すもの */
+type RewritePrior = {
+  /** 書き換えの各工程の結果(「有料ライン ✗ …」を含む) */
+  results: string[];
+  /** 書き換えないもの(ハッシュタグなど)の一覧の文。無ければ "" */
+  skippedText: string;
+  /** 前の本文が残っている(保存してはいけない) */
+  leftover: boolean;
+  /** 有料ライン以外に失敗した工程がある、または別の記事に移った */
+  otherFailed: boolean;
+};
+
+/**
+ * 書き換えのバナーの「有料ラインを引く」から呼ぶ。人が自分で公開設定の画面(「公開に進む」の先)を開いたあとに、
+ * 「有料エリア設定」を押して anchor の段落の下にラインを引き、止まる。「公開に進む」「更新する」「投稿する」は押さない。
+ * 書き換えと同じく、押さない文字(下書き保存・公開に進む)を足して包む。
+ * ラインを引いても、前の本文の残りやほかの工程の失敗は直らないので、書き換えの結果(prior)を引き継いで出す
+ */
+async function runRewritePaywallLine(S: Selectors, anchor: string, keyRef: ArticleKeyRef, account: CurrentUser | null, prior: RewritePrior) {
+  const again = [{ label: t("page_line"), onClick: () => runRewritePaywallLine(S, anchor, keyRef, account, prior) }];
+  const priorText = (head: string) => `${head}\n\n${prior.skippedText}${prior.results.join("\n")}`;
+  // 前の本文が残っているときは、何を出しても先頭で止める(#296)
+  const leftoverHead = prior.leftover ? `${t("page_rw_leftover")}\n\n` : "";
+  if (!isSameArticle(keyRef.key, articleKey(location.pathname))) {
+    banner(t("page_other_article_back"), "warn", again, account);
+    return;
+  }
+  const P = S.publishSettings;
+  // 公開設定の画面(「有料エリア設定」のボタンがある)か、有料エリア設定の画面が開いているときだけ引く
+  if (!document.querySelector(P.paywallContainer) && !findByText("button", P.paidAreaButtonText)) {
+    banner(leftoverHead + priorText(t("page_rw_line_need_screen")), prior.leftover ? "error" : "warn", again, account);
+    return;
+  }
+  banner(t("page_drawing_line"));
+  const lineResults: string[] = [];
+  await withForbid(NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS, () => step(t("page_step_paywall"), lineResults, () => setPaywallLine(S, anchor)));
+  const ok = !lineResults.some((r) => r.includes(" ✗ "));
+  if (ok) {
+    // 書き換えの結果の「有料ライン ✗ …」を、引き直した結果に置き換える
+    prior = { ...prior, results: prior.results.map((r) => (r.startsWith(`${t("page_step_rw_paywall")} ✗`) ? lineResults[0] : r)) };
+    const head = prior.leftover || prior.otherFailed ? t("page_rw_line_redrawn") : t("page_rw_line_done");
+    const rest = prior.leftover ? "" : prior.otherFailed ? `\n${t("page_rw_partial")}` : "";
+    banner(leftoverHead + priorText(head + rest), prior.leftover ? "error" : prior.otherFailed ? "warn" : "ok", [], account);
+    return;
+  }
+  banner(leftoverHead + priorText(`${t("page_rw_line_failed")}\n${lineResults.join("\n")}`), prior.leftover ? "error" : "warn", again, account);
 }
 
 /**
