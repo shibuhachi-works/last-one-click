@@ -54,6 +54,11 @@ function pressTarget(el: HTMLElement): HTMLElement {
   return el.querySelector<HTMLElement>("button") ?? el;
 }
 
+/** 「字幕」の「追加」が押せるようになるのを待つ回数(100ms ごと。5 秒) */
+const SUBTITLE_ADD_WAIT_TICKS = 50;
+/** 「追加」を押してから、字幕の画面か言語の一覧が出るのを待つ回数(100ms ごと。10 秒) */
+const CAPTIONS_OPEN_WAIT_TICKS = 100;
+
 const disabled = (el: HTMLElement) =>
   el.getAttribute("aria-disabled") === "true" || el.hasAttribute("disabled") || (pressTarget(el) as HTMLButtonElement).disabled === true;
 
@@ -235,12 +240,22 @@ export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]
   let req = reqs[0]!;
   let label = t("yt_sub_label", [req.language]);
   const step = await withForbid(SNS_FORBID, async (): Promise<{ line: string; opened: boolean } | null> => {
-    const [root] = findAll(YOUTUBE_ELEMENTS.root);
-    let adds = findAll(YOUTUBE_ELEMENTS.subtitlesAdd);
-    if (adds.length === 0 && root) adds = buttonNear(root, YOUTUBE_ELEMENTS.subtitlesLabel, YOUTUBE_ELEMENTS.addText);
+    const findAdds = () => {
+      const [root] = findAll(YOUTUBE_ELEMENTS.root);
+      const found = findAll(YOUTUBE_ELEMENTS.subtitlesAdd);
+      return found.length === 0 && root ? buttonNear(root, YOUTUBE_ELEMENTS.subtitlesLabel, YOUTUBE_ELEMENTS.addText) : found;
+    };
+    let adds = findAdds();
     if (adds.length === 0) return { line: `✗ ${label}: ${t("yt_sub_add_missing")}`, opened: false };
     if (adds.length > 1) return { line: `✗ ${label}: ${t("yt_sub_add_many")}`, opened: false };
-    // 動画の言語が決まっていないと、YouTube は「追加」を押せなくする(「字幕を追加する前に、動画の言語を選択してください」。2026-12-20 実機)
+    // 動画の言語が決まっていないと、YouTube は「追加」を押せなくする(「字幕を追加する前に、動画の言語を選択してください」。2026-12-20 実機)。
+    // 「詳細」で動画の言語を選んですぐ「動画の要素」に進むと、しばらく押せないままのことがあり、1 回目だけ入らなかった(2026-12-20 実機)。
+    // 押せるようになるまで少し待つ(待つあいだにボタンが描き直されることがあるので、探し直す)
+    for (let i = 0; i < SUBTITLE_ADD_WAIT_TICKS && adds.length === 1 && disabled(adds[0]!); i++) {
+      await wait(100);
+      const again = findAdds();
+      if (again.length === 1) adds = again;
+    }
     if (disabled(adds[0]!)) return { line: `✗ ${label}: ${t("yt_sub_add_disabled")}`, opened: false };
     const before = new Set(openDialogs(YOUTUBE_ELEMENTS.languageDialog));
     try {
@@ -251,7 +266,8 @@ export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]
     }
     // 字幕の画面がすぐ開くか、言語を選ぶダイアログが出るのを待つ
     let picker: HTMLElement | undefined;
-    for (let i = 0; i < 30 && !captionsOpen() && !picker; i++) {
+    // 1 回目は字幕の画面を読み込むので、開くまでに時間がかかることがある。長めに待つ
+    for (let i = 0; i < CAPTIONS_OPEN_WAIT_TICKS && !captionsOpen() && !picker; i++) {
       await wait(100);
       picker = openDialogs(YOUTUBE_ELEMENTS.languageDialog).find((d) => !before.has(d) && findAll(YOUTUBE_ELEMENTS.languageItems, d).length > 0);
     }
@@ -264,7 +280,7 @@ export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]
       chosen = c.chosen;
       // 選べずにダイアログが開いたままなら、次の言語は人が閉じてから(開いたままだと次の言語も選べないため)
       if (r) return { line: `✗ ${label}: ${r}`, opened: languagePickerOpen() };
-      for (let i = 0; i < 30 && !captionsOpen(); i++) await wait(100);
+      for (let i = 0; i < CAPTIONS_OPEN_WAIT_TICKS && !captionsOpen(); i++) await wait(100);
     }
     if (!captionsOpen()) return { line: `✗ ${label}: ${t("yt_sub_editor_missing")}`, opened: false };
     // 開いた字幕の画面の言語が違えば入れない(違う言語に入れないように)
