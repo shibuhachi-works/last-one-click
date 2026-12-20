@@ -23,7 +23,7 @@ const options = (n: number, selected: number) => Array.from({ length: n }, (_, i
 
 // X の「ポストする」の画面。「投票を追加」で選択肢 2 つと期間のプルダウンが出る。「選択肢を追加」で 4 つまで増える
 const xPage = (opts: { disabled?: boolean; inline?: boolean; homePollOpen?: boolean } = {}) => `<!doctype html><html><body>
-${opts.homePollOpen ? '<div class="home"><div data-testid="tweetTextarea_0" contenteditable="true"></div><div id="home-poll"><input name="Choice1" value="前の1"><input name="Choice2" value="前の2"><button data-testid="addPollChoice" aria-label="選択肢を追加" onclick="window.pressed.push(\'home-add\')">+</button></div></div>' : ""}
+${opts.homePollOpen ? '<div class="home"><div data-testid="tweetTextarea_0" contenteditable="true"></div><div id="home-poll"><input name="Choice1" value="前の1"><input name="Choice2" value="前の2"><button data-testid="addPollChoice" aria-label="回答を追加" onclick="window.pressed.push(\'home-add\')">+</button></div></div>' : ""}
 ${opts.inline ? '<div class="home"><div data-testid="tweetTextarea_0" contenteditable="true"></div><button data-testid="createPollButton" aria-label="投票を追加" onclick="window.pressed.push(\'home-poll\')">p</button></div>' : ""}
 <div role="dialog" aria-modal="true">
   <div data-testid="tweetTextarea_0" contenteditable="true"></div>
@@ -46,7 +46,7 @@ ${opts.inline ? '<div class="home"><div data-testid="tweetTextarea_0" contentedi
   document.querySelector('[role="dialog"] [data-testid="createPollButton"]').addEventListener("click", () => {
     window.clicks.push("投票を追加");
     setTimeout(() => {
-      poll.innerHTML = '<div class="choices"></div><button data-testid="addPollChoice" aria-label="選択肢を追加">+</button>' +
+      poll.innerHTML = '<div class="choices"></div><button data-testid="addPollChoice" aria-label="回答を追加">+</button>' +
         '<select data-testid="selectPollDays">${options(8, 1)}</select>' +
         '<select data-testid="selectPollHours">${options(24, 0)}</select>' +
         '<select data-testid="selectPollMinutes">${options(60, 0)}</select>';

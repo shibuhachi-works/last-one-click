@@ -34,7 +34,8 @@ export const THREADS_SERVICE: SnsService = {
   settings: [
     {
       // アンケート。投稿の画面(dialog)の「アンケートを追加」で、選択肢の欄(はい・いいえ・別の選択肢を追加)が出て、入れると次の欄が出る。
-      // セレクタはボタンの名前と欄の placeholder から決めた。実機でまだ確かめていない。当たらなかったら、実機で保存した画面の HTML から足す
+      // セレクタは、実機で保存した画面の HTML で確かめた(2026-12-20)。ボタンは dialog の中の role="button"・aria-label="アンケートを追加"、
+      // 欄は placeholder が はい・いいえ・別の選択肢を追加 の input(maxlength 25)。英語の名前は確かめていない。当たらなくなったら、保存した HTML から足す
       key: "threads_poll",
       label: "アンケート",
       labelEn: "Poll",

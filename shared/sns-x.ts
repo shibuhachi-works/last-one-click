@@ -48,7 +48,8 @@ export const X_SERVICE: SnsService = {
   },
   settings: [
     {
-      // 投票(#…)。セレクタは、X の画面の data-testid(createPollButton など)と、ボタンの名前から決めた。実機でまだ確かめていない。
+      // 投票(#…)。セレクタは、実機で保存した画面の HTML で確かめた(2026-12-20): createPollButton(aria-label「投票を追加」)・input name=Choice1〜・
+      // addPollChoice(aria-label「回答を追加」)・selectPollDays/Hours/Minutes(値は数字)。
       // 当たらなかったら、実機で保存した画面の HTML から足す(古いものは消さない)。X は画像・動画を付けた投稿に投票を付けられない
       key: "x_poll",
       label: "投票",
@@ -56,7 +57,7 @@ export const X_SERVICE: SnsService = {
       kind: "poll",
       trigger: ['[data-testid="createPollButton"]', 'button[aria-label="投票を追加"]', 'button[aria-label="Add poll"]'],
       inputs: ['input[name^="Choice"]', 'input[placeholder^="選択肢"]', 'input[placeholder^="Choice"]'],
-      addChoice: ['[data-testid="addPollChoice"]', '[aria-label="選択肢を追加"]', '[aria-label="Add a choice"]'],
+      addChoice: ['[data-testid="addPollChoice"]', '[aria-label="回答を追加"]', '[aria-label="選択肢を追加"]', '[aria-label="Add a choice"]'],
       minChoices: 2,
       maxChoices: 4,
       maxLength: 25,
