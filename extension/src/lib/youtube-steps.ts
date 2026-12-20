@@ -204,8 +204,11 @@ export async function fillYoutubeRelated(related: YoutubeRelated): Promise<strin
     }));
     const i = pickRelatedCandidate(candidates, related);
     const sameAsQuery = related.videoId ? candidates[i]!.text?.includes(related.videoId) : norm(candidates[i]!.title) === norm(related.query);
-    // 候補が検索の前と同じまま(結果に入れ替わったか分からない)なら、md と同じものがあるときだけ選ぶ
-    if (!updated && !sameAsQuery) return `✗ ${label}: ${t("yt_related_not_updated", [related.query])}`;
+    // 候補が検索の前と同じまま(結果に入れ替わったか分からない)なら、md と同じものがあるときか、
+    // どの候補も検索の語を含むとき(動画の少ないチャンネルでは、最初の候補と検索の結果が同じになる。2026-12-20 実機)だけ選ぶ
+    const q = norm(related.query);
+    const allMatch = !related.videoId && !!q && candidates.every((c) => norm(c.title).includes(q));
+    if (!updated && !sameAsQuery && !allMatch) return `✗ ${label}: ${t("yt_related_not_updated", [related.query])}`;
     const card = cards[i]!;
     const title = candidates[i]!.title.slice(0, 60);
     try {
