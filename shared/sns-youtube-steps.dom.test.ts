@@ -38,6 +38,8 @@ type StudioOptions = {
   subtitlesEnableAfter?: number;
   /** 「追加」を押してから字幕の画面が開くまでの時間(ms。1 回目は字幕の画面の読み込みで遅い) */
   captionsDelay?: number;
+  /** 字幕の画面の見出しが、開いてすぐは「字幕」で、1 秒あとに動画の言語の名前に変わる(2026-12-20 実機。1 回目だけ) */
+  titleFirstBare?: boolean;
   /** 言語を選んだあと、ytcp-button の中の「確認」を押すと字幕の画面が開く */
   langConfirm?: boolean;
   /** 字幕の画面の見出しの言語が、画面が開いてから少し遅れて出る(late)か、出ない(none) */
@@ -170,7 +172,8 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
   $("#subtitles-button button")?.addEventListener("click", () => {
     window.pressed.push("字幕の追加");
     if (!videoLanguage) return show($("#lang"), true);
-    $("#video-editor-captions-modal-title").textContent = videoLanguage;
+    $("#video-editor-captions-modal-title").textContent = ${o.titleFirstBare ? '"字幕"' : "videoLanguage"};
+    ${o.titleFirstBare ? 'setTimeout(() => { $("#video-editor-captions-modal-title").textContent = videoLanguage; }, 1000);' : ""}
     setTimeout(() => show($("ytve-captions-editor-modal"), true), ${o.captionsDelay ?? 50});
   });
   const enableAfter = ${o.subtitlesEnableAfter ?? 0};
@@ -380,6 +383,13 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
     const r = await press("次へ");
     assert.ok((await pressed()).includes("字幕の追加"));
     assert.match(r.lines[0]!, /^✓ 「字幕」\(日本語\)/);
+  });
+
+  it("字幕の画面の見出しが、開いてすぐは「字幕」で少しあとに言語の名前に変わっても、待ってその言語の字幕を入れる(1 回目だけ止まっていた)", async () => {
+    await open(studio({ titleFirstBare: true, videoLanguage: "日本語" }), { subtitles: [{ language: "日本語", path: "./clip.ja.srt", file: file("clip.ja.srt") }] });
+    const r = await press("次へ");
+    assert.match(r.lines[0]!, /^✓ 「字幕」\(日本語\)/);
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { got: Array<{ language: string }> }).got.map((g) => g.language)), ["日本語"]);
   });
 
   it("字幕の画面が開くまで時間がかかっても(1 回目の読み込み)、待って入れる", async () => {

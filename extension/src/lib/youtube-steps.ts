@@ -58,6 +58,8 @@ function pressTarget(el: HTMLElement): HTMLElement {
 const SUBTITLE_ADD_WAIT_TICKS = 50;
 /** 「追加」を押してから、字幕の画面か言語の一覧が出るのを待つ回数(100ms ごと。10 秒) */
 const CAPTIONS_OPEN_WAIT_TICKS = 100;
+/** 字幕の画面の見出しが「字幕」から言語の名前に変わるのを待つ回数(100ms ごと。5 秒) */
+const CAPTIONS_TITLE_WAIT_TICKS = 50;
 
 const disabled = (el: HTMLElement) =>
   el.getAttribute("aria-disabled") === "true" || el.hasAttribute("disabled") || (pressTarget(el) as HTMLButtonElement).disabled === true;
@@ -289,6 +291,13 @@ export async function addYoutubeSubtitle(reqs: readonly YoutubeSubtitleRequest[]
     for (let i = 0; i < 30 && typeof shownLanguage !== "string"; i++) {
       await wait(100);
       shownLanguage = readYoutubeTranslationLanguage(YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true);
+    }
+    // 開いてすぐは見出しが「字幕」で、少しあとに言語の名前(「日本語」)に変わることがあり、1 回目だけ「動画の言語が決まっていない」と
+    // 止まっていた(2026-12-20 実機)。言語の名前になるまで少し待つ(待っても変わらなければ、今までどおり知らせる)
+    for (let i = 0; i < CAPTIONS_TITLE_WAIT_TICKS && typeof shownLanguage === "string" && !isKnownYoutubeLanguage(shownLanguage); i++) {
+      await wait(100);
+      const again = readYoutubeTranslationLanguage(YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, true);
+      if (typeof again === "string") shownLanguage = again;
     }
     if (typeof shownLanguage !== "string") {
       return { line: `⚠ ${label}: ${t("yt_sub_lang_unread")}`, opened: true };
