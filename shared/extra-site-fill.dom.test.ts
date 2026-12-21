@@ -87,16 +87,40 @@ const PAGE = `<!doctype html><html><body>
       doc.querySelectorAll("blockquote").forEach((b) => b.remove());
       body.replaceChildren(...Array.from(doc.body.childNodes));
     });
-    // 実機では、貼り付けた直後の目印を選んで消しても消えずに残った。window.__ignoreDeletes の回数だけ、目印を消す入力を受け付けない
-    // (execCommand は beforeinput を出さないので、execCommand の側で止める)
+    // 実機のエディタ(Lexical)は、execCommand で目印の段落の文を丸ごと消すと元に戻す(目印が残った)。ここでは消さないことでまねる。
+    // 消す入力(beforeinput の deleteContentBackward)は、エディタが自分で消す。window.__deafDeletes の回数だけ受け取らない
     const exec = document.execCommand.bind(document);
     document.execCommand = (cmd, ui, value) => {
-      if (cmd === "delete" && window.__ignoreDeletes > 0 && String(window.getSelection()).includes("［引用")) {
-        window.__ignoreDeletes--;
-        return false;
-      }
+      if (cmd === "delete" && String(window.getSelection()).includes("［引用")) return false;
       return exec(cmd, ui, value);
     };
+    body.addEventListener("beforeinput", (e) => {
+      if (e.isTrusted || e.inputType !== "deleteContentBackward") return;
+      if (window.__deafDeletes > 0) {
+        window.__deafDeletes--;
+        return;
+      }
+      e.preventDefault();
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return;
+      const r = sel.getRangeAt(0);
+      if (!r.collapsed) {
+        r.deleteContents();
+        return;
+      }
+      // 空の段落の頭で消すと、段落ごと消えて前の段落の終わりにカーソルが移る
+      const node = r.startContainer;
+      const p = (node.nodeType === 1 ? node : node.parentElement).closest("[data-lexical-editor] > p");
+      if (p && !p.textContent.trim() && p.previousElementSibling) {
+        const prev = p.previousElementSibling;
+        p.remove();
+        const c = document.createRange();
+        c.selectNodeContents(prev);
+        c.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(c);
+      }
+    });
     // 「引用」ボタン: カーソルのある段落のあとに、空の引用(実機の作り)を足す。window.__noQuote なら何もしない
     document.querySelector(".menu_quote").addEventListener("click", () => {
       if (window.__noQuote) return;
@@ -312,8 +336,8 @@ describe("追加の対応先の編集画面に入れる (DOM)", () => {
     assert.ok(!r.clicks.includes("save") && !r.clicks.includes("confirm"));
   });
 
-  it("目印を消す入力が 1 回目に効かなくても、やり直して目印と空の段落を残さない(実機で目印が残った)", async () => {
-    await page.evaluate(() => { (window as any).__ignoreDeletes = 1; });
+  it("目印は、エディタに消す入力を送って消す。1 回目に効かなくてもやり直し、目印と空の段落を残さない(実機で目印が残った)", async () => {
+    await page.evaluate(() => { (window as any).__deafDeletes = 1; });
     const r = await run({ ...ARTICLE, images: [], thumbnail: undefined, hashtags: [], html: `<p>前の段落</p><blockquote><p>引用の文</p></blockquote><p>後の段落</p>` });
     assert.equal(r.error, null);
     assert.doesNotMatch(r.body, /［引用1・/, "目印は残さない");
@@ -325,7 +349,7 @@ describe("追加の対応先の編集画面に入れる (DOM)", () => {
   });
 
   it("目印がどうしても消せないときは、消してもらうよう知らせる", async () => {
-    await page.evaluate(() => { (window as any).__ignoreDeletes = 99; });
+    await page.evaluate(() => { (window as any).__deafDeletes = 99; });
     const r = await run({ ...ARTICLE, images: [], thumbnail: undefined, hashtags: [], html: `<p>前</p><blockquote><p>引用の文</p></blockquote><p>後</p>` });
     assert.equal(r.error, null);
     const q = await page.evaluate(() => Array.from(document.querySelectorAll("blockquote.article_quote"), (b) => (b as HTMLElement).innerText.trim()));

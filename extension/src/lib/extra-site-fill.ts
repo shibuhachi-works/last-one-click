@@ -262,10 +262,21 @@ async function removeMarker(body: HTMLElement, marker: string): Promise<boolean>
     body.focus();
     selectRange(r);
     await sleep(150 * t);
-    document.execCommand("delete", false);
+    deleteSelection(body);
     await sleep(150 * t);
   }
   return !findTextRange(body, marker);
+}
+
+/**
+ * 選んだところを、エディタに消してもらう。消す入力(beforeinput の deleteContentBackward)を送り、
+ * エディタが受け取らなかったときだけ execCommand で消す。
+ * 実機では、execCommand で段落の文を丸ごと消すと、エディタが元に戻して目印が残った(エディタを通らない書き換えとして扱われる)
+ */
+function deleteSelection(body: HTMLElement) {
+  const ev = new InputEvent("beforeinput", { inputType: "deleteContentBackward", bubbles: true, cancelable: true, composed: true });
+  body.dispatchEvent(ev);
+  if (!ev.defaultPrevented) document.execCommand("delete", false);
 }
 
 /** 目印を消して空になった段落を消す(空の段落の頭で 1 文字消すと、前の段落とつながって消える)。前が段落か見出しのときだけ */
@@ -278,7 +289,7 @@ async function removeEmptyParagraph(body: HTMLElement, para: HTMLElement | null)
   body.focus();
   selectRange(r);
   await sleep(150);
-  document.execCommand("delete", false);
+  deleteSelection(body);
   await sleep(150);
 }
 
