@@ -13,6 +13,7 @@ import { chromium, type Browser, type Page } from "playwright";
 const PAGE = `<!doctype html><html><body>
   <form id="form" onsubmit="window.__submitted++; return false">
     <input type="text" id="title" name="title" placeholder="タイトル">
+    <div class="toolbar"><button type="button" class="item menu_quote fa-fw">引用</button></div>
     <div class="ContentEditable__root" data-lexical-editor="true" contenteditable="true"><p><br></p></div>
     <input type="file" id="fileInputForEditor" accept=".png,.jpg,.jpeg" style="display:none">
     <div id="article_setting_menu">
@@ -82,7 +83,20 @@ const PAGE = `<!doctype html><html><body>
       e.preventDefault();
       const html = e.clipboardData.getData("text/html");
       const doc = new DOMParser().parseFromString(html, "text/html");
+      // 実機のエディタは、貼り付けた引用を中身ごと捨てる
+      doc.querySelectorAll("blockquote").forEach((b) => b.remove());
       body.replaceChildren(...Array.from(doc.body.childNodes));
+    });
+    // 「引用」ボタン: カーソルのある段落のあとに、空の引用(実機の作り)を足す。window.__noQuote なら何もしない
+    document.querySelector(".menu_quote").addEventListener("click", () => {
+      if (window.__noQuote) return;
+      const sel = window.getSelection();
+      const node = sel && sel.rangeCount ? sel.getRangeAt(0).startContainer : null;
+      const el = node ? (node.nodeType === 1 ? node : node.parentElement) : null;
+      const para = el && el.closest ? el.closest("[data-lexical-editor] > *") : null;
+      const wrap = document.createElement("div");
+      wrap.innerHTML = '<blockquote class="article_quote"><br></blockquote><p class="article_quote_reference is_edit"><br></p>';
+      if (para) para.after(wrap); else body.append(wrap);
     });
     // ページの自動保存のまね(window.__autosave のときだけ): 画像を上げると少しあとで保存を送り、
     // 返事が来たら、送ったときの中身(タグ・カテゴリの値)に描き直す(実機の save_draft のあとで消えたときのまね。#207)
@@ -268,6 +282,34 @@ describe("追加の対応先の編集画面に入れる (DOM)", () => {
       { article, opts },
     );
   }
+
+  it("引用は、目印で貼ってから「引用」ボタンで作り、中に文を入れる(貼り付けの引用は実機で消えるため)", async () => {
+    const r = await run({
+      ...ARTICLE,
+      images: [],
+      thumbnail: undefined,
+      hashtags: [],
+      html: `<p>前の段落</p>\n<blockquote>\n<p>引用の1行目<br>引用の2行目</p>\n</blockquote>\n<p>後の段落</p>`,
+    });
+    assert.equal(r.error, null);
+    const q = await page.evaluate(() => Array.from(document.querySelectorAll("blockquote.article_quote"), (b) => (b as HTMLElement).innerText.trim()));
+    assert.deepEqual(q, ["引用の1行目\n引用の2行目"]);
+    assert.match(r.body, /前の段落/);
+    assert.match(r.body, /後の段落/);
+    assert.doesNotMatch(r.body, /［引用1・/, "目印は残さない");
+    assert.ok(r.result?.lines.some((l) => l === "✓ 引用: 1 つ"), JSON.stringify(r.result?.lines));
+    assert.ok(r.clicks.some((c) => c.includes("menu_quote")));
+    assert.ok(!r.clicks.includes("save") && !r.clicks.includes("confirm"));
+  });
+
+  it("引用ができないときは、文をふつうの段落で入れて知らせる(文は消さない)", async () => {
+    await page.evaluate(() => { (window as any).__noQuote = true; });
+    const r = await run({ ...ARTICLE, images: [], thumbnail: undefined, hashtags: [], html: `<p>前</p><blockquote><p><strong>太字</strong>の引用</p></blockquote><p>後</p>` }, { fieldWaitMs: 300 });
+    assert.equal(r.error, null);
+    assert.match(r.body, /太字の引用/);
+    assert.doesNotMatch(r.body, /［引用1・/);
+    assert.ok(r.result?.lines.some((l) => l.startsWith("⚠ 引用:") && l.includes("ふつうの段落")), JSON.stringify(r.result?.lines));
+  });
 
   it("タイトル・本文・本文の画像・見出し画像・タグを入れる", async () => {
     const r = await run(ARTICLE);
