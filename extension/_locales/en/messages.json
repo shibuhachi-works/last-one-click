@@ -3083,5 +3083,21 @@
   },
   "page_rw_line_redrawn": {
     "message": "✅ Drew the paid line again."
+  },
+  "page_rw_line_next": {
+    "message": "✅ Rewritten. One more step: draw the paid line again.\nnote may move the paid line when the body is replaced. Go on in this order.\n1. Click \"Proceed to publish\" on note (the extension does not click it)\n2. Click \"Draw the paid line\" on this banner (it draws below \"$ANCHOR$\")\n3. Check where the line is, then save it yourself (\"Update\" for a published post)",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_todo": {
+    "message": "Needs to be drawn again ($WHERE$). Follow the steps above",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
   }
 }
