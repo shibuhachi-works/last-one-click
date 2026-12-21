@@ -3085,7 +3085,7 @@
     "message": "✅ Drew the paid line again."
   },
   "page_rw_line_next": {
-    "message": "✅ Rewritten. One more step: draw the paid line again.\nnote may move the paid line when the body is replaced. Go on in this order.\n1. Click \"Proceed to publish\" on note (the extension does not click it)\n2. Click \"Draw the paid line\" on this banner (it draws below \"$ANCHOR$\")\n3. Check where the line is, then save it yourself (\"Update\" for a published post)",
+    "message": "✅ The body was rewritten. To update the paid line correctly, follow these steps.\n1. Click \"Proceed to publish\" on note (the tool does not click buttons)\n2. Click \"Draw the paid line\" on this banner (it draws below \"$ANCHOR$\")\n3. Check where the line is, then click \"Save\" or \"Update\"",
     "placeholders": {
       "anchor": {
         "content": "$1"
