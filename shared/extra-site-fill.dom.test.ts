@@ -87,6 +87,16 @@ const PAGE = `<!doctype html><html><body>
       doc.querySelectorAll("blockquote").forEach((b) => b.remove());
       body.replaceChildren(...Array.from(doc.body.childNodes));
     });
+    // 実機では、貼り付けた直後の目印を選んで消しても消えずに残った。window.__ignoreDeletes の回数だけ、目印を消す入力を受け付けない
+    // (execCommand は beforeinput を出さないので、execCommand の側で止める)
+    const exec = document.execCommand.bind(document);
+    document.execCommand = (cmd, ui, value) => {
+      if (cmd === "delete" && window.__ignoreDeletes > 0 && String(window.getSelection()).includes("［引用")) {
+        window.__ignoreDeletes--;
+        return false;
+      }
+      return exec(cmd, ui, value);
+    };
     // 「引用」ボタン: カーソルのある段落のあとに、空の引用(実機の作り)を足す。window.__noQuote なら何もしない
     document.querySelector(".menu_quote").addEventListener("click", () => {
       if (window.__noQuote) return;
@@ -300,6 +310,27 @@ describe("追加の対応先の編集画面に入れる (DOM)", () => {
     assert.ok(r.result?.lines.some((l) => l === "✓ 引用: 1 つ"), JSON.stringify(r.result?.lines));
     assert.ok(r.clicks.some((c) => c.includes("menu_quote")));
     assert.ok(!r.clicks.includes("save") && !r.clicks.includes("confirm"));
+  });
+
+  it("目印を消す入力が 1 回目に効かなくても、やり直して目印と空の段落を残さない(実機で目印が残った)", async () => {
+    await page.evaluate(() => { (window as any).__ignoreDeletes = 1; });
+    const r = await run({ ...ARTICLE, images: [], thumbnail: undefined, hashtags: [], html: `<p>前の段落</p><blockquote><p>引用の文</p></blockquote><p>後の段落</p>` });
+    assert.equal(r.error, null);
+    assert.doesNotMatch(r.body, /［引用1・/, "目印は残さない");
+    const shape = await page.evaluate(() =>
+      Array.from(document.querySelector("[data-lexical-editor]")!.children, (c) => (c.querySelector("blockquote") ? "引用:" : "") + (c as HTMLElement).innerText.trim()),
+    );
+    assert.deepEqual(shape.slice(0, 2), ["前の段落", "引用:引用の文"], JSON.stringify(shape));
+    assert.ok(r.result?.lines.some((l) => l === "✓ 引用: 1 つ"), JSON.stringify(r.result?.lines));
+  });
+
+  it("目印がどうしても消せないときは、消してもらうよう知らせる", async () => {
+    await page.evaluate(() => { (window as any).__ignoreDeletes = 99; });
+    const r = await run({ ...ARTICLE, images: [], thumbnail: undefined, hashtags: [], html: `<p>前</p><blockquote><p>引用の文</p></blockquote><p>後</p>` });
+    assert.equal(r.error, null);
+    const q = await page.evaluate(() => Array.from(document.querySelectorAll("blockquote.article_quote"), (b) => (b as HTMLElement).innerText.trim()));
+    assert.deepEqual(q, ["引用の文"]);
+    assert.ok(r.result?.lines.some((l) => l.startsWith("⚠ 引用:") && l.includes("目印")), JSON.stringify(r.result?.lines));
   });
 
   it("引用ができないときは、文をふつうの段落で入れて知らせる(文は消さない)", async () => {

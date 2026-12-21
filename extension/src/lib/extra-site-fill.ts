@@ -175,8 +175,9 @@ export function splitQuotes(html: string, tag: string): { html: string; quotes: 
 }
 
 /**
- * 目印の段落ごとに、目印を消して「引用」ボタンを押し、できた引用の中に文を入れる。
- * ボタンが無い・引用ができないときは、その場所に文をふつうの段落で入れて知らせる(文は消さない)
+ * 目印の段落ごとに「引用」ボタンを押し、できた引用の中に文を入れてから、目印と空になった段落を消す。
+ * ボタンが無い・引用ができないときは、その場所に文をふつうの段落で入れて知らせる(文は消さない)。
+ * 目印が消せなかったときも知らせる
  */
 async function insertQuotes(S: ExtraSiteSelectors, quotes: QuoteBlock[], fieldWait: number): Promise<string> {
   const body = query(S.body);
@@ -184,6 +185,7 @@ async function insertQuotes(S: ExtraSiteSelectors, quotes: QuoteBlock[], fieldWa
   let done = 0;
   const asText: number[] = [];
   const missing: number[] = [];
+  const left: number[] = [];
   let formatted = false;
   for (const [i, q] of quotes.entries()) {
     const range = findTextRange(body, q.marker);
@@ -192,11 +194,13 @@ async function insertQuotes(S: ExtraSiteSelectors, quotes: QuoteBlock[], fieldWa
       continue;
     }
     const para = (range.startContainer.parentElement?.closest("p") ?? null) as HTMLElement | null;
+    // 目印の段落の終わりにカーソルを置いて「引用」を押す(引用は、カーソルのある段落のあとにできる)。
+    // 目印は、引用に文を入れてから消す(先に消すと、実機では消えずに残った)
+    const end = range.cloneRange();
+    end.collapse(false);
     body.focus();
-    selectRange(range);
-    await sleep(100);
-    document.execCommand("delete", false);
-    await sleep(100);
+    selectRange(end);
+    await sleep(150);
     const button = query(S.quoteButton);
     let target: HTMLElement | null = null;
     if (button) {
@@ -210,33 +214,72 @@ async function insertQuotes(S: ExtraSiteSelectors, quotes: QuoteBlock[], fieldWa
       r.collapse(true);
       body.focus();
       selectRange(r);
-    } else if (para?.isConnected) {
-      const r = document.createRange();
-      r.selectNodeContents(para);
-      r.collapse(true);
-      body.focus();
-      selectRange(r);
-    } else {
-      missing.push(i + 1);
-      continue;
-    }
-    await sleep(100);
-    for (const [j, line] of q.lines.entries()) {
-      if (j > 0) document.execCommand("insertLineBreak", false);
-      document.execCommand("insertText", false, line);
-    }
-    await sleep(100);
-    if (target) {
+      await sleep(150);
+      typeLines(q.lines);
+      await sleep(150);
       done++;
       formatted ||= q.formatted;
-    } else asText.push(i + 1);
+      if (!(await removeMarker(body, q.marker))) left.push(i + 1);
+      else await removeEmptyParagraph(body, para);
+    } else {
+      // 引用にできないときは、目印を選んで文に置き換える(ふつうの段落になる)
+      const again = findTextRange(body, q.marker);
+      if (!again) {
+        missing.push(i + 1);
+        continue;
+      }
+      body.focus();
+      selectRange(again);
+      await sleep(150);
+      typeLines(q.lines);
+      await sleep(150);
+      asText.push(i + 1);
+      if (!(await removeMarker(body, q.marker))) left.push(i + 1);
+    }
   }
   const problems: string[] = [];
   if (formatted) problems.push("引用の中の太字・リンクなどは、ふつうの文字で入れました");
   if (asText.length) problems.push(`引用にできず、ふつうの段落で入れました(${asText.join("・")} つ目)。引用にするときは、ツールバーの「引用」を押してください`);
+  if (left.length) problems.push(`目印の「［引用…］」の行を消せませんでした(${left.join("・")} つ目)。その行を消してください`);
   if (missing.length) throw new Error(`${done ? `${done} つは入れました。` : ""}引用を入れる場所が見つかりませんでした(${missing.join("・")} つ目)`);
   if (!problems.length) return `${done} つ`;
   return `⚠ ${done ? `${done} つは引用で入れました。` : ""}${problems.join("。")}`;
+}
+
+/** カーソルの位置に、行ごとに文を入れる(行の間は改行) */
+function typeLines(lines: string[]) {
+  for (const [j, line] of lines.entries()) {
+    if (j > 0) document.execCommand("insertLineBreak", false);
+    document.execCommand("insertText", false, line);
+  }
+}
+
+/** 本文から目印の文を消す。消えたかを確かめ、残っていれば待つ時間を延ばして 3 回までやり直す */
+async function removeMarker(body: HTMLElement, marker: string): Promise<boolean> {
+  for (let t = 1; t <= 3; t++) {
+    const r = findTextRange(body, marker);
+    if (!r) return true;
+    body.focus();
+    selectRange(r);
+    await sleep(150 * t);
+    document.execCommand("delete", false);
+    await sleep(150 * t);
+  }
+  return !findTextRange(body, marker);
+}
+
+/** 目印を消して空になった段落を消す(空の段落の頭で 1 文字消すと、前の段落とつながって消える)。前が段落か見出しのときだけ */
+async function removeEmptyParagraph(body: HTMLElement, para: HTMLElement | null) {
+  if (!para?.isConnected || para.textContent?.trim() || para.querySelector("img")) return;
+  if (!para.previousElementSibling?.matches("p, h1, h2, h3, h4, h5, h6")) return;
+  const r = document.createRange();
+  r.selectNodeContents(para);
+  r.collapse(true);
+  body.focus();
+  selectRange(r);
+  await sleep(150);
+  document.execCommand("delete", false);
+  await sleep(150);
 }
 
 /** 中を空にしてから、本文の HTML を貼り付ける。Lexical が貼り付けの HTML を自分のノードに直す */
