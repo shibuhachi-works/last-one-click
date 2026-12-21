@@ -126,7 +126,8 @@ export function shortAnchor(text: string): string {
  * unknown: 位置を確かめられない(動いたとは限らない)とき true
  */
 export class PaywallLineError extends Error {
-  constructor(message: string, readonly redraw: boolean, readonly unknown: boolean) {
+  /** where: ラインがどこに移ったか(バナーの短い 1 行に使う)。shortAnchor: 引き直す段落の文字(短くしたもの) */
+  constructor(message: string, readonly redraw: boolean, readonly unknown: boolean, readonly where = "", readonly shortAnchor = "") {
     super(message);
   }
 }
@@ -170,7 +171,7 @@ export function checkPaywallLineKept(S: Selectors, anchor: string) {
       : now.text
         ? t("page_rw_line_where_other", [shortAnchor(now.text)])
         : t("page_rw_line_where_notext");
-  throw new PaywallLineError(t("page_rw_line_moved", [where, shortAnchor(anchor)]), count === 1, false);
+  throw new PaywallLineError(t("page_rw_line_moved", [where, shortAnchor(anchor)]), count === 1, false, where, shortAnchor(anchor));
 }
 
 /** エディタのいちばん上(タイトル欄)まで画面を戻す。ページ全体と、エディタを包むスクロールする箱のどちらにも効くようにする */

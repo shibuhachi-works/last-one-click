@@ -963,10 +963,15 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     const { editor, popup } = await openRewrite("n0123abcd");
     try {
       const text = await rewritePaid(editor, popup, "top");
-      // たたんだままでも見える 1 行目に出す。md に「ここから有料」の印が無くても、前のラインの位置で知らせる
-      assert.match(text, /⚠️ 有料ラインの位置が変わりました。保存する前に引き直してください。/);
-      assert.match(text, /有料ライン ✗ 有料ラインの位置が変わりました\(記事の先頭に移り、記事の全部が有料になっています\)/);
-      assert.match(text, /「無料の最後の段落です」の下に引き直してください/);
+      // たたんだままでも見える 1 行目に出す。md に「ここから有料」の印が無くても、前のラインの位置で知らせる。
+      // ほかは全部入ったので、失敗(⚠・✗・「一部は書き換えられませんでした」)ではなく、あと 1 つの手順として出す(実機で、失敗したと受け取られた)
+      assert.match(text, /✅ 本文を書き換えました。有料ラインを正しく更新するには、以下の手順が必要です。/);
+      assert.match(text, /1\. note の「公開に進む」を押す\(ツール側ではボタンを押しません\)/);
+      assert.match(text, /3\. ラインの位置を確かめて、「保存する」もしくは「更新する」ボタンを押す/);
+      assert.match(text, /2\. このバナーの「有料ラインを引く」を押す\(「無料の最後の段落です」の下に引きます\)/);
+      assert.match(text, /有料ライン → 引き直しが要ります\(記事の先頭に移り、記事の全部が有料になっています\)/);
+      assert.doesNotMatch(text, /一部は書き換えられませんでした/);
+      assert.doesNotMatch(text, /✗/);
       const banner = editor.locator("#lastclick-pigeon-banner");
       const line = banner.getByRole("button", { name: "有料ラインを引く" });
 

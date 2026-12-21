@@ -273,14 +273,28 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   const skipped = rewriteSkippedLines(article);
   const skippedText = skipped.length ? `${t("page_rw_skipped_head")}\n${skipped.join("\n")}\n\n` : "";
   // 引き直したあとのバナーにも、ほかの工程の結果(前の本文が残っている・失敗した工程)を引き継ぐ
+  const otherFailed = moved || results.some((r) => r.includes("✗") && !r.startsWith(`${t("page_step_rw_paywall")} ✗`));
+  // 有料ラインが動いただけ(ほかは全部入った)なら、失敗ではなく「あと 1 つの手順」として出す。
+  // 「一部は書き換えられませんでした」と ✗ では、書き換えに失敗したと受け取られた(実機)
+  const lineOnly = !!(lineError?.redraw && lineAnchor && !leftover && !otherFailed);
   const prior: RewritePrior = {
     results,
     skippedText,
     leftover,
-    otherFailed: moved || results.some((r) => r.includes("✗") && !r.startsWith(`${t("page_step_rw_paywall")} ✗`)),
+    otherFailed,
+    lineTodo: lineOnly ? t("page_rw_line_todo", [lineError!.where]) : undefined,
   };
   const actions =
     lineError?.redraw && lineAnchor ? [{ label: t("page_line"), onClick: () => runRewritePaywallLine(S, lineAnchor, keyRef, account, prior) }] : [];
+  if (lineOnly) {
+    banner(
+      accountWarning(results) + `${t("page_rw_line_next", [lineError!.shortAnchor])}\n\n` + skippedText + showResults(prior),
+      "warn",
+      actions,
+      account ?? (await readAccount(S)),
+    );
+    return;
+  }
   banner(
     accountWarning(results) +
       (lineHead && !leftover ? `${lineHead}\n` : "") +
@@ -309,7 +323,15 @@ type RewritePrior = {
   leftover: boolean;
   /** 有料ライン以外に失敗した工程がある、または別の記事に移った */
   otherFailed: boolean;
+  /** 有料ラインが動いただけのとき、「有料ライン ✗ …」の行の代わりに出す文(失敗に見せないため)。それ以外は undefined */
+  lineTodo?: string;
 };
+
+/** 書き換えの結果をバナーに出す文にする。有料ラインが動いただけのときは、その行を「あと 1 つの手順」の言い方に変える */
+function showResults(prior: RewritePrior): string {
+  const head = `${t("page_step_rw_paywall")} ✗`;
+  return prior.results.map((r) => (prior.lineTodo && r.startsWith(head) ? `${t("page_step_rw_paywall")} → ${prior.lineTodo}` : r)).join("\n");
+}
 
 /**
  * 書き換えのバナーの「有料ラインを引く」から呼ぶ。人が自分で公開設定の画面(「公開に進む」の先)を開いたあとに、
@@ -319,7 +341,7 @@ type RewritePrior = {
  */
 async function runRewritePaywallLine(S: Selectors, anchor: string, keyRef: ArticleKeyRef, account: CurrentUser | null, prior: RewritePrior) {
   const again = [{ label: t("page_line"), onClick: () => runRewritePaywallLine(S, anchor, keyRef, account, prior) }];
-  const priorText = (head: string) => `${head}\n\n${prior.skippedText}${prior.results.join("\n")}`;
+  const priorText = (head: string) => `${head}\n\n${prior.skippedText}${showResults(prior)}`;
   // 前の本文が残っているときは、何を出しても先頭で止める(#296)
   const leftoverHead = prior.leftover ? `${t("page_rw_leftover")}\n\n` : "";
   if (!isSameArticle(keyRef.key, articleKey(location.pathname))) {

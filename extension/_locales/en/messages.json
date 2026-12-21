@@ -3083,5 +3083,21 @@
   },
   "page_rw_line_redrawn": {
     "message": "✅ Drew the paid line again."
+  },
+  "page_rw_line_next": {
+    "message": "✅ The body was rewritten. To update the paid line correctly, follow these steps.\n1. Click \"Proceed to publish\" on note (the tool does not click buttons)\n2. Click \"Draw the paid line\" on this banner (it draws below \"$ANCHOR$\")\n3. Check where the line is, then click \"Save\" or \"Update\"",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_todo": {
+    "message": "Needs to be drawn again ($WHERE$). Follow the steps above",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
   }
 }
