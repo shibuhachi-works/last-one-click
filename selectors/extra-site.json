@@ -2,6 +2,8 @@
   "title": ["#title", "input[name=\"title\"]"],
   "body": ["[data-lexical-editor][contenteditable=\"true\"]", ".ContentEditable__root[contenteditable=\"true\"]"],
   "bodyImageInput": ["#fileInputForEditor"],
+  "quoteButton": ["button.menu_quote"],
+  "quote": ["blockquote.article_quote"],
   "settingsMenu": ["#article_setting_menu"],
   "settingsMenuOpenButton": [".article_setting_menu_index"],
   "eyecatchInput": ["#fileInput", ".js_dragDropFileInput"],

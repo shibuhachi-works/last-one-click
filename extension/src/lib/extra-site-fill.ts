@@ -2,7 +2,7 @@
 // 今開いているタブに入れて止まる。新しいタブは開かない。
 // 押さない: 「確認画面へ」(公開へ進む)・「下書き保存」(人が中身を確かめてから押す)・「公開」「投稿」を含むもの。
 // 押してよいのは、記事の設定がたたまれているときの開くボタン、外部公開の範囲の radio・読了目安時間の checkbox、
-// 公認タグの候補、カテゴリを選ぶ画面(開くボタン・大きなカテゴリの開閉・小さなカテゴリ・閉じるボタン)だけ
+// 公認タグの候補、カテゴリを選ぶ画面(開くボタン・大きなカテゴリの開閉・小さなカテゴリ・閉じるボタン)、本文のツールバーの「引用」だけ
 // (どれも safeClick に EXTRA_SITE_FORBIDDEN_CLICK_SUBSTRINGS を渡す)。
 // 記事の設定の「要約」・外部公開の範囲・読了目安時間は front matter に書いてあれば入れる(押すのは radio・checkbox だけ)。
 // カテゴリは、front matter の category(「大 > 小」か小だけ)と名前がちょうど 1 つ合うときだけ選ぶ。
@@ -71,13 +71,16 @@ export async function fillExtraSite(article: ExtraSiteArticle, notes: string[] =
   });
 
   let bodyOk = false;
+  // このページのエディタは、貼り付けた引用(blockquote)を中身ごと捨てる(実機)。引用は目印の段落にして貼り、あとで「引用」ボタンで入れる
+  const { html: bodyHtml, quotes } = splitQuotes(article.html, Math.random().toString(36).slice(2, 6));
   await step("本文", async () => {
     const body = await waitFor(S.body, fieldWait);
     if (!body) throw new Error("本文の欄が見つかりません");
-    await pasteBody(body, article.html);
+    await pasteBody(body, bodyHtml);
     bodyOk = true;
     return "";
   });
+  if (bodyOk && quotes.length) await step("引用", () => insertQuotes(S, quotes, fieldWait));
 
   const summary = article.summary?.trim() ?? "";
   const category = article.category?.trim() ?? "";
@@ -142,6 +145,98 @@ export async function fillExtraSite(article: ExtraSiteArticle, notes: string[] =
 
   for (const n of notes) lines.push(`⚠ 入らない書き方: ${n}`);
   return { ok, lines };
+}
+
+/** 引用 1 つ分。marker は本文に貼る目印の文、lines は引用の文(1 行ずつ)、formatted は太字・リンクなどがあったか */
+export type QuoteBlock = { marker: string; lines: string[]; formatted: boolean };
+
+/**
+ * 本文の HTML の引用(いちばん外側の blockquote)を、目印だけの段落に置き換える。
+ * 引用の中身は文にして返す(中の太字・リンク・箇条書きは、ふつうの文字になる)
+ */
+export function splitQuotes(html: string, tag: string): { html: string; quotes: QuoteBlock[] } {
+  if (!/<blockquote[\s>]/i.test(html)) return { html, quotes: [] };
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  const quotes: QuoteBlock[] = [];
+  const outer = Array.from(doc.body.querySelectorAll("blockquote")).filter((b) => !b.parentElement?.closest("blockquote"));
+  for (const bq of outer) {
+    const lines = htmlToText(bq.innerHTML).split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) {
+      bq.remove();
+      continue;
+    }
+    const marker = `［引用${quotes.length + 1}・${tag}］`;
+    quotes.push({ marker, lines, formatted: !!bq.querySelector("strong, b, em, i, a, code, ul, ol, img") });
+    const p = doc.createElement("p");
+    p.textContent = marker;
+    bq.replaceWith(p);
+  }
+  return { html: doc.body.innerHTML, quotes };
+}
+
+/**
+ * 目印の段落ごとに、目印を消して「引用」ボタンを押し、できた引用の中に文を入れる。
+ * ボタンが無い・引用ができないときは、その場所に文をふつうの段落で入れて知らせる(文は消さない)
+ */
+async function insertQuotes(S: ExtraSiteSelectors, quotes: QuoteBlock[], fieldWait: number): Promise<string> {
+  const body = query(S.body);
+  if (!body) throw new Error("本文の欄が見つかりません");
+  let done = 0;
+  const asText: number[] = [];
+  const missing: number[] = [];
+  let formatted = false;
+  for (const [i, q] of quotes.entries()) {
+    const range = findTextRange(body, q.marker);
+    if (!range) {
+      missing.push(i + 1);
+      continue;
+    }
+    const para = (range.startContainer.parentElement?.closest("p") ?? null) as HTMLElement | null;
+    body.focus();
+    selectRange(range);
+    await sleep(100);
+    document.execCommand("delete", false);
+    await sleep(100);
+    const button = query(S.quoteButton);
+    let target: HTMLElement | null = null;
+    if (button) {
+      const before = new Set(queryAllIn(body, S.quote));
+      click(button, "引用");
+      target = await waitUntil(() => queryAllIn(body, S.quote).find((el) => !before.has(el)) ?? null, Math.min(fieldWait, 3_000));
+    }
+    if (target) {
+      const r = document.createRange();
+      r.selectNodeContents(target);
+      r.collapse(true);
+      body.focus();
+      selectRange(r);
+    } else if (para?.isConnected) {
+      const r = document.createRange();
+      r.selectNodeContents(para);
+      r.collapse(true);
+      body.focus();
+      selectRange(r);
+    } else {
+      missing.push(i + 1);
+      continue;
+    }
+    await sleep(100);
+    for (const [j, line] of q.lines.entries()) {
+      if (j > 0) document.execCommand("insertLineBreak", false);
+      document.execCommand("insertText", false, line);
+    }
+    await sleep(100);
+    if (target) {
+      done++;
+      formatted ||= q.formatted;
+    } else asText.push(i + 1);
+  }
+  const problems: string[] = [];
+  if (formatted) problems.push("引用の中の太字・リンクなどは、ふつうの文字で入れました");
+  if (asText.length) problems.push(`引用にできず、ふつうの段落で入れました(${asText.join("・")} つ目)。引用にするときは、ツールバーの「引用」を押してください`);
+  if (missing.length) throw new Error(`${done ? `${done} つは入れました。` : ""}引用を入れる場所が見つかりませんでした(${missing.join("・")} つ目)`);
+  if (!problems.length) return `${done} つ`;
+  return `⚠ ${done ? `${done} つは引用で入れました。` : ""}${problems.join("。")}`;
 }
 
 /** 中を空にしてから、本文の HTML を貼り付ける。Lexical が貼り付けの HTML を自分のノードに直す */

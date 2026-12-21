@@ -43,6 +43,13 @@ export type ExtraSiteSelectors = {
   body: string[];
   /** 本文に画像を入れる、隠れたファイルの欄 */
   bodyImageInput: string[];
+  /**
+   * 本文のツールバーの「引用」ボタン。このページのエディタは、貼り付けた引用(blockquote)を中身ごと捨てるので(実機)、
+   * 引用はこのボタンで作ってから中に文を入れる
+   */
+  quoteButton: string[];
+  /** 「引用」ボタンで本文に入る、引用の文を書く所 */
+  quote: string[];
   /** 記事の設定(見出し画像・タグの欄がある所) */
   settingsMenu: string[];
   /** 記事の設定がたたまれているときに開くボタン(押してよいのはこれだけ) */
@@ -99,6 +106,9 @@ export const EXTRA_SITE_DEFAULT_SELECTORS: ExtraSiteSelectors = {
   title: ["#title", 'input[name="title"]'],
   body: ['[data-lexical-editor][contenteditable="true"]', '.ContentEditable__root[contenteditable="true"]'],
   bodyImageInput: ["#fileInputForEditor"],
+  // 引用は、実機で手で入れた画面の HTML から(button.item.menu_quote・<div><blockquote class="article_quote"> と出典の段落)
+  quoteButton: ["button.menu_quote"],
+  quote: ["blockquote.article_quote"],
   settingsMenu: ["#article_setting_menu"],
   settingsMenuOpenButton: [".article_setting_menu_index"],
   eyecatchInput: ["#fileInput", ".js_dragDropFileInput"],
