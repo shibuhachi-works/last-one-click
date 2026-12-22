@@ -7,7 +7,7 @@ title: Sample short video post             # For your own reference (not posted 
 # Captions. Wrap any text that contains "#" in "..." (otherwise everything after " #" is dropped as a YAML comment)
 x: "Caption for X #LastOneClick"
 threads: "Text for Threads #LastOneClick"
-# X poll and Threads poll (from v0.2.5). 2 to 4 choices, up to 25 characters each. The extension opens the poll and fills the choices (it doesn't press Post).
+# X poll and Threads poll. 2 to 4 choices, up to 25 characters each. The extension opens the poll and fills the choices (it doesn't press Post).
 # X can't attach a poll to a post with images or a video, so if you attach a video, put the poll in another post (such as a reply)
 x_poll: [Yes, No]
 x_poll_duration: 1d                       # X poll duration: like 1d, 2h30m or 30m, between 5 minutes and 7 days (if omitted, X's default of 1 day)
@@ -25,7 +25,7 @@ youtube_kids: no                          # Made for kids? yes or no
 youtube_age_restriction: no               # Restrict to viewers over 18?
 youtube_paid_promotion: no                # Contains paid promotion?
 youtube_ai: no                            # Altered or synthetic content (realistic people or events)?
-youtube_language: en                      # Video language (from v0.2.5): a language code (en, ja, pt-BR, ...) or the name shown in Studio ("Video language" under "Language and captions certification")
+youtube_language: en                      # Video language: a language code (en, ja, pt-BR, ...) or the name shown in Studio ("Video language" under "Language and captions certification")
 youtube_remix: video_and_audio            # Shorts remixing: video_and_audio or audio_only
 # youtube_playlists: [Sample playlist]    # Playlists, spelled exactly as shown in YouTube Studio (new ones are not created). Replace with a playlist on your channel, then remove the leading "# "
 youtube_thumbnail: ./youtube-thumbnail.png  # Thumbnail image next to this md (JPG or PNG; 9:16 for Shorts). Drop it with the md, or load the folder / ZIP
