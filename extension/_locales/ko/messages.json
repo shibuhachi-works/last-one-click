@@ -1,0 +1,3103 @@
+{
+  "extName": {
+    "message": "Last One Click - Markdown으로 게시 초안 만들기"
+  },
+  "extDescription": {
+    "message": "Markdown 파일 하나로 SNS 게시물과 note(일본 블로그 서비스)의 초안을 만듭니다. 게시 버튼은 절대 누르지 않습니다. 마지막 클릭은 당신의 몫입니다."
+  },
+  "popup_subtitle": {
+    "message": "초안 만들기 도구"
+  },
+  "popup_usage": {
+    "message": "사용 방법"
+  },
+  "popup_usage_url": {
+    "message": "https://shibuhachi.works/en/last-one-click/"
+  },
+  "popup_open_window": {
+    "message": "창으로 열기"
+  },
+  "popup_open_window_title": {
+    "message": "이 화면을 별도 창으로 엽니다. 지금까지 입력한 내용도 이어집니다."
+  },
+  "popup_extra_offer_editor": {
+    "message": "이 페이지에도 초안을 넣을 수 있습니다."
+  },
+  "popup_extra_offer_site": {
+    "message": "이 사이트에서도 초안을 넣을 수 있게 할 수 있습니다."
+  },
+  "popup_extra_enable": {
+    "message": "켜기"
+  },
+  "popup_dest_head": {
+    "message": "넣을 곳"
+  },
+  "popup_dest_auto": {
+    "message": "(지금 열린 탭에서 골랐습니다)"
+  },
+  "popup_step_source": {
+    "message": "① 파일 넣기"
+  },
+  "popup_step_source_github": {
+    "message": "① 글 불러오기"
+  },
+  "popup_github_summary": {
+    "message": "GitHub에서 불러오기"
+  },
+  "popup_load": {
+    "message": "불러오기"
+  },
+  "popup_github_token_choice": {
+    "message": "사용할 토큰"
+  },
+  "popup_github_hint": {
+    "message": "글 폴더의 URL, 풀 리퀘스트(…/pull/123) 또는 릴리스(…/releases/tag/v1)의 URL을 붙여 넣으세요."
+  },
+  "popup_github_article": {
+    "message": "불러올 글"
+  },
+  "popup_github_pick_load": {
+    "message": "이 글 불러오기"
+  },
+  "popup_file_source_open": {
+    "message": "파일이나 붙여 넣기로 넣기"
+  },
+  "popup_file_source_close": {
+    "message": "파일·붙여 넣기 접기"
+  },
+  "popup_drop_title": {
+    "message": "md 파일과 이미지를 끌어다 놓기(폴더·ZIP도 가능)"
+  },
+  "popup_drop_or": {
+    "message": "또는"
+  },
+  "popup_pick_md": {
+    "message": "md 파일 선택"
+  },
+  "popup_pick_image": {
+    "message": "이미지 선택"
+  },
+  "popup_paste_summary": {
+    "message": "md 붙여 넣기"
+  },
+  "popup_paste_aria": {
+    "message": "붙여 넣을 md"
+  },
+  "popup_paste_placeholder": {
+    "message": "---\ntitle: 글 제목\nhashtags: [AI, 개인개발]\n---\n\n## 본문은 여기부터"
+  },
+  "popup_paste_hint": {
+    "message": "md 파일을 선택했을 때와 같은 방식으로 읽습니다. 본문 이미지는 \"이미지 선택\"으로 추가하세요.\n붙여 넣은 내용은 이 확장 안에만 두며, 어디에도 보내지 않습니다."
+  },
+  "popup_step_check": {
+    "message": "② 내용 확인"
+  },
+  "popup_step_check_empty": {
+    "message": "md 파일을 넣으면 여기에 내용이 표시됩니다."
+  },
+  "popup_step_check_empty_github": {
+    "message": "GitHub URL을 불러오면 여기에 내용이 표시됩니다."
+  },
+  "popup_fields_head": {
+    "message": "넣을 내용"
+  },
+  "popup_fields_from_md": {
+    "message": "(md 파일에서)"
+  },
+  "popup_fields_from_md_title": {
+    "message": "md 파일에서 읽은 값입니다. \"수정\"에서 바꿀 수 있습니다."
+  },
+  "popup_fields_edit": {
+    "message": "수정"
+  },
+  "popup_field_title": {
+    "message": "제목"
+  },
+  "popup_field_hashtags": {
+    "message": "해시태그"
+  },
+  "popup_field_magazine": {
+    "message": "매거진"
+  },
+  "popup_field_price_paid": {
+    "message": "가격(유료)"
+  },
+  "popup_field_price": {
+    "message": "가격"
+  },
+  "popup_field_none": {
+    "message": "없음"
+  },
+  "popup_field_title_missing": {
+    "message": "(없음. \"수정\"에서 넣어 주세요)"
+  },
+  "popup_price_yen": {
+    "message": "¥$PRICE$",
+    "placeholders": {
+      "price": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_ph_title": {
+    "message": "(제목을 입력하세요)"
+  },
+  "popup_ph_hashtags": {
+    "message": "(없음. 쉼표로 구분)"
+  },
+  "popup_ph_magazine": {
+    "message": "(없음)"
+  },
+  "popup_ph_price": {
+    "message": "(없음. 유료 글은 엔 단위로)"
+  },
+  "popup_picked_md": {
+    "message": "md 파일: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked_header_image": {
+    "message": "대표 이미지: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked_body_images": {
+    "message": "본문 이미지: $COUNT$장",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_picked": {
+    "message": "받은 파일: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_markdown_summary": {
+    "message": "불러온 md 보기"
+  },
+  "popup_markdown_label": {
+    "message": "불러온 내용"
+  },
+  "popup_markdown_note_view": {
+    "message": "(읽기 전용)"
+  },
+  "popup_markdown_note_edit": {
+    "message": "(편집·붙여 넣기 가능)"
+  },
+  "popup_markdown_note_title": {
+    "message": "확인용입니다."
+  },
+  "popup_markdown_placeholder": {
+    "message": "---\ntitle: 글 제목\nhashtags: [AI, 개인개발]\nmagazine: 매거진 이름\n---\n\n## 본문은 여기부터"
+  },
+  "popup_step_make": {
+    "message": "③ 초안 만들기"
+  },
+  "popup_rewrite_hint": {
+    "message": "제목, 본문, 대표 이미지를 바꿉니다."
+  },
+  "popup_rewrite_target": {
+    "message": "지금 열린 글: \"$TITLE$\"",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_untitled": {
+    "message": "(제목 없음)"
+  },
+  "popup_submit_note": {
+    "message": "note 초안 만들기"
+  },
+  "popup_submit_rewrite": {
+    "message": "이 글 다시 쓰기"
+  },
+  "popup_submit_new": {
+    "message": "새 초안으로 만들기"
+  },
+  "popup_submit_hint_new_tab": {
+    "message": "새 탭에서 note를 열고 초안을 넣습니다."
+  },
+  "popup_submit_hint_rewrite": {
+    "message": "지금 열린 탭에 넣습니다."
+  },
+  "popup_submit_hint_this_page": {
+    "message": "지금 열린 페이지에 초안을 넣습니다."
+  },
+  "popup_submit_hint_extra_new": {
+    "message": "새 탭에서 새 글을 열고 초안을 넣습니다."
+  },
+  "popup_unavailable_here": {
+    "message": "(이 페이지에서는 사용할 수 없음)"
+  },
+  "popup_unavailable_rewrite": {
+    "message": "(다시 쓰기에서는 사용할 수 없음)"
+  },
+  "popup_sns_fill": {
+    "message": "초안 만들기"
+  },
+  "popup_sns_fill_service": {
+    "message": "$SERVICE$ 초안 만들기",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_credit_label": {
+    "message": "글 끝에 \"Last One Click으로 초안을 작성했습니다\" 문장(일본어)과 #LastOneClick 넣기"
+  },
+  "popup_credit_title": {
+    "message": "본문 끝에 일본어 문장 \"この記事は、Last One Click で下書きしました。\"(\"Last One Click으로 초안을 작성했습니다\", 스토어 링크 포함)를 넣고, 해시태그에 #LastOneClick을 추가합니다."
+  },
+  "popup_article_options": {
+    "message": "글 설정"
+  },
+  "popup_opt_toc": {
+    "message": "목차"
+  },
+  "popup_opt_tables": {
+    "message": "표를 목록으로"
+  },
+  "popup_opt_embed": {
+    "message": "임베드"
+  },
+  "popup_opt_images": {
+    "message": "이미지"
+  },
+  "popup_opt_skip_review": {
+    "message": "공개 설정까지 진행"
+  },
+  "popup_opt_none": {
+    "message": "없음"
+  },
+  "popup_opt_sep": {
+    "message": ", "
+  },
+  "popup_token_default": {
+    "message": "토큰 $N$",
+    "placeholders": {
+      "N": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_toc_label": {
+    "message": "글 맨 위에 목차 넣기"
+  },
+  "popup_toc_title": {
+    "message": "제목(##와 ###)으로 목차를 만듭니다. 제목이 없는 글에는 넣지 않습니다."
+  },
+  "popup_tables_label": {
+    "message": "표를 글머리 기호 목록으로 바꾸기"
+  },
+  "popup_tables_title": {
+    "message": "note는 표를 지원하지 않으므로, 표의 한 행을 글머리 기호 하나로 만듭니다(첫 번째 열은 굵게, 나머지는 \"제목: 값\"으로 연결). 끄면 표는 그대로 들어가지 않습니다."
+  },
+  "popup_skip_review_label": {
+    "message": "본문 확인을 건너뛰고 공개 설정까지 진행"
+  },
+  "popup_skip_review_title": {
+    "message": "해시태그와 매거진까지 이어서 넣습니다."
+  },
+  "popup_extra_toggle_label": {
+    "message": "추가 대상 사이트"
+  },
+  "popup_extra_toggle_title": {
+    "message": "끄면 이 사이트에 대한 권한을 해제합니다."
+  },
+  "popup_ext_settings": {
+    "message": "확장 프로그램 설정"
+  },
+  "popup_advanced_label": {
+    "message": "고급 설정 표시"
+  },
+  "popup_advanced_title": {
+    "message": "①을 \"GitHub에서 불러오기\" 중심으로 바꾸고(파일·붙여 넣기는 접힘), selectors URL과 GitHub 토큰 입력란을 표시합니다."
+  },
+  "popup_github_tokens_label": {
+    "message": "GitHub 토큰(비공개 저장소 전용)"
+  },
+  "popup_token_add": {
+    "message": "+ 토큰 추가"
+  },
+  "popup_save": {
+    "message": "저장"
+  },
+  "popup_token_hint": {
+    "message": "이름은 토큰을 구분하기 위한 것입니다(비워 두면 \"토큰 1\" 등). 불러올 때 URL 아래의 \"사용할 토큰\"에서 고르세요.\n\"Contents: Read\"와 \"Pull requests: Read\" 권한이 필요합니다.\n토큰은 이 확장 안에만 저장되며, 고른 토큰은 GitHub에만 보냅니다."
+  },
+  "popup_token_name": {
+    "message": "이름"
+  },
+  "popup_token_name_aria": {
+    "message": "토큰 이름"
+  },
+  "popup_token_aria": {
+    "message": "GitHub 토큰"
+  },
+  "popup_token_delete": {
+    "message": "삭제"
+  },
+  "popup_token_none": {
+    "message": "없음(공개 저장소)"
+  },
+  "popup_selectors_summary": {
+    "message": "selectors/note.json의 URL"
+  },
+  "popup_selectors_ph": {
+    "message": "(기본값 사용)"
+  },
+  "popup_selectors_hint": {
+    "message": "평소에는 비워 두세요(글의 URL이 아닙니다)."
+  },
+  "popup_diagnose_summary": {
+    "message": "진단(작동하지 않을 때)"
+  },
+  "popup_diagnose_hint": {
+    "message": "note 편집기 탭에서 누르면 화면 구성 요소 목록을 복사합니다.\n글 본문과 로그인 정보는 포함하지 않습니다."
+  },
+  "popup_diagnose_button": {
+    "message": "DOM 정보 가져오기"
+  },
+  "popup_copy": {
+    "message": "복사"
+  },
+  "popup_copied": {
+    "message": "복사했습니다 ✓"
+  },
+  "popup_diagnose_ph": {
+    "message": "(여기에 결과가 표시됩니다)"
+  },
+  "popup_version_title": {
+    "message": "Last One Click 버전"
+  },
+  "popup_account_note_title": {
+    "message": "note에 로그인한 계정입니다."
+  },
+  "popup_account_site_title": {
+    "message": "$HOST$에 로그인한 계정입니다.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_sns_title": {
+    "message": "$SERVICE$에 로그인한 계정입니다(지금 열린 탭에서 읽었습니다).",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_target": {
+    "message": "글 설정: $WANT$",
+    "placeholders": {
+      "want": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_account_mismatch": {
+    "message": "⚠️ 로그인한 계정($ID$)이 글 설정($WANT$)과 다릅니다.",
+    "placeholders": {
+      "id": {
+        "content": "$1"
+      },
+      "want": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_row_translations": {
+    "message": "다른 언어의 제목과 설명"
+  },
+  "popup_sns_row_subtitles": {
+    "message": "자막 파일"
+  },
+  "popup_sns_row_related": {
+    "message": "관련 동영상"
+  },
+  "popup_sns_missing": {
+    "message": "md에 $SERVICE$용 문장이 없습니다($KEYS$)",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "keys": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_window": {
+    "message": "$SERVICE$에는 별도 창에서 넣을 수 없습니다. $SERVICE$ 게시 화면 탭에서 툴바 아이콘으로 창을 여세요.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_open_tab": {
+    "message": "$SERVICE$ 게시 화면 탭을 열고 툴바 아이콘으로 창을 다시 여세요(이 탭에는 넣을 수 없습니다).",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_need_md": {
+    "message": "md 파일을 넣으면 누를 수 있습니다."
+  },
+  "popup_sns_hint_no_text": {
+    "message": "md에 $SERVICE$용 문장이 없어서 넣을 내용이 없습니다.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_sns_hint_ready": {
+    "message": "지금 열린 $SERVICE$ 게시 화면에 넣습니다. 동영상은 $SERVICE$에서 직접 고르세요. 게시 버튼은 절대 누르지 않습니다.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "post": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_settings": {
+    "message": " 설정은 md에서 고른 값의 버튼·스위치만 누릅니다(이미 같으면 누르지 않습니다)."
+  },
+  "popup_sns_hint_image": {
+    "message": " 썸네일 등의 이미지는 md와 함께 받은 이미지를 업로드 칸에 넣습니다."
+  },
+  "popup_sns_hint_translations": {
+    "message": " \"Subtitles\"에서 어떤 언어의 제목과 설명 대화상자를 열어 두면, 그 언어의 제목과 설명을 넣습니다(\"Publish\"는 누르지 않습니다)."
+  },
+  "popup_sns_hint_subtitles": {
+    "message": " 어떤 언어의 자막 화면을 열어 두면, 그 언어의 자막 파일을 업로드하게 합니다(\"Upload file\"과 \"With timing\"만 누르고, \"Publish\"나 \"Save draft\"는 누르지 않습니다)."
+  },
+  "popup_sns_hint_related": {
+    "message": " 업로드 화면에서는 넣기가 끝나면 알림에 \"Next\" 버튼이 표시되고, 누르면 \"Video elements\"로 넘어가 관련 동영상과 자막을 넣습니다."
+  },
+  "popup_sns_hint_weight": {
+    "message": " 약 $W$/$MAX$자입니다.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_sns_hint_over": {
+    "message": " 제한을 넘어서 그대로는 게시되지 않을 수 있습니다."
+  },
+  "msg_thumb_not_carried": {
+    "message": "대표 이미지 \"$NAME$\"이(가) 너무 커서 이어받지 못했습니다. 다시 선택해 주세요.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_carried_over": {
+    "message": "입력하던 내용을 이어받았습니다."
+  },
+  "msg_shown": {
+    "message": "표시했습니다."
+  },
+  "msg_hidden": {
+    "message": "숨겼습니다."
+  },
+  "msg_saved": {
+    "message": "저장했습니다."
+  },
+  "msg_open_note_editor_first": {
+    "message": "먼저 note 편집 화면을 연 다음 이 버튼을 누르세요."
+  },
+  "msg_reload_note_tab": {
+    "message": "note 탭을 새로고침한 다음 이 버튼을 다시 누르세요."
+  },
+  "msg_copied": {
+    "message": "복사했습니다."
+  },
+  "msg_fetched_press_copy": {
+    "message": "가져왔습니다. 복사를 누르세요."
+  },
+  "msg_copy_failed": {
+    "message": "복사하지 못했습니다. 선택된 텍스트를 Cmd+C(Ctrl+C)로 복사하세요."
+  },
+  "msg_github_fetching": {
+    "message": "GitHub에서 가져오는 중..."
+  },
+  "msg_pr_finding": {
+    "message": "PR에서 글을 찾는 중..."
+  },
+  "msg_pr_pick": {
+    "message": "이 PR에는 글이 $N$개 있습니다. 불러올 글을 하나 고르세요.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_folder_label": {
+    "message": "$NAMES$ 폴더",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_loaded_named": {
+    "message": "\"$LABEL$\"을(를) 불러왔습니다.",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_loaded": {
+    "message": "불러왔습니다."
+  },
+  "msg_md_too_big": {
+    "message": "파일이 너무 큽니다($KB$ KB, 최대 2 MB).",
+    "placeholders": {
+      "kb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_md_not_text": {
+    "message": "텍스트 파일(.md)을 선택해 주세요."
+  },
+  "msg_md_loaded": {
+    "message": "$NAME$을(를) 불러왔습니다.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_enter_title": {
+    "message": " 제목을 입력해 주세요."
+  },
+  "msg_pick_thumb_too": {
+    "message": " 대표 이미지도 선택해 주세요."
+  },
+  "msg_pasted_md_name": {
+    "message": "붙여 넣은 md"
+  },
+  "msg_got_md": {
+    "message": "md 파일: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_thumb": {
+    "message": "대표 이미지: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_body_images": {
+    "message": "본문 이미지: $N$개",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_got_ignored": {
+    "message": "(사용하지 않음: 기타 파일 $N$개)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_received": {
+    "message": "$LIST$을(를) 받았습니다.",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_received_from": {
+    "message": "$LABEL$에서 $LIST$을(를) 받았습니다.",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_thumb_missing_pick": {
+    "message": "\n대표 이미지($NAME$)를 찾지 못했습니다. 선택해 주세요.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_file_subtitle": {
+    "message": "자막"
+  },
+  "msg_sns_file_image": {
+    "message": "SNS 이미지"
+  },
+  "msg_pick_md_first": {
+    "message": "md 파일을 선택해 주세요."
+  },
+  "msg_building": {
+    "message": "글을 정리하는 중..."
+  },
+  "msg_tab_open_failed": {
+    "message": "탭을 열지 못했습니다."
+  },
+  "msg_note_opened": {
+    "message": "note를 열었습니다. 이후에는 오른쪽 아래 배너가 안내합니다."
+  },
+  "msg_bundled_selectors": {
+    "message": "\n참고: 내장 셀렉터를 사용합니다($WHY$)",
+    "placeholders": {
+      "why": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_moved_page": {
+    "message": "그 탭은 다른 페이지로 이동했습니다. 글의 편집 화면에서 창을 다시 여세요."
+  },
+  "msg_reload_page": {
+    "message": "페이지를 새로고침한 다음 이 버튼을 다시 누르세요."
+  },
+  "msg_rewrite_started": {
+    "message": "다시 쓰기를 시작했습니다. 이후에는 오른쪽 아래 배너가 안내합니다."
+  },
+  "msg_sns_fill_failed": {
+    "message": "$SERVICE$ 탭에 입력하지 못했습니다. $SERVICE$ 탭에서 툴바 아이콘을 눌러 창을 다시 여세요.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_fill_started": {
+    "message": "$SERVICE$ 입력을 시작했습니다. 이후에는 $SERVICE$ 화면 오른쪽 아래의 알림이 안내합니다.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_fill_failed_why": {
+    "message": "$SERVICE$ 탭에 입력하지 못했습니다($WHY$). $SERVICE$ 탭에서 툴바 아이콘을 눌러 창을 다시 여세요.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "why": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_too_big": {
+    "message": "ZIP 파일이 너무 큽니다(최대 $MB$ MB).",
+    "placeholders": {
+      "mb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_unreadable": {
+    "message": "ZIP 파일로 읽을 수 없습니다."
+  },
+  "msg_zip_unsupported": {
+    "message": "이 ZIP은 읽을 수 없습니다. 대신 폴더 자체를 끌어다 놓으세요."
+  },
+  "msg_zip_too_many": {
+    "message": "ZIP 안의 파일이 너무 많습니다($N$개, 최대 $MAX$개).",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_broken": {
+    "message": "ZIP 파일이 손상되었습니다."
+  },
+  "msg_zip_password": {
+    "message": "비밀번호가 걸린 ZIP 파일은 읽을 수 없습니다."
+  },
+  "msg_zip_entry_too_big": {
+    "message": "ZIP 안의 $NAME$이(가) 너무 큽니다(최대 $MB$ MB).",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "mb": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_zip_total_too_big": {
+    "message": "ZIP 내용이 너무 큽니다(md와 이미지를 합쳐 최대 $MB$ MB).",
+    "placeholders": {
+      "mb": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_entry_unreadable": {
+    "message": "ZIP 안의 $NAME$을(를) 읽을 수 없습니다. 대신 폴더 자체를 끌어다 놓으세요.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_zip_broken_entry": {
+    "message": "ZIP 파일이 손상되었습니다($NAME$).",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_bundle_no_md": {
+    "message": "글의 md 파일이 없습니다."
+  },
+  "msg_bundle_many_md": {
+    "message": "md 파일이 $N$개 있습니다($LIST$$MORE$). 글의 md 이름을 article.md로 해 주세요.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      },
+      "more": {
+        "content": "$3"
+      }
+    }
+  },
+  "msg_bundle_pick_md": {
+    "message": "md 파일이 $N$개 있습니다. 글로 불러올 파일을 고르세요.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_bundle_pick_label": {
+    "message": "글로 불러올 md"
+  },
+  "msg_bundle_pick_load": {
+    "message": "이 md 불러오기"
+  },
+  "msg_bundle_more": {
+    "message": " 외"
+  },
+  "msg_bundle_too_many": {
+    "message": "파일이 너무 많습니다(최대 $MAX$개). 글의 폴더만 끌어다 놓으세요.",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_pr_no_repo": {
+    "message": "이 PR의 저장소를 찾지 못했습니다."
+  },
+  "msg_pr_no_sha": {
+    "message": "이 PR의 최신 커밋을 읽지 못했습니다."
+  },
+  "msg_pr_no_files": {
+    "message": "이 PR에서 변경된 파일을 읽지 못했습니다."
+  },
+  "msg_pr_no_articles": {
+    "message": "이 PR에는 글(.md)이 없습니다: $REF$",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_rate_limited": {
+    "message": "GitHub의 요청 한도에 도달했습니다.\n잠시 기다리거나 GitHub 토큰을 추가하세요."
+  },
+  "msg_pr_not_found": {
+    "message": "PR을 찾지 못했습니다: $REF$.\n비공개 저장소라면 GitHub 토큰을 추가하세요.",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_token_invalid": {
+    "message": "GitHub 토큰이 작동하지 않습니다."
+  },
+  "msg_pr_forbidden": {
+    "message": "이 PR을 읽을 수 없습니다: $REF$.\nGitHub 토큰에 \"Pull requests: Read\" 권한을 주세요.",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_pr_read_failed": {
+    "message": "PR을 읽지 못했습니다($STATUS$): $REF$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      },
+      "ref": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_tokens_max": {
+    "message": "토큰은 최대 $MAX$개입니다.",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_token_bad_format": {
+    "message": "\"$NAME$\"은(는) GitHub 토큰(github_pat_… 또는 ghp_…로 시작하는 것)이 아닙니다.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_selurl_not_url": {
+    "message": "URL이 아닙니다. 기본값을 쓰려면 비워 두세요."
+  },
+  "msg_selurl_https": {
+    "message": "https://로 시작하는 URL을 입력하세요."
+  },
+  "msg_selurl_raw": {
+    "message": "raw.githubusercontent.com URL(Raw를 열면 나오는 URL)을 입력하세요."
+  },
+  "msg_check_no_headings": {
+    "message": "제목(## 또는 ###)이 없습니다"
+  },
+  "msg_check_h3_first": {
+    "message": "첫 번째 제목(##) 앞에 소제목(###)이 있습니다"
+  },
+  "msg_check_too_many_images": {
+    "message": "로컬 이미지: $N$개. 본문에는 최대 $MAX$개까지 들어갑니다",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_missing_images": {
+    "message": "md에 적혀 있지만 받지 못한 이미지: $N$개($LIST$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "list": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_tables": {
+    "message": "표: $N$개(note에는 표가 없으므로 목록으로 바꾸세요)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_italics": {
+    "message": "기울임꼴(*text*): $N$개(note에는 기울임꼴이 없어 텍스트만 남습니다)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_html": {
+    "message": "HTML: $N$개(일반 텍스트로 표시됩니다)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_footnotes": {
+    "message": "각주([^1]): $N$개(일반 텍스트로 남습니다)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_tasks": {
+    "message": "체크박스(- [ ]): $N$개(일반 텍스트로 남습니다)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_counts": {
+    "message": "$CHARS$자, 약 $MIN$분, 제목: $H$, 이미지: $IMG$",
+    "placeholders": {
+      "chars": {
+        "content": "$1"
+      },
+      "min": {
+        "content": "$2"
+      },
+      "h": {
+        "content": "$3"
+      },
+      "img": {
+        "content": "$4"
+      }
+    }
+  },
+  "msg_check_problems": {
+    "message": "⚠ 확인: 주의할 점 $N$개($COUNTS$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "counts": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_check_ok": {
+    "message": "✓ 확인: $COUNTS$",
+    "placeholders": {
+      "counts": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_check_list_sep": {
+    "message": ", "
+  },
+  "msg_tables_listed": {
+    "message": "표를 목록으로 바꿨습니다($N$개)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_gh_url_bad": {
+    "message": "GitHub tree/blob URL로 읽을 수 없습니다: $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_url_unsupported": {
+    "message": "지원하지 않는 URL입니다: $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_folder_no_article": {
+    "message": "이 폴더에는 글($NAMES$)이 없습니다(404): $DIR$",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "dir": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_no_md_to_read": {
+    "message": "읽을 md가 없습니다"
+  },
+  "msg_folder_missing": {
+    "message": "이 폴더에는 글이 없습니다(404). 비공개 저장소에서는 토큰이 읽을 수 없을 때도 이렇게 됩니다. \"사용할 토큰\"을 확인하세요."
+  },
+  "msg_folder_list_failed": {
+    "message": "$MSG$ (폴더의 파일 목록도 읽지 못했습니다: $WHY$)",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      },
+      "why": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_fm_yaml": {
+    "message": "프런트매터를 YAML로 읽을 수 없습니다: $WHY$",
+    "placeholders": {
+      "why": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_price_bad": {
+    "message": "price는 1 이상의 정수(엔)로 쓰세요(예: price: 300). 현재 값: $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_target_not_note": {
+    "message": "이 글의 프런트매터에 \"target: $TARGET$\"이라고 되어 있어 note 초안은 만들지 않습니다. 넣을 곳의 편집 화면을 연 다음 툴바 아이콘을 누르세요. note에 넣으려면 target 줄을 지우거나 \"target: note\"로 바꾸세요.",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_target_is_note": {
+    "message": "이 글의 프런트매터에 \"target: note\"라고 되어 있어 지금 열린 페이지에는 넣지 않습니다. note 초안을 만들려면 note 탭이나 다른 사이트의 탭에서 툴바 아이콘을 누르세요. 여기에 넣으려면 target 줄을 지우거나 note 이외의 값을 쓰세요."
+  },
+  "msg_no_title": {
+    "message": "제목이 없습니다. 프런트매터에 title로 적어 주세요."
+  },
+  "msg_paywall_no_price": {
+    "message": "본문에 \"$MARKER$\"이(가) 있지만 price가 없습니다. price를 추가하거나 표시 줄을 지우세요.",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_paywall_many": {
+    "message": "본문에 \"$MARKER$\" 줄이 $N$개 있습니다($LINES$번째 줄). 유료 라인은 하나만 쓰세요.",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "lines": {
+        "content": "$3"
+      }
+    }
+  },
+  "msg_paywall_not_found": {
+    "message": "본문에서 \"$MARKER$\"의 위치를 찾지 못했습니다. 표시 줄 앞뒤에 빈 줄을 넣으세요.",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_paywall_nothing_before": {
+    "message": "\"$MARKER$\" 앞에 텍스트가 없습니다. 표시는 무료 부분 뒤에 두세요.",
+    "placeholders": {
+      "marker": {
+        "content": "$1"
+      }
+    }
+  },
+  "sentence_sep": {
+    "message": ". "
+  },
+  "page_chip_working": {
+    "message": "입력 중"
+  },
+  "page_chip_ok": {
+    "message": "완료"
+  },
+  "page_chip_warn": {
+    "message": "확인 필요"
+  },
+  "page_chip_error": {
+    "message": "오류"
+  },
+  "page_chip_info": {
+    "message": "알림"
+  },
+  "page_fold": {
+    "message": "최소화"
+  },
+  "page_fold_aria": {
+    "message": "알림 최소화"
+  },
+  "page_close": {
+    "message": "닫기"
+  },
+  "page_close_aria": {
+    "message": "알림 닫기"
+  },
+  "page_details": {
+    "message": "자세히"
+  },
+  "page_details_close": {
+    "message": "자세히 숨기기"
+  },
+  "page_error": {
+    "message": "오류: $MSG$",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_open_aria": {
+    "message": "$TITLE$ 알림 열기",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_step_running": {
+    "message": "진행 중: $NAME$…",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_note_wait": {
+    "message": "작업 중입니다. 끝날 때까지 편집 화면을 건드리지 마세요.\n대화상자가 나오면 \"OK\"를 누르세요."
+  },
+  "page_note_account_heading": {
+    "message": "사용한 note 계정:"
+  },
+  "page_step_account": {
+    "message": "계정"
+  },
+  "page_step_title": {
+    "message": "제목"
+  },
+  "page_step_toc": {
+    "message": "목차"
+  },
+  "page_step_body": {
+    "message": "본문"
+  },
+  "page_step_body_images": {
+    "message": "본문 이미지"
+  },
+  "page_step_embeds": {
+    "message": "임베드"
+  },
+  "page_step_thumb": {
+    "message": "대표 이미지"
+  },
+  "page_step_clear": {
+    "message": "기존 본문 지우기"
+  },
+  "page_step_leftover": {
+    "message": "남은 기존 본문"
+  },
+  "page_step_publish": {
+    "message": "공개 설정"
+  },
+  "page_step_magazine": {
+    "message": "매거진"
+  },
+  "page_step_price": {
+    "message": "유료·가격"
+  },
+  "page_step_paywall": {
+    "message": "유료 영역"
+  },
+  "page_busy": {
+    "message": "아직 입력 중입니다. 끝날 때까지 기다려 주세요."
+  },
+  "page_not_logged_in": {
+    "message": "note에 로그인되어 있지 않습니다.\n로그인한 다음 다시 시도하세요."
+  },
+  "page_checking_account": {
+    "message": "로그인한 계정을 확인하는 중..."
+  },
+  "page_entering": {
+    "message": "입력 중... (셀렉터: $SOURCE$)",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_skipped": {
+    "message": "목차 — (넣지 않음: 제목 없음)"
+  },
+  "page_proceed": {
+    "message": "공개 설정 입력"
+  },
+  "page_thumb_unconfirmed": {
+    "message": "⚠️ 대표 이미지를 확인하지 못했습니다.\n페이지에서 확인한 다음 \"공개 설정 입력\"을 누르세요."
+  },
+  "page_partial": {
+    "message": "⚠️ 일부를 입력하지 못했습니다.\n빠진 부분을 채운 다음 \"공개 설정 입력\"을 누르세요."
+  },
+  "page_draft_done": {
+    "message": "✅ 초안을 넣었습니다.\n확인한 다음 \"공개 설정 입력\"을 누르세요."
+  },
+  "page_rw_other_article": {
+    "message": "⚠️ 다른 글이 열려 있습니다.\n다시 쓸 글의 편집 화면을 연 다음 다시 시도하세요."
+  },
+  "page_rewriting": {
+    "message": "다시 쓰는 중... (셀렉터: $SOURCE$)",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_leftover_none": {
+    "message": "남은 것 없음"
+  },
+  "page_body_skipped": {
+    "message": "본문 — (넣지 않음: 기존 본문을 지우지 못함)"
+  },
+  "page_rw_leftover": {
+    "message": "⚠️ 기존 본문의 일부가 아직 남아 있습니다. 저장하지 말고 닫으세요.\n「更新する」(업데이트)나 「下書き保存」(임시 저장)을 누르면 기존 본문도 저장됩니다."
+  },
+  "page_rw_moved": {
+    "message": "⚠️ 도중에 다른 글이 열렸습니다.\n다시 쓴 글을 열어 확인해 주세요."
+  },
+  "page_rw_partial": {
+    "message": "⚠️ 일부는 다시 쓰지 못했습니다.\n빠진 부분을 고친 뒤 저장해 주세요."
+  },
+  "page_rw_done": {
+    "message": "✅ 다시 썼습니다.\n확인하고 문제가 없으면 저장해 주세요."
+  },
+  "page_rw_skipped_head": {
+    "message": "공개 설정은 입력하지 않았습니다:"
+  },
+  "page_other_article_back": {
+    "message": "⚠️ 다른 글이 열려 있습니다.\n원래 글로 돌아가 다시 눌러 주세요."
+  },
+  "page_retry": {
+    "message": "다시 입력"
+  },
+  "page_publish_entering": {
+    "message": "공개 설정 입력 중..."
+  },
+  "page_publish_paywall_screen": {
+    "message": "공개 설정 — (유료 영역 설정 화면이므로 다시 입력하지 않았습니다)"
+  },
+  "page_line": {
+    "message": "유료 라인 긋기"
+  },
+  "page_fix_then_line": {
+    "message": "빠진 것을 입력한 뒤 \"유료 라인 긋기\"를 눌러 주세요."
+  },
+  "page_publish_done_line": {
+    "message": "✅ 공개 설정을 입력했습니다.\n해시태그·매거진·가격을 확인한 뒤 \"유료 라인 긋기\"를 눌러 주세요."
+  },
+  "page_fix_then_post": {
+    "message": "빠진 것을 입력한 뒤 「投稿する」(게시)를 눌러 주세요."
+  },
+  "page_publish_done": {
+    "message": "✅ 공개 설정을 입력했습니다.\n확인한 뒤 「投稿する」(게시)를 눌러 주세요."
+  },
+  "page_other_article_retry": {
+    "message": "⚠️ 다른 글이 열려 있습니다.\n원래 글로 돌아간 뒤 \"다시 입력\"을 눌러 주세요."
+  },
+  "page_drawing_line": {
+    "message": "유료 영역 라인을 긋는 중..."
+  },
+  "page_no_response": {
+    "message": "확장에서 응답이 없습니다.\nchrome://extensions 에서 확장을 다시 로드해 주세요."
+  },
+  "page_selectors_failed": {
+    "message": "selectors를 읽지 못했습니다: $ERR$",
+    "placeholders": {
+      "err": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_clear_failed": {
+    "message": "현재 본문을 지우지 못했습니다($MSG$)",
+    "placeholders": {
+      "msg": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_cleared": {
+    "message": "지웠습니다"
+  },
+  "page_cleared_n": {
+    "message": "지웠습니다($N$번째 시도)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_clear_reverted": {
+    "message": "현재 본문을 지우지 못했습니다(지워도 비지 않았거나, 지운 뒤 이전 본문이 돌아왔습니다). 본문은 입력하지 않았습니다. note 화면에서 본문 전체를 선택해 지운 뒤 다시 시도해 주세요"
+  },
+  "page_toc_manual": {
+    "message": "본문 맨 앞에서 \"+\" → 「目次」(목차)를 눌러 주세요"
+  },
+  "page_toc_no_focus": {
+    "message": "이 탭에 포커스가 없어서 \"+\"(메뉴 열기) 버튼이 나타나지 않았습니다. $MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_no_plus": {
+    "message": "\"+\"(메뉴 열기) 버튼을 찾지 못했습니다. $MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_no_item": {
+    "message": "메뉴에서 「目次」(목차)를 찾지 못했습니다. $MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_unconfirmed": {
+    "message": "목차가 들어갔는지 확인하지 못했습니다. $MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_toc_at_top": {
+    "message": "본문 맨 앞"
+  },
+  "page_embed_manual": {
+    "message": "URL 줄의 끝에서 Enter를 누르면 임베드됩니다"
+  },
+  "page_embed_none": {
+    "message": "URL만 있는 줄 없음"
+  },
+  "page_embed_failed": {
+    "message": "임베드하지 못한 URL이 있습니다($URLS$)",
+    "placeholders": {
+      "urls": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_embed_over": {
+    "message": "임베드하지 않음(상한 $MAX$개 초과): $N$",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_embed_count": {
+    "message": "$N$개",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_manual": {
+    "message": "본문의 표시(［画像1・…］) 위치에 이미지를 넣어 주세요"
+  },
+  "page_image_inserting": {
+    "message": "본문 이미지 삽입 중 $I$/$N$… $SEC$초(최대 $MAX$)",
+    "placeholders": {
+      "i": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "sec": {
+        "content": "$3"
+      },
+      "max": {
+        "content": "$4"
+      }
+    }
+  },
+  "page_image_waiting": {
+    "message": "이미지가 들어가기를 기다리는 중(남은 수: $N$)… $SEC$초(최대 $MAX$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "sec": {
+        "content": "$2"
+      },
+      "max": {
+        "content": "$3"
+      }
+    }
+  },
+  "page_caption_failed": {
+    "message": "캡션을 넣지 못한 이미지가 있습니다($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_failed": {
+    "message": "넣지 못한 이미지가 있습니다($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_partial_ok": {
+    "message": "넣은 이미지: $N$. ",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_image_count": {
+    "message": "$N$장",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_not_found": {
+    "message": "요소를 찾을 수 없습니다: $SEL$",
+    "placeholders": {
+      "sel": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_paused": {
+    "message": " (페이지가 멈춰 있던 $SEC$초는 세지 않았습니다)",
+    "placeholders": {
+      "sec": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_wait_min": {
+    "message": "$N$분",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_wait_sec": {
+    "message": "$N$초",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_none": {
+    "message": "없음"
+  },
+  "page_thumb_no_button_replace": {
+    "message": "대표 이미지 버튼을 찾지 못했습니다. 화면에서 바꿔 주세요."
+  },
+  "page_thumb_no_button": {
+    "message": "대표 이미지 버튼을 찾지 못했습니다. 화면에서 넣어 주세요."
+  },
+  "page_thumb_replace_failed": {
+    "message": "대표 이미지를 바꾸지 못했습니다. 원래 이미지가 그대로 있습니다. 화면에서 바꿔 주세요."
+  },
+  "page_crop_no_save": {
+    "message": "자르기 창에서 「保存」(저장)를 찾지 못했습니다. 보이면 눌러 주세요"
+  },
+  "page_crop_no_image": {
+    "message": "자르기 창에 이미지가 보이지 않습니다. 보이면 「保存」(저장)를 눌러 주세요"
+  },
+  "page_thumb_unshown": {
+    "message": "대표 이미지가 표시되는지 확인하지 못했습니다"
+  },
+  "page_thumb_shown": {
+    "message": "표시됨"
+  },
+  "page_thumb_no_picker": {
+    "message": "이미지 선택 창이 나타나지 않았습니다. 화면에서 넣어 주세요."
+  },
+  "page_no_proceed_button": {
+    "message": "「公開に進む」(공개로 진행) 버튼을 찾지 못했습니다."
+  },
+  "page_proceed_blocked": {
+    "message": "「公開に進む」(공개로 진행)에서 넘어가지 못했습니다(note에서 제목과 본문을 요구합니다)."
+  },
+  "page_no_publish_button": {
+    "message": "공개 버튼을 찾지 못했습니다."
+  },
+  "page_no_paid": {
+    "message": "「有料」(유료)를 찾지 못했습니다.\n「有料」를 선택하고 가격을 입력해 주세요."
+  },
+  "page_no_price_field": {
+    "message": "가격 입력란을 찾지 못했습니다.\n가격을 입력해 주세요."
+  },
+  "page_price_failed": {
+    "message": "가격($V$)을 입력하지 못했습니다.\n가격을 입력해 주세요.",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_yen": {
+    "message": "¥$V$",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_no_paywall_button": {
+    "message": "「有料エリア設定」(유료 영역 설정)를 찾지 못했습니다.\n직접 라인을 그어 주세요."
+  },
+  "page_line_unconfirmed": {
+    "message": "라인이 움직였는지 확인하지 못했습니다.\n라인 위치를 확인해 주세요."
+  },
+  "page_line_drawn": {
+    "message": "라인을 그었습니다"
+  },
+  "page_no_magazine": {
+    "message": "매거진 \"$M$\"을(를) 찾지 못했습니다.\n매거진 이름을 확인해 주세요.",
+    "placeholders": {
+      "m": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_magazine_added": {
+    "message": "추가됨"
+  },
+  "page_account_mismatch": {
+    "message": "로그인한 계정($CUR$)이 글에 설정된 계정($EXP$)과 다릅니다.\n계정을 바꾼 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "cur": {
+        "content": "$1"
+      },
+      "exp": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_account_unknown": {
+    "message": "계정을 확인하지 못했습니다(글에 설정된 계정: $EXP$). 공개하기 전에 확인해 주세요.",
+    "placeholders": {
+      "exp": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_note_url_mismatch": {
+    "message": "md의 note_url($WANT$)이 열려 있는 글($OPEN$)과 다릅니다.\nnote_url의 글을 연 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "want": {
+        "content": "$1"
+      },
+      "open": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_note_url_bad": {
+    "message": "md의 note_url($RAW$)을 읽을 수 없습니다.\nhttps://note.com/<계정 ID>/n/<글 ID> 형식으로 써 주세요.",
+    "placeholders": {
+      "raw": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_hashtags": {
+    "message": "md의 해시태그: $TAGS$",
+    "placeholders": {
+      "tags": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_magazine": {
+    "message": "md의 매거진: $M$",
+    "placeholders": {
+      "m": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_price": {
+    "message": "md의 가격: ¥$P$",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_skip_paywall": {
+    "message": "md의 유료 라인(「ここから有料」 표시)"
+  },
+  "page_leftover": {
+    "message": "이전 본문 일부가 남아 있습니다(\"$HEAD$\" 등, 줄 수: $N$). 저장하지 말고 닫은 뒤 직접 고쳐 주세요",
+    "placeholders": {
+      "head": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_gif_hint": {
+    "message": "gif는 가로 620px 이하로 만들어 주세요"
+  },
+  "msg_images_over": {
+    "message": "넣지 않음(상한 $MAX$장 초과): $N$",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "msg_images_missing": {
+    "message": "찾지 못한 이미지가 있습니다($NAMES$)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_images_too_big": {
+    "message": "너무 커서 넣지 못한 이미지가 있습니다($NAMES$, 합계 약 $MB$ MB까지)",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "mb": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_line_manual": {
+    "message": "직접 라인을 그어 주세요."
+  },
+  "page_pw_no_screen": {
+    "message": "유료 영역 설정 화면이 나타나지 않았습니다.\n$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_pw_no_anchor": {
+    "message": "\"$MARK$\" 바로 앞 줄이 텍스트 단락이 아닙니다.\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "manual": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_pw_not_found": {
+    "message": "\"$MARK$\" 바로 앞 단락을 찾지 못했습니다.\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "manual": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_pw_many": {
+    "message": "\"$MARK$\" 바로 앞 단락이 여러 번 나옵니다(횟수: $N$).\n$MANUAL$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      },
+      "manual": {
+        "content": "$3"
+      }
+    }
+  },
+  "page_pw_no_button": {
+    "message": "「ラインをこの場所に変更」(라인을 이 위치로 변경)를 찾지 못했습니다.\n$MANUAL$",
+    "placeholders": {
+      "manual": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_quote": {
+    "message": "\"$L$\"",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_not_found": {
+    "message": "\"$L$\" 입력란을 찾지 못했습니다",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_many": {
+    "message": "\"$L$\" 입력란이 두 개 이상 있어 어디에 넣을지 알 수 없었습니다",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_invalid": {
+    "message": "\"$L$\"의 값을 알 수 없었습니다($C$ 중 하나로 써 주세요)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "c": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_field_not_empty": {
+    "message": "\"$L$\" 입력란에 이미 글자가 있어 지우지 않고 멈췄습니다",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_missing_item": {
+    "message": "md에서 \"$L$\" 아래에 쓴 항목 중 찾지 못한 것이 있습니다(YouTube 화면에 표시되는 이름과 같은지 확인해 주세요. 찾은 항목에는 체크했습니다)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_missing_file": {
+    "message": "\"$L$\"의 이미지를 찾지 못했습니다(md에 쓴 이미지를 md와 함께 드롭하거나, 글 폴더나 ZIP을 통째로 넣어 주세요)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_wrong_type": {
+    "message": "\"$L$\"에는 이 종류의 이미지를 넣을 수 없습니다(JPG 또는 PNG를 사용해 주세요)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_press_done": {
+    "message": "\"$L$\" 아래 항목에 체크했습니다. 열려 있는 대화 상자의 \"Done\"은 직접 눌러 주세요",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_failed": {
+    "message": "\"$L$\" 입력란에 넣지 못했습니다",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_bad_poll": {
+    "message": "\"$L$\"의 작성 형식이 맞지 않습니다(선택지는 2~4개, 각 25자까지. 기간은 1d, 2h30m, 30m처럼 5분~7일 사이로 써 주세요)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_poll_disabled": {
+    "message": "\"$L$\"을(를) 추가하는 버튼을 누를 수 없습니다. 이미지나 동영상이 있는 게시물에는 투표를 붙일 수 없을 수 있습니다. 투표는 동영상이 없는 게시물(답글 등)에 붙여 주세요",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_field_filled": {
+    "message": "\"$L$\"에 넣었습니다",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_fill_failed_hint": {
+    "message": "$S$ 게시 화면에 넣지 못했습니다. $HINT$",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_items_count": {
+    "message": "항목 $N$개",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_filled_check_post": {
+    "message": "$S$의 $W$에 넣었습니다. 동영상을 선택하고 모두 확인한 뒤 \"$P$\"를 직접 눌러 주세요.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      },
+      "p": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_filled_some": {
+    "message": "$W$에는 넣었습니다. ",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_empty_then_retry": {
+    "message": "입력란을 비운 뒤 다시 시도해 주세요."
+  },
+  "sns_items_failed_count": {
+    "message": "항목 $N$개에 넣지 못했습니다(자세히 보기에서 확인하세요)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_service_unknown": {
+    "message": "어느 서비스에 넣을지 알 수 없었습니다. 창을 다시 열어 주세요."
+  },
+  "sns_ui_lang_unsupported": {
+    "message": "페이지 표시 언어를 일본어나 영어로 바꾼 뒤 다시 시도해 주세요."
+  },
+  "sns_ui_lang_youtube_hint": {
+    "message": "YouTube Studio에서는 오른쪽 위 계정 메뉴의 Language에서 바꿀 수 있습니다."
+  },
+  "sns_continue": {
+    "message": "계속"
+  },
+  "sns_next": {
+    "message": "다음"
+  },
+  "sns_steps_no_screen": {
+    "message": "$S$ 만들기 화면을 찾지 못했습니다. $HINT$\n\n✗ $W$ 화면을 하나도 찾지 못했습니다(제목: $H$)",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      },
+      "w": {
+        "content": "$3"
+      },
+      "h": {
+        "content": "$4"
+      }
+    }
+  },
+  "sns_steps_stuck": {
+    "message": "화면의 \"Next\"를 눌렀지만 \"$A$\" 화면에 그대로 있습니다. $S$ 화면을 확인하고, 다음 화면으로 넘어가면 이 알림의 \"계속\"을 눌러 주세요(다음 화면을 채웁니다).\n\n✗ \"$A$\" 화면에서 넘어가지 않았습니다",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_filling": {
+    "message": "\"$A$\" 화면을 채우는 중입니다.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_skipped": {
+    "message": "– \"$L$\"은(는) md에 없으므로($K$:) 그대로 두었습니다",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "k": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_head_empty": {
+    "message": "\"$A$\" 화면입니다. md에 넣을 내용이 없어 그대로 두었습니다. ",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_head_ok": {
+    "message": "\"$A$\" 화면의 $W$에 넣었습니다. ",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_steps_head_ng": {
+    "message": "\"$A$\" 화면에서 넣지 못한 것이 있습니다(자세히 보기에서 확인하세요). ",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_last": {
+    "message": "확인한 뒤 \"$P$\"를 눌러 주세요(확장은 절대 누르지 않습니다).",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_go_next": {
+    "message": "확인한 뒤 이 알림의 \"다음\"을 눌러 주세요($S$ 화면의 \"Next\"를 누르고 다음 화면을 채웁니다).",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_steps_next_many": {
+    "message": "\"$F$\" 화면에 \"Next\"가 두 개 이상 있어 어느 것을 누를지 알 수 없었습니다. $S$ 화면에서 \"Next\"를 직접 누른 뒤 이 알림의 \"계속\"을 눌러 주세요(다음 화면을 채웁니다).\n\n✗ 화면에 \"Next\"($T$)가 두 개 이상 있습니다",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_steps_next_missing": {
+    "message": "\"$F$\" 화면에서 \"Next\"를 찾지 못했습니다. $S$ 화면에서 \"Next\"를 직접 누른 뒤 이 알림의 \"계속\"을 눌러 주세요(다음 화면을 채웁니다).\n\n✗ 화면에 \"Next\"($T$)가 없습니다",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "s": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "sns_steps_next_failed": {
+    "message": "\"$F$\" 화면의 \"Next\"를 누르지 못했습니다($E$). \"Next\"를 직접 누른 뒤 이 알림의 \"계속\"을 눌러 주세요.",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_wait": {
+    "message": "입력하는 중입니다. 끝날 때까지 게시 화면을 건드리지 말아 주세요."
+  },
+  "sns_tab_unknown": {
+    "message": "어느 탭에 넣을지 알 수 없었습니다. 창을 다시 열어 주세요."
+  },
+  "sns_tab_busy": {
+    "message": "이미 $S$ 탭을 채우는 중입니다. 오른쪽 아래 알림을 확인해 주세요.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_filling_post": {
+    "message": "$S$ 게시 화면을 채우는 중입니다.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_screen_busy": {
+    "message": "이미 $S$ 화면을 채우는 중입니다. 오른쪽 아래 알림을 확인해 주세요.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_screen_failed": {
+    "message": "$S$ 화면을 채우지 못했습니다. $S$ 탭에서 툴바 아이콘을 눌러 창을 다시 열어 주세요.",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_busy": {
+    "message": "이미 YouTube 화면을 채우는 중입니다. 오른쪽 아래 알림을 확인한 뒤 다시 시도해 주세요."
+  },
+  "yt_sub_ambiguous": {
+    "message": "YouTube 자막 화면이 두 개 이상 표시되어 있어($L$) 어느 언어에 넣을지 알 수 없었습니다. 원하는 언어의 자막 화면만 연 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_ambiguous": {
+    "message": "YouTube \"Title & description\" 대화 상자가 두 개 이상 표시되어 있어($L$) 어느 언어에 넣을지 알 수 없었습니다. 다른 대화 상자를 닫아 원하는 언어의 대화 상자만 열어 둔 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_no_md": {
+    "message": "\"$L$\"의 YouTube \"Title & description\" 대화 상자가 열려 있지만, md에 다른 언어의 제목이나 설명이 없습니다. md의 youtube_translations:(또는 youtube_title_en:, youtube_en: 같은 언어 코드 형식) 아래에 쓴 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_details_nothing": {
+    "message": "md에 YouTube \"Details\"에 넣을 내용이 없습니다."
+  },
+  "yt_related_needs_upload": {
+    "message": "관련 동영상(youtube_related)은 YouTube Studio 업로드 대화 상자의 \"Video elements\"에서 넣습니다. 동영상을 선택해 업로드 대화 상자를 연 뒤 다시 시도해 주세요."
+  },
+  "yt_sub_screen_missing": {
+    "message": "YouTube 자막 화면을 찾지 못했습니다. YouTube Studio에서 동영상의 \"Subtitles\" 아래 언어의 \"Add\"(또는 업로드 중에는 \"Video elements\" 아래 \"Subtitles\" 옆의 \"Add\")를 눌러 자막 화면을 연 뒤 다시 시도해 주세요."
+  },
+  "yt_tr_dialog_missing": {
+    "message": "YouTube \"Title & description\" 대화 상자를 찾지 못했습니다. YouTube Studio에서 동영상의 \"Subtitles\" 아래 언어의 \"Title & description\"에서 \"Add\"(또는 \"Edit\")를 눌러 대화 상자를 연 뒤 다시 시도해 주세요."
+  },
+  "yt_sub_has": {
+    "message": " (md에 있는 언어: $L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_no_file_for_lang": {
+    "message": "\"$L$\"의 YouTube 자막 화면이 열려 있지만, md에 그 언어의 자막 파일이 없습니다$H$. 자막 파일 이름에 언어 코드를 붙여(예: clip.ar.srt) md와 함께 넣거나, md의 youtube_subtitles_<언어 코드>:(예: youtube_subtitles_ar: ./clip.ar.srt) 또는 youtube_subtitles: 아래에 쓴 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_file_missing": {
+    "message": "자막 파일($P$)을 찾지 못했습니다. md에 쓴 파일을 md와 함께 드롭하거나, 글 폴더나 ZIP을 통째로 넣어 주세요.",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_uploaded": {
+    "message": "YouTube의 \"$L$\" 자막에 $N$ 업로드를 시작했습니다. 자막 내용과 타이밍을 확인한 뒤 \"Publish\"(또는 \"Save draft\")를 직접 눌러 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_no_upload": {
+    "message": "\"$L$\"의 YouTube 자막 화면에서 \"Upload file\"을 찾지 못했습니다. 아직 자막이 없는 언어의 자막 화면을 열고, 자막 추가 방법을 고르는 화면이 표시되어 있을 때 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_many": {
+    "message": "YouTube 자막 업로드 입력란이 두 개 이상 있어 어느 것을 쓸지 알 수 없었습니다. 다른 화면을 닫은 뒤 다시 시도해 주세요."
+  },
+  "yt_sub_failed": {
+    "message": "YouTube의 \"$L$\" 자막에 $N$을(를) 넣지 못했습니다. 자막 화면을 다시 연 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_titles": {
+    "message": "제목과 설명"
+  },
+  "yt_rest_subtitle": {
+    "message": "자막"
+  },
+  "yt_rest_item": {
+    "message": "\"$L$\"의 $W$",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_item_video": {
+    "message": "\"$L$\"의 $W$(동영상 언어)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_rest_text": {
+    "message": "다음으로 $F$을(를) 채웁니다(남은 것: $R$).",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      },
+      "r": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_list_busy": {
+    "message": "다른 대화상자나 자막 화면이 열려 있습니다. 자막 화면에서 \"Publish\"를 누르거나, 대화상자를 닫고 \"Languages\" 목록으로 돌아간 뒤 다시 시도해 주세요."
+  },
+  "yt_list_next_publish": {
+    "message": "\"Publish\"(또는 \"Update\")를 누른 뒤 다시 시도해 주세요. $R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_next_update": {
+    "message": "\"Update\"를 누른 뒤 다시 시도해 주세요. $R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_no_file": {
+    "message": "$L$의 자막 파일을 찾지 못해 아무것도 추가하지 않았습니다(md에 적힌 파일을 md와 함께 끌어다 놓거나, 글 폴더나 ZIP을 통째로 추가해 주세요).",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_translated": {
+    "message": "\"$L$\"의 언어 대화상자를 열고 $F$을(를) 채웠습니다. 확인한 뒤 \"Update\"는 직접 눌러 주세요. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_list_done_subs": {
+    "message": "$L$의 자막을 추가했습니다. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_ask_video": {
+    "message": "남은 것은 동영상 언어(\"$L$\")입니다. 업로드할 때 \"Video elements\"에서 추가했다면 필요 없습니다. 아니라면 다시 시도하면 수동 업로드를 열어 추가합니다. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_video_filled": {
+    "message": "동영상 언어(\"$L$\")의 수동 업로드를 열고 자막 파일을 추가했습니다. 업로드 대화상자의 \"Continue\"를 직접 누르고, 텍스트와 타이밍을 확인한 뒤 \"Publish\"를 눌러 주세요. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_sub_filled": {
+    "message": "\"$L$\"의 자막 화면을 열고 자막 파일 업로드를 시작했습니다. 텍스트와 타이밍을 확인한 뒤 \"Publish\"(또는 \"Save draft\")를 직접 눌러 주세요. ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_missing_file": {
+    "message": "\"$L$\"의 자막 파일을 찾지 못했습니다. md에 적힌 파일을 md와 함께 끌어다 놓거나, 글 폴더나 ZIP을 통째로 추가해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_many": {
+    "message": "자막 업로드 칸이 여러 개 있어 어느 것을 쓸지 판단하지 못했습니다. 다른 화면을 닫은 뒤 다시 시도해 주세요."
+  },
+  "yt_list_sub_failed": {
+    "message": "\"$L$\"의 자막 화면을 열었지만 자막 파일을 추가하지 못했습니다. 자막 화면에서 \"Upload file\"을 고를 수 있을 때 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_menu": {
+    "message": "\"Add language\" 목록에서 \"$L$\"을(를) 찾지 못해 추가하지 않았습니다. md에 언어 이름을 Studio 목록과 같게 쓰거나 직접 추가한 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_dialog": {
+    "message": "\"$L$\"의 언어 대화상자에서 수동 자막의 \"Add\"를 찾지 못했습니다. 대화상자에서 자막을 추가한 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_editor": {
+    "message": "\"$L$\"의 수동 자막 \"Add\"를 눌렀지만 자막 화면이 열리지 않았습니다. 자막 화면을 연 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_upload": {
+    "message": "동영상 언어(\"$L$\")의 수동 업로드를 열지 못했습니다. 수동 업로드를 직접 연 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_close": {
+    "message": "\"$L$\"에는 이미 자막(또는 제목과 설명)이 있어 언어 대화상자를 닫으려 했지만 닫지 못했습니다. \"Update\"를 누를 수 있다면 내용을 확인하고 눌러 대화상자를 닫은 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_stuck_fields": {
+    "message": "\"$L$\"의 언어 대화상자에서 제목과 설명 칸을 찾지 못했습니다. 대화상자를 닫고 \"Languages\" 목록으로 돌아간 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_titled": {
+    "message": "md의 제목·설명 언어($L$)에는 모두 이미 제목과 설명이 있습니다.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_all_done": {
+    "message": "md의 자막 파일 언어$D$에 모두 자막을 추가했습니다. ",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_done_paren": {
+    "message": " ($L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_head_some": {
+    "message": "\"$L$\"의 $F$은(는) 채웠지만, ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_dlg_head": {
+    "message": "\"$L$\": ",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_not_empty": {
+    "message": "$F$에 이미 글이 있어 그대로 두었습니다",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_not_found": {
+    "message": "$F$ 칸을 찾지 못했습니다",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_many": {
+    "message": "$F$ 칸이 여러 개 있어 어느 것을 채울지 판단하지 못했습니다",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_failed": {
+    "message": "$F$을(를) 채우지 못했습니다",
+    "placeholders": {
+      "f": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_tail_ok": {
+    "message": "내용을 확인한 뒤 \"Update\"를 직접 눌러 주세요."
+  },
+  "yt_dlg_tail_retry": {
+    "message": "언어 대화상자를 다시 연 뒤 다시 시도해 주세요."
+  },
+  "yt_dlg_error": {
+    "message": "YouTube: $H$$W$. $T$",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      },
+      "w": {
+        "content": "$2"
+      },
+      "t": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_dlg_subs": {
+    "message": "자막을 추가하려면 대화상자를 닫고 \"Languages\" 목록으로 돌아간 뒤 다시 시도해 주세요."
+  },
+  "yt_dlg_ambiguous": {
+    "message": "YouTube 언어 대화상자가 여러 개 열려 있어 어느 것을 채울지 판단하지 못했습니다. 원하는 언어의 대화상자만 남기고 닫은 뒤 다시 시도해 주세요."
+  },
+  "yt_dlg_languages": {
+    "message": "YouTube 언어 대화상자에 언어가 여러 개($L$) 보여 어느 것을 채울지 판단하지 못했습니다. 대화상자를 닫고 \"Languages\" 목록으로 돌아간 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_no_language": {
+    "message": "YouTube 언어 대화상자의 언어를 읽지 못했습니다. 대화상자를 닫고 \"Languages\" 목록으로 돌아간 뒤 다시 시도해 주세요(목록에서 대화상자를 열어 채웁니다)."
+  },
+  "yt_dlg_missing": {
+    "message": "\"$L$\"의 YouTube 언어 대화상자가 열려 있지만, md에 \"$L$\"의 제목과 설명이 없습니다(md의 언어: $H$). $S$",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      },
+      "s": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_dlg_no_fields": {
+    "message": "\"$L$\"의 YouTube 언어 대화상자에서 제목과 설명 칸을 찾지 못했습니다. 대화상자를 닫고 \"Languages\" 목록으로 돌아간 뒤 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_dlg_already": {
+    "message": "YouTube의 \"$L$\" $F$에 이미 글이 있습니다(그대로 둠). \"Update\"를 누를 수 있다면 내용을 확인하고 눌러 대화상자를 닫은 뒤, 다음 언어를 채우려면 다시 시도해 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_dlg_filled": {
+    "message": "YouTube의 \"$L$\" $F$을(를) 채웠습니다. 확인한 뒤 \"Update\"를 직접 눌러 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_tr_not_in_md": {
+    "message": "md의 youtube_translations에 \"$L$\"이(가) 없습니다(md의 언어: $H$). 언어 이름을 대화상자 오른쪽 위에 보이는 대로 써 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_tr_service": {
+    "message": "YouTube \"$L$\"",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_tr_hint": {
+    "message": "\"Title & description\" 대화상자를 다시 연 뒤 다시 시도해 주세요."
+  },
+  "yt_tr_filled": {
+    "message": "YouTube의 \"$L$\" $F$을(를) 채웠습니다. 확인한 뒤 \"$P$\"를 직접 눌러 주세요.",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "f": {
+        "content": "$2"
+      },
+      "p": {
+        "content": "$3"
+      }
+    }
+  },
+  "yt_open_captions": {
+    "message": "자막 화면이 아직 열려 있습니다. 확인하고 \"Done\"으로 닫은 뒤"
+  },
+  "yt_open_picker": {
+    "message": "자막 언어를 고르는 대화상자가 아직 열려 있습니다. 닫은 뒤"
+  },
+  "yt_open_then_next": {
+    "message": "$O$ \"Next\"를 다시 눌러 주세요.",
+    "placeholders": {
+      "o": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_no_dialog": {
+    "message": "YouTube Studio 업로드 대화상자를 찾지 못했습니다(찾은 대상: ytcp-uploads-dialog)"
+  },
+  "yt_next_missing": {
+    "message": "화면에서 \"Next\"를 찾지 못했습니다(찾은 대상: #next-button)"
+  },
+  "yt_next_many": {
+    "message": "화면에 \"Next\"가 여러 개 있어 어느 것을 누를지 판단하지 못했습니다"
+  },
+  "yt_next_not_next": {
+    "message": "화면 오른쪽 아래 버튼이 \"Next\"가 아니었습니다(\"$T$\"). 누르지 않았습니다",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_next_disabled": {
+    "message": "화면의 \"Next\"를 누를 수 없었습니다. 화면의 필수 항목과 오류를 확인해 주세요"
+  },
+  "yt_next_failed": {
+    "message": "화면의 \"Next\"를 누르지 못했습니다($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_next_stuck": {
+    "message": "화면의 \"Next\"를 눌렀지만 다음으로 넘어가지 않았습니다. 화면의 필수 항목과 오류를 확인해 주세요"
+  },
+  "yt_related_label": {
+    "message": "\"Related video\" ($V$)",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_no_button": {
+    "message": "관련 동영상을 추가하는 버튼을 찾지 못했습니다(찾은 대상: #related-video-button 및 \"Related video\" 행의 버튼)"
+  },
+  "yt_related_many": {
+    "message": "\"Related video\" 버튼이 여러 개 있어 어느 것을 누를지 판단하지 못했습니다"
+  },
+  "yt_related_press_failed": {
+    "message": "\"Related video\" 버튼을 누르지 못했습니다($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_no_dialog": {
+    "message": "관련 동영상을 고르는 대화상자(검색 칸이 있는 것)가 열리지 않았습니다"
+  },
+  "yt_related_no_search": {
+    "message": "대화상자에서 검색 칸을 찾지 못했습니다"
+  },
+  "yt_related_no_results": {
+    "message": "\"$Q$\"(으)로 검색했지만 아무것도 나오지 않았습니다",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_not_updated": {
+    "message": "\"$Q$\"(으)로 검색했지만 목록이 검색 결과로 바뀌지 않았습니다. 직접 골라 주세요",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_related_pick_failed": {
+    "message": "\"$T$\"을(를) 누르지 못했습니다($E$)",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_related_first": {
+    "message": " (정확히 일치하는 것이 없어 첫 번째 결과입니다. 틀렸다면 다시 골라 주세요)"
+  },
+  "yt_related_open": {
+    "message": "\"$T$\"을(를) 골랐습니다$N$. 대화상자가 아직 열려 있으니 선택을 확인하고 닫아 주세요",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_related_chosen": {
+    "message": "\"$T$\"을(를) 골랐습니다$N$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_label": {
+    "message": "\"Subtitles\" ($L$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_label_bare": {
+    "message": "\"Subtitles\""
+  },
+  "yt_sub_add_missing": {
+    "message": "자막의 \"Add\"를 찾지 못했습니다(찾은 대상: #subtitles-button 및 \"Subtitles\" 행의 \"Add\")"
+  },
+  "yt_sub_add_many": {
+    "message": "자막의 \"Add\"가 여러 개 있어 어느 것을 누를지 판단하지 못했습니다"
+  },
+  "yt_sub_add_failed": {
+    "message": "자막의 \"Add\"를 누르지 못했습니다($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_add_disabled": {
+    "message": "자막의 \"Add\" 버튼이 비활성화되어 있습니다. YouTube는 동영상 언어가 설정되기 전에는 자막을 허용하지 않습니다. md에 youtube_language:를 추가하거나, Details 단계의 \"Language\"에서 동영상 언어를 고른 뒤 자막을 추가해 주세요"
+  },
+  "yt_sub_editor_missing": {
+    "message": "\"Add\"를 눌렀지만 자막 화면이 열리지 않았습니다(찾은 대상: ytve-captions-editor-modal)"
+  },
+  "yt_sub_lang_unread": {
+    "message": "열린 자막 화면의 언어를 읽지 못해 아무것도 추가하지 않았습니다. 언어를 확인하고 틀렸다면 닫아 주세요"
+  },
+  "yt_sub_lang_other": {
+    "message": "열린 자막 화면이 \"$S$\"용이라 아무것도 추가하지 않았습니다. 닫고 언어를 확인해 주세요",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_video_lang_unset": {
+    "message": "자막 화면이 언어 이름이 아닌 \"$S$\"라는 제목으로 열려 아무것도 추가하지 않았습니다. 동영상 언어가 설정되지 않은 것 같습니다. 자막 화면을 닫고 \"Details\"의 \"Language and captions certification\"에서 동영상 언어를 고른 뒤 다시 눌러 주세요",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_video_lang_no_file": {
+    "message": "자막 화면이 동영상 언어 \"$S$\"(으)로 열렸지만 md에 그 언어의 자막 파일이 없어 아무것도 추가하지 않았습니다(md의 언어: $H$)",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "h": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_sub_line_filled": {
+    "message": "$N$ 업로드를 시작했습니다(텍스트와 타이밍을 확인한 뒤 자막 화면의 \"Done\"을 직접 눌러 주세요)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_line_no_upload": {
+    "message": "자막 화면에서 \"Upload file\"을 찾지 못했습니다"
+  },
+  "yt_sub_line_many": {
+    "message": "자막 업로드 칸이 여러 개 있어 어느 것을 쓸지 판단하지 못했습니다"
+  },
+  "yt_sub_line_failed": {
+    "message": "$N$을(를) 추가하지 못했습니다",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_sub_line_no_file": {
+    "message": "자막 파일($P$)을 찾지 못했습니다(md와 함께 끌어다 놓거나, 글 폴더나 ZIP을 통째로 추가해 주세요)",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_lang_not_in_list": {
+    "message": "언어 목록에서 \"$L$\"을(를) 찾지 못했습니다",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_lang_press_failed": {
+    "message": "언어 \"$L$\"을(를) 누르지 못했습니다($E$)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      },
+      "e": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_lang_confirm_failed": {
+    "message": "언어를 고른 뒤 버튼을 누르지 못했습니다($E$)",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_elements_nothing": {
+    "message": "\"Video elements\" 화면입니다. md에 관련 동영상(youtube_related)이나 자막 파일이 없어 여기에는 채울 것이 없습니다. 확인한 뒤 \"Next\"를 눌러 주세요."
+  },
+  "yt_elements_filling": {
+    "message": "\"Video elements\"를 채우는 중입니다."
+  },
+  "yt_elements_where": {
+    "message": "\"Video elements\""
+  },
+  "yt_related_error": {
+    "message": "\"Related video\""
+  },
+  "yt_report_ok": {
+    "message": "$W$을(를) 채웠습니다. 확인한 뒤 \"Next\"를 눌러 주세요.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_report_warn": {
+    "message": "$W$을(를) 채웠습니다. ⚠ 표시가 있는 줄을 확인해 주세요.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_report_error": {
+    "message": "$W$ 중 일부를 채우지 못했습니다(자세히 보기 참고).",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_pressing_next": {
+    "message": "화면의 \"Next\"를 누르는 중입니다."
+  },
+  "yt_checks": {
+    "message": "\"Checks\" 화면입니다. 확장은 여기서 아무것도 채우지 않습니다. 결과를 확인한 뒤 \"Next\"를 눌러 주세요."
+  },
+  "yt_visibility": {
+    "message": "\"Visibility\" 화면입니다. 확장은 여기서 아무것도 채우지 않으며 \"Publish\"나 \"Save\"를 절대 누르지 않습니다. 공개 범위와 다른 설정을 확인한 뒤 \"Save\"(또는 \"Publish\")를 눌러 주세요."
+  },
+  "yt_step_unknown": {
+    "message": "어느 화면인지 판단하지 못했습니다"
+  },
+  "yt_step_is": {
+    "message": "\"$S$\" 화면입니다",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_pressed_next": {
+    "message": "화면의 \"Next\"를 눌렀습니다. "
+  },
+  "yt_check_screen": {
+    "message": "$W$. 화면을 확인해 주세요.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_what_related": {
+    "message": "관련 동영상"
+  },
+  "yt_what_subtitles": {
+    "message": "자막"
+  },
+  "yt_hint_go_elements": {
+    "message": "이 알림의 \"Next\"를 누르면 화면의 \"Next\"를 눌러 \"Video elements\"로 넘어가 $W$을(를) 채웁니다.",
+    "placeholders": {
+      "w": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_hint_go_next": {
+    "message": "이 알림의 \"Next\"를 누르면 화면의 \"Next\"를 눌러 넘어갑니다(md에 관련 동영상이나 자막이 없어 \"Video elements\"에는 채울 것이 없습니다)."
+  },
+  "msg_sns_fill_no_reply": {
+    "message": "$SERVICE$ 탭을 채우지 못했습니다(확장 백그라운드의 응답 없음). chrome://extensions에서 Last One Click을 다시 로드(↻)하고 $SERVICE$ 탭도 새로 고친 뒤, 툴바 아이콘에서 창을 다시 열어 주세요.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "sns_sender_rejected": {
+    "message": "요청이 확장의 창에서 온 것이 아니어서 채우지 않았습니다. 툴바 아이콘에서 창을 다시 열어 주세요."
+  },
+  "msg_release_permission_denied": {
+    "message": "GitHub 릴리스를 읽을 권한이 허용되지 않았습니다.\n릴리스를 읽으려면 api.github.com과 release-assets.githubusercontent.com에 대한 접근이 필요하며, 릴리스를 읽을 때만 요청합니다."
+  },
+  "msg_release_fetching": {
+    "message": "릴리스 $TAG$의 파일을 읽는 중...",
+    "placeholders": {
+      "tag": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_release_label": {
+    "message": "릴리스 $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_release_skipped": {
+    "message": "읽지 않은 파일(md·이미지·자막 이외, 너무 큰 파일, 개수 제한 초과): $NAMES$",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_release_not_found": {
+    "message": "릴리스를 찾을 수 없습니다: $REF$.\n비공개 저장소라면 GitHub 토큰을 추가해 주세요.",
+    "placeholders": {
+      "ref": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_release_failed": {
+    "message": "릴리스를 읽지 못했습니다($STATUS$): $REF$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      },
+      "ref": {
+        "content": "$2"
+      }
+    }
+  },
+  "yt_list_next_update_auto": {
+    "message": "\"Update\"를 누르면 나머지를 이어서 진행합니다. $R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_list_next_publish_auto": {
+    "message": "\"Publish\"(또는 \"Save draft\")를 누르면 자막 화면이 닫힌 뒤 나머지를 이어서 진행합니다. $R$",
+    "placeholders": {
+      "r": {
+        "content": "$1"
+      }
+    }
+  },
+  "yt_auto_stop": {
+    "message": "이어서 진행 중지"
+  },
+  "yt_auto_stopped": {
+    "message": " 이어서 진행을 멈췄습니다. 나머지를 채우려면 확장의 버튼을 다시 눌러 주세요."
+  },
+  "yt_auto_timeout": {
+    "message": " 30분 동안 아무것도 누르지 않아 이어서 진행을 멈췄습니다. 나머지를 채우려면 확장의 버튼을 다시 눌러 주세요."
+  },
+  "yt_auto_left": {
+    "message": "\"Languages\" 화면을 벗어나 이어서 진행을 멈췄습니다. 나머지를 채우려면 \"Languages\" 화면에서 확장의 버튼을 다시 눌러 주세요."
+  },
+  "yt_auto_repeated": {
+    "message": " 같은 항목을 다시 채우게 되어(예: \"Update\" 없이 대화상자를 닫음) 이어서 진행을 멈췄습니다."
+  },
+  "page_step_rw_paywall": {
+    "message": "유료 라인"
+  },
+  "page_rw_line_kept": {
+    "message": "여전히 \"$ANCHOR$\" 아래에 있습니다",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_moved": {
+    "message": "유료 라인이 이동했습니다($WHERE$). 지금 저장하면 유료 범위가 바뀝니다.\n저장하기 전에 공개 설정의 \"Paid area settings\"를 열고 \"$ANCHOR$\" 아래에 다시 그어 주세요. 공개 설정을 열면 이 배너의 \"유료 라인 긋기\"로도 그을 수 있습니다",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "anchor": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_rw_line_where_top": {
+    "message": "맨 위로 이동해 글 전체가 유료가 되었습니다"
+  },
+  "page_rw_line_where_gone": {
+    "message": "본문에서 사라졌습니다"
+  },
+  "page_rw_line_where_other": {
+    "message": "\"$NOW$\" 아래로 이동했습니다",
+    "placeholders": {
+      "now": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_head": {
+    "message": "⚠️ 유료 라인이 이동했습니다. 저장하기 전에 다시 그어 주세요."
+  },
+  "page_rw_line_need_screen": {
+    "message": "⚠️ 공개 설정이 열려 있지 않습니다.\nnote의 \"Proceed to publish\"를 직접 누르고 글 유형이 \"Paid\"인지 확인한 뒤 \"유료 라인 긋기\"를 다시 눌러 주세요. 확장은 \"Proceed to publish\"를 절대 누르지 않습니다."
+  },
+  "page_rw_line_done": {
+    "message": "✅ 유료 라인을 다시 그었습니다.\n위치를 확인한 뒤 직접 저장해 주세요."
+  },
+  "page_rw_line_failed": {
+    "message": "⚠️ 유료 라인을 다시 긋지 못했습니다.\n페이지에서 그어 주세요."
+  },
+  "page_rw_line_unknown": {
+    "message": "유료 라인의 위치를 확인하지 못했습니다($REASON$). 지금 저장하면 유료 범위가 바뀔 수 있습니다.\n저장하기 전에 공개 설정의 \"Paid area settings\"에서 라인을 확인해 주세요",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_reason_notext": {
+    "message": "이전 라인 바로 위 블록이 이미지나 구분선처럼 글자가 없는 블록이었습니다"
+  },
+  "page_rw_line_reason_many": {
+    "message": "\"$ANCHOR$\"와(과) 같은 글자의 단락이 $COUNT$개 있습니다",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "page_rw_line_unknown_head": {
+    "message": "⚠️ 유료 라인의 위치를 확인하지 못했습니다. 저장하기 전에 확인해 주세요."
+  },
+  "page_rw_line_where_notext": {
+    "message": "이미지나 구분선처럼 글자가 없는 블록 아래로 이동했습니다"
+  },
+  "page_rw_line_redrawn": {
+    "message": "✅ 유료 라인을 다시 그었습니다."
+  },
+  "page_rw_line_next": {
+    "message": "✅ 본문을 다시 썼습니다. 유료 라인을 올바르게 갱신하려면 다음 순서를 따라 주세요.\n1. note의 \"Proceed to publish\"를 클릭(도구는 버튼을 누르지 않습니다)\n2. 이 배너의 \"유료 라인 긋기\"를 클릭(\"$ANCHOR$\" 아래에 긋습니다)\n3. 라인 위치를 확인한 뒤 \"Save\" 또는 \"Update\"를 클릭",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_todo": {
+    "message": "다시 그어야 합니다($WHERE$). 위의 순서를 따라 주세요",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  }
+}
