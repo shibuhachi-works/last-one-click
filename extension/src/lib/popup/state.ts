@@ -49,4 +49,6 @@ export const state = {
   snsAccount: null as import("../../../../shared/sns").SnsAccount | null,
   /** ドロップ領域に出す、受け取り済みの md のファイル名 */
   pickedMdName: "",
+  /** 前に読み込んだ md を戻しているとき(lib/popup/last-source.ts)。別の md を読み込んだら undefined に戻す */
+  restored: undefined as { name: string; notCarried: string[]; thumbnail: File | undefined } | undefined,
 };

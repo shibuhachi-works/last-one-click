@@ -175,6 +175,25 @@
       }
     }
   },
+  "popup_last_source": {
+    "message": "Using the previous md ($NAME$)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_last_source_clear": {
+    "message": "Clear"
+  },
+  "popup_last_source_missing": {
+    "message": "These files were not brought back. Drop them again if you need them: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_picked": {
     "message": "Received: $LIST$",
     "placeholders": {
@@ -519,6 +538,9 @@
   },
   "msg_carried_over": {
     "message": "Picked up where you left off."
+  },
+  "msg_last_source_cleared": {
+    "message": "Cleared the previous md."
   },
   "msg_shown": {
     "message": "Shown."
