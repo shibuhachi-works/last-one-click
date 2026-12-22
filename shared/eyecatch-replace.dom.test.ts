@@ -69,6 +69,63 @@ const page = (acceptDrop: boolean) => `<!doctype html><html><body>
 </script>
 </body></html>`;
 
+// 新しく開いた下書き(見出し画像なし)。2026-12-22 に保存した画面と同じく、タイトルの上に、文字も aria-label も無いアイコンのボタンだけがある。
+// 押すとメニューの「画像をアップロード」が出て、押すと画像の input が現れ、画像を入れるとトリミングの dialog に「保存」が出る
+const NEW_DRAFT = `<!doctype html><html><body>
+<header><button type="button" onclick="window.pressed.push('下書き保存')">下書き保存</button><button type="button" onclick="window.pressed.push('公開に進む')">公開に進む</button></header>
+<main>
+  <div><button type="button" data-id="ButtonIcon" id="eye" style="width:40px;height:40px"><svg width="20" height="20"></svg></button></div>
+  <textarea placeholder="記事タイトル" style="display:block;width:600px"></textarea>
+  <div class="ProseMirror" contenteditable="true"><p>本文</p></div>
+</main>
+<script>
+{
+  window.pressed = [];
+  window.dropped = [];
+  document.getElementById("eye").addEventListener("click", () => {
+    if (document.getElementById("menu")) return;
+    window.pressed.push("見出し画像のボタン");
+    const m = document.createElement("div");
+    m.id = "menu";
+    const item = document.createElement("button");
+    item.type = "button";
+    item.textContent = "画像を" + "アップロード"; // script の文字がメニューと間違えられないよう分ける
+    item.addEventListener("click", () => {
+      window.pressed.push("画像を" + "アップロード");
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*";
+      input.id = "note-editor-eyecatch-input";
+      input.style.display = "none";
+      input.addEventListener("change", () => {
+        const f = input.files[0];
+        const d = document.createElement("div");
+        d.setAttribute("role", "dialog");
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(f);
+        const save = document.createElement("button");
+        save.type = "button";
+        save.textContent = "保存";
+        save.addEventListener("click", () => {
+          window.pressed.push("トリミングの保存");
+          d.remove();
+          const n = document.createElement("img");
+          n.alt = "eyecatch";
+          n.src = img.src;
+          document.querySelector("main").prepend(n);
+        });
+        d.append(img, save);
+        document.body.append(d);
+      });
+      m.append(input);
+    });
+    m.append(item);
+    document.body.append(m);
+  });
+}
+</script>
+</body></html>`;
+
 describe("書き換えで、すでにある見出し画像を差し替える(DOM)", () => {
   let browser: Browser;
   let p: Page;
@@ -83,8 +140,8 @@ describe("書き換えで、すでにある見出し画像を差し替える(DOM
     await browser?.close();
   });
 
-  async function run(acceptDrop: boolean) {
-    await p.setContent(page(acceptDrop));
+  async function run(acceptDrop: boolean, html = page(acceptDrop)) {
+    await p.setContent(html);
     await p.addScriptTag({ content: src });
     return p.evaluate(
       async ({ S, PNG }) => {
@@ -113,5 +170,11 @@ describe("書き換えで、すでにある見出し画像を差し替える(DOM
     const r = await run(false);
     assert.match(r.result, /^error: 見出し画像を差し替えられませんでした。元の画像のままです/);
     assert.deepEqual(r.pressed, []);
+  });
+  it("見出し画像がまだ無い記事(新しく開いた下書き)では、タイトルの上のアイコンのボタンから入れる。ほかは押さない", async () => {
+    const r = await run(true, NEW_DRAFT);
+    assert.equal(r.result, "表示されました");
+    assert.deepEqual(r.pressed, ["見出し画像のボタン", "画像をアップロード", "トリミングの保存"]);
+    assert.equal(r.eyecatch, 1);
   });
 });

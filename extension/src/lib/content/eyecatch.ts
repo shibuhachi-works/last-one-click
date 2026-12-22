@@ -55,6 +55,10 @@ export async function setThumbnailGuarded(S: Selectors, file: File, guard: FileP
     // (2) 見出し画像のボタンを押すとメニューと一緒に file input が出てくる(実機: #note-editor-eyecatch-input は
     //     メニューを開いたときだけ DOM にある)。ボタンは selectors の指定 → 文字 → タイトル欄の上のアイコンボタンの順で探す
     const title = document.querySelector<HTMLElement>(S.title);
+    // 書き換え(guessButton: false)でも、見出し画像がまだ無い記事(新しく開いた下書きなど)は、位置で探してよい。
+    // 位置で探さないのは、すでにある見出し画像の「削除」などのアイコンを押さないため。見出し画像が無ければ、そのアイコンも無い
+    // (2026-12-22 実機: 新しい下書きを開いてから入れると「見出し画像のボタンが見つかりません」になった)
+    if (!guessButton && !document.querySelector(EXISTING_EYECATCH)) guessButton = true;
     const btn =
       document.querySelector<HTMLElement>(S.thumbnail.addButton) ??
       findByText("button", S.thumbnail.addButtonText) ??
