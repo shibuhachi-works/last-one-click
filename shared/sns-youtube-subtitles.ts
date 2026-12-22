@@ -14,8 +14,14 @@ import { readLanguageKeys, YOUTUBE_LANGUAGES, youtubeLanguageCode } from "./yout
 /** 言語の名前 → 字幕ファイルの場所(md に書いたまま) */
 export type YoutubeSubtitles = Record<string, string>;
 
-/** 開いている字幕の画面の、言語の名前(「日本語」など) */
-export const YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS = ["ytve-captions-editor-modal #video-editor-captions-modal-title"];
+/**
+ * 開いている字幕の画面の、言語の名前(「日本語」など)。上から順に探す。
+ * 2026-12-22 の実機では見出しの id が無くなり、見出しの帯(.video-editor-captions-modal-header)の中の、アイコンの隣の div に言語の名前があった
+ */
+export const YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS = [
+  "ytve-captions-editor-modal #video-editor-captions-modal-title",
+  "ytve-captions-editor-modal .video-editor-captions-modal-header > div",
+];
 
 /** 字幕の画面の「ファイルをアップロード」 */
 export const YOUTUBE_SUBTITLE_UPLOAD_BUTTON = "ytve-captions-editor-modal #choose-upload-file";
