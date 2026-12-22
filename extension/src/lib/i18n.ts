@@ -1,4 +1,4 @@
-// 拡張の画面の言葉(日本語・英語)。決め方は shared/i18n.ts、引くのは shared/messages.ts、言葉は extension/_locales/<言語>/messages.json。
+// 拡張の画面の言葉(日本語・英語・韓国語)。決め方は shared/i18n.ts、引くのは shared/messages.ts、言葉は extension/_locales/<言語>/messages.json。
 //   t("popup_save")                 → 「保存」/ "Save"
 //   t("popup_picked_md", [name])    → 値を入れる($NAME$ など)
 //   localizePage()                  → popup.html の data-i18n* の付いた要素に言葉を入れる

@@ -13,7 +13,7 @@ English | [日本語](README.md)
 - **Introduction page**: [shibuhachi.works/en/last-one-click/](https://shibuhachi.works/en/last-one-click/)
 - **Video and article (Japanese)**: [How-to video on YouTube](https://www.youtube.com/watch?v=gB_9mtI3LsU) (74 seconds, with audio) and [an article on note](https://note.com/shibuhachi/n/n9c41926f2a3a)
 
-The popup, and the notices shown at the bottom right of note and the social media post screens, are in English when your browser's display language is not Japanese.
+The popup, and the notices shown at the bottom right of note and the social media post screens, are in English when your browser's display language is not Japanese. When it is Korean, they are in Korean (from v0.2.6).
 
 ## How it works
 

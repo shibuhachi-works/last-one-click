@@ -6,12 +6,13 @@
 // note・SNS の画面のボタンや欄を探すための文字は、ここに置かない(相手の画面の文字なので訳さない)。
 import ja from "../extension/_locales/ja/messages.json";
 import en from "../extension/_locales/en/messages.json";
+import ko from "../extension/_locales/ko/messages.json";
 import { lookupMessage, type Messages, type UiLang } from "./i18n";
 
 /** 言葉の名前(日本語の messages.json にあるもの。英語にも同じ名前があることは shared/locales.test.ts で確かめる) */
 export type MessageKey = keyof typeof ja;
 
-const BUNDLES: Record<UiLang, Messages> = { ja, en };
+const BUNDLES: Record<UiLang, Messages> = { ja, en, ko };
 
 let current: UiLang = "ja";
 
@@ -30,7 +31,7 @@ export function t(key: MessageKey, subs?: readonly (string | number)[]): string 
   return lookupMessage(BUNDLES, current, key, subs);
 }
 
-/** 並べるときの区切り(日本語は「・」、英語は「, 」) */
+/** 並べるときの区切り(日本語は「・」、英語・韓国語は「, 」) */
 export function listSep(): string {
   return current === "ja" ? "・" : ", ";
 }

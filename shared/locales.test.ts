@@ -1,4 +1,4 @@
-// 拡張の言葉の表(extension/_locales/ja と en)の抜けや食い違いを確かめる。
+// 拡張の言葉の表(extension/_locales/ja・en・ko)の抜けや食い違いを確かめる。
 // - 日本語と英語で、同じ名前と同じ差し込み($NAME$)がそろっている
 // - 英語の言葉に日本語が混ざっていない(訳し忘れ)
 // - ポップアップの HTML の data-i18n* と、コードの t("…") が、表にある名前だけを使う
@@ -15,6 +15,7 @@ const ROOT = fileURLToPath(new URL("../extension/", import.meta.url));
 const readJson = <T>(path: string) => JSON.parse(readFileSync(join(ROOT, path), "utf8")) as T;
 const JA = readJson<Messages>("_locales/ja/messages.json");
 const EN = readJson<Messages>("_locales/en/messages.json");
+const KO = readJson<Messages>("_locales/ko/messages.json");
 const MANIFEST = readJson<Record<string, unknown>>("manifest.json");
 const POPUP_HTML = readFileSync(join(ROOT, "src/popup.html"), "utf8");
 
@@ -67,9 +68,40 @@ describe("拡張の言葉の表(_locales)", () => {
     assert.equal(MANIFEST.default_locale, "en");
     for (const field of ["name", "description"] as const) {
       const key = /^__MSG_(\w+)__$/.exec(String(MANIFEST[field]))?.[1];
-      assert.ok(key && JA[key] && EN[key], `manifest の ${field} が表の名前を指していません`);
-      for (const m of [JA[key], EN[key]]) assert.ok([...m.message].length <= (field === "name" ? 75 : 132), `${field}: ${m.message}`);
+      assert.ok(key && JA[key] && EN[key] && KO[key], `manifest の ${field} が表の名前を指していません`);
+      for (const m of [JA[key], EN[key], KO[key]]) assert.ok([...m.message].length <= (field === "name" ? 75 : 132), `${field}: ${m.message}`);
     }
+  });
+});
+
+describe("韓国語の言葉の表(ko、#423)", () => {
+  it("英語と同じ名前がそろっている", () => {
+    assert.deepEqual(Object.keys(KO).sort(), Object.keys(EN).sort());
+  });
+
+  it("どの言葉も空でなく、差し込み($NAME$)と改行の数が英語と同じ", () => {
+    for (const [key, en] of Object.entries(EN)) {
+      const ko = KO[key];
+      assert.ok(ko.message.trim(), `${key} が空です`);
+      assert.deepEqual(placeholderNames(ko), placeholderNames(en), `${key} の placeholders が食い違っています`);
+      assert.deepEqual([...new Set(usedNames(ko.message))].sort(), [...new Set(usedNames(en.message))].sort(), `${key} の $…$ が英語と食い違っています`);
+      assert.equal(ko.message.split("\n").length, en.message.split("\n").length, `${key} の改行の数が英語と違います`);
+    }
+  });
+
+  it("note の画面の名前(「」)と本文の目印(［］)は、英語と同じく日本語のまま", () => {
+    const labels = (s: string) => [...s.matchAll(/「[^」]*」|［[^］]*］/g)].map((m) => m[0]).sort();
+    const diff = Object.entries(EN).filter(([key, en]) => JSON.stringify(labels(KO[key].message)) !== JSON.stringify(labels(en.message))).map(([key]) => key);
+    assert.deepEqual(diff, []);
+  });
+
+  it("「」・［］の外に日本語が残っていない", () => {
+    const left = Object.entries(KO).filter(([key, m]) => !EN_ALLOWED_JAPANESE.has(key) && JAPANESE.test(withoutNoteLabels(m.message))).map(([key]) => key);
+    assert.deepEqual(left, []);
+  });
+
+  it("「使い方」は英語の紹介ページへ行く(韓国語の紹介ページは無い)", () => {
+    assert.equal(KO.popup_usage_url.message, EN.popup_usage_url.message);
   });
 });
 

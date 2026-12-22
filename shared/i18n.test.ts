@@ -10,8 +10,11 @@ describe("pickUiLang", () => {
     assert.equal(pickUiLang("ja_JP"), "ja");
     assert.equal(pickUiLang("JA"), "ja");
   });
-  it("日本語以外の言語なら英語", () => {
-    for (const l of ["en", "en-US", "en-GB", "fr", "zh-CN", "ko", "pt-BR"]) assert.equal(pickUiLang(l), "en", l);
+  it("ブラウザが韓国語なら韓国語(#423)", () => {
+    for (const l of ["ko", "ko-KR", "ko_KR", "KO"]) assert.equal(pickUiLang(l), "ko", l);
+  });
+  it("日本語・韓国語以外の言語なら英語", () => {
+    for (const l of ["en", "en-US", "en-GB", "fr", "zh-CN", "pt-BR", "kok"]) assert.equal(pickUiLang(l), "en", l);
   });
   it("言語が分からないときは、今までどおり日本語", () => {
     assert.equal(pickUiLang(undefined), "ja");
@@ -33,9 +36,10 @@ describe("formatMessage", () => {
 });
 
 describe("lookupMessage", () => {
-  const bundles: Record<"ja" | "en", Messages> = {
-    ja: { hello: { message: "こんにちは" }, only_ja: { message: "日本語だけ" } },
-    en: { hello: { message: "Hello" } },
+  const bundles: Record<"ja" | "en" | "ko", Messages> = {
+    ja: { hello: { message: "こんにちは" }, only_ja: { message: "日本語だけ" }, ja_en: { message: "日英" } },
+    en: { hello: { message: "Hello" }, ja_en: { message: "JA-EN" } },
+    ko: { hello: { message: "안녕하세요" } },
   };
   it("選んだ言語の言葉を返す", () => {
     assert.equal(lookupMessage(bundles, "en", "hello"), "Hello");
@@ -44,5 +48,11 @@ describe("lookupMessage", () => {
   it("その言語に無ければもう一方の言語、どちらにも無ければキーを返す", () => {
     assert.equal(lookupMessage(bundles, "en", "only_ja"), "日本語だけ");
     assert.equal(lookupMessage(bundles, "en", "missing"), "missing");
+  });
+  it("韓国語に無ければ英語、英語にも無ければ日本語、どれにも無ければキーを返す", () => {
+    assert.equal(lookupMessage(bundles, "ko", "hello"), "안녕하세요");
+    assert.equal(lookupMessage(bundles, "ko", "ja_en"), "JA-EN");
+    assert.equal(lookupMessage(bundles, "ko", "only_ja"), "日本語だけ");
+    assert.equal(lookupMessage(bundles, "ko", "missing"), "missing");
   });
 });
