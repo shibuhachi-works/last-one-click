@@ -157,6 +157,13 @@ async function safeClickLike(page: Page, selector: string) {
   await page.locator(selector).click();
 }
 
+/**
+ * 読み込んだ md は、次に開いたポップアップに戻る(#356)。前に開いたポップアップの md が次に出ないように消す。
+ * 戻っていると ② がはじめから出ているので、「② が出るまで待つ」が、読み込みの前に通ってしまう
+ */
+const forgetLastSource = (worker: Worker) =>
+  worker.evaluate(() => (globalThis as unknown as { chrome: { storage: { session: { remove: (k: string) => Promise<void> } } } }).chrome.storage.session.remove("lastSource"));
+
 describe("拡張の起動と、ポップアップから下書きを作るまで(E2E)", () => {
   let context: BrowserContext;
   let userDataDir: string;
@@ -201,8 +208,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     if (userDataDir) rmSync(userDataDir, { recursive: true, force: true });
   });
 
-  // 読み込んだ md は、次に開いたポップアップに戻る(#356)。前のテストの md が次のテストに出ないように、テストごとに消す
-  beforeEach(() => worker.evaluate(() => (globalThis as unknown as { chrome: { storage: { session: { remove: (k: string) => Promise<void> } } } }).chrome.storage.session.remove("lastSource")));
+  beforeEach(() => forgetLastSource(worker));
 
   it("service worker が起動し、ポップアップがエラーなく開く", async () => {
     assert.match(extensionId, /^[a-p]{32}$/);
@@ -383,6 +389,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
           g.__closed = true;
         };
       });
+      await forgetLastSource(worker);
       await popup.goto(`chrome-extension://${extensionId}/popup.html`);
       await popup.locator("#sns-fill").waitFor({ state: "visible" });
       const md = ["---", "title: テスト", 'x: "X の文 #tag"', "---", ""].join("\n");
@@ -796,6 +803,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     });
     const errors: string[] = [];
     popup.on("pageerror", (e) => errors.push(e.message));
+    await forgetLastSource(worker);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(markdown) });
     await popup.locator("#fields").waitFor({ state: "visible" });
@@ -1464,6 +1472,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     popup.on("pageerror", (e) => errors.push(e.message));
     const requests: string[] = [];
     popup.on("request", (r) => requests.push(r.url()));
+    await forgetLastSource(worker);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     requests.length = 0;
     // 普段はたたまれている
@@ -1501,6 +1510,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
 
   it("ファイルと貼り付けの両方を入れたときは、あとから入れたほうを使う(両方の順で。#226)", async () => {
     const popup = await context.newPage();
+    await forgetLastSource(worker);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     const fileMd = "---\ntitle: ファイルの記事\nhashtags: [ファイル]\n---\n\n本文\n";
     const pasteMd = "---\ntitle: 貼った記事\nhashtags: [貼り付け]\n---\n\n本文\n";
@@ -1533,6 +1543,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     });
     for (const md of ["", "---\ntitle: [閉じていない\n---\n\n本文\n"]) {
       const byFile = await context.newPage();
+      await forgetLastSource(worker);
       await byFile.goto(`chrome-extension://${extensionId}/popup.html`);
       await byFile.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
       await byFile.waitForFunction(() => /読み込みました/.test(document.getElementById("status-drop")?.textContent ?? ""), null, { timeout: 5_000 });
@@ -1540,6 +1551,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       await byFile.close();
 
       const popup = await context.newPage();
+      await forgetLastSource(worker);
       await popup.goto(`chrome-extension://${extensionId}/popup.html`);
       await safeClickLike(popup, "#paste-fold > summary");
       await popup.locator("#paste-md").fill(md);
@@ -1589,6 +1601,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     ]);
     // 切ったことは覚える(次のテストに残さないよう、確かめたら戻す)
     const again = await context.newPage();
+    await forgetLastSource(worker);
     await again.goto(`chrome-extension://${extensionId}/popup.html`);
     await again.waitForFunction(() => !(document.getElementById("tables-as-list") as HTMLInputElement).checked, null, { timeout: 5_000 });
     await again.close();
@@ -1673,6 +1686,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     assert.match(banner, /目次 ✓/);
     // チェックは次回も覚えている
     const popup = await context.newPage();
+    await forgetLastSource(worker);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     await popup.waitForFunction(() => (document.getElementById("insert-toc") as HTMLInputElement).checked, null, { timeout: 5_000 });
     await popup.close();
@@ -2173,6 +2187,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     });
     assert.doesNotMatch(await second.editor.locator("#body").innerHTML(), /下書きしました/);
     const popup = await context.newPage();
+    await forgetLastSource(worker);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     await popup.waitForFunction(() => !(document.getElementById("credit-link") as HTMLInputElement).checked, null, { timeout: 5_000 });
     // 後のテストに残さないよう、チェックを戻しておく
@@ -2213,6 +2228,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.deepEqual(await accountIn(editor, "banner"), { text: "作成に使ったnoteのアカウント:見本の書き手(@sample_writer)", icon: "https://note.com/e2e-icon.png" });
       // ポップアップを開くと、開いている note のタブから読んで「note の下書きを作成」の上に出す
       const popup = await context.newPage();
+      await forgetLastSource(worker);
       await popup.goto(`chrome-extension://${extensionId}/popup.html`);
       await popup.locator("#account").waitFor({ state: "visible", timeout: 10_000 });
       assert.deepEqual(await accountIn(popup, "popup"), { text: "note.com:見本の書き手(@sample_writer)", icon: "https://note.com/e2e-icon.png" });
@@ -2236,6 +2252,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
   async function openPopupWithoutNoteTabs(): Promise<Page> {
     for (const p of context.pages()) if (/^https:\/\/(editor\.)?note\.com\//.test(p.url())) await p.close();
     const popup = await context.newPage();
+    await forgetLastSource(worker);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     return popup;
   }
@@ -2317,6 +2334,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.equal(await editor.locator("#title").inputValue(), "起動テストの記事");
       assert.equal(await accountIn(editor, "banner"), null);
       const popup = await context.newPage();
+      await forgetLastSource(worker);
       await popup.goto(`chrome-extension://${extensionId}/popup.html`);
       await popup.waitForTimeout(1_000);
       assert.equal(await accountIn(popup, "popup"), null);
@@ -2360,6 +2378,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
 
       // ポップアップで同じ記事を読むと、「note の下書きを作成」の近くに注意が出る(ボタンは押せるまま)
       const popup = await context.newPage();
+      await forgetLastSource(worker);
       await popup.goto(`chrome-extension://${extensionId}/popup.html`);
       await popup.locator("#account").waitFor({ state: "visible", timeout: 10_000 });
       await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
@@ -2421,6 +2440,7 @@ describe("ブラウザの表示言語が英語のとき、ポップアップと 
   let context: BrowserContext;
   let userDataDir: string;
   let extensionId: string;
+  let worker: Worker;
 
   before(async () => {
     assert.ok(existsSync(path.join(DIST, "manifest.json")), "extension/dist がありません。先に extension で npm run build をしてください");
@@ -2443,13 +2463,15 @@ describe("ブラウザの表示言語が英語のとき、ポップアップと 
     await context.route(/^https:\/\/(editor\.)?note\.com\//, (route) =>
       route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: EDITOR }),
     );
-    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker", { timeout: 15_000 }));
+    worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker", { timeout: 15_000 }));
     extensionId = new URL(worker.url()).host;
   });
   after(async () => {
     await context?.close();
     if (userDataDir) rmSync(userDataDir, { recursive: true, force: true });
   });
+
+  beforeEach(() => forgetLastSource(worker));
 
   it("ボタン・見出し・案内が英語になり、日本語が残らない(md を入れる前の画面)", async () => {
     const popup = await context.newPage();
