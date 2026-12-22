@@ -40,6 +40,8 @@ type StudioOptions = {
   captionsDelay?: number;
   /** 字幕の画面の見出しが、開いてすぐは「字幕」で、1 秒あとに動画の言語の名前に変わる(2026-12-20 実機。1 回目だけ) */
   titleFirstBare?: boolean;
+  /** 字幕の画面の見出しに id が無い(2026-12-22 実機。見出しは .video-editor-captions-modal-header の中の div) */
+  headerTitle?: boolean;
   /** 言語を選んだあと、ytcp-button の中の「確認」を押すと字幕の画面が開く */
   langConfirm?: boolean;
   /** 字幕の画面の見出しの言語が、画面が開いてから少し遅れて出る(late)か、出ない(none) */
@@ -102,7 +104,7 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
 </ytcp-language-picker>
 <ytve-captions-editor-modal style="display:none">
   <tp-yt-paper-dialog aria-modal="true">
-    <div id="video-editor-captions-modal-title"></div>
+    ${o.headerTitle ? '<div class="video-editor-captions-modal-header no-select" slot="primary-header"><yt-icon icon="yt-sys-icons:subtitles"></yt-icon><div data-title></div></div>' : '<div id="video-editor-captions-modal-title"></div>'}
     <button type="button" id="captions-done" onclick="window.pressed.push('完了')">完了</button>
     <button id="choose-upload-file"><span>ファイルをアップロード</span></button>
   </tp-yt-paper-dialog>
@@ -168,12 +170,13 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
       setTimeout(() => { if (t === "別の動画") $("#results").innerHTML = ""; $("#results").append(card); }, staleDelay);
     }
   });
+  const captionsTitle = ${JSON.stringify(o.headerTitle ? "[data-title]" : "#video-editor-captions-modal-title")};
   const videoLanguage = ${JSON.stringify(o.videoLanguage ?? o.captionsTitleOnly ?? "")};
   $("#subtitles-button button")?.addEventListener("click", () => {
     window.pressed.push("字幕の追加");
     if (!videoLanguage) return show($("#lang"), true);
-    $("#video-editor-captions-modal-title").textContent = ${o.titleFirstBare ? '"字幕"' : "videoLanguage"};
-    ${o.titleFirstBare ? 'setTimeout(() => { $("#video-editor-captions-modal-title").textContent = videoLanguage; }, 1000);' : ""}
+    $(captionsTitle).textContent = ${o.titleFirstBare ? '"字幕"' : "videoLanguage"};
+    ${o.titleFirstBare ? 'setTimeout(() => { $(captionsTitle).textContent = videoLanguage; }, 1000);' : ""}
     setTimeout(() => show($("ytve-captions-editor-modal"), true), ${o.captionsDelay ?? 50});
   });
   const enableAfter = ${o.subtitlesEnableAfter ?? 0};
@@ -183,12 +186,12 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
   for (const it of document.querySelectorAll("#lang tp-yt-paper-item")) {
     it.addEventListener("click", () => {
       window.pressed.push("言語: " + it.textContent.trim());
-      $("#video-editor-captions-modal-title").textContent = it.textContent.trim();
+      $(captionsTitle).textContent = it.textContent.trim();
       if (langConfirm) return;
       show($("#lang"), false);
       const name = it.textContent.trim();
-      $("#video-editor-captions-modal-title").textContent = titleMode ? "" : name;
-      if (titleMode === "late") setTimeout(() => { $("#video-editor-captions-modal-title").textContent = name; }, 400);
+      $(captionsTitle).textContent = titleMode ? "" : name;
+      if (titleMode === "late") setTimeout(() => { $(captionsTitle).textContent = name; }, 400);
       setTimeout(() => show($("ytve-captions-editor-modal"), true), 50);
     });
   }
@@ -207,7 +210,7 @@ const studio = (o: StudioOptions = {}) => `<!doctype html><html><body>
   input.addEventListener("click", () => window.pressed.push("ファイルを選ぶ画面"));
   input.addEventListener("change", () => {
     const f = input.files[0];
-    window.got.push({ name: f.name, language: $("#video-editor-captions-modal-title").textContent });
+    window.got.push({ name: f.name, language: $(captionsTitle).textContent });
   });
   // 人が字幕の画面の「完了」を押したことにする(拡張は押さない)
   window.humanDone = () => { show($("#upload"), false); show($("ytve-captions-editor-modal"), false); };
@@ -387,6 +390,13 @@ describe("YouTube のアップロードを知らせの「次へ」で進める(D
 
   it("字幕の画面の見出しが、開いてすぐは「字幕」で少しあとに言語の名前に変わっても、待ってその言語の字幕を入れる(1 回目だけ止まっていた)", async () => {
     await open(studio({ titleFirstBare: true, videoLanguage: "日本語" }), { subtitles: [{ language: "日本語", path: "./clip.ja.srt", file: file("clip.ja.srt") }] });
+    const r = await press("次へ");
+    assert.match(r.lines[0]!, /^✓ 「字幕」\(日本語\)/);
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { got: Array<{ language: string }> }).got.map((g) => g.language)), ["日本語"]);
+  });
+
+  it("字幕の画面の見出しに id が無くても(見出しの帯の中の文字)、言語を読んでその言語の字幕を入れる(2026-12-22 実機で「言語が読めなかった」)", async () => {
+    await open(studio({ headerTitle: true, videoLanguage: "日本語" }), { subtitles: [{ language: "日本語", path: "./clip.ja.srt", file: file("clip.ja.srt") }] });
     const r = await press("次へ");
     assert.match(r.lines[0]!, /^✓ 「字幕」\(日本語\)/);
     assert.deepEqual(await page.evaluate(() => (window as unknown as { got: Array<{ language: string }> }).got.map((g) => g.language)), ["日本語"]);
