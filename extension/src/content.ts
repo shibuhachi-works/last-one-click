@@ -244,7 +244,7 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
     results.push(t("page_body_skipped"));
   }
   // 引き直す位置: md に「ここから有料」の印があればその位置、無ければ前のラインのすぐ上の段落。
-  // 前のラインが先頭にあったときは(md に印が無ければ)確かめない。すぐ上が文字の無いブロック(画像・区切り線など)なら、確かめられないと知らせる
+  // 前のラインが先頭にあったときは(md に印が無ければ)引く位置が分からないので、下で「先頭にある」とだけ知らせる。すぐ上が文字の無いブロック(画像・区切り線など)なら、確かめられないと知らせる
   const lineAnchor = article.paywallAnchor ?? oldLineAnchor?.text ?? "";
   const checkLine = cleared && oldLineAnchor !== undefined && (!!article.paywallAnchor || !oldLineAnchor.first);
   let lineError: PaywallLineError | undefined;
@@ -258,6 +258,18 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
       }
     });
   }
+  // 書き換える前からラインが先頭にあった(前の書き換えで先頭に移ったまま下書きに残っていたなど)ときは、前と比べても変わらないが、
+  // 保存すると記事の全部が有料になるので知らせる。ラインが見つからないときは、無料の記事と見分けられないので、詳細に 1 行だけ出す
+  let lineAtTop = false;
+  if (cleared && !article.paywallAnchor) {
+    if (oldLineAnchor?.first) {
+      const now = paywallLineAnchor(S);
+      lineAtTop = !now || now.first;
+      results.push(`${t("page_step_rw_paywall")} ⚠️ ${t("page_rw_line_top")}`);
+    } else if (!oldLineAnchor) {
+      results.push(`${t("page_step_rw_paywall")} —(${t("page_rw_line_none")})`);
+    }
+  }
   // 見出し画像は、ボタンを selectors の指定か文字で見つけたときだけ入れる(位置で探すと、すでにある見出し画像の
   // 「削除」などのアイコンを押すおそれがあるため)
   await step(t("page_step_thumb"), results, () => setThumbnail(S, article, { guessButton: false }));
@@ -269,7 +281,7 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   // 前の本文が残っているときは、保存すると前の本文ごと公開されるので、たたんだままでも見える 1 行目で止める(#296)
   const leftover = results.some((r) => r.startsWith(`${leftoverStep()} ✗`));
   // 有料ラインが動いたとき(確かめられないときも)、保存すると有料の範囲が変わるので、たたんだままでも見える 1 行目で知らせる
-  const lineHead = lineError ? t(lineError.unknown ? "page_rw_line_unknown_head" : "page_rw_line_head") : "";
+  const lineHead = lineError ? t(lineError.unknown ? "page_rw_line_unknown_head" : "page_rw_line_head") : lineAtTop ? t("page_rw_line_top_head") : "";
   const skipped = rewriteSkippedLines(article);
   const skippedText = skipped.length ? `${t("page_rw_skipped_head")}\n${skipped.join("\n")}\n\n` : "";
   // 引き直したあとのバナーにも、ほかの工程の結果(前の本文が残っている・失敗した工程)を引き継ぐ
@@ -307,7 +319,7 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
           : `${t("page_rw_done")}\n\n`) +
       skippedText +
       results.join("\n"),
-    leftover ? "error" : failed || moved ? "warn" : "ok",
+    leftover ? "error" : failed || moved || lineAtTop ? "warn" : "ok",
     actions,
     account ?? (await readAccount(S)),
   );
