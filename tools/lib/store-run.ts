@@ -42,6 +42,9 @@ export async function switchLanguage(page: Page, lang: ListingLang, log: (s: str
     log(`「編集中の言語」の欄が${status.state === "many" ? " 2 つ以上あり" : "見つからず"}、切り替えられませんでした。画面で「${name}」を選んでから、もう一度実行してください。`);
     return false;
   }
+  // 画面を移った直後は、読み込みが終わるまで「下書きとして保存する」が押せることがあり、保存していない変更と見分けられない
+  // (2026-12-23 実機: submit で、プライバシーから掲載情報に移った直後に止まった)。押せなくなるのを待ち、押せるままなら止める
+  for (const deadline = Date.now() + waitMs; Date.now() < deadline && (await hasUnsaved(page)); ) await page.waitForTimeout(200);
   if (await hasUnsaved(page)) {
     log(`保存していない変更があるので、編集中の言語を「${name}」に切り替えずに止めました(切り替えると消えるため)。保存するか読み込み直してから、もう一度実行してください。`);
     return false;

@@ -198,6 +198,18 @@ describe("fill --lang=ko: 韓国語の説明を入れる", () => {
     await page.close();
   });
 
+  it("画面を開いた直後だけ保存のボタンが押せても、押せなくなるのを待って切り替える。押せるままなら切り替えずに止める", async () => {
+    for (const settles of [true, false]) {
+      const page = await open(["日本語 – ja", "韓国語 – ko"]);
+      await page.evaluate(`{ const b = [...document.querySelectorAll("button")].find((x) => x.textContent === "下書きとして保存する"); b.disabled = false; ${settles ? "setTimeout(() => { b.disabled = true; }, 700);" : ""} }`);
+      const logs: string[] = [];
+      assert.equal(await switchLanguage(page, "ko", (t) => logs.push(t), 2000), settles);
+      assert.match(logs.join("\n"), settles ? /「韓国語」に切り替えました/ : /保存していない変更がある/);
+      assert.equal(await page.inputValue("#desc"), settles ? "" : "ブラウザの拡張");
+      await page.close();
+    }
+  });
+
   it("一覧に韓国語が無ければ、何も入れずに false。ZIP を確かめるよう知らせる", async () => {
     const page = await open(["日本語 – ja", "英語 – en （デフォルト）"]);
     const logs: string[] = [];
