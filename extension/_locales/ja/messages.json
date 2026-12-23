@@ -3055,6 +3055,20 @@
   "page_rw_line_where_gone": {
     "message": "本文から消えました"
   },
+  "page_rw_line_missing_head": {
+    "message": "⚠️ 有料ラインが本文に見つかりません。保存する前に引いてください。"
+  },
+  "page_rw_line_missing": {
+    "message": "有料ラインが本文に見つかりませんでした。このまま保存すると、有料の範囲が md と違うかもしれません。\n保存する前に、公開設定の「有料エリア設定」で「$ANCHOR$」の下に引いてください。公開設定の画面を開いたら、このバナーの「有料ラインを引く」でも引けます",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_where_missing": {
+    "message": "本文に見つかりませんでした"
+  },
   "page_rw_line_where_other": {
     "message": "「$NOW$」の下に移りました",
     "placeholders": {

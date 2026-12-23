@@ -124,10 +124,11 @@ export function shortAnchor(text: string): string {
  * 有料ラインの位置が前と違う、または確かめられないときに投げる。
  * redraw: 拡張が「有料エリア設定」で引き直せる(目印の段落が本文に 1 つだけある)とき true
  * unknown: 位置を確かめられない(動いたとは限らない)とき true
+ * missing: 書き換える前にも後にも、本文にラインが見つからない(動いたのではない)とき true
  */
 export class PaywallLineError extends Error {
   /** where: ラインがどこに移ったか(バナーの短い 1 行に使う)。shortAnchor: 引き直す段落の文字(短くしたもの) */
-  constructor(message: string, readonly redraw: boolean, readonly unknown: boolean, readonly where = "", readonly shortAnchor = "") {
+  constructor(message: string, readonly redraw: boolean, readonly unknown: boolean, readonly where = "", readonly shortAnchor = "", readonly missing = false) {
     super(message);
   }
 }
@@ -157,13 +158,17 @@ export function paywallLineUnknownNoText(): never {
 /**
  * 書き換えたあと、有料ラインが anchor(引きたい段落の文字)のすぐ下にあるか。
  * 同じ文字の段落が 2 つ以上あれば、どちらの下かを文字では決められないので、確かめられないとして投げる。
- * 違えば、どこに移ったかを添えて投げる
+ * 違えば、どこに移ったかを添えて投げる。
+ * hadLine: 書き換える前の本文にラインがあったか。無かったとき(md の印だけがあるとき)は、「変わった」ではなく「見つからない」と知らせる
  */
-export function checkPaywallLineKept(S: Selectors, anchor: string) {
+export function checkPaywallLineKept(S: Selectors, anchor: string, hadLine = true) {
   const count = countAnchorBlocks(S, anchor);
   if (count > 1) throw new PaywallLineError(t("page_rw_line_unknown", [t("page_rw_line_reason_many", [shortAnchor(anchor), count])]), false, true);
   const now = paywallLineAnchor(S);
   if (now && !now.first && now.text && anchorKey(now.text) === anchorKey(anchor)) return t("page_rw_line_kept", [shortAnchor(anchor)]);
+  if (!now && !hadLine) {
+    throw new PaywallLineError(t("page_rw_line_missing", [shortAnchor(anchor)]), count === 1, false, t("page_rw_line_where_missing"), shortAnchor(anchor), true);
+  }
   const where = !now
     ? t("page_rw_line_where_gone")
     : now.first
