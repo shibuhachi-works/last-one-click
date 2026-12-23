@@ -140,9 +140,48 @@ $("sample").addEventListener("click", () => load(SAMPLE));
 $("prompt").textContent = PROMPT;
 $("copy-prompt").addEventListener("click", (e) => void copy(PROMPT, e.currentTarget as HTMLButtonElement));
 
+// 共有メニューから受け取るための Service Worker(sw.js)と、ホーム画面への追加
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+type InstallEvent = Event & { prompt(): Promise<unknown> };
+let installEvent: InstallEvent | null = null;
+const showInstall = (e: InstallEvent | null) => {
+  installEvent = e;
+  $("install").hidden = !e;
+  $("install-hint").hidden = !!e;
+};
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  showInstall(e as InstallEvent);
+});
+$("install").addEventListener("click", () => {
+  void installEvent?.prompt();
+  showInstall(null);
+});
+if (matchMedia("(display-mode: standalone)").matches) $("share-help").hidden = true;
+
+/** 共有で届いた文を取り出して消す。無ければ null */
+async function takeShared(): Promise<string | null> {
+  if (!new URLSearchParams(location.search).has("shared")) return null;
+  history.replaceState(null, "", location.pathname);
+  try {
+    const cache = await caches.open("loc-share");
+    const hit = await cache.match("shared-text");
+    await cache.delete("shared-text");
+    return hit ? await hit.text() : "";
+  } catch {
+    return "";
+  }
+}
+
 try {
   md.value = sessionStorage.getItem(KEY) ?? "";
 } catch {
   // 使えないブラウザでは、空から始める
 }
 render();
+void takeShared().then((text) => {
+  if (text === null) return;
+  if (!text.trim()) return say("共有された文を受け取れませんでした。コピーして貼り付けてください。", true);
+  load(text);
+  if (!$("posts").hidden) $("posts").scrollIntoView();
+});

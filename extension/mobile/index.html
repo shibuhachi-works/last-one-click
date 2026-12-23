@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <!-- 外と通信しない(書いた文をどこにも送らない)。投稿画面はリンクで開く -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#1f6f62">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
 <title>Last One Click スマホ版(試作)</title>
 <style>
 :root{--green:#1f6f62;--teal:#41c9b4;--ink:#1f2d2a;--sub:#5d6b67;--line:#d5dfdc;--warn:#a34b00}
@@ -52,6 +55,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid
       <button id="copy-prompt" type="button">頼み方をコピー</button>
       <button id="sample" type="button">見本で試す</button>
     </div>
+  </details>
+
+  <details id="share-help">
+    <summary>AI アプリの「共有」から送る（Android の Chrome）</summary>
+    <p class="sub">ホーム画面に追加すると、ほかのアプリの共有メニューに「LOC 試作」が出ます。AI の答えを共有すると、貼り付けずにここへ届きます。</p>
+    <div class="row"><button id="install" type="button" class="primary" hidden>ホーム画面に追加</button></div>
+    <p id="install-hint" class="sub">ボタンが出ないときは、Chrome の右上の「︙」→「ホーム画面に追加」→「インストール」。</p>
   </details>
 
   <section id="posts" hidden>

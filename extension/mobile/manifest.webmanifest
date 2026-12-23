@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Last One Click スマホ版(試作)",
+  "short_name": "LOC 試作",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f8f7",
+  "theme_color": "#1f6f62",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "share_target": {
+    "action": "share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [{ "name": "file", "accept": ["text/markdown", "text/plain", ".md", ".markdown", ".txt"] }]
+    }
+  }
+}

@@ -28,6 +28,7 @@ describe("スマホの試作ページ: md から SNS ごとの文を取り出す
       `はい、作りました。\n\n\`\`\`markdown\n${MD}\n\`\`\`\n\n直したい所があれば教えてください。`,
       `\n\n${MD.replace(/\n/g, "\r\n")}\n`,
       MD.replace(/^---$/gm, "---  "),
+      `はい、作りました。\n\n---\n\n${MD}\n\n直したい所があれば教えてください。`,
     ];
     for (const a of answers) assert.deepEqual(readMobilePosts(a, parse), expected);
   });

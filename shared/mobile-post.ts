@@ -28,7 +28,15 @@ export function extractMarkdown(input: string): string {
   const text = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
   if (/^---[ \t]*\n/.test(text)) return text.replace(/^---[ \t]+\n/, "---\n");
   const fenced = /^(`{3,}|~{3,})[^\n]*\n\s*(---[ \t]*\n[\s\S]*?)\n\1[ \t]*$/m.exec(text);
-  return (fenced?.[2] ?? text).replace(/^---[ \t]+\n/, "---\n").trim();
+  if (fenced) return fenced[2].replace(/^---[ \t]+\n/, "---\n").trim();
+  // 共有で届いた文は、``` の囲みが消えて前後の文だけ残ることがある。SNS の項目がある「---」から「---」までを取り出す
+  const lines = text.split("\n");
+  const marks = lines.flatMap((l, i) => (/^---[ \t]*$/.test(l) ? [i] : []));
+  for (let i = 0; i + 1 < marks.length; i++) {
+    const block = lines.slice(marks[i] + 1, marks[i + 1]);
+    if (block.some((l) => POSTS.some(({ key }) => l.startsWith(`${key}:`)))) return ["---", ...block, "---"].join("\n");
+  }
+  return text;
 }
 
 /** 貼られた文字から、SNS ごとの文を画面に出す順に取り出す。YAML として読めなければエラー */
