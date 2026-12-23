@@ -1093,7 +1093,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
    * 書き換えを始める。新しい本文が貼られたあと、note と同じく有料ラインを置き直す(top: 本文の先頭 / kept: 前と同じ段落の下)。
    * leftover: 貼ったあとに、この文字の段落(前の本文の段落)を残す(#296 の体)
    */
-  async function rewritePaid(editor: Page, popup: Page, place: "top" | "kept", opts: { old?: string; md?: string; leftover?: string } = {}) {
+  async function rewritePaid(editor: Page, popup: Page, place: "top" | "kept" | "none", opts: { old?: string; md?: string; leftover?: string } = {}) {
     await popup.locator("#rewrite-box").waitFor({ state: "visible", timeout: 10_000 });
     await editor.evaluate(
       ([old, place, leftover]) => {
@@ -1106,7 +1106,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
             line.setAttribute("contenteditable", "false");
             const at = Array.from(body.children).find((c) => c.textContent === "無料の最後の段落です");
             if (place === "kept" && at) at.after(line);
-            else body.prepend(line);
+            else if (place !== "none") body.prepend(line);
             if (leftover) {
               const p = document.createElement("p");
               p.textContent = leftover;
@@ -1265,6 +1265,37 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.match(text, /⚠️ 有料ラインの位置を確かめられませんでした。保存する前に確かめてください。/);
       assert.match(text, /有料ライン ✗ 有料ラインの位置を確かめられませんでした\(前のラインのすぐ上が、画像・区切り線など文字の無いブロックでした\)/);
       assert.equal(await editor.locator("#lastclick-pigeon-banner").getByRole("button", { name: "有料ラインを引く" }).count(), 0);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  it("書き換える前から有料ラインが先頭にあれば、記事の全部が有料になると 1 行目で知らせ、引き直すボタンは出さない", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const old = "<paywall-line class=\"paywallLine\" contenteditable=\"false\"></paywall-line><p>前の段落です</p><p>前の有料の段落です</p>";
+      const text = await rewritePaid(editor, popup, "top", { old });
+      assert.match(text, /⚠️ 有料ラインが記事の先頭にあります。このまま保存すると、記事の全部が有料になります。/);
+      assert.match(text, /有料ライン ⚠️ 書き換える前から、記事の先頭にありました/);
+      // 書き換えそのものは済んでいるので、失敗としては出さない
+      assert.match(text, /✅ 書き換えました/);
+      assert.doesNotMatch(text, /✗/);
+      assert.equal(await editor.locator("#lastclick-pigeon-banner").getByRole("button", { name: "有料ラインを引く" }).count(), 0);
+      assert.deepEqual(await saveClicks(editor), { "save-draft": 0, "go-publish": 0 });
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  it("書き換える前の本文に有料ラインが無ければ、詳細に 1 行だけ出し、1 行目では知らせない", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const text = await rewritePaid(editor, popup, "none", { old: "<p>前の段落です</p>" });
+      assert.match(text, /有料ライン —\(書き換える前の本文に見つかりませんでした。/);
+      assert.doesNotMatch(text, /⚠️ 有料ライン/);
+      assert.doesNotMatch(text, /✗/);
     } finally {
       await popup.close();
       await editor.close();
