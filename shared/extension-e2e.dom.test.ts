@@ -1302,6 +1302,40 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     }
   });
 
+  it("書き換える前の本文に有料ラインが無くても、md に「ここから有料」の印があれば、手順と引くボタンを出し、印の位置に引ける", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const md = PAID_MD.replace("title: 新しいタイトル\n", "title: 新しいタイトル\nprice: 100\n").replace("新しい有料の段落です", "<!-- ここから有料 -->\n\n新しい有料の段落です");
+      const text = await rewritePaid(editor, popup, "none", { old: "<p>前の段落です</p>", md });
+      assert.match(text, /✅ 本文を書き換えました。有料ラインを正しく更新するには、以下の手順が必要です。/);
+      assert.match(text, /「無料の最後の段落です」の下に引きます/);
+      assert.match(text, /有料ライン → 引き直しが要ります\(本文に見つかりませんでした\)/);
+      assert.doesNotMatch(text, /✗/);
+      await mockPublishSettings(editor);
+      const after = await clickRedraw(editor);
+      assert.match(after, /有料エリア ✓/);
+      assert.deepEqual(await editor.evaluate(() => (window as unknown as { __lineAt: string[] }).__lineAt), ["無料の最後の段落です"]);
+      assert.deepEqual(await saveClicks(editor), { "save-draft": 0, "go-publish": 0 });
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
+  it("有料ラインが見つからず、ほかの工程も失敗したときは、「変わった」ではなく「見つからない」と 1 行目で知らせる", async () => {
+    const { editor, popup } = await openRewrite("n0123abcd");
+    try {
+      const md = PAID_MD.replace("title: 新しいタイトル\n", "title: 新しいタイトル\nprice: 100\n").replace("新しい有料の段落です", "<!-- ここから有料 -->\n\n新しい有料の段落です");
+      const old = "前の本文の段落で、書き換えたあとも残ってしまう長めの文です。";
+      const text = await rewritePaid(editor, popup, "none", { old: `<p>${old}</p>`, md, leftover: old });
+      assert.match(text, /有料ライン ✗ 有料ラインが本文に見つかりませんでした/);
+      assert.doesNotMatch(text, /有料ラインの位置が変わりました/);
+    } finally {
+      await popup.close();
+      await editor.close();
+    }
+  });
+
   it("目印の段落と同じ文字の段落が 2 つ以上あれば、ラインがその下にあっても ✓ にせず、確かめられないと知らせる", async () => {
     const { editor, popup } = await openRewrite("n0123abcd");
     try {

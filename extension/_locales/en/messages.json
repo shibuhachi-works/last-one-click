@@ -3055,6 +3055,20 @@
   "page_rw_line_where_gone": {
     "message": "it is gone from the body"
   },
+  "page_rw_line_missing_head": {
+    "message": "⚠️ The paid line wasn't found in the body. Draw it before saving."
+  },
+  "page_rw_line_missing": {
+    "message": "The paid line wasn't found in the body. If you save now, the paid part may differ from your md.\nBefore saving, draw it below \"$ANCHOR$\" in \"Paid area settings\" on the publish settings screen. Once that screen is open, you can also use \"Draw the paid line\" on this banner",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_where_missing": {
+    "message": "it was not found in the body"
+  },
   "page_rw_line_where_other": {
     "message": "it is now below \"$NOW$\"",
     "placeholders": {

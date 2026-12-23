@@ -3055,6 +3055,20 @@
   "page_rw_line_where_gone": {
     "message": "본문에서 사라졌습니다"
   },
+  "page_rw_line_missing_head": {
+    "message": "⚠️ 본문에서 유료 라인을 찾지 못했습니다. 저장하기 전에 그어 주세요."
+  },
+  "page_rw_line_missing": {
+    "message": "본문에서 유료 라인을 찾지 못했습니다. 이대로 저장하면 유료 범위가 md와 다를 수 있습니다.\n저장하기 전에 공개 설정의 \"Paid area settings\"에서 \"$ANCHOR$\" 아래에 그어 주세요. 공개 설정 화면을 연 뒤에는 이 배너의 \"유료 라인 긋기\"로도 그을 수 있습니다",
+    "placeholders": {
+      "anchor": {
+        "content": "$1"
+      }
+    }
+  },
+  "page_rw_line_where_missing": {
+    "message": "본문에서 찾지 못했습니다"
+  },
   "page_rw_line_where_other": {
     "message": "\"$NOW$\" 아래로 이동했습니다",
     "placeholders": {
