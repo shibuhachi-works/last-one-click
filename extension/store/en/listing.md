@@ -62,6 +62,6 @@ By design, the extension never presses post, publish, share or save buttons. It 
 ■ Notes
 - An unofficial tool, not affiliated with any of the sites it supports.
 - If a site changes its screens, a step may stop working. You can send us the report from "Diagnostics" in the extension window.
-- The screens of the extension follow your browser's language (English or Japanese).
+- The screens of the extension follow your browser's language (English, Japanese or Korean).
 - Open source (MIT license): https://github.com/shibuhachi-works/last-one-click
 ```
