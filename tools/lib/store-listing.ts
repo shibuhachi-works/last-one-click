@@ -134,20 +134,60 @@ export function parseListing(md: string): StoreListing {
   return { pages: { listing, privacy } };
 }
 
-/** 掲載内容の言語。ja は extension/store/listing.md、en は extension/store/en/listing.md(#383) */
-export type ListingLang = "ja" | "en";
+/**
+ * ストアに載せる言語の一覧。**言語を足すときは、ここに 1 行足す**(submit の手順・--lang・画像の入れ先は、ここから決まる)。
+ * extension/_locales/ か extension/store/<言語>/ を足して、ここに足し忘れると、shared/store-langs.test.ts が落ちる。
+ * - name: ダッシュボードの「編集中の言語」の選択肢の先頭と同じ(例: 「英語 – en」)
+ * - images: スクリーンショットの入れ先。localized はその言語のローカライズ版、global は全言語向け(ローカライズ版の無い言語すべてに出る。英語だけ)
+ * - script: 説明に必ず入っているはずの文字(別の言語の md を貼り間違えていないかを見る)
+ * ja の掲載内容は extension/store/listing.md、ほかは extension/store/<言語>/listing.md(#383)
+ */
+export const STORE_LANGS = {
+  ja: { name: "日本語", images: "localized" },
+  en: { name: "英語", images: "global" },
+  ko: { name: "韓国語", images: "localized", script: /[\uac00-\ud7a3]/ },
+} as const satisfies Record<string, { name: string; images: "localized" | "global"; script?: RegExp }>;
 
-/** かな(ひらがな・カタカナ)が入っているか。英語の欄に日本語の説明が残っていないかを見る */
+export type ListingLang = keyof typeof STORE_LANGS;
+
+export const isListingLang = (v: string): v is ListingLang => Object.hasOwn(STORE_LANGS, v);
+
+/** その言語の掲載内容の md(リポジトリの直下から) */
+export const listingFile = (lang: ListingLang): string => (lang === "ja" ? "extension/store/listing.md" : `extension/store/${lang}/listing.md`);
+
+export type SubmitStep = { lang: ListingLang; what: "text" | "images"; name: string };
+
+/**
+ * submit の手順。英語 → 日本語 → そのほかの言語(一覧の順)。そのほかの言語が最後なのは、「編集中の言語」にまだ無くて止まっても、
+ * 英語と日本語は入れ終わっているようにするため。日本語の text は、掲載情報とプライバシーの 2 つの画面
+ */
+export function submitPlan(): SubmitStep[] {
+  const others = (Object.keys(STORE_LANGS) as ListingLang[]).filter((l) => l !== "ja" && l !== "en");
+  const pair = (lang: ListingLang): SubmitStep[] => [
+    { lang, what: "text", name: `${STORE_LANGS[lang].name}の説明` },
+    { lang, what: "images", name: `${STORE_LANGS[lang].name}のスクリーンショット` },
+  ];
+  return [
+    ...pair("en"),
+    { lang: "ja", what: "images", name: "日本語の画像" },
+    { lang: "ja", what: "text", name: "日本語の掲載情報とプライバシー" },
+    ...others.flatMap(pair),
+  ];
+}
+
+/** かな(ひらがな・カタカナ)が入っているか。英語・韓国語の欄に日本語の説明が残っていないかを見る */
 export const KANA = /[\u3040-\u30ff]/;
 
 /**
- * extension/store/en/listing.md(英語の掲載内容)から、英語の「ストアの掲載情報」に入れる内容を取り出す(#383)。
+ * extension/store/<言語>/listing.md(英語・韓国語の掲載内容)から、その言語の「ストアの掲載情報」に入れる内容を取り出す(#383)。
  * 言語ごとに入れる文字は「説明」だけ(概要は manifest の説明でダッシュボードでは直せない。カテゴリ・URL・プライバシーの画面は言語ごとでない)。
  * 説明に日本語(かな)が残っていたら止める(貼り間違いを入れないため)
  */
-export function parseListingEn(md: string): StoreListing {
+export function parseListingOther(md: string, lang: Exclude<ListingLang, "ja">): StoreListing {
   const value = codeBlock(section(sections(md), "詳細な説明"));
-  if (!value.trim()) throw new Error("en/listing.md の「詳細な説明」が空です");
-  if (KANA.test(value)) throw new Error("en/listing.md の「詳細な説明」に日本語(かな)が入っています");
+  if (!value.trim()) throw new Error(`${lang}/listing.md の「詳細な説明」が空です`);
+  if (KANA.test(value)) throw new Error(`${lang}/listing.md の「詳細な説明」に日本語(かな)が入っています`);
+  const { name, script }: { name: string; script?: RegExp } = STORE_LANGS[lang];
+  if (script && !script.test(value)) throw new Error(`${lang}/listing.md の「詳細な説明」に${name}の文字がありません`);
   return { pages: { listing: [{ label: "説明", type: "text" as const, value }], privacy: [] } };
 }

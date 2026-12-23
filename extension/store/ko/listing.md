@@ -9,7 +9,7 @@
 |---|---|
 | 名前・概要 | ZIP の `_locales/ko/messages.json` の `extName`・`extDescription` が出る(ダッシュボードでは直せない。v0.2.6 から入っている) |
 | 画像 | `ko/screenshot-1〜5.png`(1280x800)を、韓国語の**ローカライズ版**の欄に入れる(全言語向けの欄は英語の画像のまま)。`npm run screenshots:ko` で作る。小さなプロモタイル・マーキーは言語ごとに分けられないので、日本語のもののままにする |
-| 入れ方 | 申請ヘルパー(`npm run store`)は日本語と英語だけなので、手で貼る |
+| 入れ方 | 申請ヘルパーの `npm run store -- submit --replace` で、英語・日本語と一緒に入る。韓国語だけなら `fill --lang=ko --save`・`images --lang=ko --replace --save` |
 
 ## 詳細な説明
 

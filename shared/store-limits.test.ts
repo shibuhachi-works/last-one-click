@@ -3,12 +3,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { parseListing, type StoreItem } from "../tools/lib/store-listing.js";
+import { STORE_LANGS, parseListing, type StoreItem } from "../tools/lib/store-listing.js";
 
 const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
 const MANIFEST_RAW = JSON.parse(readFileSync(new URL("../extension/manifest.json", import.meta.url), "utf8")) as { description: string };
 // manifest の description は「__MSG_extDescription__」で、中身は _locales の各言語にある。言語ごとに上限を確かめる
-const LOCALE_DESCRIPTIONS = ["ja", "en", "ko"].map((lang) => {
+const LOCALE_DESCRIPTIONS = Object.keys(STORE_LANGS).map((lang) => {
   const messages = JSON.parse(readFileSync(new URL(`../extension/_locales/${lang}/messages.json`, import.meta.url), "utf8")) as Record<string, { message: string }>;
   const key = /^__MSG_(\w+)__$/.exec(MANIFEST_RAW.description)?.[1];
   return { lang, description: key ? messages[key]?.message ?? "" : MANIFEST_RAW.description };

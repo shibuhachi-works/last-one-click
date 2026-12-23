@@ -6,6 +6,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "playwright";
 import { clickDeleteImage, confirmDeleteDialog, revealByHover } from "./store-fill.js";
+import { STORE_LANGS, type ListingLang } from "./store-listing.js";
 
 export const IMAGE_ATTR = "data-loc-store-image";
 /** 枠の中の「画像を削除 …」のボタンに付ける印(--replace のときに押してよいのは、この印の付いたボタンだけ) */
@@ -27,12 +28,12 @@ export const IMAGE_SLOTS: Record<ImageKind, number> = { icon: 1, screenshot: 5, 
 
 /**
  * 入れる画像。リポジトリの extension/ を基準にする(listing.md の「画像」と ASSETS.md のとおり)。
- * lang が "en" のときは、スクリーンショットを extension/store/en/ のものにする(#383)。
- * アイコン・プロモタイルは言語ごとに分けられないので、英語のときも同じ(英語のときは入れない。tools/store.ts の images --lang=en)
+ * lang が "en"・"ko" のときは、スクリーンショットを extension/store/<言語>/ のものにする(#383)。
+ * アイコン・プロモタイルは言語ごとに分けられないので、どの言語でも同じ(英語・韓国語のときは入れない。tools/store.ts の images --lang)
  */
-export function storeImageFiles(extensionDir: string, lang: "ja" | "en" = "ja"): Record<ImageKind, string[]> {
+export function storeImageFiles(extensionDir: string, lang: ListingLang = "ja"): Record<ImageKind, string[]> {
   const store = path.join(extensionDir, "store");
-  const shots = lang === "en" ? path.join(store, "en") : store;
+  const shots = lang === "ja" ? store : path.join(store, lang);
   const files: Record<ImageKind, string[]> = {
     icon: [path.join(extensionDir, "icons", "icon128.png")],
     screenshot: [1, 2, 3, 4, 5].map((n) => path.join(shots, `screenshot-${n}.png`)),
@@ -50,11 +51,11 @@ export function storeImageFiles(extensionDir: string, lang: "ja" | "en" = "ja"):
 export type ImageScope = "localized" | "global";
 
 /**
- * 入れる区分: 日本語は日本語のローカライズ版(編集中の言語を日本語にした画面)、英語は全言語向け。
- * 全言語向けは、ローカライズ版の無い言語すべてに出るので、日本語・英語以外の言語の人にも英語の画像が出る
+ * 入れる区分: 日本語・韓国語はその言語のローカライズ版(編集中の言語をその言語にした画面)、英語は全言語向け。
+ * 全言語向けは、ローカライズ版の無い言語すべてに出るので、日本語・英語・韓国語以外の言語の人にも英語の画像が出る
  */
-export function targetScope(lang: "ja" | "en"): ImageScope {
-  return lang === "en" ? "global" : "localized";
+export function targetScope(lang: ListingLang): ImageScope {
+  return STORE_LANGS[lang].images;
 }
 
 /**

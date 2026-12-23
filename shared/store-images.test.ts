@@ -306,6 +306,18 @@ describe("スクリーンショットの欄が、ローカライズ版と全言�
     assert.equal(targetScope("en"), "global");
   });
 
+  it("韓国語は、韓国語の 5 枚をローカライズ版の欄にだけ入れる(全言語向けの英語の画像は消さない)", async () => {
+    const ko = storeImageFiles(EXT, "ko");
+    assert.deepEqual(ko.screenshot.map((f) => path.relative(EXT, f).replace(/\\/g, "/")), [1, 2, 3, 4, 5].map((n) => `store/ko/screenshot-${n}.png`));
+    assert.equal(targetScope("ko"), "localized");
+    const page = await browser.newPage();
+    await page.setContent(HTML_SCOPED(0, 5));
+    assert.equal(await uploadImages(page, "screenshot", ko.screenshot, 10_000, targetScope("ko")), 5);
+    assert.deepEqual(await page.evaluate("window.uploaded"), [1, 2, 3, 4, 5].map((i) => `local:screenshot-${i}.png`));
+    assert.equal((await findImageFields(page, "global")).find((f) => f.kind === "screenshot")!.existing, 5);
+    await page.close();
+  });
+
   it("日本語はローカライズ版の欄だけを見て、入れる(全言語向けの画像は消さない)", async () => {
     const page = await browser.newPage();
     await page.setContent(HTML_SCOPED(2, 5));

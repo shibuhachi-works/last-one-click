@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { parseListing, parseListingEn } from "../tools/lib/store-listing.js";
+import { parseListing, parseListingOther } from "../tools/lib/store-listing.js";
 
 /** 数える SNS の名前。大文字・小文字は区別する(md の例の `x:`・`youtube_title:` のような項目名は数えない) */
 const SNS_NAMES = ["X", "Threads", "YouTube", "Instagram", "TikTok"];
@@ -72,7 +72,7 @@ describe("ストアの概要と詳細な説明で、SNS の名前を並べない
   });
 
   it("詳細な説明(en)で、名前を並べず、繰り返しすぎない", () => {
-    const text = description(parseListingEn(read("../extension/store/en/listing.md")).pages.listing);
+    const text = description(parseListingOther(read("../extension/store/en/listing.md"), "en").pages.listing);
     assert.deepEqual(descriptionProblems("詳細な説明(en)", text, EN_HASHTAG), []);
   });
 

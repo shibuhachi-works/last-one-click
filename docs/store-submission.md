@@ -1,6 +1,6 @@
 # Chrome ウェブストアに出す手順(人の作業)
 
-拡張をストアに置くまでの手順。**「審査のため送信」(公開)は人の作業**(AI はやらない)。2 回目以降の版は、ZIP のアップロードだけを Actions の「リリースを作る」が行う(3. の「Actions でアップロードする」)。説明文・URL・カテゴリ・言語・成人向けコンテンツ・プライバシーの回答は `npm run store -- fill`(2 つの画面をまとめて入れて保存するときは `fill --all --save`)、画像は `npm run store -- images --replace` で入れられる。英語・日本語の説明と画像、プライバシーを 1 回で入れて保存するときは `npm run store -- submit --replace`(申請ヘルパー。`docs/playwright.md`)。
+拡張をストアに置くまでの手順。**「審査のため送信」(公開)は人の作業**(AI はやらない)。2 回目以降の版は、ZIP のアップロードだけを Actions の「リリースを作る」が行う(3. の「Actions でアップロードする」)。説明文・URL・カテゴリ・言語・成人向けコンテンツ・プライバシーの回答は `npm run store -- fill`(2 つの画面をまとめて入れて保存するときは `fill --all --save`)、画像は `npm run store -- images --replace` で入れられる。英語・日本語・韓国語の説明と画像、プライバシーを 1 回で入れて保存するときは `npm run store -- submit --replace`(申請ヘルパー。`docs/playwright.md`)。
 掲載文・権限の理由・プライバシーの回答はすべて `extension/store/listing.md` にある。画面に貼るだけ。
 
 ## 早見表(2 回目以降の申請ヘルパー)
@@ -13,14 +13,14 @@ npm run store -- open
 # 2. 別のターミナルで、つながるか確かめる(読むだけ)
 npm run store -- check
 # 3. 「ストアの掲載情報」か「プライバシー」を開いて、まとめて入れる。英語の説明 → 英語の画像 → 日本語の画像 →
-#    日本語の掲載情報 → プライバシーの順に、1 つずつ入れて保存する(編集中の言語はヘルパーが切り替える。消す前に y を聞かれる)
+#    日本語の掲載情報 → プライバシー → 韓国語の説明 → 韓国語の画像の順に、1 つずつ入れて保存する(編集中の言語はヘルパーが切り替える。消す前に y を聞かれる)
 npm run store -- submit --replace
 # 4. 送る直前に、もう一度。2 つの画面とも「入れるものはありません」と出ればそろっている
 npm run store -- fill --all --save
 ```
 
 - 途中で止まったら、表示を見て直してから、もう一度 `submit --replace` を打つ(終わった手順の文字は入れ直さない。画像は入れ直す)
-- 1 つずつ入れるときは、`fill --lang=en --save` → `images --lang=en --replace --save` → `images --replace --save` → `fill --all --save` の順(`submit` と同じ。どれも「編集中の言語」を切り替える)
+- 1 つずつ入れるときは、`fill --lang=en --save` → `images --lang=en --replace --save` → `images --replace --save` → `fill --all --save` → `fill --lang=ko --save` → `images --lang=ko --replace --save` の順(`submit` と同じ。韓国語の 2 つは「ストアの掲載情報」を開いてから。どれも「編集中の言語」を切り替える)
 - 動画の URL はヘルパーでは入らない。日本語・英語それぞれで、ローカライズ版と全言語向けの欄の両方に入っているかを目で確かめる(下の「ダッシュボードで申請する」)
 - 「審査のため送信」は、ヘルパーも押さない。最後に人が押す
 
@@ -104,7 +104,7 @@ npm run package     # → extension/release/last-one-click-<version>.zip
 1. ダッシュボード →(初回は「新しいアイテム」。2 回目以降は、アイテムの「パッケージ」→「新しいパッケージをアップロード」)→ ZIP を上げる。名前を変えた版も、新しいアイテムは作らず、同じアイテムを更新する(ID とストアの URL が変わらない)
 2. **ストアの掲載情報**: `extension/store/listing.md` の「基本」「詳細な説明」を貼る(`npm run store -- fill` で入れられる)。カテゴリは「ツール」(「仕事効率化」は分類の見出しで、選べない。その中の 1 つを選ぶ)、言語は「日本語」、成人向けコンテンツは「いいえ」
    - **英語の掲載内容**: 編集中の言語に英語を足し(初回だけ。人)、`extension/store/en/listing.md` の「詳細な説明」と `extension/store/en/screenshot-1.png` 〜 `screenshot-5.png` を入れる(`npm run store -- fill --lang=en`・`npm run store -- images --lang=en --replace`。編集中の言語は、ヘルパーが英語に切り替える。`docs/playwright.md`)
-   - **韓国語の掲載内容**: 編集中の言語に韓国語を足し(初回だけ)、`extension/store/ko/listing.md` の「詳細な説明」を貼り、`extension/store/ko/screenshot-1.png` 〜 `screenshot-5.png` を韓国語のローカライズ版の欄に入れる。申請ヘルパーは韓国語に対応していないので、手で入れる(人)。全言語向けの欄の英語の画像は変えない
+   - **韓国語の掲載内容**: 「編集中の言語」の韓国語の欄に、`extension/store/ko/listing.md` の「詳細な説明」と、`extension/store/ko/screenshot-1.png` 〜 `screenshot-5.png`(韓国語のローカライズ版の欄)を入れる(`npm run store -- fill --lang=ko`・`npm run store -- images --lang=ko --replace`。`submit` にも入っている)。一覧に韓国語が無ければ、韓国語の入った版(v0.2.6 から)の ZIP を上げてあるかを確かめる。全言語向けの欄の英語の画像は変えない
    - **既定の言語**: manifest の `default_locale` は `en`(v0.2.4 から。#391)。日本語でも英語でもない言語の人には、英語の掲載情報と全言語向けの画像(英語)が出る。`default_locale` を変えた版を初めてアップロードしたあとは、ダッシュボードの既定の言語が英語になり、日本語の説明と日本語のローカライズ版の画像が残っているかを確かめる(足りなければ `npm run store -- fill`・`images --replace --only=screenshot` で入れ直す)
 3. **画像**: スクリーンショット `extension/store/screenshot-1.png` 〜 `screenshot-5.png`(1280x800、5 枚とも)を番号順に上げる。可能なら実機で note のエディタに入力された状態も 1 枚撮って足す(記事本文・アカウント名が写らないもの)。小さなプロモタイルは `extension/store/promo-small.png`。動画の URL は「ローカライズ版」と「全言語向け」(通常)の 2 つの欄がある。`listing.md` の「画像」にある YouTube の URL を両方に入れる。日本語のスクリーンショットはローカライズ版に入れているので、日本語の人にはローカライズ版の欄が出て、そちらが空だと日本語のストアのページにだけ動画が出ない(2026-12-14、v0.2.3 の公開後に気づいた)
 4. **プライバシーへの取り組み**: `listing.md` の「単一の目的」「権限の理由」「リモートコード」「データの使用」をそのまま回答する。プライバシーポリシー URL を入れる。ポリシーの公開ページ(URL の先)は別の場所で管理しているので、`docs/PRIVACY.md` を変えた版では、審査に出す前に公開ページも同じ文面にしておく
