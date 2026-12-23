@@ -24,6 +24,7 @@ import { pickedSnsService } from "./pick";
 import { isWindow, markdownEl } from "./elements";
 import { state } from "./state";
 import { collectSnsFiles } from "./sns-images";
+import { lastSourceSaved } from "./last-source";
 import { autoYoutubeSubtitles, mergeYoutubeSubtitles, type YoutubeSubtitles } from "../../../../shared/sns-youtube-subtitles";
 import type { SnsPlan } from "../sns-run";
 import type { Message, SnsFillResponse } from "../types";
@@ -228,6 +229,8 @@ export async function fillSns() {
       return;
     }
     setStatus(t("msg_sns_fill_started", [service.name]), { near: "sns" });
+    // 続けてほかのサービスに入れるとき、md を入れ直さなくてよいように、置き終わってから閉じる(#356)
+    await lastSourceSaved();
     // ツールバーのポップアップは閉じる(閉じるとタブに戻る)。SNS はツールバーのポップアップからだけ入れる(isWindow では押せない)
     window.close();
   } catch (e) {

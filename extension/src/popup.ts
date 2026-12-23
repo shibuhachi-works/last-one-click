@@ -29,6 +29,7 @@ import { submitArticle } from "./lib/popup/submit";
 import { renderArticleCheck } from "./lib/popup/check";
 import { chosenGitHubTokenId, rememberChosenGitHubToken, rememberChosenGitHubTokenForArticle, restoreGitHubTokenChoice, setupGitHubTokens } from "./lib/popup/github-tokens";
 import { refreshSnsTarget, fillSns } from "./lib/popup/sns";
+import { clearLastSource, restoreLastSource, saveLastSource } from "./lib/popup/last-source";
 import { pressOnEnter } from "./lib/popup/enter-key";
 
 // 別ウィンドウ表示(isWindow の説明は lib/popup/elements.ts)。入力途中の状態は chrome.storage.session で新しいウィンドウに引き継ぐ
@@ -53,7 +54,13 @@ $("open-window").addEventListener("click", async () => {
     const img = thumbnailEl.files?.[0];
     if (img && img.size <= HANDOFF_IMAGE_MAX_BYTES) handoff.thumbnail = await fileToPayload(img);
     else if (img) handoff.skippedImageName = img.name; // 大きすぎる画像は渡さず、新しい側で再選択を案内する
-    await chrome.storage.session.set({ [STORAGE.windowHandoff]: handoff });
+    try {
+      await chrome.storage.session.set({ [STORAGE.windowHandoff]: handoff });
+    } catch {
+      // 置いてある前の md とファイル(#356)と合わせて上限を超えたときは、引き継ぎを優先して、そちらを消す
+      await chrome.storage.session.remove(STORAGE.lastSource);
+      await chrome.storage.session.set({ [STORAGE.windowHandoff]: handoff });
+    }
     // 新しいウィンドウにフォーカスが移った時点で、ツールバーのポップアップは Chrome 側が閉じる
     await chrome.windows.create({ url: chrome.runtime.getURL("popup.html?window=1"), type: "popup", width: 520, height: 760 });
     window.close();
@@ -291,19 +298,30 @@ $("github-load").addEventListener("click", () => {
 /** リリースの読み込みで権限を求めたあと、開き直したポップアップで続けて読む長さ(これより前に覚えた URL は戻さない) */
 const PENDING_RELEASE_MS = 10 * 60 * 1000;
 
+/** 覚えておいたリリースの URL が、続けて読むものか(古い・形が違うものは使わない) */
+function readPendingRelease(raw: unknown) {
+  const p = raw as { url?: unknown; token?: unknown; at?: unknown } | undefined;
+  if (!p || typeof p.url !== "string" || typeof p.at !== "number" || Date.now() - p.at > PENDING_RELEASE_MS) return null;
+  const release = parseReleaseUrl(p.url);
+  return release && { url: p.url, token: p.token, release };
+}
+
+// 前に読み込んだ md を戻す(#356)。下の続きの読み込みがあるときは、そちらを優先する。
+// 読むのは、下の読み取りが URL を消すより先(どちらも、開いたときにすぐ頼むため)
+if (!isWindow) void restoreLastSource((raw) => readPendingRelease(raw) !== null);
+$("last-source-clear").addEventListener("click", () => void clearLastSource());
+
 // 許可の画面でポップアップが閉じたあとに開き直したら、URL を戻し、許可されていれば続けて読む(URL を入れ直さなくてよいように)
 void chrome.storage.session.get(STORAGE.pendingReleaseUrl).then(async (s) => {
-  const p = s[STORAGE.pendingReleaseUrl] as { url?: unknown; token?: unknown; at?: unknown } | undefined;
-  if (!p) return;
+  if (!s[STORAGE.pendingReleaseUrl]) return;
   await chrome.storage.session.remove(STORAGE.pendingReleaseUrl);
-  if (typeof p.url !== "string" || typeof p.at !== "number" || Date.now() - p.at > PENDING_RELEASE_MS) return;
-  const release = parseReleaseUrl(p.url);
-  if (!release || githubUrlEl.value.trim()) return;
+  const p = readPendingRelease(s[STORAGE.pendingReleaseUrl]);
+  if (!p || githubUrlEl.value.trim()) return;
   githubUrlEl.value = p.url;
   $<HTMLDetailsElement>("github-fold").open = true;
   // 「使うトークン」を URL のアカウントに合わせて選び直し、閉じる前に選んでいたトークンに戻す
   await restoreGitHubTokenChoice(p.token);
-  if (await chrome.permissions.contains({ origins: RELEASE_ORIGINS })) loadFromGitHub(release, Promise.resolve(true));
+  if (await chrome.permissions.contains({ origins: RELEASE_ORIGINS })) loadFromGitHub(p.release, Promise.resolve(true));
 });
 
 /** GitHub の URL(記事のフォルダ・md・PR・リリース)から読み込む。permitted はリリースを読む権限(リリースでなければ true) */
@@ -365,6 +383,7 @@ markdownEl.addEventListener("input", () => {
 markdownEl.addEventListener("change", () => {
   // 上級者向けの貼り付け・編集後(フォーカスが外れたとき)。ユーザーが直した欄は上書きしない
   if (markdownEl.value.trim()) fillFieldsFromMarkdown(markdownEl.value, { newSource: false });
+  saveLastSource(); // 直したあとの md を置く(空にしたら消す)
 });
 
 markdownFileEl.addEventListener("change", async () => {

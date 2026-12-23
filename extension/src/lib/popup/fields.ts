@@ -15,12 +15,33 @@ import { t } from "../i18n";
 // GitHub から読んだ記事を少し直しても、見出し画像・本文の画像は同じフォルダから取る(state.baseUrl を残す)。
 // 欄を空にしたときと、全体を貼り替えたとき(別の記事にしたとき)だけ、前の記事の取得元と本文の画像を外す
 export function forgetSource() {
+  forgetRestored();
   state.baseUrl = undefined;
   state.bodyImageFiles = [];
   state.bodyImagesBySrc = new Map();
   state.snsFiles = new Map();
   state.pickedMdName = "";
   renderPicked();
+}
+
+/** 戻した md(#356)から別の md に替えるとき、戻した見出し画像と「前の md を使っています」の行を外す(前の動画の画像を、新しい md に使わないため) */
+export function forgetRestored() {
+  if (!state.restored) return;
+  // 戻したあとに選び直した画像は残す
+  if (state.restored.thumbnail && thumbnailEl.files?.[0]?.name === state.restored.thumbnail.name) thumbnailEl.value = "";
+  state.restored = undefined;
+  renderRestored();
+}
+
+/** 前に読み込んだ md を戻しているとき、そのことと「消す」、入れ直してほしいファイルを ① に出す */
+export function renderRestored() {
+  $("last-source").hidden = !state.restored;
+  if (!state.restored) return;
+  $("last-source-text").textContent = t("popup_last_source", [state.restored.name]);
+  const have = new Set([thumbnailEl.files?.[0], ...state.snsFiles.values(), ...state.bodyImageFiles].map((f) => f?.name));
+  const missing = state.restored.notCarried.filter((name) => !have.has(name));
+  $("last-source-missing").hidden = missing.length === 0;
+  $("last-source-missing").textContent = missing.length ? t("popup_last_source_missing", [missing.join(" / ")]) : "";
 }
 
 /**
@@ -116,6 +137,7 @@ export function renderPicked() {
   for (const f of state.snsFiles.values()) parts.push(`${snsFileLabel(f)}: ${f.name}`);
   el.hidden = parts.length === 0;
   el.textContent = parts.length ? t("popup_picked", [parts.join(" / ")]) : "";
+  renderRestored();
   // 画像を受け取ったら、足りない画像の点検も変わる。字幕ファイルを受け取ったら、② の字幕ファイルの行と ③ のボタンも変わる
   renderFieldsSummary();
 }

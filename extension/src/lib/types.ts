@@ -138,6 +138,8 @@ export const STORAGE = {
   windowHandoff: "windowHandoff",
   /** リリースの読み込みで権限を求めたときの URL(許可の画面でポップアップが閉じても、開き直したときに続けて読む。chrome.storage.session) */
   pendingReleaseUrl: "pendingReleaseUrl",
+  /** 前に読み込んだ md とファイル(shared/last-source.ts の LastSource。次にツールバーのポップアップを開いたときに戻す。chrome.storage.session だけに置く) */
+  lastSource: "lastSource",
 } as const;
 
 /** ポップアップ → 別ウィンドウに引き継ぐ入力状態 */

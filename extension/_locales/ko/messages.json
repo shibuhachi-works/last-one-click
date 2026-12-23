@@ -175,6 +175,25 @@
       }
     }
   },
+  "popup_last_source": {
+    "message": "이전 md($NAME$)를 사용하고 있습니다",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_last_source_clear": {
+    "message": "지우기"
+  },
+  "popup_last_source_missing": {
+    "message": "다음 파일은 다시 불러오지 않았습니다. 사용하려면 다시 드롭해 주세요: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_picked": {
     "message": "받은 파일: $LIST$",
     "placeholders": {
@@ -519,6 +538,9 @@
   },
   "msg_carried_over": {
     "message": "입력하던 내용을 이어받았습니다."
+  },
+  "msg_last_source_cleared": {
+    "message": "이전 md를 지웠습니다."
   },
   "msg_shown": {
     "message": "표시했습니다."

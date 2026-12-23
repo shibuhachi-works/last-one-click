@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { after, before, describe, it } from "node:test";
+import { after, before, beforeEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium, type BrowserContext, type Page, type Route, type Worker } from "playwright";
 import { collectClickLabels } from "./click-labels.js";
@@ -157,6 +157,13 @@ async function safeClickLike(page: Page, selector: string) {
   await page.locator(selector).click();
 }
 
+/**
+ * 読み込んだ md は、次に開いたポップアップに戻る(#356)。前に開いたポップアップの md が次に出ないように消す。
+ * 戻っていると ② がはじめから出ているので、「② が出るまで待つ」が、読み込みの前に通ってしまう
+ */
+const forgetLastSource = (worker: Worker) =>
+  worker.evaluate(() => (globalThis as unknown as { chrome: { storage: { session: { remove: (k: string) => Promise<void> } } } }).chrome.storage.session.remove("lastSource"));
+
 describe("拡張の起動と、ポップアップから下書きを作るまで(E2E)", () => {
   let context: BrowserContext;
   let userDataDir: string;
@@ -200,6 +207,8 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await context?.close();
     if (userDataDir) rmSync(userDataDir, { recursive: true, force: true });
   });
+
+  beforeEach(() => forgetLastSource(worker));
 
   it("service worker が起動し、ポップアップがエラーなく開く", async () => {
     assert.match(extensionId, /^[a-p]{32}$/);
@@ -380,6 +389,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
           g.__closed = true;
         };
       });
+      await forgetLastSource(worker);
       await popup.goto(`chrome-extension://${extensionId}/popup.html`);
       await popup.locator("#sns-fill").waitFor({ state: "visible" });
       const md = ["---", "title: テスト", 'x: "X の文 #tag"', "---", ""].join("\n");
@@ -460,6 +470,236 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     assert.doesNotMatch(picked, /字幕: clip-09\.srt/, "言語コードの無い字幕ファイルは受け取らない");
     assert.equal(await popup.locator("#sns-fill").isDisabled(), false);
     await popup.close();
+  });
+
+  describe("前に読み込んだ md を、次に開いたポップアップに戻す(#356)", () => {
+    const X = "https://x.com/compose/post";
+    const YOUTUBE = "https://studio.youtube.com/video/abc/edit";
+    const MD = ["---", "title: テスト", "x: X の文", "youtube_title: 動画のタイトル", "youtube_thumbnail: ./thumb.png", "---", "", "本文", ""].join("\n");
+    type Plan = { serviceId: string; files: Record<string, { name: string; mimeType: string; base64: string }> };
+    /** 今のタブが url のポップアップを開く。SNS に入れる頼みと閉じたことは、記録だけする */
+    const open = async (url: string) => {
+      const popup = await context.newPage();
+      await popup.addInitScript((tabUrl) => {
+        const g = globalThis as unknown as {
+          chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<unknown[]> }; runtime: { sendMessage: (m: { type: string; plan?: unknown }) => Promise<unknown> } };
+          __plans: unknown[];
+          __closed: boolean;
+        };
+        const query = g.chrome.tabs.query.bind(g.chrome.tabs);
+        g.chrome.tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987657, url: tabUrl }] : query(q));
+        const send = g.chrome.runtime.sendMessage.bind(g.chrome.runtime);
+        g.__plans = [];
+        g.chrome.runtime.sendMessage = async (m) => (m.type === "snsFill" ? (g.__plans.push(m.plan), { ok: true }) : send(m));
+        g.__closed = false;
+        window.close = () => {
+          g.__closed = true;
+        };
+      }, url);
+      await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+      return popup;
+    };
+    const stored = (popup: Page) => popup.evaluate(async () => (await chrome.storage.session.get("lastSource")).lastSource as { markdown: string; at: number; baseUrl?: string; files: unknown[]; notCarried: string[] } | undefined);
+    /** 置いたものが ok になるまで待つ(waitForFunction は、非同期の条件の結果を待たずに通すので使わない) */
+    const waitFor = async (popup: Page, ok: (s: Awaited<ReturnType<typeof stored>>) => boolean) => {
+      for (let i = 0; i < 100; i++) {
+        if (ok(await stored(popup))) return;
+        await popup.waitForTimeout(100);
+      }
+      assert.fail(`置いたものが、待っていた形になりません: ${JSON.stringify(await stored(popup))?.slice(0, 300)}`);
+    };
+    const waitStored = (popup: Page, text: string, files: number) => waitFor(popup, (s) => !!s && s.markdown.includes(text) && s.files.length === files);
+    /** ファイルをまとめてドロップする。size を書いたものは、その大きさの中身にする */
+    const drop = (popup: Page, files: Array<{ name: string; type: string; text?: string; size?: number }>) =>
+      popup.evaluate((files) => {
+        const dt = new DataTransfer();
+        for (const f of files) dt.items.add(new File([f.size ? new Uint8Array(f.size) : (f.text ?? "x")], f.name, { type: f.type }));
+        document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+      }, files);
+    const FILES = [
+      { name: "clip.md", type: "text/markdown", text: MD },
+      { name: "cover.png", type: "image/png", text: "cover" },
+      { name: "thumb.png", type: "image/png", text: "thumb" },
+      { name: "clip.ja.srt", type: "", text: "1\n00:00:00,000 --> 00:00:01,000\nこんにちは\n" },
+    ];
+    const pressFill = async (popup: Page) => {
+      await popup.waitForFunction(() => !(document.getElementById("sns-fill") as HTMLButtonElement).disabled, null, { timeout: 5_000 });
+      await safeClickLike(popup, "#sns-fill");
+      await popup.waitForFunction(() => (globalThis as unknown as { __closed: boolean }).__closed, null, { timeout: 5_000 });
+      return (await popup.evaluate(() => (globalThis as unknown as { __plans: unknown[] }).__plans)) as Plan[];
+    };
+
+    it("X に入れたあと、YouTube のタブで開くと、入れ直さずにサムネイルと字幕も入れられる。戻しただけでは入れ始めない", async () => {
+      const first = await open(X);
+      await drop(first, FILES);
+      assert.equal(await first.locator("#last-source").isVisible(), false, "今読み込んだ md には出さない");
+      assert.equal((await pressFill(first)).length, 1);
+      // 閉じた時点で、もう置き終わっている
+      const saved = await stored(first);
+      assert.equal(saved?.files.length, 3);
+      await first.close();
+
+      const second = await open(YOUTUBE);
+      await second.locator("#last-source").waitFor({ state: "visible" });
+      assert.equal(await second.locator("#last-source-text").textContent(), "前の md(clip.md)を使っています");
+      assert.equal(await second.locator("#last-source-missing").isVisible(), false);
+      assert.match((await second.locator("#picked").textContent()) ?? "", /clip\.md.*cover\.png.*thumb\.png.*字幕: clip\.ja\.srt/);
+      await second.waitForTimeout(300);
+      assert.deepEqual(await second.evaluate(() => (globalThis as unknown as { __plans: unknown[] }).__plans), [], "押すまでは何も入れない");
+      const [plan] = await pressFill(second);
+      assert.equal(plan!.serviceId, "youtube");
+      const text = (path: string) => Buffer.from(plan!.files[path]!.base64, "base64").toString("utf8");
+      assert.deepEqual(Object.keys(plan!.files).sort(), ["./clip.ja.srt", "./thumb.png"]);
+      assert.equal(text("./thumb.png"), "thumb");
+      assert.match(text("./clip.ja.srt"), /こんにちは/);
+      assert.doesNotMatch(plan!.files["./clip.ja.srt"]!.mimeType, /image/, "字幕を画像として渡さない");
+      // ディスクに残る所(storage.local)には置かない
+      assert.ok(!JSON.stringify(await second.evaluate(() => chrome.storage.local.get(null))).includes("X の文"));
+      // 戻しただけでは、期限を延ばさない
+      assert.equal((await stored(second))?.at, saved?.at);
+      await second.close();
+    });
+
+    it("「消す」を押すと読み込む前に戻り、次に開いても戻らない", async () => {
+      const first = await open(YOUTUBE);
+      await drop(first, FILES);
+      await waitStored(first, "動画のタイトル", 3);
+      await first.reload();
+      await first.locator("#last-source").waitFor({ state: "visible" });
+      await safeClickLike(first, "#last-source-clear");
+      await first.waitForFunction(() => /消しました/.test(document.getElementById("status-drop")?.textContent ?? ""));
+      for (const id of ["last-source", "fields", "markdown-box", "picked"]) assert.equal(await first.locator(`#${id}`).isVisible(), false, id);
+      assert.equal(await first.locator("#markdown").inputValue(), "");
+      assert.equal(await first.locator("#title").inputValue(), "");
+      assert.equal(await first.locator("#thumbnail").evaluate((el) => (el as HTMLInputElement).files?.length), 0);
+      assert.equal(await first.locator("#sns-fill").isDisabled(), true);
+      assert.equal(await stored(first), undefined);
+      await first.reload();
+      await first.waitForTimeout(500);
+      assert.equal(await first.locator("#last-source").isVisible(), false);
+      assert.equal(await first.locator("#markdown").inputValue(), "");
+      await first.close();
+    });
+
+    it("3 時間たった md は、戻さずに消す", async () => {
+      const popup = await open(X);
+      await drop(popup, FILES);
+      await waitStored(popup, "X の文", 3);
+      await popup.evaluate(async () => {
+        const s = (await chrome.storage.session.get("lastSource")).lastSource as { at: number };
+        await chrome.storage.session.set({ lastSource: { ...s, at: Date.now() - 3 * 60 * 60 * 1000 } });
+      });
+      await popup.reload();
+      await waitFor(popup, (s) => s === undefined);
+      assert.equal(await popup.locator("#last-source").isVisible(), false);
+      assert.equal(await popup.locator("#markdown").inputValue(), "");
+      await popup.close();
+    });
+
+    it("画像・字幕が合わせて 6MB を超えるときは md だけ戻し、入れ直すファイルの名前を出す。入れ直すと消える", async () => {
+      const popup = await open(YOUTUBE);
+      const big = FILES.map((f) => (f.name === "thumb.png" ? { ...f, size: 6 * 1024 * 1024 } : f));
+      await drop(popup, big);
+      await popup.waitForFunction(() => /字幕: clip\.ja\.srt/.test(document.getElementById("picked")?.textContent ?? ""));
+      await waitFor(popup, (s) => s?.notCarried.length === 3);
+      await popup.reload();
+      await popup.locator("#last-source").waitFor({ state: "visible" });
+      assert.equal(await popup.locator("#markdown").inputValue(), MD);
+      assert.equal(await popup.locator("#picked").textContent(), "受け取り済み: md ファイル: clip.md");
+      assert.match((await popup.locator("#last-source-missing").textContent()) ?? "", /戻していません.*もう一度ドロップしてください: cover\.png \/ thumb\.png \/ clip\.ja\.srt$/);
+      // 1 つ入れ直すと、残りの名前だけになる
+      await drop(popup, [FILES[2]!]);
+      await popup.waitForFunction(() => /: cover\.png \/ clip\.ja\.srt$/.test(document.getElementById("last-source-missing")?.textContent ?? ""));
+      await waitStored(popup, "動画のタイトル", 1);
+      assert.deepEqual((await stored(popup))?.notCarried, ["cover.png", "clip.ja.srt"]);
+      await popup.close();
+    });
+
+    it("note の本文の画像は戻さず、入れ直すファイルとして出す", async () => {
+      const popup = await open("https://example.com/");
+      await drop(popup, [{ name: "article.md", type: "text/markdown", text: "# 記事\n\n![図](zu.png)\n" }, { name: "zu.png", type: "image/png" }]);
+      await waitFor(popup, (s) => s?.notCarried.length === 1);
+      await popup.reload();
+      await popup.locator("#last-source-missing").waitFor({ state: "visible" });
+      assert.match((await popup.locator("#last-source-missing").textContent()) ?? "", /: zu\.png$/);
+      await popup.close();
+    });
+
+    it("別の md を読み込むと、戻した md・画像を残さずに置き換える", async () => {
+      const popup = await open(X);
+      await drop(popup, FILES);
+      await waitStored(popup, "X の文", 3);
+      await popup.reload();
+      await popup.locator("#last-source").waitFor({ state: "visible" });
+      await drop(popup, [{ name: "other.md", type: "text/markdown", text: "---\ntitle: 別の動画\nx: 別の文\n---\n" }]);
+      await waitStored(popup, "別の文", 0);
+      assert.equal(await popup.locator("#last-source").isVisible(), false);
+      assert.equal(await popup.locator("#picked").textContent(), "受け取り済み: md ファイル: other.md", "前の見出し画像も残さない");
+      assert.deepEqual((await stored(popup))?.notCarried, []);
+      await popup.close();
+    });
+
+    it("「ウィンドウで開く」の引き継ぎ・リリースの続きの読み込みがあるときは戻さず、置いたものは残す", async () => {
+      const popup = await open(X);
+      await drop(popup, FILES);
+      await waitStored(popup, "X の文", 3);
+      const url = "https://github.com/octo/repo/releases/tag/v1";
+      await popup.evaluate((url) => chrome.storage.session.set({ pendingReleaseUrl: { url, at: Date.now() } }), url);
+      await popup.reload();
+      await popup.waitForFunction((url) => (document.getElementById("github-url") as HTMLInputElement).value === url, url, { timeout: 5_000 });
+      await popup.waitForTimeout(300);
+      assert.equal(await popup.locator("#markdown").inputValue(), "");
+      await popup.evaluate(() => chrome.storage.session.set({ windowHandoff: { markdown: "# 引き継ぎ", title: "", hashtags: "", magazine: "" } }));
+      await popup.reload();
+      await popup.waitForTimeout(500);
+      assert.equal(await popup.locator("#markdown").inputValue(), "");
+      await popup.evaluate(() => chrome.storage.session.remove("windowHandoff"));
+      // どちらも無くなれば戻る
+      await popup.reload();
+      await popup.locator("#last-source").waitFor({ state: "visible" });
+      await popup.close();
+    });
+
+    it("前の md とファイルが大きくても、「ウィンドウで開く」は見出し画像ごと引き継ぐ", async () => {
+      const popup = await open("https://example.com/");
+      await drop(popup, [FILES[0]!, { name: "cover.png", type: "image/png", size: 5 * 1024 * 1024 }]);
+      await waitStored(popup, "X の文", 1);
+      const opened = context.waitForEvent("page", { predicate: (p) => p.url().includes("popup.html?window=1") });
+      await safeClickLike(popup, "#open-window");
+      const win = await opened;
+      await win.waitForFunction(() => /cover\.png/.test(document.getElementById("picked")?.textContent ?? ""), null, { timeout: 10_000 });
+      assert.equal(await win.locator("#markdown").inputValue(), MD);
+      assert.equal(await win.locator("#last-source").isVisible(), false);
+      await win.close();
+      await popup.close();
+    });
+
+    it("GitHub から読んだ md は、文と場所だけを置く(画像・トークンは置かない)", async () => {
+      const raw = /^https:\/\/raw\.githubusercontent\.com\/octo\/repo\//;
+      await context.route(raw, (route) => route.fulfill({ status: 200, contentType: "text/plain; charset=utf-8", body: MD }));
+      const token = `ghp_${"c".repeat(36)}`;
+      const popup = await open(YOUTUBE);
+      try {
+        await popup.evaluate((token) => chrome.storage.local.set({ advancedMode: true, githubTokens: [{ id: "tok-c", label: "見本", token }] }), token);
+        await popup.reload();
+        await popup.locator("#github-url").fill("https://github.com/octo/repo/blob/main/posts/clip/post.md");
+        await safeClickLike(popup, "#github-load");
+        await waitStored(popup, "動画のタイトル", 0);
+        const saved = await stored(popup);
+        assert.equal(saved?.baseUrl, "https://raw.githubusercontent.com/octo/repo/main/posts/clip");
+        assert.ok(!JSON.stringify(saved).includes(token));
+        await popup.reload();
+        await popup.locator("#last-source").waitFor({ state: "visible" });
+        assert.equal(await popup.locator("#last-source-text").textContent(), "前の md(clip)を使っています");
+        // 画像は、押したときに同じ場所から取りに行く
+        const [plan] = await pressFill(popup);
+        assert.deepEqual(Object.keys(plan!.files), ["./thumb.png"]);
+      } finally {
+        await popup.evaluate(() => chrome.storage.local.remove(["advancedMode", "githubTokens", "githubTokenChoices", "githubTokenPins"]));
+        await context.unroute(raw);
+        await popup.close();
+      }
+    });
   });
 
   it("「md を貼り付ける」の欄の、まだ読み込んでいない文字も「ウィンドウで開く」で引き継ぐ", async () => {
@@ -563,6 +803,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     });
     const errors: string[] = [];
     popup.on("pageerror", (e) => errors.push(e.message));
+    await forgetLastSource(worker);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(markdown) });
     await popup.locator("#fields").waitFor({ state: "visible" });
@@ -1262,6 +1503,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     popup.on("pageerror", (e) => errors.push(e.message));
     const requests: string[] = [];
     popup.on("request", (r) => requests.push(r.url()));
+    await forgetLastSource(worker);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     requests.length = 0;
     // 普段はたたまれている
@@ -1299,6 +1541,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
 
   it("ファイルと貼り付けの両方を入れたときは、あとから入れたほうを使う(両方の順で。#226)", async () => {
     const popup = await context.newPage();
+    await forgetLastSource(worker);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     const fileMd = "---\ntitle: ファイルの記事\nhashtags: [ファイル]\n---\n\n本文\n";
     const pasteMd = "---\ntitle: 貼った記事\nhashtags: [貼り付け]\n---\n\n本文\n";
@@ -1331,6 +1574,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     });
     for (const md of ["", "---\ntitle: [閉じていない\n---\n\n本文\n"]) {
       const byFile = await context.newPage();
+      await forgetLastSource(worker);
       await byFile.goto(`chrome-extension://${extensionId}/popup.html`);
       await byFile.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
       await byFile.waitForFunction(() => /読み込みました/.test(document.getElementById("status-drop")?.textContent ?? ""), null, { timeout: 5_000 });
@@ -1338,6 +1582,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       await byFile.close();
 
       const popup = await context.newPage();
+      await forgetLastSource(worker);
       await popup.goto(`chrome-extension://${extensionId}/popup.html`);
       await safeClickLike(popup, "#paste-fold > summary");
       await popup.locator("#paste-md").fill(md);
@@ -1387,6 +1632,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     ]);
     // 切ったことは覚える(次のテストに残さないよう、確かめたら戻す)
     const again = await context.newPage();
+    await forgetLastSource(worker);
     await again.goto(`chrome-extension://${extensionId}/popup.html`);
     await again.waitForFunction(() => !(document.getElementById("tables-as-list") as HTMLInputElement).checked, null, { timeout: 5_000 });
     await again.close();
@@ -1471,6 +1717,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     assert.match(banner, /目次 ✓/);
     // チェックは次回も覚えている
     const popup = await context.newPage();
+    await forgetLastSource(worker);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     await popup.waitForFunction(() => (document.getElementById("insert-toc") as HTMLInputElement).checked, null, { timeout: 5_000 });
     await popup.close();
@@ -1971,6 +2218,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     });
     assert.doesNotMatch(await second.editor.locator("#body").innerHTML(), /下書きしました/);
     const popup = await context.newPage();
+    await forgetLastSource(worker);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     await popup.waitForFunction(() => !(document.getElementById("credit-link") as HTMLInputElement).checked, null, { timeout: 5_000 });
     // 後のテストに残さないよう、チェックを戻しておく
@@ -2011,6 +2259,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.deepEqual(await accountIn(editor, "banner"), { text: "作成に使ったnoteのアカウント:見本の書き手(@sample_writer)", icon: "https://note.com/e2e-icon.png" });
       // ポップアップを開くと、開いている note のタブから読んで「note の下書きを作成」の上に出す
       const popup = await context.newPage();
+      await forgetLastSource(worker);
       await popup.goto(`chrome-extension://${extensionId}/popup.html`);
       await popup.locator("#account").waitFor({ state: "visible", timeout: 10_000 });
       assert.deepEqual(await accountIn(popup, "popup"), { text: "note.com:見本の書き手(@sample_writer)", icon: "https://note.com/e2e-icon.png" });
@@ -2034,6 +2283,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
   async function openPopupWithoutNoteTabs(): Promise<Page> {
     for (const p of context.pages()) if (/^https:\/\/(editor\.)?note\.com\//.test(p.url())) await p.close();
     const popup = await context.newPage();
+    await forgetLastSource(worker);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     return popup;
   }
@@ -2115,6 +2365,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.equal(await editor.locator("#title").inputValue(), "起動テストの記事");
       assert.equal(await accountIn(editor, "banner"), null);
       const popup = await context.newPage();
+      await forgetLastSource(worker);
       await popup.goto(`chrome-extension://${extensionId}/popup.html`);
       await popup.waitForTimeout(1_000);
       assert.equal(await accountIn(popup, "popup"), null);
@@ -2158,6 +2409,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
 
       // ポップアップで同じ記事を読むと、「note の下書きを作成」の近くに注意が出る(ボタンは押せるまま)
       const popup = await context.newPage();
+      await forgetLastSource(worker);
       await popup.goto(`chrome-extension://${extensionId}/popup.html`);
       await popup.locator("#account").waitFor({ state: "visible", timeout: 10_000 });
       await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
@@ -2219,6 +2471,7 @@ describe("ブラウザの表示言語が英語のとき、ポップアップと 
   let context: BrowserContext;
   let userDataDir: string;
   let extensionId: string;
+  let worker: Worker;
 
   before(async () => {
     assert.ok(existsSync(path.join(DIST, "manifest.json")), "extension/dist がありません。先に extension で npm run build をしてください");
@@ -2241,13 +2494,15 @@ describe("ブラウザの表示言語が英語のとき、ポップアップと 
     await context.route(/^https:\/\/(editor\.)?note\.com\//, (route) =>
       route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: EDITOR }),
     );
-    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker", { timeout: 15_000 }));
+    worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker", { timeout: 15_000 }));
     extensionId = new URL(worker.url()).host;
   });
   after(async () => {
     await context?.close();
     if (userDataDir) rmSync(userDataDir, { recursive: true, force: true });
   });
+
+  beforeEach(() => forgetLastSource(worker));
 
   it("ボタン・見出し・案内が英語になり、日本語が残らない(md を入れる前の画面)", async () => {
     const popup = await context.newPage();

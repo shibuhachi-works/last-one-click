@@ -7,7 +7,8 @@ import { setStatus, setStatusPick, type StatusPlace } from "./dom";
 import { state } from "./state";
 import { markdownEl, titleEl, markdownFileEl, markdownBoxEl, MAX_MD_BYTES, fieldsEditEl } from "./elements";
 import { checkTargetNow } from "./destination";
-import { forgetSource, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./fields";
+import { saveLastSource } from "./last-source";
+import { forgetRestored, forgetSource, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./fields";
 import { imageBaseName, snsFileLabel, snsFilePaths } from "./sns-images";
 import { SUBTITLE_FILE, subtitleLanguageCode } from "../../../../shared/sns-youtube-subtitles";
 import { t } from "../i18n";
@@ -18,6 +19,7 @@ export async function loadGitHubArticle(url: string, label?: string) {
   forgetSource(); // 手元の md と一緒にドロップした本文の画像は、GitHub の記事には使わない
   state.baseUrl = r.baseUrl;
   fillFieldsFromMarkdown(r.markdown, { newSource: true });
+  saveLastSource();
   setStatus(label ? t("msg_loaded_named", [label]) : t("msg_loaded"), { near: "github" });
   checkTargetNow(); // target が入れる先と合わなければ、読み込みの知らせより先にこちらを出す
 }
@@ -26,6 +28,7 @@ export async function loadMarkdownFile(file: File) {
   if (file.size > MAX_MD_BYTES) throw new Error(t("msg_md_too_big", [Math.round(file.size / 1024)]));
   const text = await file.text();
   if (text.includes("\u0000")) throw new Error(t("msg_md_not_text"));
+  forgetRestored();
   markdownEl.value = text;
   markdownBoxEl.hidden = false;
   state.baseUrl = undefined;
@@ -38,6 +41,7 @@ export async function loadMarkdownFile(file: File) {
   const fm = text.split(/^---\s*$/m)[1] ?? "";
   const hasThumbnail = /^thumbnail:/m.test(fm);
   const { titleMissing } = fillFieldsFromMarkdown(text, { newSource: true });
+  saveLastSource(); // 一緒に受け取ったファイルは、振り分けたあとにもう一度置く(loadLooseFiles・loadBundle)
   setStatus(
     t("msg_md_loaded", [file.name]) +
       (titleMissing ? t("msg_enter_title") : "") +
@@ -109,6 +113,7 @@ export async function loadLooseFiles(files: File[]) {
     renderPicked();
     got.push(...sns.map((f) => `${snsFileLabel(f)}: ${f.name}`));
   }
+  saveLastSource();
   const ignored = files.filter((f) => f !== md && !body.includes(f) && f !== thumb && !sns.includes(f)).length;
   if (ignored) got.push(t("msg_got_ignored", [ignored]));
   setStatus(t("msg_received", [got.join(" / ")]), { near: "drop" });
@@ -171,6 +176,7 @@ export async function loadBundle(items: Array<{ path: string; file: File }>, lab
     if (i.path === mdDir + name && SUBTITLE_FILE.test(name) && subtitleLanguageCode(name)) addAutoSubtitle(name, i.file);
   }
   renderPicked();
+  saveLastSource();
   if (body.length) got.push(t("msg_got_body_images", [body.length]));
   for (const f of state.snsFiles.values()) got.push(`${snsFileLabel(f)}: ${f.name}`);
   const missingThumb = thumbName && !thumb ? t("msg_thumb_missing_pick", [thumbName]) : "";

@@ -9,6 +9,7 @@ import { state } from "./state";
 import { notesText, extraSiteMessage } from "./extra-site-message";
 import { isWindow, markdownEl, titleEl, hashtagsEl, magazineEl, priceEl, thumbnailEl, submitEl, skipReviewEl, insertTocEl, tablesAsListEl, creditLinkEl, submitNewEl } from "./elements";
 import { destination, checkTargetNow, waitingExtraSiteGrant } from "./destination";
+import { lastSourceSaved } from "./last-source";
 import { t } from "../i18n";
 
 /** 「note の下書きを作成」(書き換えのときは「この記事を書き換える」)。forceNew なら、書き換えずに新しい下書きを作る */
@@ -26,6 +27,8 @@ export async function submitArticle(forceNew: boolean) {
     const dest = destination();
 
     setStatus(t("msg_building"), { near: "submit" });
+    // このあとタブを開くとポップアップが閉じるので、読み込んだ md を置き終わるのを待つ(#356)
+    await lastSourceSaved();
     const article = await buildArticle({
       markdown: markdownEl.value,
       thumbnailFile: thumbnailEl.files?.[0] ?? null,
