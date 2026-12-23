@@ -13,11 +13,11 @@ import { leftoverLines, leftoverMessage } from "../../shared/rewrite-leftover";
 import { htmlToText } from "../../shared/markdown-safe";
 import { tableAsListNote } from "../../shared/table-list";
 import { STORAGE, type AccountResponse, type ArticlePayload, type DiagnoseResponse, type Message, type NoteArticleResponse, type NoteRewriteResponse, type Selectors, type SelectorsResponse, type WhoAmIResponse } from "./lib/types";
-import { clearBody, bodyText, scrollToTop, fillTitle, type TocRef, insertToc, pasteBody, embedUrlLines, insertBodyImages, paywallLineAnchor, checkPaywallLineKept, paywallLineUnknownNoText, PaywallLineError } from "./lib/content/editor-steps";
-import { setThumbnail } from "./lib/content/eyecatch";
+import { bodiesEmpty, clearBody, bodyText, scrollToTop, fillTitle, type TocRef, insertToc, pasteBody, embedUrlLines, insertBodyImages, paywallLineAnchor, checkPaywallLineKept, paywallLineUnknownNoText, PaywallLineError } from "./lib/content/editor-steps";
+import { EXISTING_EYECATCH, setThumbnail } from "./lib/content/eyecatch";
 import { fillPublishSettings, setPaidPrice, setPaywallLine, selectMagazine } from "./lib/content/publish-settings";
 import { step, banner, StopError } from "./lib/content/banner";
-import { waitFor, findByText } from "./lib/content/dom";
+import { waitFor, findByText, sleep } from "./lib/content/dom";
 import { withForbid } from "./lib/safe-click";
 
 const PENDING_TTL_MS = 10 * 60 * 1000;
@@ -132,7 +132,7 @@ async function main() {
     if (check.kind === "unknown") results.push(`${accountStep()} ⚠️ ${noteAccountUnknownMessage(check)}`);
   }
 
-  if (article.rewriteKey) {
+  if (article.rewriteKey && !(await isNewDraft(S, article, article.rewriteKey, titleEl))) {
     // 書き換えかどうかは、ここ 1 か所で決める。書き換えのあいだは、どの工程のクリックも「下書き保存」「公開に進む」を押せない(#193)
     await withForbid(NOTE_REWRITE_FORBIDDEN_CLICK_SUBSTRINGS, () => rewriteArticle(S, article, titleEl, results, checkedAccount ?? null, source));
     return;
@@ -190,6 +190,32 @@ async function main() {
     return;
   }
   await runPublishSettings(S, article, results, keyRef);
+}
+
+/** 空の下書きと決める前に、空のままかを見張る時間。記事の中身は、欄が出たあとから入ることがある */
+const NEW_DRAFT_SETTLE_MS = 1_500;
+
+/**
+ * 開いている編集画面が、まだ何も書いていない新しい下書きか。note の新規投稿は、すぐに /notes/<id>/edit の URL になるので、
+ * URL だけではすでにある記事と見分けられず、書き換えとして扱うと「公開設定を入れる」が出なかった(2026-12-23 実機)。
+ * 新しい下書きなら、新規作成と同じ流れで入れる(「公開設定を入れる」を出す)。タイトルの無い記事は公開できないので、公開済みの記事は空にならない。
+ * 迷うとき(note_url で記事を指定している・タイトル・本文・見出し画像のどれかがある・別の記事に移った)は false にして、書き換えとして扱う
+ */
+async function isNewDraft(S: Selectors, article: ArticlePayload, key: string, titleEl: HTMLElement): Promise<boolean> {
+  const blank = () =>
+    !article.noteUrl &&
+    articleKey(location.pathname) === key &&
+    titleEl.isConnected &&
+    readTitleText(S) === "" &&
+    bodiesEmpty(S) &&
+    !paywallLineAnchor(S) &&
+    !document.querySelector(EXISTING_EYECATCH);
+  const until = Date.now() + NEW_DRAFT_SETTLE_MS;
+  while (blank()) {
+    if (Date.now() >= until) return true;
+    await sleep(100);
+  }
+  return false;
 }
 
 /** 書き換えのあとに、前の本文が残っていないかを確かめる工程の名前(#296) */
