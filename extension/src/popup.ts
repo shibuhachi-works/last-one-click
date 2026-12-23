@@ -29,6 +29,7 @@ import { submitArticle } from "./lib/popup/submit";
 import { renderArticleCheck } from "./lib/popup/check";
 import { chosenGitHubTokenId, rememberChosenGitHubToken, rememberChosenGitHubTokenForArticle, restoreGitHubTokenChoice, setupGitHubTokens } from "./lib/popup/github-tokens";
 import { refreshSnsTarget, fillSns } from "./lib/popup/sns";
+import { diagnoseSnsTab, findSnsTab } from "./lib/popup/diagnose-sns";
 import { clearLastSource, restoreLastSource, saveLastSource } from "./lib/popup/last-source";
 import { pressOnEnter } from "./lib/popup/enter-key";
 
@@ -228,10 +229,23 @@ $("save-selectors").addEventListener("click", async () => {
 });
 
 // 診断:アクティブなタブ(note)の content script にレポートを作らせてコピーする。
-// 今のタブが追加の対応先のページなら、そちらの content script にレポートを作らせる(#118)
+// 今のタブが追加の対応先のページなら、そちらの content script にレポートを作らせる(#118)。
+// SNS の投稿画面なら、今のタブに診断の関数を入れて作らせる(#450)
 $("diagnose").addEventListener("click", async () => {
-  const out = $<HTMLTextAreaElement>("diagnose-out");
+  const showReport = async (report: string) => {
+    $<HTMLTextAreaElement>("diagnose-out").value = report;
+    $<HTMLButtonElement>("diagnose-copy").disabled = false;
+    // 取得と同時にコピーも試す(別ウィンドウ等でクリップボードが使えないことがあるので、失敗しても結果は欄に残す)
+    const copied = await navigator.clipboard.writeText(report).then(() => true, () => false);
+    if (copied) showCopied();
+    setStatus(copied ? t("msg_copied") : t("msg_fetched_press_copy"), { near: "diagnose" });
+  };
   try {
+    const snsTab = await findSnsTab();
+    if (snsTab) {
+      await showReport(await diagnoseSnsTab(snsTab));
+      return;
+    }
     const extraTab = await findExtraSiteTab();
     if (extraTab && !(await chromeExtraSiteApi.hasPermission())) {
       throw new Error("このサイトは、まだ使えるようにしていません。案内の「使えるようにする」を押してください。");
@@ -245,12 +259,7 @@ $("diagnose").addEventListener("click", async () => {
       throw new Error(extraTab ? "今開いているページを再読み込みしてから、もう一度押してください。" : t("msg_reload_note_tab"));
     }
     if (!res.ok) throw new Error(res.error);
-    out.value = res.report;
-    $<HTMLButtonElement>("diagnose-copy").disabled = false;
-    // 取得と同時にコピーも試す(別ウィンドウ等でクリップボードが使えないことがあるので、失敗しても結果は欄に残す)
-    const copied = await navigator.clipboard.writeText(res.report).then(() => true, () => false);
-    if (copied) showCopied();
-    setStatus(copied ? t("msg_copied") : t("msg_fetched_press_copy"), { near: "diagnose" });
+    await showReport(res.report);
   } catch (e) {
     setStatus((e as Error).message, { error: true, near: "diagnose" });
   }

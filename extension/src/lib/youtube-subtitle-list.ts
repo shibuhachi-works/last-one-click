@@ -26,16 +26,16 @@ import { fillDialogTranslation, dialogUpdateState, findDialogCloseButton, isOpen
 /** 「言語」の画面の「言語を追加」 */
 export const YOUTUBE_ADD_LANGUAGE_BUTTON = ["ytgn-video-translations-section #add-translations-button", "#add-translations-button"];
 /** 「動画の言語: 日本語」の見出し */
-const VIDEO_LANGUAGE_TITLE = "#default-language-title";
+export const VIDEO_LANGUAGE_TITLE = "#default-language-title";
 /** 動画の言語の「手動でアップロード」 */
-const UPLOAD_DEFAULT_BUTTON = "#upload-default-language-button";
+export const UPLOAD_DEFAULT_BUTTON = "#upload-default-language-button";
 /** 一覧の行と、行の言語のボタン */
-const ROW = "ytgn-video-translation-row";
-const ROW_LANGUAGE = "td button";
+export const ROW = "ytgn-video-translation-row";
+export const ROW_LANGUAGE = "td button";
 /** 「言語を追加」で開く言語の一覧の項目(test-id に言語コード) */
-const LANGUAGE_ITEM = "ytcp-text-menu tp-yt-paper-item";
+export const LANGUAGE_ITEM = "ytcp-text-menu tp-yt-paper-item";
 /** 言語のダイアログの「手動字幕起こし」の「追加」 */
-const DIALOG_SUBTITLES_BUTTON = "ytgn-language-dialog #language-details-text-button-subtitles";
+export const DIALOG_SUBTITLES_BUTTON = "ytgn-language-dialog #language-details-text-button-subtitles";
 /** 字幕の画面 */
 const CAPTIONS_MODAL = "ytve-captions-editor-modal #video-editor-captions-modal-title";
 /** 字幕の「追加」の文字(字幕がまだ無い言語。入っていれば「編集」などになる) */
