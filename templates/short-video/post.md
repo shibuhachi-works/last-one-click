@@ -1,22 +1,28 @@
 ---
 # ショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するときの md の見本。
 # 書き方は同じフォルダの README.md。動画は各サービスの画面で自分で選び、投稿のボタンも自分で押す
+# 「#…」を含む文は "…" で囲む(囲まないと「 #」から後ろが消える)。使わない SNS は、その SNS のまとまりごと消してよい
+
+# ===== 共通 =====
 title: ショート動画の投稿の見本          # 管理用の題(SNS には入れない)
 
-# ↓ キャプション。「#…」を含む文は "…" で囲む(囲まないと「 #」から後ろが消える)
+# ===== X =====
 x: "X に投稿するときのキャプション #LastOneClick"
-threads: "Threads に投稿するときの文 #LastOneClick"
-# ↓ X の投票と Threads のアンケート。選択肢は 2〜4 個、1 個 25 文字まで。拡張が投票を開いて選択肢を入れる(投稿のボタンは押さない)。
+# ↓ X の投票。選択肢は 2〜4 個、1 個 25 文字まで。拡張が投票を開いて選択肢を入れる(投稿のボタンは押さない)。
 #   X は画像・動画を付けた投稿に投票を付けられないので、動画を付けるなら投票は返信などの別の投稿にする
 x_poll: [はい, いいえ]
 x_poll_duration: 1d                     # X の投票の期間。1d・2h30m・30m のように、5 分〜7 日(書かなければ X の初期値の 1 日)
+
+# ===== Threads =====
+threads: "Threads に投稿するときの文 #LastOneClick"
+# ↓ Threads のアンケート。選択肢は 2〜4 個、1 個 25 文字まで(投稿のボタンは押さない)
 threads_poll: [はい, いいえ]
+
+# ===== YouTube =====
 youtube_title: "YouTube のタイトル #Shorts"
 youtube: |
   YouTube の説明です。複数行は「youtube: |」の次の行から字下げして書きます。
   #LastOneClick
-instagram: "Instagram のキャプション #LastOneClick"
-tiktok: "TikTok のキャプション #LastOneClick"
 
 # ↓ YouTube の設定(「詳細」。タグ・有料プロモーションなどは「すべて表示」の中)。書いた分だけ入れる
 youtube_tags: [LastOneClick, 個人開発]
@@ -56,14 +62,8 @@ youtube_translations:
       وصف يوتيوب باللغة العربية.
       #LastOneClick
 
-# ↓ Instagram の設定(スイッチ)。yes でオン、no でオフ(はい・いいえ も可)(今と違えば押す)
-instagram_ai_label: no                  # AI ラベル
-instagram_hide_likes: no                # 「いいね！」数と閲覧数を隠す
-instagram_comments_off: no              # コメントをオフにする
-
-# ↓ Instagram の「切り取る」→「編集」の段。入れ始めると今の画面の段の項目を入れ、知らせ(右下)の「次へ」で次の段に進める(「シェア」は押さない)
-instagram_ratio: "9:16"                  # 「切り取る」の比率。元の比率・1:1・9:16・16:9 のどれか
-instagram_cover: ./instagram-cover.png   # 「編集」のカバー(サムネイル)。md と同じフォルダの画像
+# ===== TikTok =====
+tiktok: "TikTok のキャプション #LastOneClick"
 
 # ↓ TikTok の設定(「さらに表示」の中)。yes でオン、no でオフ(はい・いいえ も可)(今と違えば押す)
 tiktok_allow_comments: yes               # コメントを許可
@@ -73,6 +73,18 @@ tiktok_ai_label: no                     # AI 生成コンテンツ
 tiktok_age_restriction: no              # 視聴者制限(18 歳以上)
 tiktok_disclose: no                     # 投稿コンテンツを開示(ブランド・商品・サービスの宣伝)
 tiktok_your_brand: no                   # 開示をオンにすると出る「あなたのブランド」(tiktok_disclose: yes と一緒に書く)
+
+# ===== Instagram =====
+instagram: "Instagram のキャプション #LastOneClick"
+
+# ↓ Instagram の設定(スイッチ)。yes でオン、no でオフ(はい・いいえ も可)(今と違えば押す)
+instagram_ai_label: no                  # AI ラベル
+instagram_hide_likes: no                # 「いいね！」数と閲覧数を隠す
+instagram_comments_off: no              # コメントをオフにする
+
+# ↓ Instagram の「切り取る」→「編集」の段。入れ始めると今の画面の段の項目を入れ、知らせ(右下)の「次へ」で次の段に進める(「シェア」は押さない)
+instagram_ratio: "9:16"                  # 「切り取る」の比率。元の比率・1:1・9:16・16:9 のどれか
+instagram_cover: ./instagram-cover.png   # 「編集」のカバー(サムネイル)。md と同じフォルダの画像
 ---
 
 ショート動画の投稿では、本文は使いません(note の記事にはしない見本です)。
