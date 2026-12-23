@@ -8,7 +8,7 @@ import { parseListing, type StoreItem } from "../tools/lib/store-listing.js";
 const LISTING_MD = readFileSync(new URL("../extension/store/listing.md", import.meta.url), "utf8");
 const MANIFEST_RAW = JSON.parse(readFileSync(new URL("../extension/manifest.json", import.meta.url), "utf8")) as { description: string };
 // manifest の description は「__MSG_extDescription__」で、中身は _locales の各言語にある。言語ごとに上限を確かめる
-const LOCALE_DESCRIPTIONS = ["ja", "en"].map((lang) => {
+const LOCALE_DESCRIPTIONS = ["ja", "en", "ko"].map((lang) => {
   const messages = JSON.parse(readFileSync(new URL(`../extension/_locales/${lang}/messages.json`, import.meta.url), "utf8")) as Record<string, { message: string }>;
   const key = /^__MSG_(\w+)__$/.exec(MANIFEST_RAW.description)?.[1];
   return { lang, description: key ? messages[key]?.message ?? "" : MANIFEST_RAW.description };
@@ -58,7 +58,7 @@ describe("ストアの欄と manifest の description が字数の上限に収�
     assert.deepEqual(overLimits(LISTING_MD, MANIFEST.description), []);
   });
 
-  it("manifest の description(日本語・英語)が、どちらも 132 字に収まり、空でない", () => {
+  it("manifest の description(日本語・英語・韓国語)が、どれも 132 字に収まり、空でない", () => {
     for (const { lang, description } of LOCALE_DESCRIPTIONS) {
       assert.ok(description.length > 0, `${lang} の description が空です`);
       assert.equal(check(`manifest の description(${lang})`, description, LIMITS.manifestDescription, countCodePoints), null);
@@ -120,5 +120,21 @@ describe("英語の掲載内容(en/listing.md)", () => {
     const names = ["note", "X", "Threads", "YouTube", "Instagram", "TikTok"];
     const lists = description.split("\n").filter((line) => names.filter((n) => new RegExp(`(^|[^\\w])${n}([^\\w]|$)`).test(line)).length >= 3);
     assert.deepEqual(lists, []);
+  });
+});
+
+// 韓国語の掲載内容(extension/store/ko/listing.md)。ダッシュボードで言語に韓国語を足して貼る詳細な説明
+describe("韓国語の掲載内容(ko/listing.md)", () => {
+  const KO_MD = readFileSync(new URL("../extension/store/ko/listing.md", import.meta.url), "utf8");
+  const description = /## 詳細な説明[\s\S]*?```\n([\s\S]*?)\n```/.exec(KO_MD)?.[1] ?? "";
+
+  it("詳細な説明が空でなく、16,000 字に収まり、日本語(ひらがな・カタカナ・漢字)が残らない", () => {
+    assert.ok(description.length > 0, "ko/listing.md の詳細な説明を取り出せません");
+    assert.equal(check("韓国語の詳細な説明", description, LIMITS.detailedDescription), null);
+    assert.deepEqual(description.match(/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]+/gu) ?? [], []);
+  });
+
+  it("SNS の画面の表示言語を、英語か日本語にすることを書いている(韓国語の画面には入れられない)", () => {
+    assert.match(description, /표시 언어를 영어 또는 일본어로/);
   });
 });

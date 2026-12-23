@@ -14,4 +14,6 @@
 
 `npm run screenshots` は、画像の元のファイル(`screenshot-inputs.mjs` の一覧)の指紋を `screenshots.lock` に残す。`npm run check-screenshots` はそれを今の指紋と比べ、ポップアップや素材を変えたのに画像を作り直していなければ知らせる(リリースの workflow では止まり、ふだんの CI では注意が出る)。画像に写る部品を足したら、`screenshot-inputs.mjs` の一覧にも足す。
 
-英語の掲載用は `en/` にある。`en/listing.md`(英語の掲載文)、`en/screenshot-1.png` 〜 `en/screenshot-5.png`(`npm run screenshots:en` で `screenshots-en.mjs` から作る)、`en/diagram-*.svg`(4・5 の図の英語版。言葉を直すときは、この SVG の中の文字を直して作り直す)。英語の画像は `screenshots.lock` の指紋には入れていない(日本語の画像の確かめを変えないため)。ポップアップや素材を変えたら、英語の画像も作り直す。小さなプロモタイル・マーキーは、ストアで言語ごとに分けられず全言語で同じ画像が出るので、英語版は作らない。
+英語の掲載用は `en/` にある。`en/listing.md`(英語の掲載文)、`en/screenshot-1.png` 〜 `en/screenshot-5.png`(`npm run screenshots:en` で `screenshots-lang.mjs` から作る)、`en/diagram-*.svg`(4・5 の図の英語版。言葉を直すときは、この SVG の中の文字を直して作り直す)。英語の画像は `screenshots.lock` の指紋には入れていない(日本語の画像の確かめを変えないため)。ポップアップや素材を変えたら、英語の画像も作り直す。小さなプロモタイル・マーキーは、ストアで言語ごとに分けられず全言語で同じ画像が出るので、英語版は作らない。
+
+韓国語の掲載用は `ko/` にあり、英語と同じ作り(`ko/listing.md`・`ko/screenshot-1.png` 〜 `ko/screenshot-5.png`・`ko/diagram-*.svg`)。`npm run screenshots:ko` で、英語と同じ `screenshots-lang.mjs` から作る。画像に入れる言葉は、このスクリプトの `TEXTS` に言語ごとに書く。韓国語の描画には Noto Sans CJK KR を使う。SNS の画面は日本語か英語の表示のときだけ入れられるので、画像の投稿のボタンの名前は英語のままにする。韓国語の画像も `screenshots.lock` の指紋には入れていないので、ポップアップや素材を変えたら作り直す。
