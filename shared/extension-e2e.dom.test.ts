@@ -1427,10 +1427,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       assert.match(await editor.locator("#body").innerText(), /新しい本文です/);
       assert.deepEqual(await saveClicks(editor), { "save-draft": 0, "go-publish": 0 });
       // 人が「公開設定を入れる」を押したら、「公開に進む」を押す。「下書き保存」は押さない
-      await editor.evaluate(() => {
-        const b = Array.from(document.getElementById("lastclick-pigeon-banner")!.shadowRoot!.querySelectorAll("button")).find((x) => x.textContent === "公開設定を入れる");
-        b!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-      });
+      await safeClickLike(editor, '#lastclick-pigeon-banner button:has-text("公開設定を入れる")');
       await editor.waitForFunction(() => (window as unknown as { __saveClicks: Record<string, number> }).__saveClicks["go-publish"]! > 0, null, { timeout: 15_000 });
       assert.equal((await saveClicks(editor))["save-draft"], 0);
       assert.deepEqual(errors, []);
