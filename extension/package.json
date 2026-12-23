@@ -11,7 +11,8 @@
     "icons": "node icons/render.mjs",
     "package": "node package.mjs",
     "screenshots": "node store/screenshots.mjs",
-    "screenshots:en": "node store/screenshots-en.mjs",
+    "screenshots:en": "node store/screenshots-lang.mjs en",
+    "screenshots:ko": "node store/screenshots-lang.mjs ko",
     "check-screenshots": "node store/check-screenshots.mjs"
   },
   "dependencies": {

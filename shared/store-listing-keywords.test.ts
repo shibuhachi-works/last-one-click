@@ -43,6 +43,7 @@ function descriptionProblems(field: string, text: string, hashtag: RegExp): stri
 
 const JA_HASHTAG = /ハッシュタグ/g;
 const EN_HASHTAG = /hashtag/gi;
+const KO_HASHTAG = /해시태그/g;
 
 const description = (items: { label: string; value: unknown }[]) => {
   const v = items.find((i) => i.label === "説明")?.value;
@@ -51,8 +52,8 @@ const description = (items: { label: string; value: unknown }[]) => {
 };
 
 describe("ストアの概要と詳細な説明で、SNS の名前を並べない(キーワードの詰め込みを防ぐ)", () => {
-  it("概要(_locales の extDescription。ja・en)に SNS の名前が無い", () => {
-    for (const lang of ["ja", "en"]) {
+  it("概要(_locales の extDescription。ja・en・ko)に SNS の名前が無い", () => {
+    for (const lang of ["ja", "en", "ko"]) {
       const messages = JSON.parse(read(`../extension/_locales/${lang}/messages.json`));
       const text = messages.extDescription?.message;
       assert.equal(typeof text, "string", `${lang} の extDescription がありません`);
@@ -73,6 +74,12 @@ describe("ストアの概要と詳細な説明で、SNS の名前を並べない
   it("詳細な説明(en)で、名前を並べず、繰り返しすぎない", () => {
     const text = description(parseListingEn(read("../extension/store/en/listing.md")).pages.listing);
     assert.deepEqual(descriptionProblems("詳細な説明(en)", text, EN_HASHTAG), []);
+  });
+
+  it("詳細な説明(ko)で、名前を並べず、繰り返しすぎない", () => {
+    const text = /## 詳細な説明[\s\S]*?```\n([\s\S]*?)\n```/.exec(read("../extension/store/ko/listing.md"))?.[1] ?? "";
+    assert.ok(text.length > 0, "ko/listing.md から「詳細な説明」を取り出せない");
+    assert.deepEqual(descriptionProblems("詳細な説明(ko)", text, KO_HASHTAG), []);
   });
 
   // v0.2.1 で差し戻された文(#365 で直す前)の、名前を並べた 4 か所。決まりが本当に差し戻しを止められるかを確かめる。

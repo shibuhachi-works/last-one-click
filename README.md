@@ -1,6 +1,6 @@
 # Last One Click(ラストワンクリック)
 
-[English](README.en.md) | 日本語
+[English](README.en.md) | 日本語 | [한국어](README.ko.md)
 
 **The last one click is yours.** — 下書きまでは拡張が組み立てる。最後のワンクリックは、あなたの手で。
 

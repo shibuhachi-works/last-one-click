@@ -1,6 +1,6 @@
 # Last One Click
 
-English | [日本語](README.md)
+English | [日本語](README.md) | [한국어](README.ko.md)
 
 **The last one click is yours.** — The extension builds the draft. The last click is made by your hand.
 

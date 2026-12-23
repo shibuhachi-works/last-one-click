@@ -1,4 +1,4 @@
-<!-- 英語のストアのスクリーンショット 5 の図(触るもの・触らないもの)。../diagram-safe.svg の英語版。screenshots-en.mjs が 1280x800 の PNG にする -->
+<!-- 英語のストアのスクリーンショット 5 の図(触るもの・触らないもの)。../diagram-safe.svg の英語版。screenshots-lang.mjs が 1280x800 の PNG にする -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1600 1000">
 <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#e9f8f4"/><stop offset="1" stop-color="#f6f7f9"/></linearGradient><linearGradient id="band" x2="1" y2="1"><stop stop-color="#1f6f62"/><stop offset="1" stop-color="#2a9d8b"/></linearGradient><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1f2d2a" flood-opacity="0.12"/></filter></defs>
 <style>text{font-family:"Noto Sans CJK JP","Hiragino Sans",system-ui,sans-serif}.t{fill:#1f2d2a;font-weight:700}.m{fill:#3a4a46;font-weight:500}.a{fill:#1f6f62;font-weight:900}.w{fill:#fff;font-weight:700}.g{fill:#5d6b67;font-weight:700}.r{fill:#d9534f;font-weight:900}</style>
