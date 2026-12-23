@@ -213,6 +213,7 @@ src/
     selectors.ts       # loads selectors/note.json (remote → cache → bundled)
     extra-site.ts      # connects the additional supported site's permission, registration and checks to the chrome APIs (the logic is in ../shared/extra-site.ts)
     diagnose-extra-site.ts # diagnostics for the additional supported site's editor (read-only; doesn't output content, names or IDs)
+    diagnose-sns.ts    # diagnostics for the social media post screens (read-only; doesn't output post text, names or IDs. Put into the current tab from src/sns-diagnose.ts)
     extra-site-fill.ts # fills an article as a draft into the additional supported site's edit screen (doesn't press "go to confirmation" or "save draft")
     types.ts           # types and storage keys
     content/           # content.ts split up by role
@@ -249,6 +250,7 @@ The values in `selectors/note.json` were confirmed ✓ for every step on the rea
 4. Fix the relevant key in `selectors/note.json` → `npm run build` → reload in `chrome://extensions` (or push to GitHub and restart the extension)
 
 Elements of the publish settings screen can be captured by pressing "Get DOM info" again with the publish settings open.
+It also works on the post screens of X, Threads, YouTube, Instagram and TikTok (from v0.2.8). On the post screen tab, open the extension from its toolbar icon and press the button: it shows with ✓ or ✗ whether each element the extension uses is found. It doesn't output your post text, account name or video IDs.
 The report contains no sign-in details or article body (URL query strings are removed too).
 
 ## Publishing to the store

@@ -2439,6 +2439,62 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await popup.close();
   });
 
+  it("診断は、今のタブが SNS の投稿画面なら、そのタブに診断のファイルを入れてレポートを出す。ウィンドウの画面では開き方を知らせる(#450)", async () => {
+    const open = async (query: string) => {
+      const popup = await context.newPage();
+      await popup.addInitScript(() => {
+        type Tab = { id?: number; url?: string };
+        type Inject = { target: { tabId: number }; files?: string[]; args?: unknown[] };
+        const g = globalThis as unknown as {
+          chrome: { tabs: { query: (q: Record<string, unknown>) => Promise<Tab[]> }; scripting: { executeScript: (i: Inject) => Promise<unknown[]> } };
+          __calls: Inject[];
+          __refuse: boolean;
+        };
+        const query = g.chrome.tabs.query.bind(g.chrome.tabs);
+        g.chrome.tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987656, url: "https://x.com/compose/post" }] : query(q));
+        g.__calls = [];
+        g.__refuse = false;
+        // 本物のタブには入れない。診断の関数(サービスの id と版を渡す)にだけ、レポートを返す
+        g.chrome.scripting.executeScript = async (i) => {
+          if (g.__refuse) throw new Error("Cannot access contents of the page");
+          if (i.files || typeof i.args?.[0] === "string") g.__calls.push({ target: i.target, files: i.files, args: i.args });
+          return [{ result: i.args?.[0] === "x" ? "# 見本のレポート" : null }];
+        };
+      });
+      await forgetLastSource(worker);
+      await popup.goto(`chrome-extension://${extensionId}/popup.html${query}`);
+      await popup.evaluate(() => {
+        for (const d of document.querySelectorAll("details")) d.open = true;
+      });
+      return popup;
+    };
+    const status = (popup: Page) => popup.locator("#status-diagnose").textContent();
+    const popup = await open("");
+    await safeClickLike(popup, "#diagnose");
+    await popup.waitForFunction(() => /コピーしました|取得しました/.test(document.getElementById("status-diagnose")?.textContent ?? ""), null, { timeout: 5_000 });
+    assert.equal(await popup.locator("#diagnose-out").inputValue(), "# 見本のレポート");
+    const version = await popup.evaluate(() => (globalThis as unknown as { chrome: { runtime: { getManifest: () => { version: string } } } }).chrome.runtime.getManifest().version);
+    assert.deepEqual(await popup.evaluate(() => (globalThis as unknown as { __calls: unknown[] }).__calls), [
+      { target: { tabId: 987656 }, files: ["sns-diagnose.js"], args: undefined },
+      { target: { tabId: 987656 }, files: undefined, args: ["x", version] },
+    ]);
+    assert.ok(existsSync(path.join(DIST, "sns-diagnose.js")), "ビルドに診断のファイルが入っている");
+    // タブに入れられないとき
+    await popup.evaluate(() => ((globalThis as unknown as { __refuse: boolean }).__refuse = true));
+    await safeClickLike(popup, "#diagnose");
+    await popup.waitForFunction(() => /調べられませんでした/.test(document.getElementById("status-diagnose")?.textContent ?? ""), null, { timeout: 5_000 });
+    assert.match((await status(popup)) ?? "", /X の画面を調べられませんでした/);
+    await popup.close();
+
+    // 「ウィンドウで開く」の画面: 今のタブを読めないので、読みに行かずに知らせる
+    const win = await open("?window=1");
+    await safeClickLike(win, '#dest-picker button[data-dest="x"]');
+    await safeClickLike(win, "#diagnose");
+    await win.waitForFunction(() => /ツールバー/.test(document.getElementById("status-diagnose")?.textContent ?? ""), null, { timeout: 5_000 });
+    assert.deepEqual(await win.evaluate(() => (globalThis as unknown as { __calls: unknown[] }).__calls), []);
+    await win.close();
+  });
+
   it("note のタブが無くても、ポップアップを開くと拡張から 1 回だけ問い合わせて出す。保存はしない(#127)", async () => {
     const sample = { data: { id: 1234, nickname: "タブ無しの書き手", urlname: "no_tab_writer", profile_image_path: "https://note.com/e2e-icon2.png" } };
     await withCurrentUser({ status: 200, contentType: "application/json", body: JSON.stringify(sample) }, async (requests) => {

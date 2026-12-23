@@ -386,7 +386,7 @@
     "message": "Diagnostics (when it doesn't work)"
   },
   "popup_diagnose_hint": {
-    "message": "Press it on a note editor tab to copy a list of the page's parts.\nIt leaves out the article body and sign-in details."
+    "message": "Press it on a note editor tab, or on the post screen of X, Threads, YouTube, Instagram or TikTok, to copy a list of the page's parts.\nIt leaves out your article and post text and sign-in details.\nSocial post screens can be checked only when you open this from the toolbar icon."
   },
   "popup_diagnose_button": {
     "message": "Get DOM info"
@@ -559,6 +559,22 @@
   },
   "msg_copied": {
     "message": "Copied."
+  },
+  "msg_sns_diagnose_window": {
+    "message": "The $SERVICE$ post screen can't be checked from this separate window. On the $SERVICE$ post screen tab, open the extension from its toolbar icon and press again.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
+  },
+  "msg_sns_diagnose_failed": {
+    "message": "Couldn't check the $SERVICE$ page. Reload the page, then press again.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      }
+    }
   },
   "msg_fetched_press_copy": {
     "message": "Got it. Press Copy."
