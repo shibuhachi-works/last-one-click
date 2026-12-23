@@ -1396,6 +1396,80 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     }
   });
 
+  /** 開いている編集画面に md を入れて、右下の知らせに done が出るまで待つ */
+  async function fillOpened(editor: Page, popup: Page, done: RegExp) {
+    const md = "---\ntitle: 新しいタイトル\nhashtags: [テスト]\nmagazine: 試しのマガジン\n---\n\n## 新しい見出し\n\n新しい本文です\n";
+    await popup.setInputFiles("#markdown-file", { name: "article.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+    await popup.locator("#fields").waitFor({ state: "visible" });
+    const closed = popup.waitForEvent("close", { timeout: 10_000 });
+    await safeClickLike(popup, "#submit");
+    await closed;
+    await editor.waitForFunction(
+      (re) => new RegExp(re).test(document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? ""),
+      done.source,
+      { timeout: 30_000 },
+    );
+    return rewriteBanner(editor);
+  }
+
+  // note の新規投稿は、すぐに /notes/<ID>/edit の URL になる。書き換えとして扱うと「公開設定を入れる」が出なかった(2026-12-23 実機)
+  it("まだ何も書いていない新しい下書きなら、新規作成と同じく「公開設定を入れる」を出す。押すまでは公開設定に進まない", async () => {
+    const { editor, popup, errors } = await openRewrite("nblank001");
+    try {
+      await editor.evaluate(() => {
+        (document.getElementById("title") as HTMLTextAreaElement).value = "";
+        document.getElementById("body")!.innerHTML = "<p><br></p>";
+      });
+      const text = await fillOpened(editor, popup, /下書きを入れました/);
+      assert.match(text, /公開設定を入れる/);
+      assert.doesNotMatch(text, /公開設定は入れていません|書き換えました/);
+      assert.equal(await editor.locator("#title").inputValue(), "新しいタイトル");
+      assert.match(await editor.locator("#body").innerText(), /新しい本文です/);
+      assert.deepEqual(await saveClicks(editor), { "save-draft": 0, "go-publish": 0 });
+      // 人が「公開設定を入れる」を押したら、「公開に進む」を押す。「下書き保存」は押さない
+      await safeClickLike(editor, '#lastclick-pigeon-banner button:has-text("公開設定を入れる")');
+      await editor.waitForFunction(() => (window as unknown as { __saveClicks: Record<string, number> }).__saveClicks["go-publish"]! > 0, null, { timeout: 15_000 });
+      assert.equal((await saveClicks(editor))["save-draft"], 0);
+      assert.deepEqual(errors, []);
+    } finally {
+      await popup.close().catch(() => undefined);
+      await editor.close();
+    }
+  });
+
+  // 公開済みかもしれない記事では、公開設定に進むボタンを出さない
+  for (const [name, set] of [
+    ["タイトルだけある", () => { document.getElementById("body")!.innerHTML = "<p><br></p>"; }],
+    ["本文だけある", () => { (document.getElementById("title") as HTMLTextAreaElement).value = ""; }],
+    ["見出し画像だけある", () => {
+      (document.getElementById("title") as HTMLTextAreaElement).value = "";
+      document.getElementById("body")!.innerHTML = "<p><br></p>";
+      const img = document.createElement("img");
+      img.alt = "eyecatch";
+      document.body.prepend(img);
+    }],
+    ["記事の中身があとから入る", () => {
+      (document.getElementById("title") as HTMLTextAreaElement).value = "";
+      document.getElementById("body")!.innerHTML = "<p><br></p>";
+      (window as unknown as { __late: () => void }).__late = () => { document.getElementById("body")!.innerHTML = "<p>あとから入った本文</p>"; };
+    }],
+  ] as const) {
+    it(`${name}記事は、書き換えとして扱い、「公開設定を入れる」を出さない`, async () => {
+      const { editor, popup } = await openRewrite("nblank002");
+      try {
+        await editor.evaluate(set);
+        if (name === "記事の中身があとから入る") void popup.waitForEvent("close", { timeout: 20_000 }).then(() => editor.evaluate(() => (window as unknown as { __late: () => void }).__late()));
+        const text = await fillOpened(editor, popup, /書き換えました|下書きを入れました|書き換えられませんでした/);
+        assert.match(text, /公開設定は入れていません/);
+        assert.doesNotMatch(text, /公開設定を入れる/);
+        assert.deepEqual(await saveClicks(editor), { "save-draft": 0, "go-publish": 0 });
+      } finally {
+        await popup.close().catch(() => undefined);
+        await editor.close();
+      }
+    });
+  }
+
   it("note の新規作成の画面やほかのページでは、書き換えの表示を出さない(#174)", async () => {
     const editor = await context.newPage();
     await editor.goto("https://editor.note.com/notes/new");

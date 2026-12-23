@@ -31,7 +31,7 @@ export const CLEAR_RETRIES = 2;
 const NON_TEXT_BLOCKS = "img, iframe, figure, hr";
 
 /** 本文の欄(selectors の body に合うもの全部。有料記事などで欄が分かれていても見落とさない)が、すべて空か */
-function bodiesEmpty(S: Selectors): boolean {
+export function bodiesEmpty(S: Selectors): boolean {
   const els = Array.from(document.querySelectorAll<HTMLElement>(S.body));
   return els.length > 0 && els.every((el) => (el.innerText ?? "").trim() === "" && !el.querySelector(NON_TEXT_BLOCKS));
 }
