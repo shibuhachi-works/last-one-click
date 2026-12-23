@@ -3,7 +3,7 @@ import type { Page, Request } from "playwright";
 import { BANNER_TEXT, showBanner } from "./store-banner.js";
 import { editUrl } from "./store-chrome.js";
 import { SAVE_DRAFT_TEXT, canAutoSave, describeStatus, detectPage, fillFields, hasUnsaved, markFields, readMarkedText, saveDraft, waitSaved } from "./store-fill.js";
-import { KANA, type ListingLang, type StoreListing, type StorePage } from "./store-listing.js";
+import { KANA, STORE_LANGS, type ListingLang, type StoreListing, type StorePage } from "./store-listing.js";
 
 /**
  * Enter(1 行)を待つ。待ち終わったら止める(Ctrl+C でやめられる)。
@@ -19,15 +19,12 @@ export function waitEnter(input: NodeJS.ReadableStream): Promise<void> {
 /**
  * save: 全部入れられたら「下書きとして保存する」を押す。confirm: 入れる前の Enter の待ち。log: 出力。
  * saveWaitMs: 押したあと、保存できた(ボタンが押せなくなった)のを待つ長さ(既定 15 秒)
- * lang: 入れる掲載内容の言語(既定 ja)。en のときは、画面の文字の欄に日本語(かな)が入っていれば入れずに止める
- *   (ダッシュボードの言語を English にし忘れて、日本語の説明を英語で上書きしないため。#383)。force で、それでも入れる
+ * lang: 入れる掲載内容の言語(既定 ja)。ja でないときは、画面の文字の欄に日本語(かな)が入っていれば入れずに止める
+ *   (ダッシュボードの言語を切り替え忘れて、日本語の説明をほかの言語で上書きしないため。#383)。force で、それでも入れる
  */
 export type RunOptions = { save: boolean; confirm: () => Promise<void>; log: (s: string) => void; saveWaitMs?: number; lang?: ListingLang; force?: boolean; langWaitMs?: number };
 
 export const PAGE_NAMES: Record<StorePage, string> = { listing: "ストアの掲載情報", privacy: "プライバシー" };
-
-/** 「編集中の言語」の選択肢の名前の先頭(2026-12 のダッシュボード: 「日本語 – ja （デフォルト）」「英語 – en」) */
-export const LANGUAGE_OPTION: Record<ListingLang, string> = { ja: "日本語", en: "英語" };
 
 /**
  * 「ストアの掲載情報」の「編集中の言語」(見出し「言語」の選ぶ欄)を、lang の言語に切り替える。切り替えてよい状態なら true。
@@ -37,7 +34,7 @@ export const LANGUAGE_OPTION: Record<ListingLang, string> = { ja: "日本語", e
  * 切り替えたあとは、「説明」の欄の中身が変わる(その言語のものになる)のを waitMs まで待つ(同じ中身のこともあるので、待ち切っても続ける)
  */
 export async function switchLanguage(page: Page, lang: ListingLang, log: (s: string) => void, waitMs = 5000): Promise<boolean> {
-  const name = LANGUAGE_OPTION[lang];
+  const name = STORE_LANGS[lang].name;
   const item = { label: "言語", type: "select" as const, value: name };
   const [status] = await markFields(page, [item]);
   if (status.state === "same") return true;
@@ -56,6 +53,7 @@ export async function switchLanguage(page: Page, lang: ListingLang, log: (s: str
   const { errors } = await fillFields(page, [item], statuses);
   if (errors.length) {
     log(`編集中の言語を切り替えられませんでした(${errors.join("・")})。画面で「${name}」を選んでから、もう一度実行してください。`);
+    log(`「${name}」が一覧に無ければ、その言語の入った版の ZIP を上げてあるかを確かめてください(一覧には、上げた ZIP の _locales にある言語が出ます。韓国語は v0.2.6 から)。`);
     return false;
   }
   log(`編集中の言語を「${name}」に切り替えました。`);
@@ -69,18 +67,18 @@ export async function switchLanguage(page: Page, lang: ListingLang, log: (s: str
 
 /**
  * 1 つの画面に入れる。入れるものが無ければ "none"、入れて保存したら "saved"、入れたが保存していなければ "unsaved"、
- * 英語のときに画面の欄が日本語のままで、何も入れずに止めたら "refused"
+ * 日本語でないときに画面の欄が日本語のままで、何も入れずに止めたら "refused"
  */
 export async function fillPage(page: Page, kind: StorePage, listing: StoreListing, source: string, run: RunOptions): Promise<"none" | "saved" | "unsaved" | "refused"> {
   const items = listing.pages[kind];
   const statuses = await markFields(page, items);
-  if (run.lang === "en" && !run.force) {
+  if (run.lang && run.lang !== "ja" && !run.force) {
     for (const [i, item] of items.entries()) {
       if (item.type !== "text" || statuses[i].state !== "diff") continue;
       if (KANA.test((await readMarkedText(page, i)) ?? "")) {
         run.log(`画面: ${PAGE_NAMES[kind]}(${source} から)`);
-        run.log(`「${item.label}」が日本語のままなので、入れずに止めました。「編集中の言語」が英語になっているかを確かめてください。`);
-        run.log("English の欄が、日本語の写しから始まっているときだけ、--force を付けてもう一度実行してください。");
+        run.log(`「${item.label}」が日本語のままなので、入れずに止めました。「編集中の言語」が${STORE_LANGS[run.lang].name}になっているかを確かめてください。`);
+        run.log(`${STORE_LANGS[run.lang].name}の欄が、日本語の写しから始まっているときだけ、--force を付けてもう一度実行してください。`);
         await showBanner(page, "stopped", BANNER_TEXT.stopped);
         return "refused";
       }
@@ -188,7 +186,7 @@ export async function fillAll(
   for (const [i, kind] of kinds.entries()) {
     if (!(await moveTo(page, kind, run, toUrl))) return false;
     if (i > 0) run.log("");
-    // 「編集中の言語」が英語のままだと、日本語の説明が英語の欄に入る。掲載情報は、先に日本語に切り替えてから入れる(保存していない変更があれば止める)
+    // 「編集中の言語」がほかの言語のままだと、日本語の説明がその言語の欄に入る。掲載情報は、先に日本語に切り替えてから入れる(保存していない変更があれば止める)
     if (kind === "listing" && !(await switchLanguage(page, run.lang ?? "ja", run.log, run.langWaitMs))) {
       run.log(`「${PAGE_NAMES.privacy}」の画面には移らずに止めました。`);
       return false;

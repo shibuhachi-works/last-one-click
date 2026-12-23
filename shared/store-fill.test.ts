@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { after, before, describe, it } from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
 import { canAutoSave, describeStatus, detectPage, fillFields, markFields, saveDraft } from "../tools/lib/store-fill.js";
-import { CERTIFICATIONS, DATA_TYPES, parseListing, parseListingEn, type StoreItem } from "../tools/lib/store-listing.js";
+import { CERTIFICATIONS, DATA_TYPES, parseListing, parseListingOther, type StoreItem } from "../tools/lib/store-listing.js";
 import { STORE_FORBIDDEN_CLICK_SUBSTRINGS, isForbiddenClickTextWith } from "../shared/forbidden-click.js";
 import { PassThrough } from "node:stream";
 import { fillAll, fillPage, finish, runSteps, switchLanguage, waitEnter } from "../tools/lib/store-run.js";
@@ -87,7 +87,7 @@ describe("listing.md から入れる内容を取り出す", () => {
 });
 
 describe("en/listing.md から、英語の掲載情報に入れる内容を取り出す(#383)", () => {
-  const data = parseListingEn(LISTING_EN_MD);
+  const data = parseListingOther(LISTING_EN_MD, "en");
   it("入れるのは「ストアの掲載情報」の「説明」だけ(プライバシーの画面は言語ごとでない)", () => {
     assert.deepEqual(data.pages.listing.map((i) => i.label), ["説明"]);
     assert.deepEqual(data.pages.privacy, []);
@@ -98,13 +98,13 @@ describe("en/listing.md から、英語の掲載情報に入れる内容を取�
     assert.doesNotMatch(v, /```|[\u3040-\u30ff]/);
   });
   it("説明に日本語(かな)が入っていたら、黙って進めず止める", () => {
-    assert.throws(() => parseListingEn(LISTING_EN_MD.replace("Write once in Markdown", "マークダウンで Write once")), /日本語/);
+    assert.throws(() => parseListingOther(LISTING_EN_MD.replace("Write once in Markdown", "マークダウンで Write once"), "en"), /日本語/);
   });
 });
 
 describe("fill --lang=en: 英語の説明を入れる(#383)", () => {
   let browser: Browser;
-  const data = parseListingEn(LISTING_EN_MD);
+  const data = parseListingOther(LISTING_EN_MD, "en");
   before(async () => {
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
   });
@@ -136,7 +136,7 @@ describe("fill --lang=en: 英語の説明を入れる(#383)", () => {
     const logs: string[] = [];
     assert.equal(await fillPage(page, "listing", data, "en/listing.md", run(logs)), "refused");
     assert.equal(await page.inputValue("#desc"), "Markdown の記事から、note の下書きを作ります。");
-    assert.match(logs.join("\n"), /日本語のまま[\s\S]*English/);
+    assert.match(logs.join("\n"), /日本語のまま[\s\S]*英語の欄/);
     await page.close();
   });
 
@@ -153,6 +153,66 @@ describe("fill --lang=en: 英語の説明を入れる(#383)", () => {
     const only = { pages: { listing: ja.pages.listing.slice(0, 1), privacy: [] } };
     assert.equal(await fillPage(page, "listing", only, "listing.md", { save: false, confirm: async () => {}, log: () => {} }), "unsaved");
     assert.match(await page.inputValue("#desc"), /^Markdown の記事から/);
+    await page.close();
+  });
+});
+
+describe("fill --lang=ko: 韓国語の説明を入れる", () => {
+  const KO_MD = readFileSync(new URL("../extension/store/ko/listing.md", import.meta.url), "utf8");
+  const ko = parseListingOther(KO_MD, "ko");
+  let browser: Browser;
+  before(async () => {
+    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
+  });
+  after(async () => {
+    await browser?.close();
+  });
+  // 「編集中の言語」を選ぶと、説明がその言語のものに変わる画面。韓国語の説明は、初めは空
+  const open = async (options: string[]) => {
+    const page = await browser.newPage();
+    await page.setContent(
+      LISTING_HTML.replace(select("lang", "言語", "English", ["English", "日本語 – Japanese", "中文"]), select("lang", "言語", "日本語 – ja", options))
+        .replace('<button onclick="window.saved = true">', '<button disabled onclick="window.saved = true">')
+        .replace("function choose(id, o) {", "function choose(id, o) { if (id === 'lang') document.getElementById('desc').value = o.textContent.startsWith('韓国語') ? '' : 'ブラウザの拡張'; "),
+    );
+    await page.evaluate("document.getElementById('desc').value = 'ブラウザの拡張'");
+    return page;
+  };
+
+  it("韓国語の説明だけを取り出す。かなが入っている・ハングルが無いものは止める", () => {
+    assert.deepEqual(ko.pages.listing.map((i) => i.label), ["説明"]);
+    assert.deepEqual(ko.pages.privacy, []);
+    assert.throws(() => parseListingOther(KO_MD.replace("Markdown으로", "マークダウン"), "ko"), /ko\/listing\.md.*日本語/);
+    assert.throws(() => parseListingOther(LISTING_EN_MD, "ko"), /韓国語/);
+  });
+
+  it("編集中の言語を韓国語に切り替えてから、韓国語の説明を入れる", async () => {
+    const page = await open(["日本語 – ja", "英語 – en （デフォルト）", "韓国語 – ko"]);
+    const logs: string[] = [];
+    const log = (t: string) => logs.push(t);
+    assert.equal(await switchLanguage(page, "ko", log, 500), true);
+    assert.deepEqual(await page.evaluate("window.chosen"), ["lang:韓国語 – ko"]);
+    assert.equal(await fillPage(page, "listing", ko, "ko/listing.md", { save: false, confirm: async () => {}, log, lang: "ko" }), "unsaved");
+    assert.equal(await page.inputValue("#desc"), ko.pages.listing[0].value);
+    assert.equal(await page.evaluate("window.sent"), undefined);
+    await page.close();
+  });
+
+  it("一覧に韓国語が無ければ、何も入れずに false。ZIP を確かめるよう知らせる", async () => {
+    const page = await open(["日本語 – ja", "英語 – en （デフォルト）"]);
+    const logs: string[] = [];
+    assert.equal(await switchLanguage(page, "ko", (t) => logs.push(t), 500), false);
+    assert.equal(await page.inputValue("#desc"), "ブラウザの拡張");
+    assert.match(logs.join("\n"), /「韓国語」が一覧に無ければ[\s\S]*v0\.2\.6 から/);
+    await page.close();
+  });
+
+  it("説明が日本語のままなら、切り替え忘れと見て、何も入れずに止める", async () => {
+    const page = await open(["日本語 – ja", "韓国語 – ko"]);
+    const logs: string[] = [];
+    assert.equal(await fillPage(page, "listing", ko, "ko/listing.md", { save: false, confirm: async () => {}, log: (t) => logs.push(t), lang: "ko" }), "refused");
+    assert.equal(await page.inputValue("#desc"), "ブラウザの拡張");
+    assert.match(logs.join("\n"), /韓国語になっているか/);
     await page.close();
   });
 });
