@@ -3075,6 +3075,15 @@
       }
     }
   },
+  "page_rw_line_top_head": {
+    "message": "⚠️ 유료 라인이 글의 맨 앞에 있습니다. 이대로 저장하면 글 전체가 유료가 됩니다."
+  },
+  "page_rw_line_top": {
+    "message": "다시 쓰기 전부터 글의 맨 앞에 있었습니다. 무료로 읽을 수 있는 부분을 남기려면, 저장하기 전에 공개 설정의 \"Paid area settings\"에서 다시 그어 주세요"
+  },
+  "page_rw_line_none": {
+    "message": "다시 쓰기 전의 본문에서 찾지 못했습니다. 유료 글이라면, 저장하기 전에 공개 설정의 \"Paid area settings\"에서 위치를 확인해 주세요"
+  },
   "page_rw_line_unknown_head": {
     "message": "⚠️ 유료 라인의 위치를 확인하지 못했습니다. 저장하기 전에 확인해 주세요."
   },

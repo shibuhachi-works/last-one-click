@@ -3075,6 +3075,15 @@
       }
     }
   },
+  "page_rw_line_top_head": {
+    "message": "⚠️ The paid line is at the top of the article. If you save now, the whole article becomes paid."
+  },
+  "page_rw_line_top": {
+    "message": "it was already at the top of the article before the rewrite. To keep a free part, move it in \"Paid area settings\" on the publish settings screen before saving"
+  },
+  "page_rw_line_none": {
+    "message": "not found in the body before the rewrite. If this is a paid article, check its position in \"Paid area settings\" on the publish settings screen before saving"
+  },
   "page_rw_line_unknown_head": {
     "message": "⚠️ Couldn't confirm where the paid line is. Check it before saving."
   },
