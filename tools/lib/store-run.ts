@@ -165,6 +165,7 @@ export async function runSteps(steps: Step[], log: (s: string) => void): Promise
 /**
  * toUrl: 同じアイテムの別の画面の URL を作る(既定は editUrl。ダッシュボードの URL でなければ null)。
  * テストでは、本物の chrome.google.com を開けない環境があるので、見本の URL に差し替える
+ * kinds: 入れる画面(既定は 2 つとも。submit は 1 つずつ入れる)
  */
 export async function fillAll(
   dashboards: Page[],
@@ -172,6 +173,7 @@ export async function fillAll(
   source: string,
   run: RunOptions,
   toUrl: (url: string, kind: StorePage) => string | null = editUrl,
+  kinds: StorePage[] = ["listing", "privacy"],
 ): Promise<boolean> {
   // 画面を移ると保存していない入力は消えるので、保存するときだけ動く
   if (!run.save) throw new Error("fillAll は保存するときだけ使う");
@@ -185,13 +187,12 @@ export async function fillAll(
     return false;
   }
   const page = items[0];
-  const kinds: StorePage[] = ["listing", "privacy"];
   for (const [i, kind] of kinds.entries()) {
     if (!(await moveTo(page, kind, run, toUrl))) return false;
     if (i > 0) run.log("");
     // 「編集中の言語」がほかの言語のままだと、日本語の説明がその言語の欄に入る。掲載情報は、先に日本語に切り替えてから入れる(保存していない変更があれば止める)
     if (kind === "listing" && !(await switchLanguage(page, run.lang ?? "ja", run.log, run.langWaitMs))) {
-      run.log(`「${PAGE_NAMES.privacy}」の画面には移らずに止めました。`);
+      if (i < kinds.length - 1) run.log(`「${PAGE_NAMES[kinds[i + 1]]}」の画面には移らずに止めました。`);
       return false;
     }
     let r = await fillPage(page, kind, listing, source, run);
@@ -205,7 +206,7 @@ export async function fillAll(
       return false;
     }
   }
-  run.log("\n2 つの画面とも、listing.md と同じになりました(審査のため送信は、自分で)。");
+  run.log(`\n${kinds.length > 1 ? `${kinds.length} つの画面とも、` : `「${PAGE_NAMES[kinds[0]]}」の画面は、`}listing.md と同じになりました(審査のため送信は、自分で)。`);
   return true;
 }
 

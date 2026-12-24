@@ -31,12 +31,17 @@ describe("ストアの言語が、申請ヘルパーとそろっている", () =
       const listing = lang === "ja" ? parseListing(md) : parseListingOther(md, lang);
       assert.ok(listing.pages.listing.some((i) => i.label === "説明" && i.value));
       assert.equal(storeImageFiles(EXT, lang).screenshot.length, 5);
-      assert.deepEqual(submitPlan().filter((p) => p.lang === lang).map((p) => p.what).sort(), ["images", "text"]);
+      assert.deepEqual(submitPlan().filter((p) => p.lang === lang).map((p) => p.what).filter((w) => w !== "privacy").sort(), ["images", "text"]);
     });
   }
 
   it("全言語向けの欄に入れる言語は 1 つだけ(2 つあると、画像を消し合う)", () => {
     assert.deepEqual(langs.filter((l) => STORE_LANGS[l].images === "global"), ["en"]);
+  });
+
+  it("submit のプライバシーは 1 回だけで、いちばん最後(途中で移ると、掲載情報へ戻った直後に言語を切り替えられずに止まる)", () => {
+    assert.deepEqual(submitPlan().map((p) => p.what).filter((w) => w === "privacy"), ["privacy"]);
+    assert.equal(submitPlan().at(-1)?.what, "privacy");
   });
 
   it("submit は英語 → 日本語 → そのほかの言語の順(そのほかの言語で止まっても、英語と日本語は入れ終わっている)", () => {
