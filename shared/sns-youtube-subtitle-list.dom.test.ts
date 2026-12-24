@@ -32,7 +32,7 @@ function settingsScript(): string {
  * noMenuItem: 言語の一覧に無い言語のコード
  */
 // noEscape: Esc のキーで言語のダイアログが閉じない(実機の Studio。2026-12-11)。closeLabel: false なら ✕ に名前が無い(アイコンだけ)
-const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string, boolean, string]>; noMenuItem?: string[]; noEscape?: boolean; closeLabel?: boolean; captionsDelay?: number } = {}) => `<!doctype html><html><body>
+const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string, boolean, string]>; noMenuItem?: string[]; noEscape?: boolean; closeLabel?: boolean; captionsDelay?: number; titleId?: boolean } = {}) => `<!doctype html><html><body>
 <ytgn-video-translations-section>
   <ytgn-video-languages-section>
     <section id="header-section">
@@ -81,7 +81,7 @@ const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string
 </ytgn-language-dialog>
 <ytve-captions-editor-modal id="modal" style="display:none">
   <tp-yt-paper-dialog aria-modal="true">
-    <div id="video-editor-captions-modal-title"></div>
+    ${opts.titleId ? '<div id="video-editor-captions-modal-title" data-title></div>' : '<div class="video-editor-captions-modal-header no-select" slot="primary-header"><yt-icon icon="yt-sys-icons:subtitles"></yt-icon><div data-title></div></div>'}
     <ytcp-button id="save-draft-button"><button onclick="window.pressed.push('ドラフトを保存')">ドラフトを保存</button></ytcp-button>
     <ytcp-button id="publish-button"><button onclick="window.pressed.push('公開')">公開</button></ytcp-button>
     <button id="choose-upload-file">ファイルをアップロード</button>
@@ -135,7 +135,7 @@ const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string
   document.getElementById("subs").addEventListener("click", () => {
     window.pressed.push(current + "の" + document.getElementById("subs").textContent);
     hide("lang-box");
-    document.getElementById("video-editor-captions-modal-title").textContent = current;
+    document.querySelector("#modal [data-title]").textContent = current;
     setTimeout(() => show("modal"), ${opts.captionsDelay ?? 50});
   });
   document.querySelector("#upload-default-language-button button").addEventListener("click", () => {
@@ -255,6 +255,13 @@ describe("fillYoutubeSubtitleList: YouTube の「言語」の画面で、字幕�
     const last = await press([en, ja, ar]);
     assert.deepEqual(last.result, { page: true, videoLanguage: "日本語", done: ["英語", "日本語", "アラビア語"], rest: [] });
     assert.deepEqual(last.pressed, []);
+  });
+
+  it("字幕の画面の見出しに id がある前の作りでも、字幕の画面が開いたとみて入れる", async () => {
+    await open(studio({ titleId: true }));
+    const { result, got } = await press([en]);
+    assert.deepEqual(result.opened, { language: "英語", result: "filled" });
+    assert.deepEqual(got, [{ name: "clip.en.srt", language: "英語" }]);
   });
 
   it("「追加」を押してから字幕の画面が開くまで 7 秒かかっても、待ってから入れる", async () => {
