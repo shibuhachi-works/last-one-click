@@ -32,7 +32,7 @@ function settingsScript(): string {
  * noMenuItem: 言語の一覧に無い言語のコード
  */
 // noEscape: Esc のキーで言語のダイアログが閉じない(実機の Studio。2026-12-11)。closeLabel: false なら ✕ に名前が無い(アイコンだけ)
-const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string, boolean, string]>; noMenuItem?: string[]; noEscape?: boolean; closeLabel?: boolean } = {}) => `<!doctype html><html><body>
+const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string, boolean, string]>; noMenuItem?: string[]; noEscape?: boolean; closeLabel?: boolean; captionsDelay?: number } = {}) => `<!doctype html><html><body>
 <ytgn-video-translations-section>
   <ytgn-video-languages-section>
     <section id="header-section">
@@ -136,7 +136,7 @@ const studio = (opts: { video?: string; rows?: Array<[string, boolean] | [string
     window.pressed.push(current + "の" + document.getElementById("subs").textContent);
     hide("lang-box");
     document.getElementById("video-editor-captions-modal-title").textContent = current;
-    setTimeout(() => show("modal"), 50);
+    setTimeout(() => show("modal"), ${opts.captionsDelay ?? 50});
   });
   document.querySelector("#upload-default-language-button button").addEventListener("click", () => {
     window.pressed.push("手動でアップロード");
@@ -255,6 +255,14 @@ describe("fillYoutubeSubtitleList: YouTube の「言語」の画面で、字幕�
     const last = await press([en, ja, ar]);
     assert.deepEqual(last.result, { page: true, videoLanguage: "日本語", done: ["英語", "日本語", "アラビア語"], rest: [] });
     assert.deepEqual(last.pressed, []);
+  });
+
+  it("「追加」を押してから字幕の画面が開くまで 7 秒かかっても、待ってから入れる", async () => {
+    await open(studio({ captionsDelay: 7000 }));
+    const { result, got } = await press([en]);
+    assert.deepEqual(result.opened, { language: "英語", result: "filled" });
+    assert.equal(result.stuck, undefined);
+    assert.deepEqual(got, [{ name: "clip.en.srt", language: "英語" }]);
   });
 
   it("動画の言語が英語なら、日本語を「言語を追加」で足し、英語は確かめてから「手動でアップロード」で入れる", async () => {
