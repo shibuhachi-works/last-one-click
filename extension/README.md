@@ -199,6 +199,7 @@ src/
     selectors.ts       # selectors/note.json の読み込み(remote → cache → bundled)
     extra-site.ts      # 追加の対応先の許可・登録・確かめを chrome の API につなぐ(中身は ../shared/extra-site.ts)
     diagnose-extra-site.ts # 追加の対応先のエディタの診断(読むだけ。中身・名前・ID は出さない)
+    diagnose-sns.ts    # SNS の投稿画面の診断(読むだけ。投稿の文・名前・ID は出さない。src/sns-diagnose.ts から今のタブに入れる)
     extra-site-fill.ts # 追加の対応先の編集画面に、記事を下書きとして入れる(「確認画面へ」「下書き保存」は押さない)
     types.ts           # 型と storage キー
     content/           # content.ts の中身を役割ごとに分けたもの
@@ -235,6 +236,7 @@ src/
 4. `selectors/note.json` の該当キーを直す → `npm run build` → `chrome://extensions` で再読み込み(または GitHub に push して拡張を再起動)
 
 公開設定画面の要素は、公開設定を開いた状態でもう一度「DOM 情報を取得」すると取れます。
+SNS(X・Threads・YouTube・Instagram・TikTok)の投稿画面でも使えます(v0.2.7 から)。投稿画面のタブで、ツールバーのアイコンから開いて押すと、拡張が使う要素が見つかるかを ✓・✗ で出します。投稿の文・アカウントの名前・動画の ID は出しません。
 レポートには認証情報や記事本文は含まれません(URL のクエリも除いています)。
 
 ## ストアに出すとき
