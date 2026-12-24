@@ -154,7 +154,11 @@ https://example.com/embed-me
 async function safeClickLike(page: Page, selector: string) {
   const labels = await page.locator(selector).evaluate(collectClickLabels);
   assertClickAllowed(labels, selector);
-  await page.locator(selector).click();
+  // 書き換えなどでは、押すとポップアップが自分で閉じる(window.close)。押し終えた返事より先に閉じると click がエラーになるので、
+  // 「performing click action」まで進んで(押す動作に入って)閉じたときだけ、押せたとみる。押せていなければ、このあとの待ちで落ちる
+  await page.locator(selector).click().catch((e: Error) => {
+    if (!page.isClosed() || !e.message.includes("performing click action")) throw e;
+  });
 }
 
 /**
