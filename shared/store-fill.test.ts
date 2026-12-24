@@ -452,6 +452,18 @@ describe("fill --all: 掲載情報 → プライバシーの順に、同じタ�
     assert.match(logs.join("\n"), /編集中の言語を「日本語」に切り替えました[\s\S]*画面: ストアの掲載情報/);
   });
 
+  it("画面を 1 つだけ選べる(submit は、掲載情報を全部入れてからプライバシーに移る)", async () => {
+    const page = await dashboard(clean(LISTING_JA), PRIVACY_OK);
+    const logs: string[] = [];
+    assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl, ["listing"]), true);
+    assert.equal(page.url(), `${BASE}/listing`);
+    assert.equal(await page.evaluate(`sessionStorage.getItem("saved")`), "listing;");
+    assert.match(logs.join("\n"), /「ストアの掲載情報」の画面は、listing\.md と同じになりました/);
+    assert.equal(await fillAll([page], data, "listing.md", run(logs), toUrl, ["privacy"]), true);
+    assert.equal(page.url(), `${BASE}/privacy`);
+    assert.equal(await page.evaluate(`sessionStorage.getItem("saved")`), "listing;privacy;");
+  });
+
   it("英語のままで保存していない変更があれば、切り替えずに止め、何も入れない", async () => {
     const page = await dashboard(bilingual("英語 – en"), PRIVACY_OK);
     await page.locator("#desc").fill("An extension (edited)");

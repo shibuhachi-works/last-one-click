@@ -24,7 +24,7 @@
 //   --lang=ko は、韓国語の掲載内容(extension/store/ko/)。使い方は --lang=en と同じで、スクリーンショットは韓国語のローカライズ版に入れる
 //   npm run store -- submit [--replace] [--force]
 //                            2 回目以降の申請で、上の fill・images をまとめて 1 回で行う。英語の説明 → 英語のスクリーンショット →
-//                            日本語の画像 → 日本語の掲載情報 → プライバシー → 韓国語の説明 → 韓国語のスクリーンショットの順に、1 つずつ入れて保存してから次へ進む(編集中の言語は切り替える)。
+//                            日本語の画像 → 日本語の掲載情報 → 韓国語の説明 → 韓国語のスクリーンショット → プライバシーの順に、1 つずつ入れて保存してから次へ進む(編集中の言語は切り替える)。
 //                            確かめは始める前の 1 回だけ(--replace は画像を消すので y と打ったときだけ)。どこかで止まれば、そこで止める
 //   --save を付けると、全部入れられたときだけ、最後に「下書きとして保存する」を押す(付けなければ押さない)。
 //   「審査のため送信」は、どのときも押さない
@@ -167,7 +167,7 @@ async function fill(dashboards: import("playwright").Page[]) {
 }
 
 /**
- * submit: 2 回目以降の申請の入れ直しを 1 回で行う。submitPlan の順(英語 → 日本語 → そのほかの言語)に、1 つずつ入れて保存してから次へ進む
+ * submit: 2 回目以降の申請の入れ直しを 1 回で行う。submitPlan の順(英語 → 日本語 → そのほかの言語 → プライバシー)に、1 つずつ入れて保存してから次へ進む
  * (編集中の言語を切り替えると、保存していない入力は消えるため)。どこかで止まれば、そこで止める。
  * 始める前に 1 回だけ確かめる(--replace のときは、画像を消すので y と打ったときだけ進める)。「審査のため送信」は押さない
  */
@@ -197,7 +197,7 @@ async function submit(dashboards: import("playwright").Page[]) {
   console.log("次の順に、1 つずつ入れて保存します(「審査のため送信」は押しません)。");
   for (const [i, p] of plan.entries()) {
     const area = p.lang === "ja" ? "" : targetScope(p.lang) === "global" ? "全言語向けの欄に" : `${STORE_LANGS[p.lang].name}のローカライズ版の欄に`;
-    console.log(`  ${i + 1}. ${p.name}(${p.what === "text" ? listingFile(p.lang) : `${path.posix.dirname(listingFile(p.lang))}/。${area}${verb}る`})`);
+    console.log(`  ${i + 1}. ${p.name}(${p.what !== "images" ? listingFile(p.lang) : `${path.posix.dirname(listingFile(p.lang))}/。${area}${verb}る`})`);
   }
   console.log("編集中の言語は、ヘルパーが切り替えます。途中で止まったら、それより前の手順は保存してあります。");
   if (replace) {
@@ -223,7 +223,7 @@ async function submit(dashboards: import("playwright").Page[]) {
         name: p.name,
         run: async () => {
           if (p.what === "images") return images(page, p.lang, stepRun, false);
-          if (p.lang === "ja") return fillAll([page], p.listing, source, stepRun);
+          if (p.lang === "ja") return fillAll([page], p.listing, source, stepRun, editUrl, [p.what === "privacy" ? "privacy" : "listing"]);
           if (!(await moveTo(page, "listing", base)) || !(await switchLanguage(page, p.lang, base.log))) return false;
           const r = await fillPage(page, "listing", p.listing, source, stepRun);
           return r === "saved" || r === "none";

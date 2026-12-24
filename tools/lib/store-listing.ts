@@ -155,11 +155,13 @@ export const isListingLang = (v: string): v is ListingLang => Object.hasOwn(STOR
 /** その言語の掲載内容の md(リポジトリの直下から) */
 export const listingFile = (lang: ListingLang): string => (lang === "ja" ? "extension/store/listing.md" : `extension/store/${lang}/listing.md`);
 
-export type SubmitStep = { lang: ListingLang; what: "text" | "images"; name: string };
+export type SubmitStep = { lang: ListingLang; what: "text" | "images" | "privacy"; name: string };
 
 /**
  * submit の手順。英語 → 日本語 → そのほかの言語(一覧の順)。そのほかの言語が最後なのは、「編集中の言語」にまだ無くて止まっても、
- * 英語と日本語は入れ終わっているようにするため。日本語の text は、掲載情報とプライバシーの 2 つの画面
+ * 英語と日本語は入れ終わっているようにするため。
+ * プライバシー(日本語の md。言語ごとでない)はいちばん最後。途中でプライバシーへ移ると、「ストアの掲載情報」へ戻った直後に
+ * 「下書きとして保存する」が押せるままになり、次の言語へ切り替えられずに止まる(2026-12-24 実機)。掲載情報を全部入れてから、1 回だけ移る
  */
 export function submitPlan(): SubmitStep[] {
   const others = (Object.keys(STORE_LANGS) as ListingLang[]).filter((l) => l !== "ja" && l !== "en");
@@ -170,8 +172,9 @@ export function submitPlan(): SubmitStep[] {
   return [
     ...pair("en"),
     { lang: "ja", what: "images", name: "日本語の画像" },
-    { lang: "ja", what: "text", name: "日本語の掲載情報とプライバシー" },
+    { lang: "ja", what: "text", name: "日本語の掲載情報" },
     ...others.flatMap(pair),
+    { lang: "ja", what: "privacy", name: "プライバシー" },
   ];
 }
 
