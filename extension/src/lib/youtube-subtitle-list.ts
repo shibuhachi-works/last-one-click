@@ -16,7 +16,7 @@
 //   Studio の画面の言語は日本語と英語だけを見る(ほかの言語は #344)
 import type { SnsFieldResult } from "../../../shared/sns";
 import type { YoutubeSubtitleRequest } from "../../../shared/sns-youtube-subtitles";
-import { YOUTUBE_SUBTITLE_UPLOAD_DIALOG } from "../../../shared/sns-youtube-subtitles";
+import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS, YOUTUBE_SUBTITLE_UPLOAD_DIALOG } from "../../../shared/sns-youtube-subtitles";
 import { isSameYoutubeLanguage, normalizeLanguageName, pickYoutubeTranslation, type YoutubeTranslation, type YoutubeTranslations } from "../../../shared/sns-youtube-translations";
 import { YOUTUBE_LANGUAGES, youtubeLanguageNames } from "../../../shared/youtube-languages";
 import { safeClick, withForbid } from "./safe-click";
@@ -36,11 +36,11 @@ export const ROW_LANGUAGE = "td button";
 export const LANGUAGE_ITEM = "ytcp-text-menu tp-yt-paper-item";
 /** 言語のダイアログの「手動字幕起こし」の「追加」 */
 export const DIALOG_SUBTITLES_BUTTON = "ytgn-language-dialog #language-details-text-button-subtitles";
-/** 字幕の画面 */
-const CAPTIONS_MODAL = "ytve-captions-editor-modal #video-editor-captions-modal-title";
+/** 字幕の画面(見出しの言語の名前)。見出しの id は無くなったので(2026-12-22 実機)、もう一度押したときの読み取りと同じセレクタのどれかで探す */
+const CAPTIONS_MODAL = YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS.join(", ");
 /**
  * 「追加」を押してから字幕の画面が開くのを待つ回数(100ms ずつ。20 秒)。開いたらすぐ進む。
- * 字幕の画面は動画と音の波形を読み込むので時間がかかることがあり、5 秒では足りずに止まった(2026-12-24 実機)
+ * 字幕の画面は動画と音の波形を読み込むので、開くまでに時間がかかることがある
  */
 const CAPTIONS_OPEN_WAIT_TICKS = 200;
 /** 字幕の「追加」の文字(字幕がまだ無い言語。入っていれば「編集」などになる) */
