@@ -38,6 +38,11 @@ export const LANGUAGE_ITEM = "ytcp-text-menu tp-yt-paper-item";
 export const DIALOG_SUBTITLES_BUTTON = "ytgn-language-dialog #language-details-text-button-subtitles";
 /** 字幕の画面 */
 const CAPTIONS_MODAL = "ytve-captions-editor-modal #video-editor-captions-modal-title";
+/**
+ * 「追加」を押してから字幕の画面が開くのを待つ回数(100ms ずつ。20 秒)。開いたらすぐ進む。
+ * 字幕の画面は動画と音の波形を読み込むので時間がかかることがあり、5 秒では足りずに止まった(2026-12-24 実機)
+ */
+const CAPTIONS_OPEN_WAIT_TICKS = 200;
 /** 字幕の「追加」の文字(字幕がまだ無い言語。入っていれば「編集」などになる) */
 const ADD_TEXTS = ["追加", "Add"];
 /** この画面でさらに押さない文字(言語のダイアログの「更新」) */
@@ -333,7 +338,7 @@ export function fillYoutubeSubtitleList(reqs: YoutubeSubtitleRequest[], translat
       }
       check();
       safeClick(pressTarget(add), `「${sub.language}」の「手動字幕起こし」の「追加」`);
-      if (!(await until(() => findShown(CAPTIONS_MODAL).length > 0, 50))) return result({ stuck: { language: sub.language, at: "editor" } });
+      if (!(await until(() => findShown(CAPTIONS_MODAL).length > 0, CAPTIONS_OPEN_WAIT_TICKS))) return result({ stuck: { language: sub.language, at: "editor" } });
       return finish(sub);
     }
     return result({});
