@@ -33,13 +33,21 @@ export function forgetRestored() {
   renderRestored();
 }
 
+/** 戻していないファイルのうち、まだ入れ直していないものの名前。別のフォルダの同じ名前のファイルを戻していても、入れ直したとはみない */
+export function stillNotCarried(): string[] {
+  const restored = state.restored;
+  if (!restored) return [];
+  const added = [thumbnailEl.files?.[0], ...state.snsFiles.values(), ...state.bodyImageFiles].filter((f) => f && !restored.files.has(f));
+  const have = new Set(added.map((f) => f!.name));
+  return restored.notCarried.filter((name) => !have.has(name));
+}
+
 /** 前に読み込んだ md を戻しているとき、そのことと「消す」、入れ直してほしいファイルを ① に出す */
 export function renderRestored() {
   $("last-source").hidden = !state.restored;
   if (!state.restored) return;
   $("last-source-text").textContent = t("popup_last_source", [state.restored.name]);
-  const have = new Set([thumbnailEl.files?.[0], ...state.snsFiles.values(), ...state.bodyImageFiles].map((f) => f?.name));
-  const missing = state.restored.notCarried.filter((name) => !have.has(name));
+  const missing = stillNotCarried();
   $("last-source-missing").hidden = missing.length === 0;
   $("last-source-missing").textContent = missing.length ? t("popup_last_source_missing", [missing.join(" / ")]) : "";
 }

@@ -24,8 +24,15 @@ describe("前に読み込んだ md を戻すかの判定(#356)", () => {
   });
 
   it("無い・md が空・形が違うものは戻さない", () => {
-    for (const raw of [undefined, null, "x", {}, { ...SAVED, markdown: " \n" }, { ...SAVED, at: "1" }, { ...SAVED, baseUrl: 1 }, { ...SAVED, files: undefined }, { ...SAVED, files: [{ name: "a.png" }] }, { ...SAVED, notCarried: [1] }]) {
+    for (const raw of [undefined, null, "x", {}, { ...SAVED, markdown: " \n" }, { ...SAVED, at: "1" }, { ...SAVED, baseUrl: 1 }, { ...SAVED, files: undefined }, { ...SAVED, files: [{ name: "a.png" }] }, { ...SAVED, files: [{ ...SAVED.files[0], body: "a.png" }] }, { ...SAVED, files: [{ ...SAVED.files[0], body: [1] }] }, { ...SAVED, notCarried: [1] }]) {
       assert.equal(readLastSource(raw, AT), null, JSON.stringify(raw));
+    }
+  });
+
+  it("本文の画像を兼ねるファイルは、本文に書いた参照先ごと戻す(#453)", () => {
+    for (const body of [[], ["./a.png", "img/a.png"]]) {
+      const saved: LastSource = { ...SAVED, files: [{ ...SAVED.files[0]!, body }] };
+      assert.deepEqual(readLastSource(saved, AT), saved);
     }
   });
 

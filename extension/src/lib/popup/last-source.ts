@@ -7,7 +7,7 @@ import { STORAGE } from "../types";
 import { $, setStatus } from "./dom";
 import { state } from "./state";
 import { HANDOFF_IMAGE_MAX_BYTES, advancedToggle, fieldsEditEl, fieldsEl, markdownBoxEl, markdownEl, thumbnailEl, titleEl } from "./elements";
-import { fillFieldsFromMarkdown, forgetSource, renderPicked, setThumbnailFile } from "./fields";
+import { fillFieldsFromMarkdown, forgetSource, renderPicked, setThumbnailFile, stillNotCarried } from "./fields";
 import { checkTargetNow } from "./destination";
 import { t } from "../i18n";
 
@@ -33,10 +33,11 @@ async function save(): Promise<void> {
   if (thumbnail) paths.set(thumbnail, []);
   for (const [path, file] of state.snsFiles) paths.set(file, [...(paths.get(file) ?? []), path]);
   const files = [...paths.keys()];
-  // note の本文の画像は置かない(SNS の画像を兼ねているものは置く)
-  const body = state.bodyImageFiles.filter((f) => !paths.has(f)).map((f) => f.name);
-  const have = new Set([...files.map((f) => f.name), ...body]);
-  const earlier = (state.restored?.notCarried ?? []).filter((name) => !have.has(name));
+  // note の本文だけに使う画像は置かない。見出し画像・SNS の画像を兼ねているものは置くので、本文に書いた参照先も覚えて、本文用にも戻す(#453)
+  const bodySrcs = new Map<File, string[]>(state.bodyImageFiles.map((f) => [f, []]));
+  for (const [src, file] of state.bodyImagesBySrc) bodySrcs.set(file, [...(bodySrcs.get(file) ?? []), src]);
+  const body = [...bodySrcs.keys()].filter((f) => !paths.has(f)).map((f) => f.name);
+  const earlier = stillNotCarried();
 
   await chrome.storage.session.remove(key);
   if (!now.markdown.trim()) return;
@@ -46,8 +47,9 @@ async function save(): Promise<void> {
       const kept: LastSourceFile[] = [];
       for (const f of files) {
         const { base64 } = await fileToPayload(f);
+        const srcs = bodySrcs.get(f);
         // 種類は File のまま(fileToPayload は、分からない字幕ファイルを画像にするため)。空のファイルは base64 が無い
-        kept.push({ name: f.name, mimeType: f.type, base64: base64 ?? "", paths: paths.get(f)!, ...(f === thumbnail ? { thumbnail: true } : {}) });
+        kept.push({ name: f.name, mimeType: f.type, base64: base64 ?? "", paths: paths.get(f)!, ...(f === thumbnail ? { thumbnail: true } : {}), ...(srcs ? { body: srcs } : {}) });
       }
       await chrome.storage.session.set({ [key]: { ...now, files: kept, notCarried: [...new Set([...earlier, ...body])] } satisfies LastSource });
       return;
@@ -80,13 +82,20 @@ export async function restoreLastSource(pendingRelease: (raw: unknown) => boolea
   state.baseUrl = last.baseUrl;
   state.pickedMdName = last.mdName;
   let thumbnail: File | undefined;
+  const restored = new Set<File>();
+  // 戻していない本文の画像と同じ名前(別のフォルダ)なら、名前では当てない(違う画像を黙って本文に入れないため)
+  const missingNames = new Set(last.notCarried.map((name) => name.toLowerCase()));
   for (const f of last.files) {
     const file = payloadToFile(f);
+    restored.add(file);
     for (const path of f.paths) state.snsFiles.set(path, file);
     if (f.thumbnail) thumbnail = file;
+    if (!f.body) continue;
+    for (const src of f.body) state.bodyImagesBySrc.set(src, file);
+    if (!missingNames.has(f.name.toLowerCase())) state.bodyImageFiles.push(file);
   }
   if (thumbnail) setThumbnailFile(thumbnail);
-  state.restored = { name: lastSourceName(last), notCarried: last.notCarried, thumbnail };
+  state.restored = { name: lastSourceName(last), notCarried: last.notCarried, thumbnail, files: restored };
   fillFieldsFromMarkdown(last.markdown, { newSource: true });
   renderPicked(); // 受け取り済みの一覧と「前の md を使っています」の行
 }

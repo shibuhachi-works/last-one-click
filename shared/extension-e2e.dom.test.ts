@@ -629,6 +629,37 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       await popup.close();
     });
 
+    it("本文と SNS で兼ねる画像と、別のフォルダの同じ名前の本文だけの画像があるとき、取り違えずに入れ直す名前を出す(#453)", async () => {
+      const md = "---\ntitle: 同じ名前の画像\nyoutube_thumbnail: ./b/x.png\n---\n\n![A](a/x.png)\n\n![B](b/x.png)\n";
+      const zip = makeZip([
+        { name: "post/article.md", data: md },
+        { name: "post/a/x.png", data: "a" },
+        { name: "post/b/x.png", data: "b" },
+      ]);
+      const popup = await open("https://example.com/");
+      await popup.evaluate((bytes) => {
+        const dt = new DataTransfer();
+        dt.items.add(new File([new Uint8Array(bytes)], "post.zip", { type: "application/zip" }));
+        document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+      }, [...zip]);
+      await waitStored(popup, "同じ名前の画像", 1);
+      const check = async () => {
+        await popup.reload();
+        await popup.locator("#last-source-missing").waitFor({ state: "visible" });
+        assert.match((await popup.locator("#last-source-missing").textContent()) ?? "", /: x\.png$/);
+        const problems = (await popup.locator("#article-check-list").textContent()) ?? "";
+        assert.match(problems, /a\/x\.png/, "戻していない画像は、足りないと知らせる");
+        assert.doesNotMatch(problems, /b\/x\.png/);
+      };
+      await check();
+      // md を直して置き直しても、同じように戻る
+      const at = (await stored(popup))!.at;
+      await popup.evaluate(() => document.getElementById("markdown")!.dispatchEvent(new Event("change")));
+      await waitFor(popup, (s) => !!s && s.at > at);
+      await check();
+      await popup.close();
+    });
+
     it("別の md を読み込むと、戻した md・画像を残さずに置き換える", async () => {
       const popup = await open(X);
       await drop(popup, FILES);
@@ -1934,6 +1965,53 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     await editor.locator("#body figure.image img[src='https://assets.example.com/fig1.png']").waitFor({ timeout: 10_000 });
       assert.deepEqual(errors, []);
     });
+
+  /** 置き終わるのを待って、ポップアップを開き直す。本文の画像も戻り、入れ直しの案内が出ないことを確かめる(#453) */
+  async function reopenWithBodyImage(popup: Page) {
+    for (let i = 0; ; i++) {
+      const files = await popup.evaluate(async () => ((await chrome.storage.session.get("lastSource")).lastSource as { files: unknown[] } | undefined)?.files.length);
+      if (files === 1) break;
+      assert.ok(i < 50, `画像が置かれません: ${files}`);
+      await popup.waitForTimeout(100);
+    }
+    await popup.reload();
+    await popup.locator("#last-source").waitFor({ state: "visible" });
+    assert.match((await popup.locator("#picked").textContent()) ?? "", /本文の画像: 1 枚/);
+    assert.equal(await popup.locator("#last-source-missing").isVisible(), false);
+    assert.equal(await popup.locator("#article-check").isVisible(), false, "足りない画像の知らせは出ない");
+  }
+
+  it("本文と youtube_thumbnail で兼ねる画像は、開き直してから note の下書きを作っても本文に入る(#453)", async () => {
+    const md = "---\ntitle: 兼ねる画像のテスト\nyoutube_thumbnail: ./shared.png\n---\n\n## 見出し\n\n![図](shared.png)\n";
+    const { editor, errors } = await draftFromPopup(async (popup) => {
+      await dropFiles(popup, md, ["shared.png"]);
+      await reopenWithBodyImage(popup);
+    }, md);
+    await editor.locator("#body figure.image img[src='https://assets.example.com/shared.png']").waitFor({ timeout: 10_000 });
+    assert.doesNotMatch(await editor.locator("#body").innerText(), /［画像1/, "目印は消える");
+    assert.deepEqual(errors, []);
+  });
+
+  it("本文と見出し画像で兼ねる画像も、開き直してから note の下書きを作ると本文に入る(#453)", async () => {
+    const md = "---\ntitle: 見出し画像と兼ねるテスト\nthumbnail: ./img/shared.png\n---\n\n## 見出し\n\n![図](img/shared.png)\n";
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    const zip = makeZip([{ name: "post/article.md", data: md }, { name: "post/img/shared.png", data: png }]);
+    const { editor, errors } = await draftFromPopup(async (popup) => {
+      await popup.evaluate((bytes) => {
+        const dt = new DataTransfer();
+        dt.items.add(new File([new Uint8Array(bytes)], "post.zip", { type: "application/zip" }));
+        document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+      }, [...zip]);
+      await reopenWithBodyImage(popup);
+      assert.match((await popup.locator("#picked").textContent()) ?? "", /見出し画像: shared\.png/);
+      // 模擬のエディタには見出し画像のボタンが無いので、見出し画像は外しておく
+      await popup.evaluate(() => {
+        (document.getElementById("thumbnail") as HTMLInputElement).files = new DataTransfer().files;
+      });
+    }, md);
+    await editor.locator("#body figure.image img[src='https://assets.example.com/shared.png']").waitFor({ timeout: 10_000 });
+    assert.deepEqual(errors, []);
+  });
 
   it("同じ画像を 2 回使っても、それぞれのキャプションに入る", async () => {
     const md = "---\ntitle: キャプションのテスト\n---\n\n## 見出し\n\n![a](fig1.png \"1 つ目\")\n\n間の段落\n\n![b](fig1.png \"2 つ目\")\n";
