@@ -10,10 +10,10 @@
 ![글 폴더를 끌어다 놓으면 note 초안에 제목, 본문, 이미지, 해시태그가 자동으로 들어가고 공개 버튼 바로 앞에서 멈추는 모습](docs/images/demo.gif)
 
 - **설치**: [Chrome 웹 스토어에서 받기](https://chromewebstore.google.com/detail/last-one-click/jomapffkhcdpnodaffobmpfofnnaihnd). Chrome, Edge 등 Chromium 기반 브라우저에서 사용할 수 있습니다. ZIP으로 직접 설치하는 방법은 [extension/README.en.md](extension/README.en.md)(영어)에 있습니다
-- **소개 페이지(영어)**: [shibuhachi.works/en/last-one-click/](https://shibuhachi.works/en/last-one-click/)
+- **소개 페이지**: [shibuhachi.works/ko/last-one-click/](https://shibuhachi.works/ko/last-one-click/)
 - **동영상과 글(일본어)**: [YouTube 사용법 동영상](https://www.youtube.com/watch?v=gB_9mtI3LsU)(74초, 음성 있음), [note의 글](https://note.com/shibuhachi/n/n9c41926f2a3a)
 
-브라우저의 표시 언어가 한국어이면 팝업과, note·SNS 게시 화면 오른쪽 아래의 알림이 한국어로 표시됩니다(v0.2.6부터).
+브라우저의 표시 언어가 한국어이면 팝업과, note·SNS 게시 화면 오른쪽 아래의 알림이 한국어로 표시됩니다.
 
 > **SNS 사이트의 표시 언어는 영어 또는 일본어로 설정해 주세요.** 확장 프로그램은 화면의 글자로 입력할 칸을 찾기 때문에, 사이트가 한국어로 표시되어 있으면 넣지 못할 수 있습니다. 브라우저의 표시 언어는 한국어 그대로 두어도 됩니다.
 
@@ -41,7 +41,7 @@ md에 적은 캡션과 설정을 각 SNS의 게시 화면에 넣을 수 있습�
 3. **"(서비스 이름) 초안 만들기"를 누릅니다**: 누르기 전에 로그인한 계정을 확인하세요. 팝업이 닫히고, md의 글이 게시 화면의 칸에 들어간 뒤 멈춥니다. 넣은 것과 넣지 못한 것은 게시 화면 오른쪽 아래의 알림에 표시됩니다
 4. **게시 버튼을 직접 누릅니다**("Post", "Share", "Publish" 등)
 
-다음 서비스에 넣으려면 그 서비스의 게시 화면에서 아이콘을 다시 누르세요. 앞에서 불러온 md, 썸네일, 자막이 남아 있습니다(v0.2.6부터). 3시간이 지나거나 브라우저를 닫으면 지워집니다. 다른 동영상으로 바꾸려면 그 md를 끌어다 놓거나 "지우기"를 누르세요.
+다음 서비스에 넣으려면 그 서비스의 게시 화면에서 아이콘을 다시 누르세요. 앞에서 불러온 md, 썸네일, 자막이 남아 있습니다. 3시간이 지나거나 브라우저를 닫으면 지워집니다. 다른 동영상으로 바꾸려면 그 md를 끌어다 놓거나 "지우기"를 누르세요.
 
 SNS에 넣는 것은, 그 서비스의 게시 화면 탭에서 아이콘을 눌러 팝업을 열었을 때뿐입니다. SNS를 위해 확장 프로그램이 읽고 쓸 수 있는 사이트(권한)를 늘리지 않았습니다.
 서비스별 입력 칸과 실제 화면에서 확인한 범위는 [extension/README.en.md](extension/README.en.md)(영어), md 쓰는 법은 [templates/short-video/README.md](templates/short-video/README.md)(일본어)에 있습니다.

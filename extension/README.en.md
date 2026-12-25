@@ -250,7 +250,7 @@ The values in `selectors/note.json` were confirmed ✓ for every step on the rea
 4. Fix the relevant key in `selectors/note.json` → `npm run build` → reload in `chrome://extensions` (or push to GitHub and restart the extension)
 
 Elements of the publish settings screen can be captured by pressing "Get DOM info" again with the publish settings open.
-It also works on the post screens of X, Threads, YouTube, Instagram and TikTok (from v0.2.7). On the post screen tab, open the extension from its toolbar icon and press the button: it shows with ✓ or ✗ whether each element the extension uses is found. It doesn't output your post text, account name or video IDs.
+It also works on the post screens of X, Threads, YouTube, Instagram and TikTok. On the post screen tab, open the extension from its toolbar icon and press the button: it shows with ✓ or ✗ whether each element the extension uses is found. It doesn't output your post text, account name or video IDs.
 The report contains no sign-in details or article body (URL query strings are removed too).
 
 ## Publishing to the store
