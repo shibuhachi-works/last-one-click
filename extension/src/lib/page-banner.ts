@@ -5,10 +5,12 @@
 // - 空行(\n\n)より前を常に出し、後ろは「詳細」で開く。詳細の行は先頭の ✓・⚠・✗(か行の中の ✓・✗)で色を分ける
 // - 「たたむ」で小さなピルにし、押すと戻る。collapsed なら最初からピルで出す。入れている途中にたたんでいても、結果は大きいバナーを開いて出す。入れ終えたら「閉じる」で消せる
 // - ボタン(actions)を出せる。押すとボタンを無効にして onClick を呼ぶ(失敗はエラーの知らせにする)
+// - reportService を渡すと、止まった・✗ が出た知らせ(warn・error)に「不具合を報告」のリンクを出す(行き先は ./report-link.ts)
 // - 中身はすべて textContent で入れる(innerHTML は使わない)。アイコンは https の URL をそのまま img で出すだけ
 // - 入れている途中か・終わったか(working・ok・warn・error)を、置く要素の data-state に出す(Playwright 版がこれを見て終わるのを待つ)
 import type { CurrentUser } from "../../../shared/current-user";
 import { t, type MessageKey } from "./i18n";
+import { bugReportUrl } from "./report-link";
 
 export type BannerKind = "info" | "ok" | "warn" | "error";
 
@@ -32,6 +34,10 @@ export type PageBannerOptions = {
   collapsed?: boolean;
   /** 使ったアカウント(「<見出し> [アイコン] 名前 (@ID)」で出す) */
   account?: { heading: string; user: CurrentUser };
+  /** サービスの名前(note・X など)。渡したときだけ、warn・error の知らせに「不具合を報告」のリンクを出す。追加の対応先では渡さない */
+  reportService?: string;
+  /** 利用者が直せば済む知らせ(ログインしていない・md に書いていないなど)。「不具合を報告」を出さない */
+  fixable?: boolean;
 };
 
 /** 種類ごとの色と、見出しの横に出す短いことば */
@@ -75,6 +81,7 @@ const CSS = `
 .grow{flex:1}
 .link{flex:none;white-space:nowrap;border:0;padding:0;background:none;color:#57606a;cursor:pointer;font:13px system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
 .link:hover{color:#1f2328}
+.report{font-size:12px}
 #wait{margin-top:8px;padding:6px 10px;border-radius:8px;font-size:13px;white-space:pre-line}
 #sum{margin-top:8px;white-space:pre-wrap}
 #account{margin-top:8px;display:flex;align-items:center;gap:6px;font-size:13px;color:#57606a}
@@ -220,10 +227,13 @@ export function showPageBanner(text: string, kind: BannerKind, opts: PageBannerO
     b.style.background = k.color;
     b.onclick = () => {
       for (const x of buttons) x.disabled = true;
-      Promise.resolve(a.onClick()).catch((e) => showPageBanner(t("page_error", [(e as Error).message]), "error", { ...opts, actions: [] }));
+      Promise.resolve(a.onClick()).catch((e) => showPageBanner(t("page_error", [(e as Error).message]), "error", { ...opts, actions: [], fixable: false }));
     };
     return b;
   });
+  if (opts.reportService && !opts.fixable && (kind === "warn" || kind === "error")) {
+    foot.append(el("a", { id: "report", class: "link report", href: bugReportUrl(opts.reportService), target: "_blank", rel: "noopener noreferrer" }, t("page_report")));
+  }
   foot.append(...buttons);
   if (foot.childNodes.length) inner.append(foot);
 

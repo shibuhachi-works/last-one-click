@@ -15,7 +15,7 @@ export const YOUTUBE_LIST_AUTO_TIMEOUT_MS = 30 * 60 * 1000;
 /** 押されたかを見る間隔。続けて 2 回、押し終えた状態なら次を入れる(Studio が保存し終えるのを待つ) */
 const POLL_MS = 500;
 
-type Show = (text: string, kind: BannerKind, actions: BannerAction[]) => void;
+type Show = (text: string, kind: BannerKind, actions: BannerAction[], fixable?: boolean) => void;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -94,7 +94,7 @@ export async function runYoutubeListAuto(text: string, kind: BannerKind, input: 
     current = out.text;
     if (!out.youtubeListContinues) {
       stopYoutubeListAuto();
-      return show(`${out.text}${repeated ? t("yt_auto_repeated") : ""}`, out.kind, []);
+      return show(`${out.text}${repeated ? t("yt_auto_repeated") : ""}`, out.kind, [], out.fixable);
     }
     show(current, out.kind, [stop]);
   }

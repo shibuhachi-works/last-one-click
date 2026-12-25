@@ -698,6 +698,17 @@ export type SnsFieldResult =
   /** 投票を開くボタンが押せない(X は画像・動画を付けた投稿に投票を付けられない) */
   | "pollDisabled";
 
+/** 利用者が md・ファイル・欄を直せば済む結果か(拡張の不具合や画面の変化ではないもの) */
+export function isUserFixable(result: SnsFieldResult): boolean {
+  return ["notEmpty", "invalid", "missingItem", "missingFile", "wrongType", "badPoll", "pollDisabled"].includes(result);
+}
+
+/** 入らなかったものが、どれも利用者が直せば済むものか(「不具合を報告」を出さない) */
+export function onlyUserFixable(results: readonly SnsFieldResult[]): boolean {
+  const bad = results.filter((r) => r !== "filled");
+  return bad.length > 0 && bad.every(isUserFixable);
+}
+
 /** ページに渡す、欄 1 つ分の指示 */
 export type SnsFillRequest = { selectors: string[]; text: string; replace: boolean };
 

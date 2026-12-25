@@ -1210,6 +1210,9 @@
   "page_details_close": {
     "message": "Hide details"
   },
+  "page_report": {
+    "message": "Report a problem"
+  },
   "page_error": {
     "message": "Error: $MSG$",
     "placeholders": {

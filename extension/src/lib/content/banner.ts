@@ -33,9 +33,10 @@ export const NOTE_ACCENT = "#41c9b4";
  * 画面右下に進捗を出す。作りは共通の部品(../page-banner.ts)で、追加の対応先・SNS の知らせと同じ。
  * text の空行(\n\n)より前を出し、後ろは「詳細」で開く(本文の確認の邪魔にならないように)。
  * 「たたむ」で小さなピルにし、押すと戻る。actions を渡すとボタンを出す(押すとボタンを無効にして onClick を呼ぶ。失敗はエラーの知らせにする)
+ * fixable: 利用者が直せば済む知らせ(「不具合を報告」を出さない)
  */
-export function banner(text: string, kind: BannerKind = "info", actions: BannerAction[] = [], account: CurrentUser | null = null) {
-  showPageBanner(text, kind, { ...noteBannerOptions(), actions, account: account ? { heading: t("page_note_account_heading"), user: account } : undefined });
+export function banner(text: string, kind: BannerKind = "info", actions: BannerAction[] = [], account: CurrentUser | null = null, fixable = false) {
+  showPageBanner(text, kind, { ...noteBannerOptions(), actions, account: account ? { heading: t("page_note_account_heading"), user: account } : undefined, fixable });
 }
 
 /** note の知らせの id・見出し・お願いの文・色 */
@@ -48,6 +49,7 @@ function noteBannerOptions(): PageBannerOptions {
     title: "Last One Click for note",
     wait: t("page_note_wait"),
     accent: NOTE_ACCENT,
+    reportService: "note",
   };
 }
 

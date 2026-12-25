@@ -5,6 +5,7 @@
 // chrome.scripting には直接触らず、exec(タブに 1 回入れて、最初のフレームの答えを返す)を通す(テストで差し替えるため)
 import {
   fillSnsFields,
+  onlyUserFixable,
   postLabelOf,
   quotedList,
   settingChoices,
@@ -57,6 +58,8 @@ export type SnsPlan = {
 export type SnsOutcome = {
   text: string;
   kind: "ok" | "error";
+  /** 利用者が直せば済むもの(表示言語・md に書いていないなど)。「不具合を報告」を出さない */
+  fixable?: true;
   youtubeSteps?: YoutubeStepPlan;
   /** YouTube の「言語」の画面で、人が「更新」「公開」を押したら、ページで続けて次の言語を入れる(lib/youtube-subtitle-list-auto.ts) */
   youtubeList?: YoutubeListAutoInput;
@@ -92,6 +95,8 @@ export function snsServiceById(id: string): SnsService | undefined {
 }
 
 const fail = (text: string): SnsOutcome => ({ text, kind: "error" });
+/** 利用者が画面・md・ファイルを直せば済む理由で、入れられなかった */
+const failFixable = (text: string): SnsOutcome => ({ text, kind: "error", fixable: true });
 
 /**
  * ページで「動画の要素」などに入れている途中なら、断る文を返す(人がポップアップから押し直したとき)。
@@ -128,7 +133,7 @@ export async function runSnsFill(plan: SnsPlan, exec: SnsExec): Promise<SnsOutco
   if (!service) return fail(t("sns_service_unknown"));
   // 表示言語が日本語・英語以外の画面なら、欄に入れる・押す前に止める
   const lang = await snsUiLanguageError(service.id, exec);
-  if (lang) return fail(lang);
+  if (lang) return failFixable(lang);
   try {
     if (service.steps) return await runSteps(service, plan, exec);
     return await run(service, plan, exec);
@@ -148,7 +153,7 @@ async function runSteps(service: SnsService, plan: SnsPlan, exec: SnsExec): Prom
     args: [input],
   });
   if (r === "done") return null;
-  if (r === "busy") return fail(t("sns_screen_busy", [service.name]));
+  if (r === "busy") return failFixable(t("sns_screen_busy", [service.name]));
   return fail(t("sns_screen_failed", [service.name]));
 }
 
@@ -175,7 +180,7 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
     }
     const language = typeof read === "string" ? read : null;
     if (language && !translations) {
-      return fail(t("yt_tr_no_md", [language]));
+      return failFixable(t("yt_tr_no_md", [language]));
     }
     if (language && translations) return fillTranslation(translations, language, exec);
     // 新しい「言語」の画面で、言語のダイアログ(タイトルと説明・音声・手動字幕起こし)が開いていれば、その言語のタイトルと説明を入れる
@@ -209,7 +214,7 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
         return { text: t("yt_details_nothing"), kind: "ok", youtubeSteps: youtubeStepPlan(plan) };
       }
       if (!subtitles && !translations) {
-        return fail(t("yt_related_needs_upload"));
+        return failFixable(t("yt_related_needs_upload"));
       }
     }
     if (subtitles && !translations && reqs.length + settings.length === 0) {
@@ -258,7 +263,7 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
   }
   const items = [...reqs.map((x) => x.field), ...settings.map((x) => ({ label: x.setting.label, labelEn: x.setting.labelEn, choices: settingChoices(x.setting) }))];
   const m = snsFillMessage(service, items, results);
-  const out: SnsOutcome = { text: m.text, kind: m.error ? "error" : "ok" };
+  const out: SnsOutcome = { text: m.text, kind: m.error ? "error" : "ok", ...(results && onlyUserFixable(results) ? { fixable: true as const } : {}) };
   // YouTube の「詳細」に入れたら、アップロードのダイアログなら知らせに「次へ」を出す(ページで、ダイアログかを見て決める)
   if (service.id === "youtube") out.youtubeSteps = youtubeStepPlan(plan);
   return out;
@@ -293,12 +298,12 @@ async function fillSubtitle(plan: SnsPlan, subtitles: YoutubeSubtitles | undefin
   const hit = subtitles ? pickYoutubeSubtitle(subtitles, language) : undefined;
   if (!hit) {
     // 見出しが言語の名前でない(動画の言語が決まっていないと「字幕」になる)
-    if (!isKnownYoutubeLanguage(language)) return fail(t("yt_sub_video_lang_unset", [language]));
+    if (!isKnownYoutubeLanguage(language)) return failFixable(t("yt_sub_video_lang_unset", [language]));
     const has = subtitles ? t("yt_sub_has", [Object.keys(subtitles).join(listSep())]) : "";
-    return fail(t("yt_sub_no_file_for_lang", [language, has]));
+    return failFixable(t("yt_sub_no_file_for_lang", [language, has]));
   }
   const file = fileFor(plan.files, hit.path);
-  if (!file) return fail(t("yt_sub_file_missing", [hit.path]));
+  if (!file) return failFixable(t("yt_sub_file_missing", [hit.path]));
   const req: YoutubeSubtitleRequest = { language: hit.language, path: hit.path, file };
   const result = (await exec({
     func: (request: YoutubeSubtitleRequest) =>
@@ -366,7 +371,7 @@ export function youtubeListContinues(r: Extract<YoutubeSubtitleListResult, { pag
 export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page: true }>, auto = true): SnsOutcome {
   const q = (list: string[]) => list.map((x) => t("sns_quote", [x])).join(getUiLang() === "ja" ? "" : ", ");
   if (r.busy) {
-    return fail(t("yt_list_busy"));
+    return failFixable(t("yt_list_busy"));
   }
   const continues = auto && youtubeListContinues(r);
   const cont = continues ? ({ youtubeListContinues: true } as const) : {};
@@ -377,7 +382,7 @@ export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page
   if (r.translated) {
     const { language, fields } = r.translated;
     const failed = dialogFieldsError(language, fields);
-    if (failed) return fail(failed);
+    if (failed) return onlyUserFixable(fields.map((f) => f.result)) ? failFixable(failed) : fail(failed);
     const after = r.rest.length ? t(continues ? "yt_list_next_update_auto" : "yt_list_next_update", [restText(r.rest)]) : "";
     return {
       text: `${t("yt_list_translated", [language, labels(fields)])}${after}${noFile}`,
@@ -401,7 +406,7 @@ export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page
       return { text: `${where}${next}${noFile}`, kind: "ok", ...cont };
     }
     if (result === "missingFile") {
-      return fail(t("yt_list_missing_file", [language]));
+      return failFixable(t("yt_list_missing_file", [language]));
     }
     if (result === "many") return fail(t("yt_list_many"));
     return fail(t("yt_list_sub_failed", [language]));
@@ -411,7 +416,7 @@ export function subtitleListOutcome(r: Extract<YoutubeSubtitleListResult, { page
     const key = ({ menu: "yt_stuck_menu", dialog: "yt_stuck_dialog", editor: "yt_stuck_editor", upload: "yt_stuck_upload", close: "yt_stuck_close", fields: "yt_stuck_fields" } as const)[at];
     return fail(t(key, [language]));
   }
-  if (noFile) return fail(`${r.done.length ? t("yt_list_done_subs", [q(r.done)]) : ""}${noFile}`);
+  if (noFile) return failFixable(`${r.done.length ? t("yt_list_done_subs", [q(r.done)]) : ""}${noFile}`);
   const done = r.done.length ? t("yt_list_done_paren", [q(r.done)]) : "";
   const titled = r.titled?.length ? t("yt_list_titled", [q(r.titled)]) : "";
   if (!r.done.length && titled) return { text: titled, kind: "ok" };
@@ -452,7 +457,7 @@ export function languageDialogOutcome(d: Extract<YoutubeLanguageDialogResult, { 
   if (!d.language) return fail(t("yt_dlg_no_language"));
   const language = d.language;
   if (d.missing) {
-    return fail(t("yt_dlg_missing", [language, Object.keys(translations).join(listSep()), subs]));
+    return failFixable(t("yt_dlg_missing", [language, Object.keys(translations).join(listSep()), subs]));
   }
   if (d.noFields || !d.fields) {
     return fail(t("yt_dlg_no_fields", [language]));
@@ -464,7 +469,7 @@ export function languageDialogOutcome(d: Extract<YoutubeLanguageDialogResult, { 
     };
   }
   const failed = dialogFieldsError(language, d.fields);
-  if (failed) return fail(failed);
+  if (failed) return onlyUserFixable(d.fields.map((f) => f.result)) ? failFixable(failed) : fail(failed);
   return { text: t("yt_dlg_filled", [language, labels(d.fields)]), kind: "ok" };
 }
 
@@ -472,7 +477,7 @@ export function languageDialogOutcome(d: Extract<YoutubeLanguageDialogResult, { 
 async function fillTranslation(translations: YoutubeTranslations, language: string, exec: SnsExec): Promise<SnsOutcome> {
   const hit = pickYoutubeTranslation(translations, language);
   if (!hit) {
-    return fail(t("yt_tr_not_in_md", [language, Object.keys(translations).join(listSep())]));
+    return failFixable(t("yt_tr_not_in_md", [language, Object.keys(translations).join(listSep())]));
   }
   const reqs = youtubeTranslationRequests(hit.translation);
   const got = (await exec({ func: fillSnsFields, args: [reqs.map((x) => x.request)] })) as SnsFieldResult[] | undefined;
@@ -480,6 +485,6 @@ async function fillTranslation(translations: YoutubeTranslations, language: stri
   const items = reqs.map((x) => ({ label: trLabel(x.label) }));
   const m = snsFillMessage(service, items, got && got.length === reqs.length ? got : undefined);
   // 文字の欄だけなので、「動画を選んで」は出さない
-  if (m.error) return fail(m.text);
+  if (m.error) return got && onlyUserFixable(got) ? failFixable(m.text) : fail(m.text);
   return { text: t("yt_tr_filled", [language, labels(reqs), postLabelOf(service)]), kind: "ok" };
 }

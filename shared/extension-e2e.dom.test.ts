@@ -377,9 +377,9 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       };
     });
     const calls = () => worker.evaluate(() => (globalThis as unknown as { __snsCalls: Array<{ tabId: number; files?: string[]; world: string; args: unknown[] }> }).__snsCalls);
-    /** 知らせ(sns-settings.js の __lastOneClickSnsBanner)に渡した [文, 種類, 見出し, イメージカラー, たたんで出すか] */
+    /** 知らせ(sns-settings.js の __lastOneClickSnsBanner)に渡した [文, 種類, 見出し, イメージカラー, たたんで出すか, 利用者が直せば済むか] */
     const banners = async () =>
-      (await calls()).filter((c) => c.args.length === 5 && typeof c.args[0] === "string" && typeof c.args[4] === "boolean").map((c) => c.args as [string, string, string, string, boolean]);
+      (await calls()).filter((c) => c.args.length === 6 && typeof c.args[0] === "string" && typeof c.args[4] === "boolean").map((c) => c.args as [string, string, string, string, boolean, boolean]);
     const openPopup = async () => {
       const popup = await context.newPage();
       await popup.addInitScript(() => {
@@ -1846,6 +1846,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     assert.match(body, /<hr>\s*<p>この記事は、<a href="https:\/\/chromewebstore\.google\.com\/detail\/last-one-click\/jomapffkhcdpnodaffobmpfofnnaihnd">Last One Click<\/a> で下書きしました。<\/p>\s*$/);
     // GitHub への取得は止めたので、同梱のセレクタで最後まで通ったことになる
     assert.ok(selectorsFetches >= 1, "セレクタの取得が遮断されていません(GitHub から取っている可能性)");
+    assert.equal(await editor.locator("#lastclick-pigeon-banner #report").count(), 0, "成功の知らせに「不具合を報告」が出ています");
     assert.deepEqual(errors, []);
   });
   it("「記事の先頭に目次を入れる」は既定でチェックありで、本文の先頭(本文より前)に目次が入る", async () => {
@@ -2130,6 +2131,10 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     const banner = await editor.evaluate(() => document.getElementById("lastclick-pigeon-banner")?.shadowRoot?.textContent ?? "");
     assert.match(banner, /見つからなかった画像があります\(missing\.png\)/);
     assert.doesNotMatch(banner, /0 枚は入れました/, "1 枚も入らなかったときは枚数を出さない");
+    // 止まった知らせの「不具合を報告」。URL に入るのは版とサービスの名前だけ(ファイル名は入らない)
+    const href = await editor.locator("#lastclick-pigeon-banner #report").getAttribute("href");
+    const version = await worker.evaluate(() => (globalThis as unknown as { chrome: { runtime: { getManifest: () => { version: string } } } }).chrome.runtime.getManifest().version);
+    assert.equal(href, `https://github.com/shibuhachi-works/last-one-click/issues/new?template=bug_report.yml&version=v${version}&service=note`);
     assert.deepEqual(errors, []);
   });
 
@@ -2647,6 +2652,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
         (await bannerText(editor)).split("\n")[0],
         "⚠️ ログイン中のアカウント(sample_writer)が、記事の設定(other_writer)と違います。",
       );
+      assert.equal(await editor.locator("#lastclick-pigeon-banner #report").count(), 0, "利用者が直せば済む知らせに「不具合を報告」が出ています");
       // 工程は始めていない(少し待っても、タイトルも本文も入らない)
       await editor.waitForTimeout(1_000);
       assert.equal(await editor.locator("#title").inputValue(), "");
@@ -2913,7 +2919,7 @@ describe("ブラウザの表示言語が英語のとき、ポップアップと 
         for (let i = 0; i < 50 && !g.__snsCalls.some((c) => c.args[1] === "ok" || c.args[1] === "error"); i++) await new Promise((r) => setTimeout(r, 100));
       });
       const shown = (await worker.evaluate(() => (globalThis as unknown as { __snsCalls: Array<{ args: unknown[] }> }).__snsCalls))
-        .filter((c) => c.args.length === 5 && typeof c.args[0] === "string" && typeof c.args[4] === "boolean")
+        .filter((c) => c.args.length === 6 && typeof c.args[0] === "string" && typeof c.args[4] === "boolean")
         .map((c) => c.args as [string, string]);
       assert.deepEqual(shown.map(([, kind]) => kind), ["info", "ok"]);
       assert.match(shown[0]![0], /^Filling the X post screen/);

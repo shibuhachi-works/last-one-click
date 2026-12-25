@@ -7,7 +7,7 @@ import { showPageBanner, updatePageBannerStatus, type BannerKind, type PageBanne
 export type { BannerKind } from "./page-banner";
 
 /** どのページ向けの知らせか。書かなければ追加の対応先のもの */
-export type BannerOptions = Partial<Pick<PageBannerOptions, "id" | "title" | "wait" | "accent" | "collapsed">>;
+export type BannerOptions = Partial<Pick<PageBannerOptions, "id" | "title" | "wait" | "accent" | "collapsed" | "reportService" | "fixable">>;
 
 export const BANNER_ID = "last-one-click-extra-site-banner";
 
@@ -17,7 +17,16 @@ export const BANNER_TITLE = `Last One Click for ${EXTRA_SITE_HOST}`;
 const WAIT = "処理中です。編集画面は操作せずにお待ちください。";
 
 function withDefaults(opts: BannerOptions): PageBannerOptions {
-  return { id: opts.id ?? BANNER_ID, title: opts.title ?? BANNER_TITLE, wait: opts.wait ?? WAIT, accent: opts.accent, collapsed: opts.collapsed };
+  // reportService は SNS の投稿画面だけが渡す。追加の対応先の知らせには「不具合を報告」を出さない(相手の画面のことを公開の Issue に書かせないため)
+  return {
+    id: opts.id ?? BANNER_ID,
+    title: opts.title ?? BANNER_TITLE,
+    wait: opts.wait ?? WAIT,
+    accent: opts.accent,
+    collapsed: opts.collapsed,
+    reportService: opts.reportService,
+    fixable: opts.fixable,
+  };
 }
 
 /**
