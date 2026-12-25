@@ -4,7 +4,7 @@
 /** 読み込んでから、この時間を過ぎたら戻さずに消す(別の動画の md と取り違えないため) */
 export const LAST_SOURCE_TTL_MS = 3 * 60 * 60 * 1000;
 
-/** md と一緒に戻すファイル 1 つ。同じファイルを見出し画像と SNS の画像に兼ねていても、1 つだけ置く */
+/** md と一緒に戻すファイル 1 つ。同じファイルを見出し画像・SNS の画像・本文の画像に兼ねていても、1 つだけ置く */
 export type LastSourceFile = {
   name: string;
   /** 元の File の type のまま(字幕ファイルなど、分からないものは空) */
@@ -14,6 +14,11 @@ export type LastSourceFile = {
   paths: string[];
   /** 見出し画像に使うか */
   thumbnail?: boolean;
+  /**
+   * note の本文の画像も兼ねるとき、本文に書いた参照先(記事のフォルダ・ZIP で、相対パスから見つけたもの)。
+   * ばらばらに受け取って名前で当てる画像は空。本文に使わないなら無し
+   */
+  body?: string[];
 };
 
 export type LastSource = {
@@ -23,7 +28,7 @@ export type LastSource = {
   /** GitHub から読んだときの、md のあるフォルダの場所。画像は置かず、ここからそのつど取る */
   baseUrl?: string;
   files: LastSourceFile[];
-  /** 置いていないファイルの名前(大きすぎた画像・字幕と、note の本文の画像)。戻したときに、入れ直すよう知らせる */
+  /** 置いていないファイルの名前(大きすぎた画像・字幕と、note の本文だけに使う画像)。戻したときに、入れ直すよう知らせる */
   notCarried: string[];
   /** 置いた時刻(Date.now()) */
   at: number;
@@ -46,10 +51,11 @@ export function lastSourceName(s: Pick<LastSource, "mdName" | "baseUrl">): strin
 }
 
 const isString = (v: unknown): v is string => typeof v === "string";
+const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
 
 function isFile(v: unknown): v is LastSourceFile {
   const f = v as Partial<LastSourceFile> | null;
-  return !!f && isString(f.name) && isString(f.mimeType) && isString(f.base64) && Array.isArray(f.paths) && f.paths.every(isString);
+  return !!f && isString(f.name) && isString(f.mimeType) && isString(f.base64) && isStrings(f.paths) && (f.body === undefined || isStrings(f.body));
 }
 
 /** 置いてあったものを読む。期限を過ぎた・形が違う・md が空なら null(呼んだ側で消す) */
