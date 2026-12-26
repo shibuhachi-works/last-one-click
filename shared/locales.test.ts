@@ -100,7 +100,7 @@ describe("韓国語の言葉の表(ko、#423)", () => {
     assert.deepEqual(left, []);
   });
 
-  it("「使い方」は英語の紹介ページへ行く(韓国語の紹介ページは無い)", () => {
+  it("「使い方」は韓国語の紹介ページへ行く", () => {
     assert.equal(KO.popup_usage_url.message, EN.popup_usage_url.message);
   });
 });
