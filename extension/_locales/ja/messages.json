@@ -386,7 +386,7 @@
     "message": "診断(動かないとき)"
   },
   "popup_diagnose_hint": {
-    "message": "note のエディタか、SNS(X・Threads・YouTube・Instagram・TikTok)の投稿画面のタブで押すと、画面の部品の一覧をコピーします。\n記事・投稿の文やログイン情報は含みません。\nSNS の投稿画面は、ツールバーのアイコンから開いたときだけ調べられます。"
+    "message": "note のエディタか、SNS(X・Threads・YouTube・Instagram・TikTok・ニコニコ動画)の投稿画面のタブで押すと、画面の部品の一覧をコピーします。\n記事・投稿の文やログイン情報は含みません。\nSNS の投稿画面は、ツールバーのアイコンから開いたときだけ調べられます。"
   },
   "popup_diagnose_button": {
     "message": "DOM 情報を取得"

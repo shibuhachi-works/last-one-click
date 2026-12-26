@@ -1,4 +1,4 @@
-// SNS(X・Threads・YouTube・Instagram・TikTok)の投稿画面の診断(#450)。拡張が使うセレクタが、今の画面で見つかるかを ✓・✗ で出す。
+// SNS(X・Threads・YouTube・Instagram・TikTok・ニコニコ動画)の投稿画面の診断(#450)。拡張が使うセレクタが、今の画面で見つかるかを ✓・✗ で出す。
 // レポートは、公開の Issue に貼ってもらうことがある。画面から取って出すのは、見つかった数と、要素のタグ名・id・test-id だけ。
 // - 要素の文字・aria-label・placeholder・入力欄の値は出さない(投稿の文・アカウントの名前が入るため)
 // - id・test-id も、名前や動画の ID が入ることがあるので、単語の並びに見えるものだけを出す(safeValue)
@@ -366,7 +366,7 @@ function safeValue(value: string, hide: string[]): string {
 }
 
 /** URL の道筋のうち、そのまま出してよい決まった言葉(ほかは、ユーザー名・動画の ID かもしれないので *** にする) */
-const PATH_WORDS = new Set(["home", "compose", "post", "intent", "channel", "video", "videos", "edit", "translations", "upload", "create", "tiktokstudio", "creator-center", "content", "status", "reel", "p"]);
+const PATH_WORDS = new Set(["home", "compose", "post", "intent", "channel", "video", "videos", "edit", "translations", "upload", "create", "tiktokstudio", "niconico-garage", "creator-center", "content", "status", "reel", "p"]);
 
 function safePath(pathname: string): string {
   return pathname

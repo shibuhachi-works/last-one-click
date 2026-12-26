@@ -46,6 +46,8 @@ tiktok_ai_label: いいえ                  # AI 生成コンテンツ
 tiktok_age_restriction: いいえ           # 視聴者制限(18 歳以上)
 tiktok_disclose: いいえ                  # 投稿コンテンツを開示(ブランド・商品・サービスの宣伝)
 tiktok_your_brand: いいえ                # 開示をオンにすると出る「あなたのブランド」(tiktok_disclose: はい と一緒に書く)
+niconico_title: ニコニコ動画のタイトル   # ニコニコ動画のタイトル(v0.2.8 から)。100 字まで
+niconico: "ニコニコ動画の説明文 #LastOneClick"   # ニコニコ動画の説明文(v0.2.8 から)。1200 字まで
 ---
 
 ## 最初の見出し

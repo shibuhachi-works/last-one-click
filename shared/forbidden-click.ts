@@ -26,6 +26,7 @@ export const FORBIDDEN_CLICK_TEXTS: readonly string[] = [
   "ポスト",
   "すべてポスト", // X のスレッド
   "シェア", // Instagram
+  "投稿内容を確認", // ニコニコ動画(投稿へ進むボタン)
   "Publish",
   "Post",
   "Post all",

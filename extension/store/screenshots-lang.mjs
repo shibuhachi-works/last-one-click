@@ -28,7 +28,7 @@ const TEXTS = {
       title: "How I kept writing one post a week",
       hashtags: "indiedev, writing, habits",
       magazine: "Dev diary",
-      picked: "Received: md file: 2026-10-28-weekly-post.md / Header image: thumbnail.png / Body images: 2",
+      picked: "Received: md file: weekly-post.md / Body images: 2",
     },
     sns: {
       tag: "Social posts",
@@ -60,7 +60,7 @@ const TEXTS = {
       title: "일주일에 한 편씩 계속 쓰는 방법",
       hashtags: "개인개발, 글쓰기, 습관",
       magazine: "개발 일기",
-      picked: "받은 파일: md 파일: 2026-10-28-weekly-post.md / 대표 이미지: thumbnail.png / 본문 이미지: 2장",
+      picked: "받은 파일: md 파일: weekly-post.md / 본문 이미지: 2장",
     },
     sns: {
       tag: "SNS 게시물",
@@ -92,7 +92,7 @@ const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { e
 mkdirSync(dir, { recursive: true });
 
 // 「入れる先」の並び(popup.js が作る。ここでは同じ並びを直接入れる。note を選んだ状態。並びは shared/sns-services.ts と同じ)
-const DESTS = ["note", "X", "Threads", "YouTube", "Instagram", "TikTok"];
+const DESTS = ["note", "X", "Threads", "YouTube", "Instagram", "TikTok", "niconico"];
 const PICKER = '<div id="dest-picker" class="dest-picker" role="group" aria-label="入れる先" data-i18n-aria-label="popup_dest_head"></div>';
 function popupHtml() {
   const html = readFileSync(path.join(dist, "popup.html"), "utf8").replace('<script src="popup.js"></script>', "").replace(">v</button>", `>v${VERSION}</button>`);
