@@ -27,6 +27,20 @@ export const FORBIDDEN_CLICK_TEXTS: readonly string[] = [
   "すべてポスト", // X のスレッド
   "シェア", // Instagram
   "投稿内容を確認", // ニコニコ動画(投稿へ進むボタン)
+  // Bluesky の投稿・返信のボタンの文字と aria-label(日本語・英語・韓国語の画面。「投稿」「Post」などは上と下にある)
+  "投稿を公開",
+  "返信",
+  "返信を公開",
+  "Reply",
+  "Publish post",
+  "Publish posts",
+  "Publish reply",
+  "Publish replies",
+  "게시하기",
+  "모두 게시하기",
+  "게시물 등록하기",
+  "답글 보내기",
+  "답글 등록하기",
   "Publish",
   "Post",
   "Post all",

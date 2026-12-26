@@ -17,6 +17,8 @@ export const SNS_FRONT_MATTER_KEYS = [
   "threads",
   // Threads のアンケート(選択肢 2〜4 個)。投稿の画面の「アンケートを追加」で開いた欄に入れる(shared/sns-threads.ts)
   "threads_poll",
+  // Bluesky の投稿の文(shared/sns-bluesky.ts)
+  "bluesky",
   "youtube_title",
   "youtube",
   "youtube_tags",

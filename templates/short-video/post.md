@@ -18,6 +18,9 @@ threads: "Threads に投稿するときの文 #LastOneClick"
 # ↓ Threads のアンケート。選択肢は 2〜4 個、1 個 25 文字まで(投稿のボタンは押さない)
 threads_poll: [はい, いいえ]
 
+# ===== Bluesky(v0.2.8 から) =====
+bluesky: "Bluesky に投稿するときの文 #LastOneClick"   # 300 字まで
+
 # ===== YouTube =====
 youtube_title: "YouTube のタイトル #Shorts"
 youtube: |

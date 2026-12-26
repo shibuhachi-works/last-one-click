@@ -20,6 +20,9 @@ threads: "Text for Threads #LastOneClick"
 # Threads poll. 2 to 4 choices, up to 25 characters each (the extension doesn't press Post)
 threads_poll: [Yes, No]
 
+# ===== Bluesky (from v0.2.8) =====
+bluesky: "Text for Bluesky #LastOneClick"   # up to 300 characters
+
 # ===== YouTube =====
 youtube_title: "YouTube title #Shorts"
 youtube: |

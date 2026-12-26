@@ -1,6 +1,6 @@
 # ショート動画の投稿の見本
 
-Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・YouTube・Instagram・TikTok・ニコニコ動画(v0.2.8 から)に投稿するときの、md ファイルの見本です。[post.md](post.md) をダウンロードして、中身を書き換えて使えます。設定の値とコメントを英語で書いた [post.en.md](post.en.md)(English version)もあります。
+Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・Bluesky(v0.2.8 から)・YouTube・Instagram・TikTok・ニコニコ動画(v0.2.8 から)に投稿するときの、md ファイルの見本です。[post.md](post.md) をダウンロードして、中身を書き換えて使えます。設定の値とコメントを英語で書いた [post.en.md](post.en.md)(English version)もあります。
 
 拡張が入れるのは、キャプションなどの文字と、md で選んだ設定だけです。**動画は各サービスの画面で自分で選び、「ポストする」「公開」「シェア」「投稿」も自分で押します。**
 
@@ -9,6 +9,7 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・You
 1. 投稿するサービスの画面を開いて、動画を選ぶ
    - X:ホームの上の投稿の欄か、「ポストする」で開く画面
    - Threads:「新規スレッド」(「+」か「今なにしてる？」)で開く投稿の画面
+   - Bluesky(v0.2.8 から):「新しい投稿」で開く投稿の画面
    - YouTube:YouTube Studio で動画をアップロードして出る「詳細」の画面(「すべて表示」がたたまれていれば、拡張が開く)
    - Instagram:「作成」で動画を選び、キャプションの画面まで進める
    - TikTok:TikTok Studio の「アップロード」の画面(「さらに表示」がたたまれていれば、拡張が開く)
@@ -57,6 +58,7 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・You
 | --- | --- |
 | `x` | 280(全角 2・半角 1・URL 23 で数える。全角だけなら 140 字) |
 | `threads` | 500 字 |
+| `bluesky` | 300 字(絵文字も 1。URL は投稿に出る短い形で数える) |
 | `youtube_title` | 100 字 |
 | `youtube` | 5000 字 |
 | `instagram` | 2200 字 |
@@ -68,7 +70,7 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・You
 
 ### 欄にもう文字があるとき
 
-- X・Threads・YouTube の説明・Instagram・ニコニコ動画の説明文:消さずに止める(欄を空にしてから押し直す)
+- X・Threads・Bluesky・YouTube の説明・Instagram・ニコニコ動画の説明文:消さずに止める(欄を空にしてから押し直す)
 - YouTube のタイトル・TikTok・ニコニコ動画のタイトル:サービスが先に入れた動画のファイル名を、md の文に入れ替える
 
 ## AI に作ってもらうとき
@@ -76,7 +78,7 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・You
 次の文に、動画の内容を足して渡すと、この見本の形で作ってもらえます。
 
 ```text
-次のショート動画を X・Threads・YouTube・Instagram・TikTok・ニコニコ動画に投稿するための md を、
+次のショート動画を X・Threads・Bluesky・YouTube・Instagram・TikTok・ニコニコ動画に投稿するための md を、
 https://github.com/shibuhachi-works/last-one-click/blob/main/templates/short-video/post.md の形で作ってください。
 - 書き方の決まりは、同じフォルダの README.md のとおり(「#」を含む値は "…" で囲む・文字数の上限を守る)
 - 設定は、変えたいものだけ書く

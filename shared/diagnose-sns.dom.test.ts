@@ -48,6 +48,8 @@ const X = `<nav><button data-testid="SideNav_AccountSwitcher_Button"><div data-t
   <main><div data-testid="UserAvatar-Container-himitsu_friend"></div><div data-testid="tweetTextarea_0" contenteditable="true" role="textbox">ひみつの投稿</div>
   <button data-testid="createPollButton" aria-label="投票を追加"></button><button data-testid="tweetButton">ポストする</button></main>`;
 const THREADS = `<div role="dialog" id="himitsu_user-dialog"><img src="https://example.com/i.png" alt="himitsu_userのプロフィール写真"><div contenteditable="true" role="textbox">ひみつの投稿</div><div role="button">投稿</div></div>`;
+const BLUESKY = `<div role="navigation"><button aria-label="アカウントを切り替える"><img src="https://example.com/i.png"></button><a href="/profile/himitsu_user" aria-label="プロフィール"></a></div>
+  <div role="dialog"><div data-testid="composePostView"><button data-testid="composerPublishBtn" aria-label="投稿を公開">投稿</button><div class="ProseMirror" contenteditable="true">ひみつの投稿</div></div></div>`;
 const INSTAGRAM = `<div role="dialog"><h1>新規リール動画</h1><img src="https://example.com/i.png" alt="himitsu_userのプロフィール写真">
   <div aria-label="キャプションを追加…" contenteditable="true" role="textbox">ひみつの投稿</div><div role="button">シェア</div></div>`;
 const TIKTOK = `<div class="username-container"><span class="username">himitsu_user</span></div>
@@ -150,10 +152,11 @@ describe("SNS の投稿画面の診断 (DOM)", () => {
     assert.ok(!other.includes("(今の画面ではない)"), "分からないときは、どの画面の項目にも手がかりを出す");
   });
 
-  it("X・Threads・Instagram・TikTok: 欄があれば ✓、消すと ✗ になる。名前はどこにも出ない", async () => {
+  it("X・Threads・Bluesky・Instagram・TikTok: 欄があれば ✓、消すと ✗ になる。名前はどこにも出ない", async () => {
     const cases: [string, string, string, string, string, string][] = [
       ["x", "https://x.com/himitsu_user/status/1234567890", X, "x(キャプション)", "投稿の画面", '[contenteditable="true"]'],
       ["threads", "https://www.threads.com/@himitsu_user", THREADS, "threads(キャプション)", "投稿の画面", '[contenteditable="true"]'],
+      ["bluesky", "https://bsky.app/profile/himitsu_user", BLUESKY, "bluesky(投稿の文)", "投稿の画面", '[contenteditable="true"]'],
       ["instagram", "https://www.instagram.com/himitsu_user/", INSTAGRAM, "instagram(キャプション)", "投稿の画面(キャプション)", '[contenteditable="true"]'],
       ["tiktok", "https://www.tiktok.com/tiktokstudio/upload?from=himitsu_user", TIKTOK, "tiktok(キャプション)", "投稿の画面", '[contenteditable="true"]'],
     ];

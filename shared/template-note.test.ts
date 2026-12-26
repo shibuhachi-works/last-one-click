@@ -68,7 +68,7 @@ describe("templates/note/article.md(見本)", () => {
     assert.deepEqual(Object.keys(data.sns ?? {}).sort(), SNS_FRONT_MATTER_KEYS.filter((k) => k !== "youtube_playlists").sort());
     assert.match(src, /^# youtube_playlists: /m);
     // ハッシュタグも文に入る(YAML で、引用符なしの値の「 #」から後ろはコメントになるため、見本は引用符で囲む)
-    for (const key of ["x", "instagram", "tiktok"] as const) assert.match(data.sns?.[key] ?? "", /#LastOneClick$/, key);
+    for (const key of ["x", "bluesky", "instagram", "tiktok"] as const) assert.match(data.sns?.[key] ?? "", /#LastOneClick$/, key);
     const { html } = await renderArticle(src, convert);
     for (const text of Object.values(data.sns ?? {})) assert.doesNotMatch(html, new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), text);
   });
