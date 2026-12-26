@@ -1,4 +1,4 @@
-// SNS(X・Threads・YouTube・Instagram・TikTok)の投稿には、拡張から #LastOneClick や
+// SNS(X・Threads・Bluesky・YouTube・Instagram・TikTok)の投稿には、拡張から #LastOneClick や
 // 「Last One Click で下書きしました」の一文を足さない(AGENTS.md「機能を足すとき」、#413)。
 // 足すのは note の記事だけ(shared/credit.ts)。ここでは、SNS の入力のコードがクレジットを使わないことと、
 // md に書いた SNS の文がそのまま入る(足されも消されもしない)ことを確かめる。
@@ -87,6 +87,7 @@ describe("SNS の投稿にクレジットを足さない(#413)", () => {
 
   it("md に #LastOneClick を書かなければ、どのサービスの文にも LastOneClick や「で下書きしました」は入らない。md の文はそのまま", () => {
     assert.ok(textKeys.length > 0);
+    assert.ok(textKeys.includes("bluesky"));
     const valueOf = (key: string) => `${key} の 1 行目\n#ショート #動画`;
     const texts = textsOf(frontMatter(valueOf));
     for (const service of SNS_SERVICES) {

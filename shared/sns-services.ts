@@ -6,8 +6,9 @@ import { INSTAGRAM_SERVICE } from "./sns-instagram.js";
 import { TIKTOK_SERVICE } from "./sns-tiktok.js";
 import { NICONICO_SERVICE } from "./sns-niconico.js";
 import { THREADS_SERVICE } from "./sns-threads.js";
+import { BLUESKY_SERVICE } from "./sns-bluesky.js";
 
-export const SNS_SERVICES: SnsService[] = [X_SERVICE, THREADS_SERVICE, YOUTUBE_SERVICE, INSTAGRAM_SERVICE, TIKTOK_SERVICE, NICONICO_SERVICE];
+export const SNS_SERVICES: SnsService[] = [X_SERVICE, THREADS_SERVICE, BLUESKY_SERVICE, YOUTUBE_SERVICE, INSTAGRAM_SERVICE, TIKTOK_SERVICE, NICONICO_SERVICE];
 
 /** 今のタブの URL が、どのサービスの画面か(無ければ undefined) */
 export function snsServiceForUrl(url: string | undefined): SnsService | undefined {

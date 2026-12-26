@@ -97,6 +97,7 @@ tiktok: TikTok용 캡션
 |---|---|
 | X | `x`(글), `x_poll`·`x_poll_duration`(투표. 선택지 2~4개, 각 25자까지. 이미지나 동영상이 있는 게시물에는 붙일 수 없습니다) |
 | Threads | `threads`(글. 500자까지), `threads_poll`(투표. 선택지 2~4개, 각 25자까지) |
+| Bluesky(v0.2.8부터) | `bluesky`(글. 300자까지) |
 | YouTube | `youtube_title`·`youtube`(제목과 설명), `youtube_tags`, `youtube_kids`, `youtube_age_restriction`, `youtube_paid_promotion`, `youtube_ai`, `youtube_remix`, `youtube_playlists`, `youtube_language`(예: `ko`), `youtube_thumbnail`, `youtube_subtitles_<언어 코드>`, `youtube_related`, `youtube_translations` |
 | Instagram | `instagram`(캡션), `instagram_ratio`, `instagram_cover`, `instagram_ai_label`, `instagram_hide_likes`, `instagram_comments_off` |
 | TikTok | `tiktok`(캡션), `tiktok_allow_comments`, `tiktok_allow_reuse`, `tiktok_allow_remix`, `tiktok_ai_label`, `tiktok_age_restriction`, `tiktok_disclose`, `tiktok_your_brand` |

@@ -30,7 +30,7 @@ for (const { file, languages } of SAMPLES) {
     });
 
     it("ハッシュタグがキャプションに残る(\"…\" で囲んである)", () => {
-      for (const key of ["x", "threads", "instagram", "tiktok"] as const) assert.match(sns[key] ?? "", /#LastOneClick$/, key);
+      for (const key of ["x", "threads", "bluesky", "instagram", "tiktok"] as const) assert.match(sns[key] ?? "", /#LastOneClick$/, key);
       assert.match(sns.youtube_title ?? "", /#Shorts$/);
       assert.match(sns.youtube ?? "", /\n#LastOneClick/);
     });
