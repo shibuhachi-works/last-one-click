@@ -101,7 +101,7 @@ describe("韓国語の言葉の表(ko、#423)", () => {
   });
 
   it("「使い方」は韓国語の紹介ページへ行く", () => {
-    assert.equal(KO.popup_usage_url.message, EN.popup_usage_url.message);
+    assert.equal(KO.popup_usage_url.message, "https://shibuhachi.works/go/loc-ko/");
   });
 });
 
