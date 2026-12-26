@@ -48,6 +48,8 @@ export const SNS_FRONT_MATTER_KEYS = [
   // ニコニコ動画の動画タイトルと動画説明文(shared/sns-niconico.ts)
   "niconico_title",
   "niconico",
+  "niconico_genre",
+  "niconico_series",
 ] as const;
 export type SnsFrontMatterKey = (typeof SNS_FRONT_MATTER_KEYS)[number];
 
@@ -406,6 +408,9 @@ export type SnsSteps = {
  *   同じ名前の項目にチェックを入れ、「完了」(done。ボタンの文字)を押して閉じる。もうチェックが入っていれば押さない。外すことはしない(YouTube の再生リスト)
  * - menu: ボタン(trigger)で開く選ぶ項目(scope の中の、文字が options の値のボタン)から、md の値の項目を 1 つ押す(Instagram の「切り取る」の比率)。
  *   項目がもう出ていれば trigger は押さない
+ * - select: 押すと一覧が開く欄(role="combobox"。ニコニコのジャンル・シリーズ)から、md の値の項目を 1 つ選ぶ。欄に決まった名前が無いので、
+ *   selectors で当たった欄のうち、同じ段の label の文字が rowText のものを使う。options があれば 値 → 項目の文字、無ければ md の値をそのまま項目の名前とみなす
+ *   (人が作った一覧。シリーズ)。もう選ばれていれば押さず、一覧に無ければ選ばずに閉じて知らせる
  * - language: menu と同じく、ボタン(trigger)で開く項目から 1 つ押す。md の値は言語コード(ja・en・pt-BR など)か、Studio に出る言語の名前で、
  *   shared/youtube-languages.ts の一覧で引き、その言語の Studio に出る名前(日本語・英語の画面)の項目を押す(YouTube の「動画の言語」)
  * - poll: 投票(X の投票・Threads のアンケート)。選択肢の欄(inputs)が出ていなければ、開くボタン(trigger)を 1 回押し、md の選択肢(「,」区切りか [a, b])を
@@ -459,7 +464,8 @@ export type SnsSetting =
       /** 値 → その項目のボタンの文字(日本語と英語) */
       options: Record<string, string[]>;
       aliases?: Record<string, string>;
-    };
+    }
+  | { key: SnsFrontMatterKey; label: string; labelEn?: string; kind: "select"; selectors: string[]; rowText: string[]; options?: Record<string, string[]>; aliases?: Record<string, string> };
 
 /** 画像の欄に入れる画像(ポップアップが md の場所から読み、base64 にしてページに渡す) */
 export type SnsImageFile = { name: string; mimeType: string; base64: string };
@@ -477,6 +483,8 @@ export type SnsSettingRequest =
    * ids は項目の test-id(YouTube の言語の一覧は、項目の test-id が言語コード)。あれば、文字より先に test-id が同じ項目を探す
    */
   | { kind: "menu"; label: string; trigger: string[]; scope: string[]; texts: string[]; ids?: string[] }
+  /** texts は選ぶ項目の文字(どれかと同じ項目) */
+  | { kind: "select"; label: string; selectors: string[]; rowText: string[]; texts: string[] }
   /** duration は分で数えた期間と、日・時間・分のプルダウン(md に期間が無ければ無い) */
   | {
       kind: "poll";
@@ -607,6 +615,11 @@ export function snsSettingRequests(
         const texts = setting.options[v] ?? setting.options[setting.aliases?.[choiceAliasKey(v)] ?? ""];
         return { setting, request: texts ? { kind: "menu", label: setting.label, trigger: setting.trigger, scope: setting.scope, texts } : { kind: "invalid", label: setting.label } };
       }
+      if (setting.kind === "select") {
+        const v = value.trim().normalize("NFKC");
+        const texts = setting.options ? (setting.options[v] ?? setting.options[setting.aliases?.[choiceAliasKey(v)] ?? ""]) : [value.trim()];
+        return { setting, request: texts ? { kind: "select", label: setting.label, selectors: setting.selectors, rowText: setting.rowText, texts } : { kind: "invalid", label: setting.label } };
+      }
       if (setting.kind === "language") {
         const code = youtubeLanguageCodeOf(value);
         const lang = code ? YOUTUBE_LANGUAGES[code] : undefined;
@@ -664,7 +677,7 @@ export function snsSettingRequests(
 export function settingChoices(setting: SnsSetting): Record<string, string[]> | undefined {
   if (setting.kind === "choice") return setting.choices;
   if (setting.kind === "switch") return { はい: [], いいえ: [] };
-  if (setting.kind === "menu") return setting.options;
+  if (setting.kind === "menu" || setting.kind === "select") return setting.options;
   // 言語は数が多いので、書き方の例だけを出す
   if (setting.kind === "language") return { "ja, en, pt-BR …": [] };
   return undefined;
@@ -693,6 +706,8 @@ export type SnsFieldResult =
   | "failed"
   | "invalid"
   | "missingItem"
+  /** 1 つだけ選ぶ一覧(select)に、md の名前の項目が無かった(何も選んでいない) */
+  | "noItem"
   | "pressDone"
   | "missingFile"
   | "wrongType"
@@ -703,7 +718,7 @@ export type SnsFieldResult =
 
 /** 利用者が md・ファイル・欄を直せば済む結果か(拡張の不具合や画面の変化ではないもの) */
 export function isUserFixable(result: SnsFieldResult): boolean {
-  return ["notEmpty", "invalid", "missingItem", "missingFile", "wrongType", "badPoll", "pollDisabled"].includes(result);
+  return ["notEmpty", "invalid", "missingItem", "noItem", "missingFile", "wrongType", "badPoll", "pollDisabled"].includes(result);
 }
 
 /** 入らなかったものが、どれも利用者が直せば済むものか(「不具合を報告」を出さない) */
@@ -1081,6 +1096,8 @@ export function problemOf(f: ShownField, result: SnsFieldResult): string {
       return t("sns_field_not_empty", [label]);
     case "missingItem":
       return t("sns_field_missing_item", [label]);
+    case "noItem":
+      return t("sns_field_no_item", [label]);
     case "missingFile":
       return t("sns_field_missing_file", [label]);
     case "wrongType":

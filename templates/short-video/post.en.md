@@ -79,6 +79,8 @@ niconico_title: "niconico video title"     # up to 100 characters
 niconico: |
   niconico video description. Up to 1200 characters.
   #LastOneClick
+niconico_genre: other     # game, anime, cooking, animal, music_sound ...
+# niconico_series: Series name     # a series you already made on niconico
 
 # ===== Instagram =====
 instagram: "Instagram caption #LastOneClick"

@@ -86,7 +86,7 @@ export function safePress(el: HTMLElement, context: string, at: { x: number; y: 
 export function safeKey(
   el: HTMLElement,
   context: string,
-  key: "Enter" | " " | "Backspace",
+  key: "Enter" | " " | "Backspace" | "Escape",
   opts: { ignoreOwnValue?: boolean; ignoreOwnText?: boolean } = {},
 ): boolean {
   // ignoreOwnValue: 打つ欄(タグの欄など)の値は、人が書いた文字でボタンの名前ではないので、判定から外す。

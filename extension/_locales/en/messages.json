@@ -1874,6 +1874,14 @@
       }
     }
   },
+  "sns_field_no_item": {
+    "message": "Couldn't find the item named in the md in the \"$L$\" list (check that the name matches what the post screen shows; nothing was selected)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
   "sns_field_missing_file": {
     "message": "Couldn't find the image for \"$L$\" (drop the image named in the md together with the md, or add the whole article folder or ZIP)",
     "placeholders": {

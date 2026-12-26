@@ -114,6 +114,7 @@ function settingItems(s: SnsSetting): Item[] {
     case "tags":
     case "switch":
     case "image":
+    case "select":
       return [{ name: name(), selectors: s.selectors }];
     case "choice":
       return [...optional("先に開くボタン", s.reveal), ...Object.entries(s.choices).map(([value, selectors]) => ({ name: name(value), selectors }))];

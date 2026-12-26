@@ -1874,6 +1874,14 @@
       }
     }
   },
+  "sns_field_no_item": {
+    "message": "\"$L$\" 목록에서 md에 쓴 이름의 항목을 찾지 못했습니다(게시 화면에 표시되는 이름과 같은지 확인해 주세요. 아무것도 선택하지 않았습니다)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
   "sns_field_missing_file": {
     "message": "\"$L$\"의 이미지를 찾지 못했습니다(md에 쓴 이미지를 md와 함께 드롭하거나, 글 폴더나 ZIP을 통째로 넣어 주세요)",
     "placeholders": {
