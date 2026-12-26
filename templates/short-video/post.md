@@ -82,6 +82,8 @@ niconico_title: "ニコニコ動画のタイトル"     # 100 字まで
 niconico: |
   ニコニコ動画の説明文。1200 字まで。
   #LastOneClick
+niconico_genre: その他     # 画面の一覧と同じ名前(ゲーム・アニメ・料理・動物 など)
+# niconico_series: シリーズの名前     # ニコニコで作ってあるシリーズの名前
 
 # ===== Instagram =====
 instagram: "Instagram のキャプション #LastOneClick"

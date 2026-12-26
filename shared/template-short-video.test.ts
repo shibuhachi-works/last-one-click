@@ -10,7 +10,7 @@ import { SNS_SERVICES } from "./sns-services.js";
 import { xWeight, X_MAX_WEIGHT } from "./sns-x.js";
 
 // 自分のチャンネルにしか無いもの(再生リストの名前)は、見本のまま試すと「見つかりませんでした」になるので、コメントにしておく
-const COMMENTED_OUT = ["youtube_playlists"];
+const COMMENTED_OUT = ["youtube_playlists", "niconico_series"];
 
 const SAMPLES = [
   { file: "post.md", languages: ["英語", "アラビア語"] },
