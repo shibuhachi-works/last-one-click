@@ -135,8 +135,8 @@ describe("ポップアップが使う言葉の名前", () => {
 
   it("「使い方」のリンクは、言語ごとの紹介ページへ行く", () => {
     assert.match(POPUP_HTML, /<a id="usage-link"[^>]*\sdata-i18n-href="popup_usage_url"/);
-    assert.equal(JA.popup_usage_url.message, "https://shibuhachi.works/last-one-click/");
-    assert.equal(EN.popup_usage_url.message, "https://shibuhachi.works/en/last-one-click/");
+    assert.equal(JA.popup_usage_url.message, "https://shibuhachi.works/go/loc/");
+    assert.equal(EN.popup_usage_url.message, "https://shibuhachi.works/go/loc-en/");
   });
 
   it("コードの t(\"…\")・msg(\"…\") の名前が、どれも表にある(拡張と shared)", () => {
