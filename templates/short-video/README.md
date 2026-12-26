@@ -1,6 +1,6 @@
 # ショート動画の投稿の見本
 
-Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するときの、md ファイルの見本です。[post.md](post.md) をダウンロードして、中身を書き換えて使えます。設定の値とコメントを英語で書いた [post.en.md](post.en.md)(English version)もあります。
+Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・YouTube・Instagram・TikTok・ニコニコ動画(v0.2.8 から)に投稿するときの、md ファイルの見本です。[post.md](post.md) をダウンロードして、中身を書き換えて使えます。設定の値とコメントを英語で書いた [post.en.md](post.en.md)(English version)もあります。
 
 拡張が入れるのは、キャプションなどの文字と、md で選んだ設定だけです。**動画は各サービスの画面で自分で選び、「ポストする」「公開」「シェア」「投稿」も自分で押します。**
 
@@ -76,7 +76,7 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・You
 次の文に、動画の内容を足して渡すと、この見本の形で作ってもらえます。
 
 ```text
-次のショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するための md を、
+次のショート動画を X・Threads・YouTube・Instagram・TikTok・ニコニコ動画に投稿するための md を、
 https://github.com/shibuhachi-works/last-one-click/blob/main/templates/short-video/post.md の形で作ってください。
 - 書き方の決まりは、同じフォルダの README.md のとおり(「#」を含む値は "…" で囲む・文字数の上限を守る)
 - 設定は、変えたいものだけ書く
