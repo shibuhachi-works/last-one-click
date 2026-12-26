@@ -149,8 +149,10 @@ The filling flow, detailed rules for values, and character limits are in [templa
 |---|---|
 | `niconico_title` | The video title (up to 100 characters). The video file name that is filled in first is replaced |
 | `niconico` | The video description (up to 1200 characters). If the field already has text, it stops without erasing it |
+| `niconico_genre` | The genre. One of `entertainment`, `radio`, `music_sound`, `dance`, `animal`, `nature`, `cooking`, `traveling_outdoor`, `vehicle`, `sports`, `society_politics_news`, `technology_craft`, `commentary_lecture`, `anime`, `game`, `other` or `r18`, or the Japanese name shown on the screen |
+| `niconico_series` | The series. Write the name of a series you already made on niconico (it doesn't create one) |
 
-Set the tags, genre, thumbnail and visibility yourself on niconico's screen.
+Set the tags, thumbnail and visibility yourself on niconico's screen.
 
 ### Front matter (note)
 

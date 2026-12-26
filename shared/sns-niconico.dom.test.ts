@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { buildSync } from "esbuild";
 import { chromium, type Browser, type Page } from "playwright";
-import { snsRequests } from "./sns.js";
-import { NICONICO_SERVICE } from "./sns-niconico.js";
+import { snsRequests, snsSettingRequests, type SnsFrontMatterKey } from "./sns.js";
+import { NICONICO_GENRES, NICONICO_SERVICE } from "./sns-niconico.js";
 
 /** 拡張のビルドと同じく esbuild でまとめ、ページに渡す関数の文字を取り出す */
 function sources(): { fill: string; account: string } {
@@ -110,5 +110,103 @@ describe("fillSnsFields: ニコニコ動画 (DOM。#258)", () => {
     await page.setContent(page_());
     const a = await page.evaluate(({ src, spec }) => (new Function(`return (${src})`)() as (s: unknown) => unknown)(spec), { src: src.account, spec: NICONICO_SERVICE.account });
     assert.deepEqual(a, { name: "見本の投稿者", iconUrl: "https://example.com/icon.jpg" });
+  });
+});
+
+// ジャンル・シリーズの欄(MUI の Select)。click では開かず、Enter か mousedown で開く。一覧は body の最後に出て、選ぶか Escape で閉じる。
+// 閉じた一覧が少し残る(本物は薄くなって消える)。本物の MUI でも、手元で同じ結果になることを確かめた(2026-12-27)
+const selects = (series: string[] | null) => `<!doctype html><html><body>
+  <div role="dialog" aria-modal="true">
+    <div><div><label>ジャンルの設定</label></div><div class="sel" data-items='${JSON.stringify(NICONICO_GENRES.map(([n]) => n))}' data-empty="ジャンルを選択..."></div></div>
+    <div><div><label>シリーズの設定</label></div>${series ? `<div class="sel" data-items='${JSON.stringify(series)}' data-empty="シリーズを選択..."></div>` : ""}<button>シリーズの新規作成</button></div>
+    <div><div><label>公開設定</label></div><div class="sel" data-items='["公開","非公開"]' data-empty="公開"></div></div>
+    <button>投稿内容を確認</button>
+  </div>
+  <script>
+    window.clicks = [];
+    document.addEventListener("click", (e) => window.clicks.push(e.target.textContent), true);
+    document.querySelectorAll(".sel").forEach((host, n) => {
+      const box = document.createElement("div");
+      box.setAttribute("role", "combobox"); box.setAttribute("aria-haspopup", "listbox"); box.setAttribute("aria-expanded", "false"); box.tabIndex = 0;
+      box.textContent = host.dataset.empty;
+      host.append(box);
+      box.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        const menu = document.createElement("div");
+        menu.innerHTML = '<ul role="listbox" id="list' + n + '"></ul>';
+        const close = () => { box.setAttribute("aria-expanded", "false"); box.removeAttribute("aria-controls"); menu.firstChild.removeAttribute("id"); setTimeout(() => menu.remove(), 400); };
+        for (const name of [host.dataset.empty, ...JSON.parse(host.dataset.items)]) {
+          const li = document.createElement("li");
+          li.setAttribute("role", "option"); li.textContent = name;
+          li.addEventListener("click", () => { box.textContent = name; close(); });
+          menu.firstChild.append(li);
+        }
+        menu.addEventListener("keydown", (k) => { if (k.key === "Escape") close(); });
+        document.body.append(menu);
+        box.setAttribute("aria-expanded", "true"); box.setAttribute("aria-controls", "list" + n);
+      });
+    });
+  </script>
+</body></html>`;
+
+describe("fillSnsSettings: ニコニコ動画のジャンル・シリーズ (DOM。#258)", () => {
+  let browser: Browser;
+  let page: Page;
+  let script = "";
+
+  before(async () => {
+    script = buildSync({
+      entryPoints: [new URL("../extension/src/sns-settings.ts", import.meta.url).pathname],
+      bundle: true,
+      format: "iife",
+      target: "chrome120",
+      write: false,
+    }).outputFiles[0]!.text;
+    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
+    page = await browser.newPage();
+  });
+  after(async () => {
+    await browser?.close();
+  });
+
+  const fill = async (series: string[] | null, md: Partial<Record<SnsFrontMatterKey, string>>, times = 1) => {
+    await page.setContent(selects(series));
+    await page.addScriptTag({ content: script });
+    const requests = snsSettingRequests(NICONICO_SERVICE, md).map((r) => r.request);
+    let results: unknown;
+    for (let i = 0; i < times; i++) {
+      results = await page.evaluate((r) => (globalThis as unknown as { __lastOneClickSnsSettings: (r: unknown) => Promise<string[]> }).__lastOneClickSnsSettings(r), requests);
+    }
+    return page.evaluate(
+      (results) => ({
+        results,
+        boxes: Array.from(document.querySelectorAll('[role="combobox"]')).map((b) => b.textContent),
+        open: document.querySelectorAll('[aria-expanded="true"]').length,
+        clicks: (window as unknown as { clicks: string[] }).clicks,
+      }),
+      results,
+    );
+  };
+
+  it("md の項目だけを押して選ぶ。もう一度動かしても、選んであるものは押さない", async () => {
+    const r = await fill(["見本のシリーズ", "ほか"], { niconico_genre: "game", niconico_series: "見本のシリーズ" }, 2);
+    assert.deepEqual(r, { results: ["filled", "filled"], boxes: ["ゲーム", "見本のシリーズ", "公開"], open: 0, clicks: ["ゲーム", "見本のシリーズ"] });
+  });
+
+  it("シリーズの名前がジャンルと同じでも、閉じかけのジャンルの一覧ではなく、シリーズの一覧から選ぶ", async () => {
+    const r = await fill(["ゲーム"], { niconico_genre: "料理", niconico_series: "ゲーム" });
+    assert.deepEqual([r.results, r.boxes], [["filled", "filled"], ["料理", "ゲーム", "公開"]]);
+  });
+
+  it("一覧に無い・同じ名前が 2 つある・シリーズを作っていないときは、選ばずに閉じて知らせる", async () => {
+    for (const series of [["ほか"], ["見本", "見本"], null]) {
+      const r = await fill(series, { niconico_series: "見本" });
+      assert.deepEqual([r.results, r.open, r.clicks], [["noItem"], 0, []], String(series));
+    }
+  });
+
+  it("押さない文字の入った名前(「公開」など)のシリーズは、選ばずに閉じる", async () => {
+    const r = await fill(["公開収録"], { niconico_series: "公開収録" });
+    assert.deepEqual([r.results, r.open, r.clicks], [["failed"], 0, []]);
   });
 });

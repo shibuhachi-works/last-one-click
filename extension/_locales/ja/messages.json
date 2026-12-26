@@ -1874,6 +1874,14 @@
       }
     }
   },
+  "sns_field_no_item": {
+    "message": "「$L$」の一覧に、md に書いた名前の項目が見つかりませんでした(投稿画面に出る名前と同じか確かめてください。何も選んでいません)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
+  },
   "sns_field_missing_file": {
     "message": "「$L$」の画像が見つかりませんでした(md に書いた画像を、md と一緒にドロップするか、記事のフォルダ・ZIP ごと入れてください)",
     "placeholders": {

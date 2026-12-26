@@ -5,6 +5,7 @@
 // - もう選ばれているラジオボタン・もう入っているタグは、そのままにする(押さない・重ねない)
 // - 動画の言語(menu)は、プルダウンを開くボタンと md の言語の項目だけを押す
 // - 再生リスト(checklist)は、ダイアログを開くボタン・md の名前のチェックボックス・「完了」だけを押す。チェックを外すことはしない
+// - 一覧から選ぶ欄(select)は、欄を Enter で開き、md の値の項目だけを押す。無ければ Escape で閉じる
 // - 投票(poll)は、投票を開くボタンと「選択肢を追加」だけを押す。選択肢は欄に値を入れ、期間はプルダウンの値を変える(押さない)
 import type { SnsExpand, SnsFieldResult, SnsImageFile, SnsSettingRequest } from "../../../shared/sns";
 import {
@@ -249,6 +250,67 @@ async function fillMenu(req: Extract<SnsSettingRequest, { kind: "menu" }>): Prom
   return "filled";
 }
 
+/** label の文字が rowText のどれかと同じ段の欄。段は、ほかの欄(selectors で当たるもの)を含まない、いちばん外側の親 */
+function findSelects(req: Extract<SnsSettingRequest, { kind: "select" }>): HTMLElement[] {
+  const all = findAll(req.selectors);
+  const want = req.rowText.map(norm);
+  return all.filter((el) => {
+    let row: HTMLElement = el;
+    while (row.parentElement && row.parentElement !== document.body && !all.some((o) => o !== el && row.parentElement!.contains(o))) row = row.parentElement;
+    return Array.from(row.querySelectorAll("label")).some((l) => shown(l) && want.includes(norm(l.textContent ?? "")));
+  });
+}
+
+/**
+ * 押すと一覧が開く欄(role="combobox")から、md の値の項目を 1 つ選ぶ(ニコニコのジャンル・シリーズ)。欄(MUI の Select)は click では開かず、
+ * キーか mousedown で開くので、Enter のキーで開く。一覧は欄の aria-controls が指すものだけを見る(ほかの欄の一覧が閉じきらずに残ることがある)
+ */
+async function fillSelect(req: Extract<SnsSettingRequest, { kind: "select" }>): Promise<SnsFieldResult> {
+  const found = findSelects(req);
+  if (found.length === 0) {
+    // 段の見出しはあるのに欄が無い(ニコニコのシリーズは、1 つも作っていないと「シリーズの新規作成」のボタンだけになる)
+    const want = req.rowText.map(norm);
+    return findAll(["label"]).some((l) => want.includes(norm(l.textContent ?? ""))) ? "noItem" : "notFound";
+  }
+  if (found.length > 1) return "many";
+  const box = found[0]!;
+  const want = req.texts.map(normName);
+  const chosen = () => want.includes(normName(box.textContent ?? ""));
+  if (chosen()) return "filled";
+  if (isDisabled(box)) return "failed";
+  const context = `投稿画面の「${req.label}」`;
+  const isOpen = () => box.getAttribute("aria-expanded") === "true";
+  const list = () => (isOpen() ? document.getElementById(box.getAttribute("aria-controls") ?? "") : null);
+  const items = () => Array.from(list()?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
+  const close = async () => {
+    const l = list();
+    if (l) safeKey((l.querySelector<HTMLElement>('[role="option"]') ?? l), context, "Escape");
+    for (let i = 0; i < 20 && isOpen(); i++) await wait(100);
+  };
+  try {
+    box.scrollIntoView?.({ block: "center" });
+    if (!isOpen()) safeKey(box, context, "Enter");
+    for (let i = 0; i < 20 && items().length === 0; i++) await wait(100);
+    if (items().length === 0) return "failed";
+    const hits = items().filter((o) => want.includes(normName(o.textContent ?? "")) && !isDisabled(o));
+    if (hits.length !== 1) {
+      await close();
+      return "noItem"; // 無い・同じ名前が 2 つ(どちらか分からない)
+    }
+    try {
+      safeClick(hits[0]!, context);
+    } catch {
+      await close(); // 押さない文字に当たった(押していない)
+      return "failed";
+    }
+    // 選ばれて、一覧が閉じるまで待つ(開いたままだと、後ろの欄が押せない)
+    for (let i = 0; i < 20 && (isOpen() || !chosen()); i++) await wait(100);
+    return chosen() ? "filled" : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
 async function fillTags(req: Extract<SnsSettingRequest, { kind: "tags" }>): Promise<SnsFieldResult> {
   const found = findAll(req.selectors);
   if (found.length === 0) return "notFound";
@@ -478,6 +540,7 @@ export function fillSnsSettings(requests: SnsSettingRequest[], expand?: SnsExpan
       else if (req.kind === "switch") results.push(await fillSwitch(req));
       else if (req.kind === "checklist") results.push(await fillChecklist(req));
       else if (req.kind === "image") results.push(await fillImage(req));
+      else if (req.kind === "select") results.push(await fillSelect(req));
       else if (req.kind === "menu") results.push(await fillMenu(req));
       else results.push(await fillChoice(req));
     }
