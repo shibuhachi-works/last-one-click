@@ -6,6 +6,7 @@
 // - 見つからないものは ✗ で知らせの「詳細」に出し、止まらない(「次へ」が見つからなければ、自分で押してから「続ける」を押してもらう)
 import {
   fillSnsFields,
+  onlyUserFixable,
   openHintOf,
   postLabelOf,
   quotedList,
@@ -36,8 +37,8 @@ export type SnsStepsInput = {
   files: Record<string, SnsImageFile>;
 };
 
-/** 知らせを出す。actions があればボタンを出す。kind が info でボタンが無ければ「入れている途中」 */
-export type StepBanner = (text: string, kind: BannerKind, actions?: BannerAction[]) => void;
+/** 知らせを出す。fixable は利用者が直せば済むもの(「不具合を報告」を出さない)。actions があればボタンを出す。kind が info でボタンが無ければ「入れている途中」 */
+export type StepBanner = (text: string, kind: BannerKind, actions?: BannerAction[], fixable?: boolean) => void;
 
 /** 待ち時間(テストで短くする) */
 export type StepTimings = { appearMs: number; advanceMs: number };
@@ -187,13 +188,13 @@ async function step(input: SnsStepsInput, banner: StepBanner, after: SnsScreen |
         ? t("sns_steps_head_ok", [shownLabel(screen), quotedList(filled)])
         : t("sns_steps_head_ng", [shownLabel(screen)]);
   if (screen.last) {
-    banner(`${head}${t("sns_steps_last", [postLabelOf(service)])}${details}`, ok ? "ok" : "error");
+    banner(`${head}${t("sns_steps_last", [postLabelOf(service)])}${details}`, ok ? "ok" : "error", [], onlyUserFixable(results));
     return;
   }
   const from = screen;
   banner(`${head}${t("sns_steps_go_next", [service.name])}${details}`, ok ? "ok" : "warn", [
     { label: t("sns_next"), onClick: () => goNext(input, banner, service, steps, from, timings, run) },
-  ]);
+  ], onlyUserFixable(results));
 }
 
 /** 画面の「次へ」を safeClick で押して、次の段の項目を入れる。「次へ」が 1 つに決まらなければ押さず、自分で押してもらう */

@@ -145,12 +145,12 @@ async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
     return r?.result;
   };
   const title = `Last One Click for ${service.name}`;
-  const banner = (text: string, kind: "info" | "ok" | "error") =>
+  const banner = (text: string, kind: "info" | "ok" | "error", fixable = false) =>
     exec({
-      func: (t: string, k: string, ti: string, c: string, f: boolean) =>
-        (globalThis as unknown as { __lastOneClickSnsBanner?: (t: string, k: string, ti: string, c: string, f: boolean) => void }).__lastOneClickSnsBanner?.(t, k, ti, c, f),
+      func: (t: string, k: string, ti: string, c: string, f: boolean, x: boolean) =>
+        (globalThis as unknown as { __lastOneClickSnsBanner?: (t: string, k: string, ti: string, c: string, f: boolean, x: boolean) => void }).__lastOneClickSnsBanner?.(t, k, ti, c, f, x),
       // 入れ終えた知らせを、投稿のボタンに重ならないようにたたんで出すサービスがある(Threads)
-      args: [text, kind, title, service.color, kind === "ok" && !!service.resultCollapsed],
+      args: [text, kind, title, service.color, kind === "ok" && !!service.resultCollapsed, fixable],
     });
   try {
     // ページで入れている途中なら、知らせに触らずにポップアップで断る(知らせの「次へ」などを消さないため)
@@ -163,11 +163,11 @@ async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
   }
   snsFilling.add(tabId);
   // YouTube の「詳細」に入れたあとは、アップロードのダイアログなら知らせに「次へ」を付ける(押されたら、ページの中で画面を 1 段ずつ進める)
-  const youtubeSteps = (text: string, kind: "ok" | "error", steps: unknown) =>
+  const youtubeSteps = (text: string, kind: "ok" | "error", steps: unknown, fixable: boolean) =>
     exec({
-      func: (t: string, k: string, ti: string, c: string, p: unknown) =>
-        (globalThis as unknown as { __lastOneClickYoutubeSteps?: (t: string, k: string, ti: string, c: string, p: unknown) => void }).__lastOneClickYoutubeSteps?.(t, k, ti, c, p),
-      args: [text, kind, title, service.color, steps],
+      func: (t: string, k: string, ti: string, c: string, p: unknown, x: boolean) =>
+        (globalThis as unknown as { __lastOneClickYoutubeSteps?: (t: string, k: string, ti: string, c: string, p: unknown, x: boolean) => void }).__lastOneClickYoutubeSteps?.(t, k, ti, c, p, x),
+      args: [text, kind, title, service.color, steps, fixable],
     });
   // YouTube の「言語」の画面で 1 つ入れたあとは、人が「更新」「公開」を押したら、ページの中で続けて次を入れる
   const youtubeList = (text: string, kind: "ok" | "error", input: unknown) =>
@@ -183,8 +183,8 @@ async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
         ? out.youtubeList
           ? youtubeList(out.text, out.kind, out.youtubeList)
           : out.youtubeSteps
-            ? youtubeSteps(out.text, out.kind, out.youtubeSteps)
-            : banner(out.text, out.kind)
+            ? youtubeSteps(out.text, out.kind, out.youtubeSteps, !!out.fixable)
+            : banner(out.text, out.kind, !!out.fixable)
         : undefined,
     )
     .catch((e) => console.warn("SNS の知らせを出せませんでした", e))

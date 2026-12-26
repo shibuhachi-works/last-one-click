@@ -17,6 +17,12 @@ body:
         例: 「note の下書きを作成」を押したら、本文の画像のところで止まった。gif の画像が入らず、目印が残った
     validations:
       required: true
+  - type: input
+    id: service
+    attributes:
+      label: 入れる先のサービス
+      description: 拡張の知らせの「不具合を報告」から開いたときは、もう入っています
+      placeholder: 例 note・X・Threads・YouTube・Instagram・TikTok
   - type: dropdown
     id: step
     attributes:
@@ -30,6 +36,9 @@ body:
         - 埋め込み
         - 見出し画像
         - 公開設定(ハッシュタグ・マガジン)
+        - "SNS の投稿画面: 文・タイトル・説明の欄"
+        - "SNS の投稿画面: 設定・画像・字幕"
+        - "SNS の投稿画面: 知らせの「次へ」で画面を進めるところ"
         - そのほか・分からない
     validations:
       required: true
@@ -59,9 +68,10 @@ body:
     attributes:
       label: 診断の結果(あれば)
       description: |
-        note の画面が変わって動かなくなったときに、何が変わったかを調べるのに使います。
+        note や SNS の画面が変わって動かなくなったときに、何が変わったかを調べるのに使います。
         note のエディタを開いたタブで、拡張の画面の「拡張機能の設定」→「診断(動かないとき)」→「DOM 情報を取得」を押し、「コピー」したものを貼ってください。
-        診断の結果には、記事のタイトルや本文の文字は入りません(書ける欄は文字の長さだけを出します)。それでも貼る前に、記事の文字や個人の情報が入っていないかを見てください
+        SNS(X・Threads・YouTube・Instagram・TikTok)の投稿画面でも取れます。投稿画面のタブで、ツールバーのアイコンから拡張の画面を開いて、同じボタンを押してください(「ウィンドウで開く」の画面では取れません)。
+        診断の結果には、記事のタイトルや本文、投稿の文の文字は入りません(書ける欄は文字の長さだけを出します)。それでも貼る前に、記事の文字や個人の情報が入っていないかを見てください
       render: text
   - type: checkboxes
     id: privacy

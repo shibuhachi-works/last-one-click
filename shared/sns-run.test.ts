@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { attachFiles, runSnsFill as runSnsFillOrNull, snsPageBusyError, snsUiLanguageError, type SnsExec, type SnsInject, type SnsPlan } from "../extension/src/lib/sns-run.js";
-import { fillSnsFields, syncDraftText, type SnsImageFile } from "./sns.js";
+import { fillSnsFields, onlyUserFixable, syncDraftText, type SnsImageFile } from "./sns.js";
 import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS } from "./sns-youtube-subtitles.js";
 import { readYoutubeTranslationLanguage } from "./sns-youtube-translations.js";
 import { readYoutubeStepsBusy, readYoutubeUploadStep } from "./sns-youtube-steps.js";
@@ -451,5 +451,23 @@ describe("runSnsFill: 表示言語が日本語・英語以外の画面(#351)", (
     }), null);
     assert.equal(await snsUiLanguageError("x", async () => undefined), null);
     assert.equal(await snsUiLanguageError("x", async () => "es"), LANG_ERROR);
+  });
+});
+
+describe("runSnsFill: 利用者が直せば済むもの(「不具合を報告」を出さない)", () => {
+  it("表示言語・md に無い言語は fixable にし、画面の要素が見つからないものはしない", async () => {
+    const plan = (over: Partial<SnsPlan>): SnsPlan => ({ tabId: 1, serviceId: "youtube", texts: { youtube_title: "題" }, files: {}, ...over });
+    assert.equal((await runSnsFill(plan({}), fakeTab({ lang: "es" }).exec)).fixable, true);
+    assert.equal((await runSnsFill(plan({}), fakeTab({ dialogLanguage: "英語" }).exec)).fixable, true);
+    const file = { name: "a.en.srt", type: "", dataUrl: "data:,x" } as unknown as SnsImageFile;
+    const missing = await runSnsFill(plan({ subtitles: { 英語: "a.en.srt" }, files: { "a.en.srt": file } }), fakeTab({ subtitleLanguage: "英語", subtitle: "notFound" }).exec);
+    assert.equal(missing.kind, "error");
+    assert.equal(missing.fixable, undefined);
+  });
+
+  it("入らなかったものが、どれも利用者が直せば済むときだけ", () => {
+    assert.equal(onlyUserFixable(["filled", "notEmpty", "missingFile"]), true);
+    assert.equal(onlyUserFixable(["notEmpty", "notFound"]), false);
+    assert.equal(onlyUserFixable(["filled"]), false);
   });
 });

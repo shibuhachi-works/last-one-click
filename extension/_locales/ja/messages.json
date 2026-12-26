@@ -1210,6 +1210,9 @@
   "page_details_close": {
     "message": "詳細を閉じる"
   },
+  "page_report": {
+    "message": "不具合を報告"
+  },
   "page_error": {
     "message": "エラー: $MSG$",
     "placeholders": {

@@ -1210,6 +1210,9 @@
   "page_details_close": {
     "message": "자세히 숨기기"
   },
+  "page_report": {
+    "message": "문제 신고"
+  },
   "page_error": {
     "message": "오류: $MSG$",
     "placeholders": {

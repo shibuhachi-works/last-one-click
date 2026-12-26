@@ -106,7 +106,7 @@ async function main() {
   const { selectors: S, source } = await requestSelectors();
 
   if (new RegExp(S.loginUrlPattern).test(location.href)) {
-    banner(t("page_not_logged_in"), "error");
+    banner(t("page_not_logged_in"), "error", [], null, true);
     return;
   }
 
@@ -126,7 +126,7 @@ async function main() {
     checkedAccount = await readAccount(S);
     const check = checkNoteAccount(article.noteAccount, checkedAccount);
     if (check.kind === "mismatch") {
-      banner(`⚠️ ${noteAccountMismatchMessage(check)}`, "error");
+      banner(`⚠️ ${noteAccountMismatchMessage(check)}`, "error", [], null, true);
       return;
     }
     if (check.kind === "unknown") results.push(`${accountStep()} ⚠️ ${noteAccountUnknownMessage(check)}`);
@@ -231,12 +231,12 @@ const leftoverStep = () => t("page_step_leftover");
 async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HTMLElement, results: string[], account: CurrentUser | null, source: string) {
   const open = articleKey(location.pathname);
   if (open !== article.rewriteKey) {
-    banner(t("page_rw_other_article"), "error");
+    banner(t("page_rw_other_article"), "error", [], null, true);
     return;
   }
   const problem = noteUrlProblem(checkNoteUrl(article.noteUrl, open));
   if (problem) {
-    banner(`⚠️ ${problem}`, "error");
+    banner(`⚠️ ${problem}`, "error", [], null, true);
     return;
   }
 
@@ -316,11 +316,14 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
   // 有料ラインが動いただけ(ほかは全部入った)なら、失敗ではなく「あと 1 つの手順」として出す。
   // 「一部は書き換えられませんでした」と ✗ では、書き換えに失敗したと受け取られた(実機)
   const lineOnly = !!(lineError?.redraw && lineAnchor && !leftover && !otherFailed);
+  // 途中で別の記事に移ったときの失敗は、開き直せば済むので「不具合を報告」を出さない
+  const reportable = leftover || (otherFailed && !moved);
   const prior: RewritePrior = {
     results,
     skippedText,
     leftover,
     otherFailed,
+    reportable,
     lineTodo: lineOnly ? t("page_rw_line_todo", [lineError!.where]) : undefined,
   };
   const actions =
@@ -331,6 +334,7 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
       "warn",
       actions,
       account ?? (await readAccount(S)),
+      true, // 失敗ではなく、あと 1 つの手順
     );
     return;
   }
@@ -349,6 +353,7 @@ async function rewriteArticle(S: Selectors, article: ArticlePayload, titleEl: HT
     leftover ? "error" : failed || moved || lineAtTop ? "warn" : "ok",
     actions,
     account ?? (await readAccount(S)),
+    !reportable && !(lineError && !moved),
   );
 }
 
@@ -362,6 +367,8 @@ type RewritePrior = {
   leftover: boolean;
   /** 有料ライン以外に失敗した工程がある、または別の記事に移った */
   otherFailed: boolean;
+  /** 有料ラインのほかに、不具合かもしれない失敗がある(「不具合を報告」を出す) */
+  reportable: boolean;
   /** 有料ラインが動いただけのとき、「有料ライン ✗ …」の行の代わりに出す文(失敗に見せないため)。それ以外は undefined */
   lineTodo?: string;
 };
@@ -384,13 +391,13 @@ async function runRewritePaywallLine(S: Selectors, anchor: string, keyRef: Artic
   // 前の本文が残っているときは、何を出しても先頭で止める(#296)
   const leftoverHead = prior.leftover ? `${t("page_rw_leftover")}\n\n` : "";
   if (!isSameArticle(keyRef.key, articleKey(location.pathname))) {
-    banner(t("page_other_article_back"), "warn", again, account);
+    banner(t("page_other_article_back"), "warn", again, account, true);
     return;
   }
   const P = S.publishSettings;
   // 公開設定の画面(「有料エリア設定」のボタンがある)か、有料エリア設定の画面が開いているときだけ引く
   if (!document.querySelector(P.paywallContainer) && !findByText("button", P.paidAreaButtonText)) {
-    banner(leftoverHead + priorText(t("page_rw_line_need_screen")), prior.leftover ? "error" : "warn", again, account);
+    banner(leftoverHead + priorText(t("page_rw_line_need_screen")), prior.leftover ? "error" : "warn", again, account, !prior.reportable);
     return;
   }
   banner(t("page_drawing_line"));
@@ -402,7 +409,7 @@ async function runRewritePaywallLine(S: Selectors, anchor: string, keyRef: Artic
     prior = { ...prior, results: prior.results.map((r) => (r.startsWith(`${t("page_step_rw_paywall")} ✗`) ? lineResults[0] : r)) };
     const head = prior.leftover || prior.otherFailed ? t("page_rw_line_redrawn") : t("page_rw_line_done");
     const rest = prior.leftover ? "" : prior.otherFailed ? `\n${t("page_rw_partial")}` : "";
-    banner(leftoverHead + priorText(head + rest), prior.leftover ? "error" : prior.otherFailed ? "warn" : "ok", [], account);
+    banner(leftoverHead + priorText(head + rest), prior.leftover ? "error" : prior.otherFailed ? "warn" : "ok", [], account, !prior.reportable);
     return;
   }
   banner(leftoverHead + priorText(`${t("page_rw_line_failed")}\n${lineResults.join("\n")}`), prior.leftover ? "error" : "warn", again, account);
@@ -444,6 +451,8 @@ async function runPublishSettings(S: Selectors, article: ArticlePayload, before:
       `${t("page_other_article_back")}\n\n${before.join("\n")}`,
       "warn",
       [{ label: t("page_retry"), onClick: () => runPublishSettings(S, article, before, keyRef) }],
+      null,
+      true,
     );
     return;
   }
@@ -521,9 +530,8 @@ async function showPublishResults(S: Selectors, article: ArticlePayload, before:
 async function runPaywallLine(S: Selectors, article: ArticlePayload, before: string[], keyRef: ArticleKeyRef, publishResults: string[], anchor: string) {
   // 公開設定を入れたときと別の記事が開いていたら引かない
   if (!isSameArticle(keyRef.key, articleKey(location.pathname))) {
-    banner(`${t("page_other_article_retry")}\n\n${publishResults.join("\n")}`, "warn", [
-      { label: t("page_retry"), onClick: () => runPublishSettings(S, article, before, keyRef) },
-    ]);
+    const retry = { label: t("page_retry"), onClick: () => runPublishSettings(S, article, before, keyRef) };
+    banner(`${t("page_other_article_retry")}\n\n${publishResults.join("\n")}`, "warn", [retry], null, true);
     return;
   }
   banner(t("page_drawing_line"));

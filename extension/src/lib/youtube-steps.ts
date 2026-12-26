@@ -387,7 +387,7 @@ async function chooseLanguage(picker: HTMLElement, language: string): Promise<{ 
 }
 
 /** 知らせを出すのに要るもの(sns-settings.ts が渡す) */
-export type StepBannerOptions = Pick<PageBannerOptions, "id" | "title" | "wait" | "accent">;
+export type StepBannerOptions = Pick<PageBannerOptions, "id" | "title" | "wait" | "accent" | "reportService">;
 
 /** 「動画の要素」の進み具合(ページの中にだけ持つ) */
 type Flow = {
@@ -428,8 +428,8 @@ async function exclusive(flow: Flow, fn: () => Promise<void>) {
   }
 }
 
-function show(flow: Flow, text: string, kind: BannerKind, actions: BannerAction[] = [], collapsed = false) {
-  showPageBanner(text, kind, { ...flow.opts, actions, collapsed });
+function show(flow: Flow, text: string, kind: BannerKind, actions: BannerAction[] = [], { collapsed = false, fixable = false } = {}) {
+  showPageBanner(text, kind, { ...flow.opts, actions, collapsed, fixable });
 }
 
 const kindOf = (lines: string[]): BannerKind => (lines.some((l) => l.startsWith("✗")) ? "error" : lines.some((l) => l.startsWith("⚠")) ? "warn" : "ok");
@@ -477,12 +477,12 @@ function report(flow: Flow, where: string, lines: string[]) {
 async function goNext(flow: Flow) {
   // 表示言語が日本語・英語以外に変わっていたら、画面の「次へ」も押さずに止める(#351。sns-run.ts の確かめと同じ)
   if (!snsUiLanguageSupported(readPageLang())) {
-    show(flow, `${t("sns_ui_lang_unsupported")}${t("sns_ui_lang_youtube_hint")}`, "error", actionsFor(flow));
+    show(flow, `${t("sns_ui_lang_unsupported")}${t("sns_ui_lang_youtube_hint")}`, "error", actionsFor(flow), { fixable: true });
     return;
   }
   const open = subtitleUiOpen();
   if (open) {
-    show(flow, t("yt_open_then_next", [open]), "warn", actionsFor(flow));
+    show(flow, t("yt_open_then_next", [open]), "warn", actionsFor(flow), { fixable: true });
     return;
   }
   // 知らせを出したあと、人が画面の「次へ」で先に進めていれば、画面の「次へ」は押さずに今の段を扱う(段を飛ばさないように)
@@ -507,7 +507,7 @@ async function arrive(flow: Flow, step: YoutubeUploadStep | "unknown", pressed =
   }
   if (step === "visibility") {
     // 最後の段。「次へ」は出さず、「保存」「公開」は押さない。知らせが画面の「保存」に重なるので、最初からたたんで出す
-    show(flow, t("yt_visibility"), "ok", [], true);
+    show(flow, t("yt_visibility"), "ok", [], { collapsed: true });
     return;
   }
   const where = step === "unknown" ? t("yt_step_unknown") : t("yt_step_is", [stepLabel(step)]);
@@ -518,7 +518,7 @@ async function arrive(flow: Flow, step: YoutubeUploadStep | "unknown", pressed =
  * 「詳細」に入れ終えた結果を出す。アップロードのダイアログの「詳細」(か「動画の要素」「チェック」)なら、知らせに「次へ」を付ける。
  * ダイアログでなければ(動画の編集の画面など)、ふつうの知らせだけを出す
  */
-export function showYoutubeSteps(text: string, kind: BannerKind, opts: StepBannerOptions, plan: YoutubeStepPlan) {
+export function showYoutubeSteps(text: string, kind: BannerKind, opts: StepBannerOptions, plan: YoutubeStepPlan, fixable = false) {
   const flow: Flow = { opts, plan, related: readYoutubeRelated(plan.related), relatedDone: false, subtitleDone: false, run: 0, at: "unknown" };
   const st = state();
   // 入れている途中なら、その知らせを残す(sns-run.ts が先に断るので、ふつうは来ない)
@@ -526,7 +526,7 @@ export function showYoutubeSteps(text: string, kind: BannerKind, opts: StepBanne
   flow.run = ++st.run;
   const step = readYoutubeUploadStep(YOUTUBE_STEP_SPEC);
   if (step === null || step === "visibility" || findAll(YOUTUBE_STEP_SPEC.next).length === 0) {
-    show(flow, text, kind);
+    show(flow, text, kind, [], { fixable });
     return;
   }
   // もう「動画の要素」の画面なら、そこで関連動画・字幕を入れる(「次へ」で飛ばさないように)
@@ -541,5 +541,5 @@ export function showYoutubeSteps(text: string, kind: BannerKind, opts: StepBanne
     : t("yt_hint_go_next");
   const sep = text.indexOf("\n\n");
   const out = sep < 0 ? `${text}\n${hint}` : `${text.slice(0, sep)}\n${hint}${text.slice(sep)}`;
-  show(flow, out, kind, actionsFor(flow));
+  show(flow, out, kind, actionsFor(flow), { fixable });
 }
