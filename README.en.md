@@ -13,7 +13,7 @@ English | [日本語](README.md) | [한국어](README.ko.md)
 - **Introduction page**: [shibuhachi.works/en/last-one-click/](https://shibuhachi.works/en/last-one-click/)
 - **Video and article (Japanese)**: [How-to video on YouTube](https://www.youtube.com/watch?v=gB_9mtI3LsU) (74 seconds, with audio) and [an article on note](https://note.com/shibuhachi/n/n9c41926f2a3a)
 
-The popup, and the notices shown at the bottom right of note and the social media post screens, are in English when your browser's display language is not Japanese. When it is Korean, they are in Korean (from v0.2.6).
+The popup, and the notices shown at the bottom right of note and the social media post screens, are in English when your browser's display language is not Japanese. When it is Korean, they are in Korean.
 
 ## How it works
 
@@ -39,7 +39,7 @@ You can fill each social service's post screen with the captions and settings wr
 3. **Press "Create (service name) draft"**: Check the signed-in account before pressing it. The popup closes, and it stops after the md's text is filled into the fields of the post screen. What was and wasn't filled in is shown in the notice at the bottom right of the post screen.
 4. **Press the post button yourself** ("Post", "Share", "Publish" and so on)
 
-To fill in the next service, press the icon again on that service's post screen. The md, thumbnail and subtitles you loaded before are still there (from v0.2.6). They are cleared after 3 hours or when you close the browser. To switch to another video, drop its md or press "Clear".
+To fill in the next service, press the icon again on that service's post screen. The md, thumbnail and subtitles you loaded before are still there. They are cleared after 3 hours or when you close the browser. To switch to another video, drop its md or press "Clear".
 
 It fills a social service only when you press the icon and open the popup on that service's post screen tab. The sites the extension can read and write (its permissions) were not increased for social media.
 Each service's fields and what was checked on real screens are in [extension/README.en.md](extension/README.en.md); how to write the md is in [templates/short-video/README.md](templates/short-video/README.md) (Japanese).
