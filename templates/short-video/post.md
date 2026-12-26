@@ -74,6 +74,12 @@ tiktok_age_restriction: no              # 視聴者制限(18 歳以上)
 tiktok_disclose: no                     # 投稿コンテンツを開示(ブランド・商品・サービスの宣伝)
 tiktok_your_brand: no                   # 開示をオンにすると出る「あなたのブランド」(tiktok_disclose: yes と一緒に書く)
 
+# ===== ニコニコ動画(v0.2.8 から) =====
+niconico_title: "ニコニコ動画のタイトル"     # 100 字まで
+niconico: |
+  ニコニコ動画の説明文。1200 字まで。
+  #LastOneClick
+
 # ===== Instagram =====
 instagram: "Instagram のキャプション #LastOneClick"
 

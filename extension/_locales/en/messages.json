@@ -386,7 +386,7 @@
     "message": "Diagnostics (when it doesn't work)"
   },
   "popup_diagnose_hint": {
-    "message": "Press it on a note editor tab, or on the post screen of X, Threads, YouTube, Instagram or TikTok, to copy a list of the page's parts.\nIt leaves out your article and post text and sign-in details.\nSocial post screens can be checked only when you open this from the toolbar icon."
+    "message": "Press it on a note editor tab, or on the post screen of X, Threads, YouTube, Instagram, TikTok or niconico, to copy a list of the page's parts.\nIt leaves out your article and post text and sign-in details.\nSocial post screens can be checked only when you open this from the toolbar icon."
   },
   "popup_diagnose_button": {
     "message": "Get DOM info"

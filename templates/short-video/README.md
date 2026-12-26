@@ -1,6 +1,6 @@
 # ショート動画の投稿の見本
 
-Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するときの、md ファイルの見本です。[post.md](post.md) をダウンロードして、中身を書き換えて使えます。設定の値とコメントを英語で書いた [post.en.md](post.en.md)(English version)もあります。
+Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・YouTube・Instagram・TikTok・ニコニコ動画(v0.2.8 から)に投稿するときの、md ファイルの見本です。[post.md](post.md) をダウンロードして、中身を書き換えて使えます。設定の値とコメントを英語で書いた [post.en.md](post.en.md)(English version)もあります。
 
 拡張が入れるのは、キャプションなどの文字と、md で選んだ設定だけです。**動画は各サービスの画面で自分で選び、「ポストする」「公開」「シェア」「投稿」も自分で押します。**
 
@@ -12,11 +12,12 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・You
    - YouTube:YouTube Studio で動画をアップロードして出る「詳細」の画面(「すべて表示」がたたまれていれば、拡張が開く)
    - Instagram:「作成」で動画を選び、キャプションの画面まで進める
    - TikTok:TikTok Studio の「アップロード」の画面(「さらに表示」がたたまれていれば、拡張が開く)
+   - ニコニコ動画(v0.2.8 から):ニコニコガレージの「動画投稿」で動画を選んで出る「動画情報を入力」の画面
 2. そのタブで、ツールバーの Last One Click のアイコンを押す(「ウィンドウで開く」で開いた画面では使えない)
 3. md をドロップし、「(サービス名) の下書きを作成」を押す(ポップアップの上の「入れる先」は、開いているタブから自動で選ばれる)
 4. 中身を確かめてから、投稿のボタンを自分で押す
 
-1 本の md で 5 つのサービスに使えます。サービスごとに、その画面で 2〜4 をくり返します。
+1 本の md で、上のどのサービスにも使えます。サービスごとに、その画面で 2〜4 をくり返します。
 
 ### YouTube の、ほかの言語のタイトルと説明
 
@@ -60,20 +61,22 @@ Last One Click(Chrome 拡張)で、同じショート動画を X・Threads・You
 | `youtube` | 5000 字 |
 | `instagram` | 2200 字 |
 | `tiktok` | 4000 字 |
+| `niconico_title` | 100 字 |
+| `niconico` | 1200 字 |
 | `youtube_translations` の `title` | 100 字 |
 | `youtube_translations` の `description` | 5000 字 |
 
 ### 欄にもう文字があるとき
 
-- X・Threads・YouTube の説明・Instagram:消さずに止める(欄を空にしてから押し直す)
-- YouTube のタイトル・TikTok:サービスが先に入れた動画のファイル名を、md の文に入れ替える
+- X・Threads・YouTube の説明・Instagram・ニコニコ動画の説明文:消さずに止める(欄を空にしてから押し直す)
+- YouTube のタイトル・TikTok・ニコニコ動画のタイトル:サービスが先に入れた動画のファイル名を、md の文に入れ替える
 
 ## AI に作ってもらうとき
 
 次の文に、動画の内容を足して渡すと、この見本の形で作ってもらえます。
 
 ```text
-次のショート動画を X・Threads・YouTube・Instagram・TikTok に投稿するための md を、
+次のショート動画を X・Threads・YouTube・Instagram・TikTok・ニコニコ動画に投稿するための md を、
 https://github.com/shibuhachi-works/last-one-click/blob/main/templates/short-video/post.md の形で作ってください。
 - 書き方の決まりは、同じフォルダの README.md のとおり(「#」を含む値は "…" で囲む・文字数の上限を守る)
 - 設定は、変えたいものだけ書く

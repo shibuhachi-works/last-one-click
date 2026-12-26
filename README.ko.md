@@ -100,6 +100,7 @@ tiktok: TikTok용 캡션
 | YouTube | `youtube_title`·`youtube`(제목과 설명), `youtube_tags`, `youtube_kids`, `youtube_age_restriction`, `youtube_paid_promotion`, `youtube_ai`, `youtube_remix`, `youtube_playlists`, `youtube_language`(예: `ko`), `youtube_thumbnail`, `youtube_subtitles_<언어 코드>`, `youtube_related`, `youtube_translations` |
 | Instagram | `instagram`(캡션), `instagram_ratio`, `instagram_cover`, `instagram_ai_label`, `instagram_hide_likes`, `instagram_comments_off` |
 | TikTok | `tiktok`(캡션), `tiktok_allow_comments`, `tiktok_allow_reuse`, `tiktok_allow_remix`, `tiktok_ai_label`, `tiktok_age_restriction`, `tiktok_disclose`, `tiktok_your_brand` |
+| niconico(v0.2.8부터) | `niconico_title`(제목. 100자까지), `niconico`(설명. 1200자까지) |
 
 항목별 자세한 규칙은 [README.en.md](README.en.md#front-matter-social-media-posts-chrome-extension)(영어)를 봐 주세요.
 

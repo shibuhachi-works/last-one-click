@@ -74,6 +74,12 @@ tiktok_age_restriction: no                # Restrict to viewers over 18
 tiktok_disclose: no                       # Disclose post content (promoting a brand, product or service)
 tiktok_your_brand: no                     # "Your brand", shown when disclose is on (write it with tiktok_disclose: yes)
 
+# ===== niconico (from v0.2.8) =====
+niconico_title: "niconico video title"     # up to 100 characters
+niconico: |
+  niconico video description. Up to 1200 characters.
+  #LastOneClick
+
 # ===== Instagram =====
 instagram: "Instagram caption #LastOneClick"
 

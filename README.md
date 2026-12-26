@@ -153,6 +153,15 @@ thumbnail: ./thumbnail.png  # 省略可(1280x670 推奨)
 | `tiktok` | TikTok Studio のキャプション。TikTok が先に入れる動画のファイル名は入れ替える |
 | `tiktok_allow_comments`・`tiktok_allow_reuse`・`tiktok_allow_remix`・`tiktok_ai_label`・`tiktok_age_restriction`・`tiktok_disclose`・`tiktok_your_brand` | 「さらに表示」の中の設定。今と違うものだけを押す。`tiktok_your_brand` は `tiktok_disclose: yes` と一緒に書く |
 
+#### ニコニコ動画(v0.2.8 から)
+
+| 項目 | 説明 |
+|---|---|
+| `niconico_title` | 動画タイトル(上限 100 字)。先に入っている動画のファイル名は入れ替える |
+| `niconico` | 動画説明文(上限 1200 字)。欄にもう文字があれば消さずに止める |
+
+タグ・ジャンル・サムネイル・公開設定は、ニコニコの画面で自分で入れます。
+
 ### 本文で使える記法
 
 Markdown(GFM)を、note のエディタが受け付ける形に変えて貼ります。実機で確かめたものには「確認済み」と付けています。

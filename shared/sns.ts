@@ -45,6 +45,9 @@ export const SNS_FRONT_MATTER_KEYS = [
   "tiktok_age_restriction",
   "tiktok_disclose",
   "tiktok_your_brand",
+  // ニコニコ動画の動画タイトルと動画説明文(shared/sns-niconico.ts)
+  "niconico_title",
+  "niconico",
 ] as const;
 export type SnsFrontMatterKey = (typeof SNS_FRONT_MATTER_KEYS)[number];
 

@@ -143,6 +143,15 @@ The filling flow, detailed rules for values, and character limits are in [templa
 | `tiktok` | The caption in TikTok Studio. The video file name that TikTok fills in first is replaced |
 | `tiktok_allow_comments`, `tiktok_allow_reuse`, `tiktok_allow_remix`, `tiktok_ai_label`, `tiktok_age_restriction`, `tiktok_disclose`, `tiktok_your_brand` | Settings under "Show more". Only the ones that differ from the current state are pressed. Write `tiktok_your_brand` together with `tiktok_disclose: yes` |
 
+#### niconico (from v0.2.8)
+
+| Key | Description |
+|---|---|
+| `niconico_title` | The video title (up to 100 characters). The video file name that is filled in first is replaced |
+| `niconico` | The video description (up to 1200 characters). If the field already has text, it stops without erasing it |
+
+Set the tags, genre, thumbnail and visibility yourself on niconico's screen.
+
 ### Front matter (note)
 
 ```markdown

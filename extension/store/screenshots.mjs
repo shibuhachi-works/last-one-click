@@ -20,7 +20,7 @@ const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { e
 mkdirSync(dir, { recursive: true });
 
 // 「入れる先」の並び(popup.js が作る。ここでは同じ並びを直接入れる。note を選んだ状態。並びは shared/sns-services.ts と同じ)
-const DESTS = ["note", "X", "Threads", "YouTube", "Instagram", "TikTok"];
+const DESTS = ["note", "X", "Threads", "YouTube", "Instagram", "TikTok", "ニコニコ動画"];
 const PICKER = '<div id="dest-picker" class="dest-picker" role="group" aria-label="入れる先" data-i18n-aria-label="popup_dest_head"></div>';
 function popupHtml() {
   const html = readFileSync(path.join(dist, "popup.html"), "utf8").replace('<script src="popup.js"></script>', "").replace(">v</button>", `>v${VERSION}</button>`);
@@ -75,7 +75,7 @@ function popupHtml() {
     }
     const picked = document.querySelector("#picked");
     picked.hidden = false;
-    picked.textContent = "受け取り済み: md ファイル: 2026-10-28-weekly-note.md / 見出し画像: thumbnail.png / 本文の画像: 2 枚";
+    picked.textContent = "受け取り済み: md ファイル: weekly-note.md / 本文の画像: 2 枚";
     const opts = document.querySelector("#article-options-on");
     if (opts) opts.textContent = "(目次)";
     // 記事の最後のリンクとハッシュタグのチェックは、既定でチェックあり
