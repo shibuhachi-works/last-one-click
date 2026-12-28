@@ -24,9 +24,9 @@ export const SNS_BANNER_ID = "last-one-click-sns-banner";
 
 const SNS_WAIT = t("sns_wait");
 
-/** SNS の知らせに共通のもの。「不具合を報告」に入れるサービスの名前は、一覧(SNS_SERVICES)にあるものだけ */
+/** SNS の知らせに共通のもの。「不具合を報告」に入れるサービスの名前は、一覧(SNS_SERVICES)にあるものだけ(unlisted のものは付けない) */
 function bannerOptions(title: string, accent: string | undefined): Pick<PageBannerOptions, "id" | "title" | "wait" | "accent" | "reportService"> {
-  return { id: SNS_BANNER_ID, title, accent, wait: SNS_WAIT, reportService: SNS_SERVICES.find((s) => title === `Last One Click for ${s.name}`)?.name };
+  return { id: SNS_BANNER_ID, title, accent, wait: SNS_WAIT, reportService: SNS_SERVICES.find((s) => !s.unlisted && title === `Last One Click for ${s.name}`)?.name };
 }
 
 /** fixable: 利用者が直せば済む知らせ(「不具合を報告」を出さない)。collapsed: 最初からたたんで出す(入れ終えた知らせが投稿のボタンに重なるサービス。SnsService.resultCollapsed) */

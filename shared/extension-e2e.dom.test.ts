@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { EXTRA_POST_SERVICE } from "./sns-extra-post.js";
 import { chromium, type BrowserContext, type Page, type Route, type Worker } from "playwright";
 import { collectClickLabels } from "./click-labels.js";
 import { makeZip } from "./zip-fixture.test.js";
@@ -276,6 +277,29 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     assert.match((await popup.locator("#fields-summary").textContent()) ?? "", /タイトルテスト/);
     assert.deepEqual(errors, []);
     await popup.close();
+  });
+
+  it("入れる先の並び: 普段は出さないサービス(unlisted)は、今のタブがその投稿の画面のときだけ並ぶ。同じホストのほかの画面では note のまま", async () => {
+    for (const [path, shown] of [["/tweet/all?hideReply=false", true], ["/mypage/home", false]] as const) {
+      const popup = await context.newPage();
+      await popup.addInitScript((url) => {
+        type Tabs = { query: (q: Record<string, unknown>) => Promise<unknown[]> };
+        const tabs = (globalThis as unknown as { chrome: { tabs: Tabs } }).chrome.tabs;
+        const query = tabs.query.bind(tabs);
+        tabs.query = async (q) => (q.active && q.currentWindow && !q.url ? [{ id: 987654, url }] : query(q));
+      }, `https://${EXTRA_POST_SERVICE.hosts[0]}${path}`);
+      await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+      await popup.locator('#dest-picker button[aria-pressed="true"]').waitFor();
+      if (shown) await popup.locator("#sns-fill").waitFor({ state: "visible" });
+      assert.deepEqual(await pressedDest(popup), [shown ? EXTRA_POST_SERVICE.name : "note"], path);
+      assert.equal(await popup.locator('#dest-picker button[data-dest="extra-post"]').count(), shown ? 1 : 0, path);
+      if (shown) {
+        await popup.setInputFiles("#markdown-file", { name: "post.md", mimeType: "text/markdown", buffer: Buffer.from('---\ntitle: テスト\nextra_post: "短い投稿の文 #タグ"\n---\n\n本文') });
+        await popup.waitForFunction(() => /短い投稿の文 #タグ/.test(document.getElementById("fields-summary")?.textContent ?? ""), null, { timeout: 5_000 });
+        assert.equal(await popup.locator("#sns-fill").isDisabled(), false);
+      }
+      await popup.close();
+    }
   });
 
   it("入れる先の並び: 選び直した先は「ウィンドウで開く」でも引き継ぐ", async () => {

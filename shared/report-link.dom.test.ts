@@ -86,7 +86,7 @@ describe("知らせの「不具合を報告」のリンク (DOM)", () => {
   });
 
   it("SNS: どのサービスでも、止まった知らせにそのサービスの名前で出す。成功・途中・利用者が直せば済むものには出さない", async () => {
-    for (const s of SNS_SERVICES) {
+    for (const s of SNS_SERVICES.filter((x) => !x.unlisted)) {
       const title = `Last One Click for ${s.name}`;
       await call("__lastOneClickSnsBanner", SECRET, "error", title, s.color, false, false);
       await assertLink(SNS, s.name);
@@ -107,6 +107,16 @@ describe("知らせの「不具合を報告」のリンク (DOM)", () => {
     await call("__lastOneClickSnsSteps", { serviceId: "instagram", texts: {}, files: {}, title: "Last One Click for Instagram" });
     await link(SNS).waitFor({ timeout: 5000 });
     await assertLink(SNS, "Instagram");
+  });
+
+  it("サービス名を公開の場所に出さないもの(unlisted)の知らせには、止まっても出さない", async () => {
+    const hidden = SNS_SERVICES.filter((s) => s.unlisted);
+    assert.ok(hidden.length > 0);
+    for (const s of hidden) {
+      await call("__lastOneClickSnsBanner", SECRET, "error", `Last One Click for ${s.name}`, s.color, false, false);
+      assert.equal(await page.locator(`${SNS} #sum`).count(), 1);
+      assert.equal(await link(SNS).count(), 0);
+    }
   });
 
   it("追加の対応先の知らせには、止まっても出さない", async () => {

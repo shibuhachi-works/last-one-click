@@ -21,6 +21,10 @@ threads_poll: [はい, いいえ]
 # ===== Bluesky(v0.2.8 から) =====
 bluesky: "Bluesky に投稿するときの文 #LastOneClick"   # 300 字まで
 
+# ===== 追加の対応先の短い投稿(使える人だけ。v0.2.8 から) =====
+# 追加の対応先と同じサイトの、短い投稿の画面に入れる文。使うときは、書き換えて先頭の「# 」を外す
+# extra_post: "短い投稿の文 #LastOneClick"     # 2000 字まで
+
 # ===== YouTube =====
 youtube_title: "YouTube のタイトル #Shorts"
 youtube: |

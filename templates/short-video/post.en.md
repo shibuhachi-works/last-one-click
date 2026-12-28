@@ -23,6 +23,10 @@ threads_poll: [Yes, No]
 # ===== Bluesky (from v0.2.8) =====
 bluesky: "Text for Bluesky #LastOneClick"   # up to 300 characters
 
+# ===== Short post on the additional supported site (only if you use it; from v0.2.8) =====
+# Text for the short post screen on the same site as the additional supported site. To use it, rewrite it and remove the leading "# "
+# extra_post: "Text for the short post #LastOneClick"   # up to 2000 characters
+
 # ===== YouTube =====
 youtube_title: "YouTube title #Shorts"
 youtube: |
