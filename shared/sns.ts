@@ -52,6 +52,8 @@ export const SNS_FRONT_MATTER_KEYS = [
   "niconico",
   "niconico_genre",
   "niconico_series",
+  // 追加の対応先と同じサイトの、短い投稿の文(shared/sns-extra-post.ts)
+  "extra_post",
 ] as const;
 export type SnsFrontMatterKey = (typeof SNS_FRONT_MATTER_KEYS)[number];
 
@@ -319,6 +321,12 @@ export function readSnsAccount(spec: SnsAccountSpec): SnsAccount | null {
 export type SnsExpand = { label: string; labelEn?: string; selectors: string[]; collapsedText: string[] };
 
 /** 対応するサービス 1 つ */
+/**
+ * 投稿の画面を開くボタン。ready(投稿の画面の欄)が出ていなければ、buttons で当たって画面に出ているもののうち、
+ * 文字か aria-label が text のどれかと同じもの(text が無ければ、当たったもの)を safeClick で 1 回押し、ready が出るまで待つ。dialogs(ほかのダイアログも含む)が開いていれば押さない
+ */
+export type SnsOpenPost = { ready: string[]; dialogs: string[]; buttons: string[]; text?: string[] };
+
 export type SnsService = {
   id: string;
   /** ボタン・知らせに出す名前 */
@@ -330,6 +338,13 @@ export type SnsService = {
   color: string;
   /** 投稿画面になりうるホスト(https だけ。www. 付きも同じに扱う) */
   hosts: string[];
+  /** ホストのうち、ページの道筋がこれで始まるときだけ使う(同じホストにほかの画面もあるサービス)。無ければホストの全部 */
+  pathPrefix?: string;
+  /**
+   * 普段は「入れる先」に出さない(今のタブがそのサービスのときだけ出す)。サービス名を公開の場所に出さないため、
+   * 知らせの「不具合を報告」(GitHub の Issue に名前が入る)も付けない
+   */
+  unlisted?: boolean;
   fields: SnsField[];
   /** 人が押すボタンの名前(知らせに出す。拡張は押さない) */
   postLabel: string;
@@ -352,6 +367,8 @@ export type SnsService = {
   expand?: SnsExpand;
   /** 投稿画面に出ているログイン中のアカウントの読み方(ポップアップに note と同じ形で出す。読めなければ出さない) */
   account?: SnsAccountSpec;
+  /** 投稿の画面が開いていないときに、入れる前に拡張が開くためのボタン(Threads の「新しいスレッド」)。無ければ開かずに openHint で案内する */
+  openPost?: SnsOpenPost;
   /** 欄が見つからないときに、開く画面を案内する文 */
   openHint: string;
   /** ブラウザの表示言語が日本語以外のときの openHint。無ければ openHint */
@@ -686,11 +703,11 @@ export function settingChoices(setting: SnsSetting): Record<string, string[]> | 
 }
 
 /** URL がそのサービスのホストか(ページの中では何もしない。URL だけで見る) */
-export function matchesService(service: Pick<SnsService, "hosts">, url: string | undefined): boolean {
+export function matchesService(service: Pick<SnsService, "hosts" | "pathPrefix">, url: string | undefined): boolean {
   if (!url) return false;
   try {
     const u = new URL(url);
-    return u.protocol === "https:" && service.hosts.some((h) => u.hostname === h || u.hostname === `www.${h}`);
+    return u.protocol === "https:" && service.hosts.some((h) => u.hostname === h || u.hostname === `www.${h}`) && u.pathname.startsWith(service.pathPrefix ?? "/");
   } catch {
     return false;
   }

@@ -2,11 +2,14 @@
 // - セレクタは、ほかのサービスの作り(dialog の中の contenteditable の textbox)から決めた。実機でまだ確かめていない。
 //   当たらなかったら、実機で保存した画面の HTML から足す(古いものは消さない)
 // - 返信の欄(dialog の外)には入れないよう、dialog の中だけを見る
-// - 「投稿」は押さない(欄に入れる関数はクリックをしない)
+// - 「投稿」は押さない(欄に入れる関数はクリックをしない)。投稿の画面が開いていなければ、先に「新しいスレッド」を押して開く(openPost)
 import type { SnsService } from "./sns.js";
 
 /** Threads の 1 つの投稿の上限(文字数) */
 export const THREADS_MAX_WEIGHT = 500;
+
+/** 投稿の画面(dialog)の中の欄 */
+const CAPTION = ['div[role="dialog"] div[contenteditable="true"][role="textbox"]', 'div[role="dialog"] [contenteditable="true"]'];
 
 export const THREADS_SERVICE: SnsService = {
   id: "threads",
@@ -19,7 +22,7 @@ export const THREADS_SERVICE: SnsService = {
       key: "threads",
       label: "キャプション",
       labelEn: "Post text",
-      selectors: ['div[role="dialog"] div[contenteditable="true"][role="textbox"]', 'div[role="dialog"] [contenteditable="true"]'],
+      selectors: CAPTION,
     },
   ],
   // ログイン中のアカウント。2026-12-04 に保存した「新規スレッド」の画面の HTML で、投稿の画面(dialog)の中の自分のアイコンの alt が
@@ -55,11 +58,19 @@ export const THREADS_SERVICE: SnsService = {
       maxLength: 25,
     },
   ],
+  // 左の列の「新しいスレッド」。2026-12-28 に保存した「アクティビティ」の画面の HTML で確かめた。広い画面では文字、狭い画面では aria-label に
+  // 同じ名前があり、どちらか片方だけが見える。英語の名前は確かめていない。返信・引用のボタンには当たらないよう、文字が全部同じものだけを押す
+  openPost: {
+    ready: CAPTION,
+    dialogs: ['[role="dialog"]'],
+    buttons: ['[role="button"]'],
+    text: ["新しいスレッド", "新規スレッド", "New thread"],
+  },
   postLabel: "投稿",
   postLabelEn: "Post",
   // 投稿の画面の右下の「投稿」に知らせが重なるので、入れ終えた知らせはたたんで出す(印を押すと開く)
   resultCollapsed: true,
-  openHint: "Threads で「新規スレッド」(「+」か「今なにしてる？」)を押して投稿の画面を開き、動画を選んでから、もう一度押してください。",
+  openHint: "Threads で「新しいスレッド」(「+」か「今なにしてる？」)を押して投稿の画面を開き、動画を選んでから、もう一度押してください。",
   openHintEn: "In Threads, press \"New thread\" (\"+\" or \"What's new?\") to open the post screen, choose the video, then try again.",
   maxWeight: THREADS_MAX_WEIGHT,
 };

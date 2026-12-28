@@ -25,12 +25,12 @@ describe("Threads(#258)", () => {
     assert.equal(THREADS_MAX_WEIGHT, 500);
   });
 
-  it("知らせ: 「投稿」は自分で押すことが分かる。欄が無ければ「新規スレッド」からの案内を出す", () => {
+  it("知らせ: 「投稿」は自分で押すことが分かる。欄が無ければ「新しいスレッド」からの案内を出す", () => {
     const f = THREADS_SERVICE.fields;
     const ok = snsFillMessage(THREADS_SERVICE, f, ["filled"]);
     assert.equal(ok.error, false);
     assert.match(ok.text, /自分で「投稿」を押してください/);
-    assert.match(snsFillMessage(THREADS_SERVICE, f, ["notFound"]).text, /「新規スレッド」/);
+    assert.match(snsFillMessage(THREADS_SERVICE, f, ["notFound"]).text, /「新しいスレッド」/);
   });
 
   it("入れ終えた知らせは、投稿の画面の右下の「投稿」に重なるので、たたんで出す(ほかのサービスはたたまない)", () => {

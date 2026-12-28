@@ -41,6 +41,7 @@ export const FORBIDDEN_CLICK_TEXTS: readonly string[] = [
   "게시물 등록하기",
   "답글 보내기",
   "답글 등록하기",
+  "つぶやく", // 追加の対応先の、短い投稿のボタン
   "Publish",
   "Post",
   "Post all",
