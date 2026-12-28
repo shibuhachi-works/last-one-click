@@ -36,7 +36,8 @@ export function renderPicker(articleDestination: () => "note" | "extra-site", on
   if (EXTRA_SITE_ENABLED && (state.extraSiteGranted || (!state.extraSiteGrantKnown && state.picked === "extra-site"))) {
     items.push({ id: "extra-site", label: EXTRA_SITE_HOST });
   }
-  for (const s of SNS_SERVICES) items.push({ id: s.id, label: s.name });
+  // unlisted のサービスは、今のタブがそのサービスのとき(か、選んだまま引き継いだとき)だけ出す
+  for (const s of SNS_SERVICES) if (!s.unlisted || s.id === current || s.id === state.snsTarget?.service.id) items.push({ id: s.id, label: s.name });
   const buttons = items.map((it) => {
     const b = document.createElement("button");
     b.type = "button";

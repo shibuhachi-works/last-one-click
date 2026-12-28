@@ -25,7 +25,7 @@ for (const { file, languages } of SAMPLES) {
     const sns = parseFrontMatter(src, parseYaml).data.sns ?? {};
 
     it("キャプションと設定の項目が全部ある(自分のチャンネルにしか無いものは、コメントにして書き方だけ見せる)", () => {
-      assert.deepEqual(Object.keys(sns).sort(), SNS_FRONT_MATTER_KEYS.filter((k) => !COMMENTED_OUT.includes(k)).sort());
+      assert.deepEqual(Object.keys(sns).sort(), SNS_FRONT_MATTER_KEYS.filter((k) => !COMMENTED_OUT.includes(k) && k !== "extra_post").sort());
       for (const key of COMMENTED_OUT) assert.match(src, new RegExp(`^# ${key}: `, "m"), key);
     });
 

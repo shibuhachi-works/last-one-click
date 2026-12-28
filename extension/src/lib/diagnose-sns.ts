@@ -95,7 +95,7 @@ function itemLines(item: Item, near: boolean, hide: string[]): string[] {
 /** 文字の欄・設定・設定を開くボタン・段(Instagram)のセレクタ */
 function serviceItems(service: SnsService): Item[] {
   const items: Item[] = service.fields.map((f) => ({ name: `${f.key}(${f.label})`, selectors: f.selectors }));
-  if (service.openPost) items.push({ name: `投稿の画面を開くボタンの候補(文字が ${service.openPost.text.join("・")} のもの)`, selectors: service.openPost.buttons });
+  if (service.openPost) items.push({ name: `投稿の画面を開くボタン${service.openPost.text ? `の候補(文字が ${service.openPost.text.join("・")} のもの)` : ""}`, selectors: service.openPost.buttons });
   if (service.expand) items.push({ name: `設定を開くボタン(${service.expand.label})`, selectors: service.expand.selectors });
   for (const s of service.settings ?? []) items.push(...settingItems(s));
   if (service.steps) {

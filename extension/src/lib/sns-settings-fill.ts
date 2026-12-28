@@ -65,9 +65,9 @@ export function openSnsPost(spec: SnsOpenPost): Promise<boolean> {
     const ready = () => findAll(spec.ready).length > 0;
     if (ready()) return true;
     if (findAll(spec.dialogs).length > 0) return false;
-    const want = spec.text.map(norm);
+    const want = spec.text?.map(norm);
     // 同じボタンが 2 つ見えていても、開く画面は同じなので、先のものを押す
-    const button = findAll(spec.buttons).find((b) => want.includes(norm(b.textContent ?? "")) || want.includes(norm(b.getAttribute("aria-label") ?? "")));
+    const button = findAll(spec.buttons).find((b) => !want || want.includes(norm(b.textContent ?? "")) || want.includes(norm(b.getAttribute("aria-label") ?? "")));
     if (!button || isDisabled(button)) return false;
     try {
       safeClick(button, "投稿の画面を開くボタン");
