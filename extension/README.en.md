@@ -85,7 +85,7 @@ YouTube titles and descriptions in other languages can be filled in too. In the 
 
 ### Threads
 
-Press "Create Threads draft" on a tab with the post screen opened by pressing "New thread" ("+" or "What's new?") on Threads for the web, and it fills in the md's `threads:` text. So it doesn't go into a reply field, it fills only the field inside the opened post screen (dialog). If the field already has text, it stops without erasing it. "Post" is not pressed. The done notice is shown folded from the start so it doesn't cover "Post" at the bottom right of the post screen (press the small mark at the bottom right to open it). The character limit is 500. The field's selector was decided from the other services' structure and hasn't been checked on the real screen yet
+Press "Create Threads draft" on a tab with the post screen opened by pressing "New thread" ("+" or "What's new?") on Threads for the web, and it fills in the md's `threads:` text. If the post screen is not open, it presses "New thread" in the left column once with safeClick to open it first (from v0.2.8; not while another dialog is open). So it doesn't go into a reply field, it fills only the field inside the opened post screen (dialog). If the field already has text, it stops without erasing it. "Post" is not pressed. The done notice is shown folded from the start so it doesn't cover "Post" at the bottom right of the post screen (press the small mark at the bottom right to open it). The character limit is 500. The field's selector was decided from the other services' structure and hasn't been checked on the real screen yet
 
 ### Bluesky (from v0.2.8)
 

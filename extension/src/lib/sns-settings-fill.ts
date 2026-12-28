@@ -7,7 +7,7 @@
 // - 再生リスト(checklist)は、ダイアログを開くボタン・md の名前のチェックボックス・「完了」だけを押す。チェックを外すことはしない
 // - 一覧から選ぶ欄(select)は、欄を Enter で開き、md の値の項目だけを押す。無ければ Escape で閉じる
 // - 投票(poll)は、投票を開くボタンと「選択肢を追加」だけを押す。選択肢は欄に値を入れ、期間はプルダウンの値を変える(押さない)
-import type { SnsExpand, SnsFieldResult, SnsImageFile, SnsSettingRequest } from "../../../shared/sns";
+import type { SnsExpand, SnsFieldResult, SnsImageFile, SnsOpenPost, SnsSettingRequest } from "../../../shared/sns";
 import {
   YOUTUBE_SUBTITLE_FILE_INPUT,
   YOUTUBE_SUBTITLE_UPLOAD_BUTTON,
@@ -54,6 +54,32 @@ function findAll(selectors: string[]): HTMLElement[] {
     if (found.length) return found;
   }
   return [];
+}
+
+/**
+ * 投稿の画面が開いていなければ、開くボタンを 1 回押して、欄が出るまで待つ(Threads の「新しいスレッド」)。開いていれば何もしない。
+ * ほかのダイアログが開いているときと、ボタンが見つからないときは押さない(このあと欄が見つからず、開き方を案内する)
+ */
+export function openSnsPost(spec: SnsOpenPost): Promise<boolean> {
+  return withForbid(SNS_FORBID, async () => {
+    const ready = () => findAll(spec.ready).length > 0;
+    if (ready()) return true;
+    if (findAll(spec.dialogs).length > 0) return false;
+    const want = spec.text.map(norm);
+    // 同じボタンが 2 つ見えていても、開く画面は同じなので、先のものを押す
+    const button = findAll(spec.buttons).find((b) => want.includes(norm(b.textContent ?? "")) || want.includes(norm(b.getAttribute("aria-label") ?? "")));
+    if (!button || isDisabled(button)) return false;
+    try {
+      safeClick(button, "投稿の画面を開くボタン");
+    } catch {
+      return false; // 押さない文字に当たった(押していない)
+    }
+    for (let i = 0; i < 50 && !ready(); i++) await wait(100);
+    if (!ready()) return false;
+    // 出てすぐの欄は、まだ貼り付けを受け取れないことがあるので、少し待つ
+    await wait(300);
+    return true;
+  });
 }
 
 /** たたまれた設定(「すべて表示」など)を開く。ボタンの文字がたたまれているときのものなら 1 回だけ押し、文字が変わるまで待つ */

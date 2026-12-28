@@ -100,3 +100,73 @@ describe("Threads の「新規スレッド」の画面に入れる(DOM。#258)",
     assert.equal(r.comment, "");
   });
 });
+
+// 投稿の画面を開いていない「アクティビティ」の画面(2026-12-28 に保存した HTML の、左の列の作り)。広い画面の列(文字)と狭い画面の列(aria-label)が両方あり、
+// 片方だけが見える。「新しいスレッド」を押すと、少しあとに投稿の画面が開く
+const feed = (opts: { narrow?: boolean; dialog?: string; noButton?: boolean } = {}) => `<!doctype html><html lang="ja"><body>
+  ${
+    opts.noButton
+      ? ""
+      : `<div ${opts.narrow ? 'style="display:none"' : ""}><div role="button" tabindex="0" class="new"><svg width="18" height="18"></svg><div>新しいスレッド</div></div></div>
+  <div ${opts.narrow ? "" : 'style="display:none"'}><div aria-label="新しいスレッド" role="button" tabindex="0" class="new"><svg width="18" height="18"></svg></div></div>`
+  }
+  <article><div role="button">返信</div><div role="button"><div>新しいスレッドについての投稿</div></div><div role="button">再投稿</div></article>
+  ${opts.dialog ?? ""}
+  <script>
+    window.clicks = [];
+    document.addEventListener("click", (e) => window.clicks.push(e.target.className || e.target.textContent), true);
+    document.querySelectorAll(".new").forEach((b) => b.addEventListener("click", () => setTimeout(() => {
+      const d = document.createElement("div");
+      d.setAttribute("role", "dialog");
+      d.innerHTML = '<div role="button">投稿</div><div contenteditable="true" role="textbox" id="cap"><p><br></p></div>';
+      document.body.append(d);
+    }, 400)));
+  </script>
+</body></html>`;
+
+describe("Threads の投稿の画面を開く(openSnsPost。DOM)", () => {
+  let browser: Browser;
+  let page: Page;
+  let script = "";
+
+  before(async () => {
+    script = buildSync({
+      entryPoints: [new URL("../extension/src/sns-settings.ts", import.meta.url).pathname],
+      bundle: true,
+      format: "iife",
+      target: "chrome120",
+      write: false,
+    }).outputFiles[0]!.text;
+    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
+    page = await browser.newPage();
+  });
+  after(async () => {
+    await browser?.close();
+  });
+
+  const open = async (html: string) => {
+    await page.setContent(html);
+    await page.addScriptTag({ content: script });
+    return page.evaluate(
+      async (spec) => {
+        const opened = await (globalThis as unknown as { __lastOneClickSnsOpenPost: (s: unknown) => Promise<boolean> }).__lastOneClickSnsOpenPost(spec);
+        return { opened, clicks: (window as unknown as { clicks: string[] }).clicks, field: !!document.getElementById("cap") };
+      },
+      THREADS_SERVICE.openPost,
+    );
+  };
+
+  it("開いていなければ、見えている「新しいスレッド」だけを 1 回押し、欄が出るまで待つ(広い画面・狭い画面)", async () => {
+    for (const narrow of [false, true]) assert.deepEqual(await open(feed({ narrow })), { opened: true, clicks: ["new"], field: true }, `narrow: ${narrow}`);
+  });
+
+  it("もう開いていれば、何も押さない", async () => {
+    const r = await open(feed({ dialog: '<div role="dialog"><div contenteditable="true" role="textbox" id="cap"><p>書きかけ</p></div></div>' }));
+    assert.deepEqual(r, { opened: true, clicks: [], field: true });
+  });
+
+  it("ほかのダイアログが開いているとき・ボタンが無いときは、何も押さない", async () => {
+    assert.deepEqual(await open(feed({ dialog: '<div role="dialog"><div role="button">閉じる</div></div>' })), { opened: false, clicks: [], field: false });
+    assert.deepEqual(await open(feed({ noButton: true })), { opened: false, clicks: [], field: false });
+  });
+});

@@ -18,6 +18,7 @@ import {
   type SnsExpand,
   type SnsFieldResult,
   type SnsImageFile,
+  type SnsOpenPost,
   type SnsService,
   type SnsSettingRequest,
 } from "../../../shared/sns";
@@ -223,6 +224,14 @@ async function run(service: SnsService, plan: SnsPlan, exec: SnsExec): Promise<S
     if (translations && reqs.length + settings.length === 0) {
       return fail(t("yt_tr_dialog_missing"));
     }
+  }
+  // 投稿の画面が開いていなければ開く(押す操作なので、ページに置いた sns-settings.js の関数を呼ぶ)。開けなければ、下で「見つからない」と案内する
+  if (service.openPost && reqs.length + settings.length > 0) {
+    await exec({
+      func: (i: { openPost: SnsOpenPost }) =>
+        (globalThis as unknown as { __lastOneClickSnsOpenPost?: (s: SnsOpenPost) => Promise<boolean> }).__lastOneClickSnsOpenPost?.(i.openPost),
+      args: [{ openPost: service.openPost }],
+    });
   }
   let results: SnsFieldResult[] | undefined = [];
   if (reqs.length) {

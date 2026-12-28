@@ -110,7 +110,7 @@ The filling flow, detailed rules for values, and character limits are in [templa
 
 | Key | Description |
 |---|---|
-| `threads` | The text of the Threads post (up to 500 characters). If the field already has text, it stops without erasing it |
+| `threads` | The text of the Threads post (up to 500 characters). If the field already has text, it stops without erasing it. If the post screen is not open, it presses "New thread" to open it first (from v0.2.8) |
 | `threads_poll` | Threads poll. 2 to 4 choices as `[a, b]` (up to 25 characters each). It presses "Add a poll" and fills the choices |
 
 #### Bluesky (from v0.2.8)

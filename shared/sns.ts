@@ -319,6 +319,12 @@ export function readSnsAccount(spec: SnsAccountSpec): SnsAccount | null {
 export type SnsExpand = { label: string; labelEn?: string; selectors: string[]; collapsedText: string[] };
 
 /** 対応するサービス 1 つ */
+/**
+ * 投稿の画面を開くボタン。ready(投稿の画面の欄)が出ていなければ、buttons で当たって画面に出ているもののうち、
+ * 文字か aria-label が text のどれかと同じものを safeClick で 1 回押し、ready が出るまで待つ。dialogs(ほかのダイアログも含む)が開いていれば押さない
+ */
+export type SnsOpenPost = { ready: string[]; dialogs: string[]; buttons: string[]; text: string[] };
+
 export type SnsService = {
   id: string;
   /** ボタン・知らせに出す名前 */
@@ -352,6 +358,8 @@ export type SnsService = {
   expand?: SnsExpand;
   /** 投稿画面に出ているログイン中のアカウントの読み方(ポップアップに note と同じ形で出す。読めなければ出さない) */
   account?: SnsAccountSpec;
+  /** 投稿の画面が開いていないときに、入れる前に拡張が開くためのボタン(Threads の「新しいスレッド」)。無ければ開かずに openHint で案内する */
+  openPost?: SnsOpenPost;
   /** 欄が見つからないときに、開く画面を案内する文 */
   openHint: string;
   /** ブラウザの表示言語が日本語以外のときの openHint。無ければ openHint */

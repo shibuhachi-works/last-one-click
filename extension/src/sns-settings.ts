@@ -1,5 +1,6 @@
 // ショート動画の投稿(#258)で、service worker(lib/sns-run.ts)が activeTab で今のタブに入れる。
 // 入れると、同じ ISOLATED の世界から呼べるように関数を置くだけで、自分からは何もしない(呼ぶのは service worker)。
+//   - 投稿の画面が開いていなければ、開くボタンを押す(Threads。safeClick を通す)
 //   - 設定(タグ・ラジオボタン・画像)を入れる・字幕ファイルを入れる(押す操作は safeClick を通す)
 //   - YouTube Studio の「字幕」の画面(言語の一覧)では、md の字幕・タイトルと説明の言語を足し、まだ無い言語を 1 つ開いて入れる(lib/youtube-subtitle-list.ts)。
 //     言語のダイアログが開いていれば、その言語のタイトルと説明を入れる(lib/youtube-language-dialog.ts)
@@ -9,7 +10,7 @@
 import { t } from "./lib/i18n";
 import { showBanner, showBannerStatus, type BannerKind } from "./lib/extra-site-banner";
 import { showPageBanner, type BannerAction, type PageBannerOptions } from "./lib/page-banner";
-import { fillSnsSettings, fillYoutubeSubtitle } from "./lib/sns-settings-fill";
+import { fillSnsSettings, fillYoutubeSubtitle, openSnsPost } from "./lib/sns-settings-fill";
 import { showYoutubeSteps, type YoutubeStepPlan } from "./lib/youtube-steps";
 import { fillYoutubeSubtitleList } from "./lib/youtube-subtitle-list";
 import { fillYoutubeLanguageDialog } from "./lib/youtube-language-dialog";
@@ -59,6 +60,7 @@ function youtubeListAuto(text: string, kind: BannerKind, title: string, accent: 
 }
 
 const g = globalThis as unknown as {
+  __lastOneClickSnsOpenPost?: typeof openSnsPost;
   __lastOneClickSnsSettings?: typeof fillSnsSettings;
   __lastOneClickYoutubeSubtitle?: typeof fillYoutubeSubtitle;
   __lastOneClickYoutubeSubtitleList?: typeof fillYoutubeSubtitleList;
@@ -77,6 +79,7 @@ const stopping =
     stopYoutubeListAuto();
     return fn(...a);
   };
+g.__lastOneClickSnsOpenPost = stopping(openSnsPost);
 g.__lastOneClickSnsSettings = stopping(fillSnsSettings);
 g.__lastOneClickYoutubeSubtitle = stopping(fillYoutubeSubtitle);
 g.__lastOneClickYoutubeSubtitleList = stopping(fillYoutubeSubtitleList);

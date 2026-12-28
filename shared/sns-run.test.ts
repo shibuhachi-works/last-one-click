@@ -46,6 +46,10 @@ function fakeTab(
       calls.push({ what: "fill", world, args });
       return (args[0] as unknown[]).map(() => "filled");
     }
+    if (args.length === 1 && args[0] && typeof args[0] === "object" && "openPost" in (args[0] as object)) {
+      calls.push({ what: "openPost", world, args });
+      return true;
+    }
     // 新しい「言語」の画面の、開いている言語のダイアログにタイトルと説明を入れる({ translations })
     if (args.length === 1 && args[0] && typeof args[0] === "object" && !Array.isArray(args[0]) && "translations" in (args[0] as object)) {
       calls.push({ what: "languageDialog", world, args });
@@ -76,6 +80,16 @@ const plan = (serviceId: string, rest: Partial<SnsPlan> = {}): SnsPlan => ({ tab
 const srt: SnsImageFile = { name: "clip.ar.srt", mimeType: "application/x-subrip", base64: "MQ==" };
 
 describe("runSnsFill(SNS の投稿画面に入れる)", () => {
+  it("Threads: 入れる前に投稿の画面を開く。文とアンケートはそのあとに入れる。開くボタンを持たない X では呼ばない", async () => {
+    const tab = fakeTab();
+    const out = await runSnsFill(plan("threads", { texts: { threads: "文", threads_poll: "[はい, いいえ]" } }), tab.exec);
+    assert.deepEqual(tab.calls.map((c) => [c.what, c.world]), [["openPost", "ISOLATED"], ["fill", "ISOLATED"], ["settings", "ISOLATED"]]);
+    assert.equal(out.kind, "ok");
+    const x = fakeTab();
+    await runSnsFill(plan("x", { texts: { x: "文" } }), x.exec);
+    assert.deepEqual(x.calls.map((c) => c.what), ["fill"]);
+  });
+
   it("TikTok: キャプション(Draft.js)は先に欄の中身だけをそろえ、そろえば画面(DOM)には入れない", async () => {
     const tab = fakeTab({ sync: "synced" });
     const out = await runSnsFill(plan("tiktok", { texts: { tiktok: "md のキャプション #tag" } }), tab.exec);
