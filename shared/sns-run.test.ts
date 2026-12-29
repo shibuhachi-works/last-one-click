@@ -122,11 +122,16 @@ describe("投稿の画面を URL で開く(X・Bluesky)", () => {
     assert.match(out!.text, /書きかけの文字がある/);
   });
 
-  it("別のオリジン・移れないとき・md に入れるものが無いときは、待たない。欄が出ないときは待つのをやめて先へ進む", async () => {
+  it("別のオリジンと、md に入れるものが無いときは移らない。移れない・待っても欄が出ないときは、後ろの欄や返信の欄に入れずに止める", async () => {
     assert.deepEqual((await run("x", ["other"])).log, ["read:any", "fill"]);
-    assert.deepEqual((await run("x", ["closed"], { moved: false })).log, ["read:any", "https://x.com/compose/post", "fill"]);
+    const stuck = await run("x", ["closed"], { moved: false });
+    assert.deepEqual(stuck.log, ["read:any", "https://x.com/compose/post"]);
+    assert.match(stuck.out!.text, /投稿の欄が出ませんでした/);
     assert.deepEqual((await run("x", ["closed"], { texts: { bluesky: "文" } })).log, []);
-    assert.equal((await run("bluesky", ["closed"])).log.filter((l) => l === "read:dialog").length, 30);
+    const late = await run("bluesky", ["closed"]);
+    assert.equal(late.log.filter((l) => l === "read:dialog").length, 30);
+    assert.equal(late.log.includes("fill"), false);
+    assert.equal(late.out?.kind, "error");
   });
 });
 

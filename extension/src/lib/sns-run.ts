@@ -146,8 +146,9 @@ export async function runSnsFill(plan: SnsPlan, exec: SnsExec, navigate?: SnsNav
   try {
     if (service.steps) return await runSteps(service, plan, exec);
     if (service.openUrl && navigate && snsRequests(service, plan.texts).length + snsSettingRequests(service, plan.texts).length > 0) {
-      const typed = await openByUrl(service.openUrl, exec, navigate, sleep);
-      if (typed) return failFixable(t("sns_open_url_typed", [service.name, openHintOf(service)]));
+      const opened = await openByUrl(service.openUrl, exec, navigate, sleep);
+      if (opened === "typed") return failFixable(t("sns_open_url_typed", [service.name, openHintOf(service)]));
+      if (opened === "failed") return fail(t("sns_open_url_failed", [service.name, openHintOf(service)]));
     }
     return await run(service, plan, exec);
   } catch (e) {
@@ -156,14 +157,15 @@ export async function runSnsFill(plan: SnsPlan, exec: SnsExec, navigate?: SnsNav
 }
 
 /**
- * 投稿の画面が開いていなければ、URL に移って開き、欄が出るのを待つ。書きかけの文字があって移らなかったら true。
- * 開けなかったとき(ログインしていないなど)は、このあと欄が見つからず、投稿の画面を開く案内が出る
+ * 投稿の画面が開いていなければ、URL に移って開き、欄が出るのを待つ。typed は、書きかけの文字があって移らなかった。
+ * failed は、移れなかったか、待っても欄が出なかった(ログインしていないなど)。後ろのホームの欄や返信の欄に入れないよう、入れずに止める
  */
-async function openByUrl(spec: SnsOpenUrl, exec: SnsExec, navigate: SnsNavigate, sleep: (ms: number) => Promise<void>): Promise<boolean> {
+async function openByUrl(spec: SnsOpenUrl, exec: SnsExec, navigate: SnsNavigate, sleep: (ms: number) => Promise<void>): Promise<"ready" | "typed" | "failed"> {
   const read = (dialogOnly: boolean) => exec({ func: readSnsPostState, args: [spec, dialogOnly] }) as Promise<SnsPostState | undefined>;
   const now = await read(false);
-  if (now === "typed") return true;
-  if (now !== "closed" || !(await navigate(spec.url))) return false;
+  if (now === "typed") return "typed";
+  if (now !== "closed") return "ready";
+  if (!(await navigate(spec.url))) return "failed";
   // 出てすぐの欄は、ページがまだ作り直すことがある。続けて 2 回見えたら入れる
   let seen = 0;
   for (let i = 0; i < OPEN_WAIT_TRIES && seen < 2; i++) {
@@ -171,7 +173,7 @@ async function openByUrl(spec: SnsOpenUrl, exec: SnsExec, navigate: SnsNavigate,
     // ページが移っている途中は動かせないことがあるので、次の回で見直す
     seen = (await read(true).catch(() => undefined)) === "open" ? seen + 1 : 0;
   }
-  return false;
+  return seen >= 2 ? "ready" : "failed";
 }
 
 /**
