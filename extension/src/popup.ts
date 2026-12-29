@@ -31,6 +31,7 @@ import { chosenGitHubTokenId, rememberChosenGitHubToken, rememberChosenGitHubTok
 import { refreshSnsTarget, fillSns } from "./lib/popup/sns";
 import { diagnoseSnsTab, findSnsTab } from "./lib/popup/diagnose-sns";
 import { clearLastSource, restoreLastSource, saveLastSource } from "./lib/popup/last-source";
+import { forgetGitHubUrl, prefillGitHubUrl, rememberGitHubUrl, rememberedMdPath } from "./lib/popup/last-github";
 import { pressOnEnter } from "./lib/popup/enter-key";
 
 // 別ウィンドウ表示(isWindow の説明は lib/popup/elements.ts)。入力途中の状態は chrome.storage.session で新しいウィンドウに引き継ぐ
@@ -322,10 +323,11 @@ $("last-source-clear").addEventListener("click", () => void clearLastSource());
 
 // 許可の画面でポップアップが閉じたあとに開き直したら、URL を戻し、許可されていれば続けて読む(URL を入れ直さなくてよいように)
 void chrome.storage.session.get(STORAGE.pendingReleaseUrl).then(async (s) => {
-  if (!s[STORAGE.pendingReleaseUrl]) return;
-  await chrome.storage.session.remove(STORAGE.pendingReleaseUrl);
+  if (s[STORAGE.pendingReleaseUrl]) await chrome.storage.session.remove(STORAGE.pendingReleaseUrl);
   const p = readPendingRelease(s[STORAGE.pendingReleaseUrl]);
-  if (!p || githubUrlEl.value.trim()) return;
+  // 続きの読み込みが無ければ、前に読み込んだ URL を欄に入れておく(読み込みは、押すまで始めない)
+  if (!p) return prefillGitHubUrl();
+  if (githubUrlEl.value.trim()) return;
   githubUrlEl.value = p.url;
   $<HTMLDetailsElement>("github-fold").open = true;
   // 「使うトークン」を URL のアカウントに合わせて選び直し、閉じる前に選んでいたトークンに戻す
@@ -349,13 +351,17 @@ function loadFromGitHub(release: ReturnType<typeof parseReleaseUrl>, permitted: 
     setStatus(t("msg_release_fetching", [release.tag]), { near: "github" });
     const { items, skipped } = await fetchReleaseFiles(release);
     // 読まなかったファイル(動画など)は、受け取りの知らせのあとに足す
-    await loadBundle(items, t("msg_release_label", [release.tag]), { near: "github", note: skipped.length ? `\n${t("msg_release_skipped", [skipped.join(", ")])}` : "" });
+    // 前に同じリリースで選んだ md があれば、聞かずにそれを読む。もうその md が入っているときに押したら、選び直せるように聞く
+    const before = await rememberedMdPath(input);
+    const mdPath = before !== state.pickedMdName && items.some((i) => i.path === before) ? before : undefined;
+    await loadBundle(items, t("msg_release_label", [release.tag]), { near: "github", mdPath, onLoaded: (path) => rememberGitHubUrl(input, path), note: skipped.length ? `\n${t("msg_release_skipped", [skipped.join(", ")])}` : "" });
     return;
   }
   const pull = parsePullUrl(input);
   if (!pull) {
     setStatus(t("msg_github_fetching"), { near: "github" });
     await loadGitHubArticle(input);
+    await rememberGitHubUrl(input);
     return;
   }
   setStatus(t("msg_pr_finding"), { near: "github" });
@@ -365,6 +371,7 @@ function loadFromGitHub(release: ReturnType<typeof parseReleaseUrl>, permitted: 
   if (articles.length === 1) {
     setStatus(t("msg_github_fetching"), { near: "github" });
     await loadGitHubArticle(articles[0].url, articles[0].label);
+    await rememberGitHubUrl(input);
     return;
   }
   for (const a of articles) githubArticleEl.append(new Option(a.label, a.url));
@@ -381,7 +388,12 @@ $("github-pick-load").addEventListener("click", () => void whileLoadingGitHub(as
   await rememberChosenGitHubTokenForArticle(opt.value);
   setStatus(t("msg_github_fetching"), { near: "github" });
   await loadGitHubArticle(opt.value, opt.text);
+  await rememberGitHubUrl(githubUrlEl.value);
 }));
+// 欄を空にしたら、覚えた URL も消す(次に開いたときに戻さない)
+githubUrlEl.addEventListener("input", () => {
+  if (!githubUrlEl.value.trim()) void forgetGitHubUrl();
+});
 markdownEl.addEventListener("paste", () => {
   if (markdownEl.selectionStart === 0 && markdownEl.selectionEnd === markdownEl.value.length) forgetSource();
 });

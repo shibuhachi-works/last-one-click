@@ -8,6 +8,7 @@ import { state } from "./state";
 import { markdownEl, titleEl, markdownFileEl, markdownBoxEl, MAX_MD_BYTES, fieldsEditEl } from "./elements";
 import { checkTargetNow } from "./destination";
 import { saveLastSource } from "./last-source";
+import { forgetGitHubUrl } from "./last-github";
 import { forgetRestored, forgetSource, fillFieldsFromMarkdown, setThumbnailFile, renderPicked } from "./fields";
 import { imageBaseName, snsFileLabel, snsFilePaths } from "./sns-images";
 import { SUBTITLE_FILE, subtitleLanguageCode } from "../../../../shared/sns-youtube-subtitles";
@@ -24,10 +25,12 @@ export async function loadGitHubArticle(url: string, label?: string) {
   checkTargetNow(); // target が入れる先と合わなければ、読み込みの知らせより先にこちらを出す
 }
 
-export async function loadMarkdownFile(file: File) {
+/** fromGitHub: GitHub のリリースから読んだ md か。手元の md なら、覚えた GitHub の URL を消す(別の記事に移ったので、前の URL を欄に出さない) */
+export async function loadMarkdownFile(file: File, { fromGitHub = false }: { fromGitHub?: boolean } = {}) {
   if (file.size > MAX_MD_BYTES) throw new Error(t("msg_md_too_big", [Math.round(file.size / 1024)]));
   const text = await file.text();
   if (text.includes("\u0000")) throw new Error(t("msg_md_not_text"));
+  if (!fromGitHub) await forgetGitHubUrl();
   forgetRestored();
   markdownEl.value = text;
   markdownBoxEl.hidden = false;
@@ -125,8 +128,8 @@ export async function loadLooseFiles(files: File[]) {
  * 本文に ![説明](ファイル名) で書いてある画像を本文の画像に、front matter の thumbnail に当たる画像を見出し画像にする
  * (ばらばらのドロップと違い、関係ない画像を見出し画像にはしない)
  */
-/** near・note: 受け取りの知らせを出す所と、そのあとに足す文(GitHub のリリースから読んだときは、GitHub の欄の近くに、読まなかったファイルの名前を足す。#401) */
-export async function loadBundle(items: Array<{ path: string; file: File }>, label: string, { near = "drop", note = "", mdPath }: { near?: StatusPlace; note?: string; mdPath?: string } = {}) {
+/** onLoaded: 読んだ md の場所を知らせる(選んでもらったときは、選んだあと)。near・note: 受け取りの知らせを出す所と、そのあとに足す文(GitHub のリリースから読んだときは、GitHub の欄の近くに、読まなかったファイルの名前を足す。#401) */
+export async function loadBundle(items: Array<{ path: string; file: File }>, label: string, { near = "drop", note = "", mdPath, onLoaded }: { near?: StatusPlace; note?: string; mdPath?: string; onLoaded?: (mdPath: string) => Promise<void> } = {}) {
   const chosen = mdPath ? items.find((i) => i.path === mdPath) : chooseArticleMarkdown(items);
   if (!chosen) return;
   if (Array.isArray(chosen)) {
@@ -135,12 +138,13 @@ export async function loadBundle(items: Array<{ path: string; file: File }>, lab
       near,
       label: t("msg_bundle_pick_label"),
       buttonText: t("msg_bundle_pick_load"),
-      onPick: (path) => void loadBundle(items, label, { near, note, mdPath: path }).catch((e: unknown) => setStatus((e as Error).message, { error: true, near })),
+      onPick: (path) => void loadBundle(items, label, { near, note, mdPath: path, onLoaded }).catch((e: unknown) => setStatus((e as Error).message, { error: true, near })),
     });
     return;
   }
   const md = chosen;
-  await loadMarkdownFile(md.file);
+  await loadMarkdownFile(md.file, { fromGitHub: near === "github" });
+  await onLoaded?.(md.path);
   state.pickedMdName = md.path;
   const imgs = items.filter((i) => i !== md && i.file.type.startsWith("image/"));
   // 本文に書いた参照先ごとに、md の場所からの相対パスで探す(別のフォルダの同じ名前の画像と取り違えない)

@@ -167,7 +167,7 @@ async function safeClickLike(page: Page, selector: string) {
  * 戻っていると ② がはじめから出ているので、「② が出るまで待つ」が、読み込みの前に通ってしまう
  */
 const forgetLastSource = (worker: Worker) =>
-  worker.evaluate(() => (globalThis as unknown as { chrome: { storage: { session: { remove: (k: string) => Promise<void> } } } }).chrome.storage.session.remove("lastSource"));
+  worker.evaluate(() => (globalThis as unknown as { chrome: { storage: { session: { remove: (k: string[]) => Promise<void> } } } }).chrome.storage.session.remove(["lastSource", "lastGitHub"]));
 
 describe("拡張の起動と、ポップアップから下書きを作るまで(E2E)", () => {
   let context: BrowserContext;
@@ -761,6 +761,71 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
     });
   });
 
+  it("リリースを読み込むと、前の md の期限が切れても URL が欄に残り、選んだ md を聞かずに読み直せる。「消す」・手元の md で URL も消える", async () => {
+    const url = "https://github.com/octo/repo/releases/tag/clip-1";
+    const popup = await context.newPage();
+    // 権限の確認と GitHub の API は、模擬の答えにする(許可の画面は、画面を出さないブラウザでは押せない)
+    await popup.addInitScript(() => {
+      const g = globalThis as unknown as { chrome: { permissions: { request: () => Promise<boolean> } } };
+      g.chrome.permissions.request = async () => true;
+      const real = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const u = String(input instanceof Request ? input.url : input);
+        if (!u.startsWith("https://api.github.com/")) return real(input, init);
+        if (u.includes("/releases/tags/")) return new Response(JSON.stringify({ assets: [{ id: 1, name: "clip-1-script.md", size: 10 }, { id: 2, name: "clip-1-post.md", size: 40 }] }));
+        return new Response(u.endsWith("/1") ? "台本\n" : "---\ntitle: 投稿の文\n---\n\n本文\n");
+      };
+    });
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    try {
+      await popup.evaluate(() => chrome.storage.local.set({ advancedMode: true }));
+      await popup.reload();
+      const load = () => safeClickLike(popup, "#github-load");
+      const loaded = () => popup.waitForFunction(() => /title: 投稿の文/.test((document.getElementById("markdown") as HTMLTextAreaElement).value), null, { timeout: 5_000 });
+      const pick = popup.locator("#status-github .status-pick select");
+      const remembered = () => popup.evaluate(async () => (await chrome.storage.session.get("lastGitHub")).lastGitHub);
+      await popup.locator("#github-url").fill(url);
+      await load();
+      await pick.waitFor({ state: "visible", timeout: 5_000 });
+      await pick.selectOption("clip-1-post.md");
+      await safeClickLike(popup, "#status-github .status-pick button");
+      await loaded();
+      assert.deepEqual(await remembered(), { url, mdPath: "clip-1-post.md" });
+      assert.ok(!JSON.stringify(await popup.evaluate(() => chrome.storage.local.get(null))).includes("clip-1"), "ディスクに残る所には置かない");
+
+      // 前の md の期限が切れたあと: URL は戻るが、押すまで読み込まない
+      await popup.evaluate(() => chrome.storage.session.remove("lastSource"));
+      await popup.reload();
+      await popup.waitForFunction((u) => (document.getElementById("github-url") as HTMLInputElement).value === u, url, { timeout: 5_000 });
+      assert.equal(await popup.locator("#markdown").inputValue(), "");
+      await load();
+      await loaded();
+      assert.equal(await pick.count(), 0, "前に選んだ md を、聞かずに読む");
+      // もう入っているときに押したら、別の md を選べる
+      await load();
+      await pick.waitFor({ state: "visible", timeout: 5_000 });
+
+      // 期限の中なら md が戻り、URL の欄は選ばれた状態にならない。「消す」で URL も消える
+      await popup.reload();
+      await popup.locator("#last-source").waitFor({ state: "visible" });
+      await popup.waitForFunction((u) => (document.getElementById("github-url") as HTMLInputElement).value === u, url, { timeout: 5_000 });
+      assert.notEqual(await popup.evaluate(() => document.activeElement?.id), "github-url");
+      await safeClickLike(popup, "#last-source-clear");
+      await popup.waitForFunction(() => /消しました/.test(document.getElementById("status-drop")?.textContent ?? ""));
+      assert.equal(await popup.locator("#github-url").inputValue(), "");
+      assert.equal(await remembered(), undefined);
+
+      // 手元の md に替えたら、前の URL は覚えておかない
+      await popup.evaluate((u) => chrome.storage.session.set({ lastGitHub: { url: u } }), url);
+      await popup.setInputFiles("#markdown-file", { name: "a.md", mimeType: "text/markdown", buffer: Buffer.from("# 手元\n") });
+      await popup.waitForFunction(() => /手元/.test((document.getElementById("markdown") as HTMLTextAreaElement).value));
+      assert.equal(await remembered(), undefined);
+    } finally {
+      await popup.evaluate(() => chrome.storage.local.remove("advancedMode"));
+      await popup.close();
+    }
+  });
+
   it("「md を貼り付ける」の欄の、まだ読み込んでいない文字も「ウィンドウで開く」で引き継ぐ", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
@@ -796,8 +861,10 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
       await popup.waitForFunction(() => document.getElementById("step-source")?.textContent?.trim() === "① 記事を読み込む", null, { timeout: 5_000 });
       assert.match((await popup.locator("#step-check-empty").textContent()) ?? "", /GitHub の URL を読み込むと/);
       const firstInStep = await popup.evaluate(() => {
-        const h = document.getElementById("step-source");
-        return h?.nextElementSibling?.id;
+        // 前の md を戻したときだけ出る行(隠れている)は飛ばす
+        let el = document.getElementById("step-source")?.nextElementSibling;
+        while (el instanceof HTMLElement && el.hidden) el = el.nextElementSibling;
+        return el?.id;
       });
       assert.equal(firstInStep, "advanced-github");
 
@@ -1586,6 +1653,7 @@ describe("拡張の起動と、ポップアップから下書きを作るまで(
   it("リリースの読み込みで権限を求めてポップアップが閉じても、開き直すとリリースの URL が戻っている(入れ直さなくてよい)", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await forgetLastSource(worker);
     const url = "https://github.com/octo/repo/releases/tag/v1";
     // トークンを 2 本入れておく(選んだことの無いアカウントでは「なし」になる)
     const tokens = [
