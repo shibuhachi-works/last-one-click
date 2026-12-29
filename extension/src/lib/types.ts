@@ -140,6 +140,8 @@ export const STORAGE = {
   pendingReleaseUrl: "pendingReleaseUrl",
   /** 前に読み込んだ md とファイル(shared/last-source.ts の LastSource。次にツールバーのポップアップを開いたときに戻す。chrome.storage.session だけに置く) */
   lastSource: "lastSource",
+  /** 最後に読み込んだ GitHub の URL と、選んだ md の名前(shared/last-source.ts の LastGitHub。chrome.storage.session だけに置く) */
+  lastGitHub: "lastGitHub",
 } as const;
 
 /** ポップアップ → 別ウィンドウに引き継ぐ入力状態 */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LAST_SOURCE_TTL_MS, filesFit, lastSourceName, readLastSource, type LastSource } from "./last-source.js";
+import { LAST_SOURCE_TTL_MS, filesFit, lastSourceName, readLastGitHub, readLastSource, rememberableGitHubUrl, type LastSource } from "./last-source.js";
 
 const AT = 1_800_000_000_000;
 const SAVED: LastSource = {
@@ -47,5 +47,26 @@ describe("前に読み込んだ md を戻すかの判定(#356)", () => {
     assert.equal(lastSourceName({ mdName: "", baseUrl: "https://raw.githubusercontent.com/o/r/main/posts/%E8%A6%8B%E6%9C%AC" }), "見本");
     assert.equal(lastSourceName({ mdName: "", baseUrl: "https://raw.githubusercontent.com/o/r/main/%E0" }), "%E0");
     assert.equal(lastSourceName({ mdName: "" }), "md");
+  });
+});
+
+describe("最後に読み込んだ GitHub の URL", () => {
+  it("記事・PR・リリースの URL は覚える。前後の空白は除く", () => {
+    for (const url of ["https://github.com/o/r/releases/tag/v1", "https://github.com/o/r/pull/12", "https://github.com/o/r/tree/main/posts/a", "https://raw.githubusercontent.com/o/r/main/a.md"]) {
+      assert.equal(rememberableGitHubUrl(` ${url}\n`), url);
+    }
+  });
+
+  it("トークンの付くことのある URL・GitHub でない URL は覚えない", () => {
+    for (const url of ["https://raw.githubusercontent.com/o/r/main/a.md?token=ABC", "https://user:pass@github.com/o/r/pull/1", "http://github.com/o/r/pull/1", "https://example.com/a.md", "文字", ""]) {
+      assert.equal(rememberableGitHubUrl(url), null, url);
+    }
+  });
+
+  it("形の違うものは読まない。選んだ md の名前は、あるときだけ付ける", () => {
+    const url = "https://github.com/o/r/releases/tag/v1";
+    assert.deepEqual(readLastGitHub({ url, mdPath: "a.md" }), { url, mdPath: "a.md" });
+    assert.deepEqual(readLastGitHub({ url, mdPath: 3 }), { url });
+    for (const raw of [undefined, null, {}, { url: 1 }, { url: "https://example.com/" }]) assert.equal(readLastGitHub(raw), null);
   });
 });

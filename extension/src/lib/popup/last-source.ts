@@ -6,9 +6,10 @@ import { fileToPayload, payloadToFile } from "../article";
 import { STORAGE } from "../types";
 import { $, setStatus } from "./dom";
 import { state } from "./state";
-import { HANDOFF_IMAGE_MAX_BYTES, advancedToggle, fieldsEditEl, fieldsEl, markdownBoxEl, markdownEl, thumbnailEl, titleEl } from "./elements";
+import { HANDOFF_IMAGE_MAX_BYTES, advancedToggle, fieldsEditEl, fieldsEl, githubUrlEl, markdownBoxEl, markdownEl, thumbnailEl, titleEl } from "./elements";
 import { fillFieldsFromMarkdown, forgetSource, renderPicked, setThumbnailFile, stillNotCarried } from "./fields";
 import { checkTargetNow } from "./destination";
+import { forgetGitHubUrl } from "./last-github";
 import { t } from "../i18n";
 
 /** 書き込みは 1 つずつ順に行う(続けて読み込んだとき、前の md があとから上書きしないように) */
@@ -98,12 +99,16 @@ export async function restoreLastSource(pendingRelease: (raw: unknown) => boolea
   state.restored = { name: lastSourceName(last), notCarried: last.notCarried, thumbnail, files: restored };
   fillFieldsFromMarkdown(last.markdown, { newSource: true });
   renderPicked(); // 受け取り済みの一覧と「前の md を使っています」の行
+  // 読み込み直さなくてよいので、上級者向けで URL の欄に移したフォーカスを外す(貼り直しが要るように見えるため)
+  if (document.activeElement === githubUrlEl) githubUrlEl.blur();
 }
 
 /** 「消す」。置いたものと画面の md・ファイル・欄を消し、読み込む前の状態に戻す */
 export async function clearLastSource(): Promise<void> {
   markdownEl.value = "";
   thumbnailEl.value = "";
+  githubUrlEl.value = "";
+  await forgetGitHubUrl();
   forgetSource();
   fillFieldsFromMarkdown("", { newSource: true });
   titleEl.classList.remove("missing");
