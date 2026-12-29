@@ -27,6 +27,8 @@ Open the extension on the post screen of a supported site, and it fills in what 
 - Instagram: fills the caption on the Create screen, and sets the AI label, hidden like counts and commenting switches.
 - TikTok Studio: fills the caption (replacing the video's file name), and sets comments, reuse, remix, AI-generated content and audience controls.
 - On the X and Threads post screens, it fills the post text.
+- On Bluesky, it fills the text of a new post.
+- niconico (a Japanese video site): fills the video title and description, and picks the genre and series your .md file names.
 One .md file can hold the text for every site, so one short video can be ready to post everywhere from a single file.
 
 The extension works only in the tab where you open it. It has no standing permission for these sites and sends nothing to them by itself. It shows the name and icon of the signed-in account, read from that tab's screen, so you can check you are on the right account (nothing is saved or sent).
