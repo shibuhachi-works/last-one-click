@@ -6,6 +6,7 @@
 import {
   fillSnsFields,
   onlyUserFixable,
+  openHintOf,
   postLabelOf,
   quotedList,
   settingChoices,
@@ -23,6 +24,7 @@ import {
   type SnsSettingRequest,
 } from "../../../shared/sns";
 import type { SnsFrontMatterKey } from "../../../shared/sns";
+import { readSnsPostState, type SnsOpenUrl, type SnsPostState } from "../../../shared/sns-open-url";
 import { SNS_SERVICES } from "../../../shared/sns-services";
 import {
   YOUTUBE_TRANSLATION_FIELDS,
@@ -87,6 +89,12 @@ export function youtubeListStepKey(r: YoutubeSubtitleListResult): string {
 /** タブに 1 回入れて、最初のフレームの答えを返す。func か files のどちらか。world を書かなければ ISOLATED */
 export type SnsInject = { func?: (...args: never[]) => unknown; args?: unknown[]; files?: string[]; world?: "MAIN" | "ISOLATED" };
 export type SnsExec = (inject: SnsInject) => Promise<unknown>;
+/** タブを url に移し、新しいページに知らせを出し直せたら true。移れなければ false(投げない) */
+export type SnsNavigate = (url: string) => Promise<boolean>;
+
+/** 移ったあと、投稿の欄が出るのを待つ間隔と回数(合わせて 15 秒) */
+const OPEN_WAIT_MS = 500;
+const OPEN_WAIT_TRIES = 30;
 
 /** ページに置く、押す操作と知らせのファイル(sns-settings.ts をビルドしたもの) */
 export const SNS_PAGE_SCRIPT = "sns-settings.js";
@@ -129,7 +137,7 @@ export async function snsUiLanguageError(serviceId: string, exec: SnsExec): Prom
  * md の文・設定を、開いているそのサービスの画面に入れる。投げずに、知らせる文を返す。
  * null は、ページの側が知らせをもう出した(段に分かれた投稿の画面。知らせの「次へ」で続ける)
  */
-export async function runSnsFill(plan: SnsPlan, exec: SnsExec): Promise<SnsOutcome | null> {
+export async function runSnsFill(plan: SnsPlan, exec: SnsExec, navigate?: SnsNavigate, sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<SnsOutcome | null> {
   const service = snsServiceById(plan.serviceId);
   if (!service) return fail(t("sns_service_unknown"));
   // 表示言語が日本語・英語以外の画面なら、欄に入れる・押す前に止める
@@ -137,10 +145,35 @@ export async function runSnsFill(plan: SnsPlan, exec: SnsExec): Promise<SnsOutco
   if (lang) return failFixable(lang);
   try {
     if (service.steps) return await runSteps(service, plan, exec);
+    if (service.openUrl && navigate && snsRequests(service, plan.texts).length + snsSettingRequests(service, plan.texts).length > 0) {
+      const opened = await openByUrl(service.openUrl, exec, navigate, sleep);
+      if (opened === "typed") return failFixable(t("sns_open_url_typed", [service.name, openHintOf(service)]));
+      if (opened === "failed") return fail(t("sns_open_url_failed", [service.name, openHintOf(service)]));
+    }
     return await run(service, plan, exec);
   } catch (e) {
     return fail(t("msg_sns_fill_failed_why", [service.name, (e as Error).message]));
   }
+}
+
+/**
+ * 投稿の画面が開いていなければ、URL に移って開き、欄が出るのを待つ。typed は、書きかけの文字があって移らなかった。
+ * failed は、移れなかったか、待っても欄が出なかった(ログインしていないなど)。後ろのホームの欄や返信の欄に入れないよう、入れずに止める
+ */
+async function openByUrl(spec: SnsOpenUrl, exec: SnsExec, navigate: SnsNavigate, sleep: (ms: number) => Promise<void>): Promise<"ready" | "typed" | "failed"> {
+  const read = (dialogOnly: boolean) => exec({ func: readSnsPostState, args: [spec, dialogOnly] }) as Promise<SnsPostState | undefined>;
+  const now = await read(false);
+  if (now === "typed") return "typed";
+  if (now !== "closed") return "ready";
+  if (!(await navigate(spec.url))) return "failed";
+  // 出てすぐの欄は、ページがまだ作り直すことがある。続けて 2 回見えたら入れる
+  let seen = 0;
+  for (let i = 0; i < OPEN_WAIT_TRIES && seen < 2; i++) {
+    await sleep(OPEN_WAIT_MS);
+    // ページが移っている途中は動かせないことがあるので、次の回で見直す
+    seen = (await read(true).catch(() => undefined)) === "open" ? seen + 1 : 0;
+  }
+  return seen >= 2 ? "ready" : "failed";
 }
 
 /**

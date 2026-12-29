@@ -2156,6 +2156,28 @@
       }
     }
   },
+  "sns_open_url_failed": {
+    "message": "Waited for the $S$ post screen to open, but the post field did not appear. Nothing was filled in. $HINT$",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_open_url_typed": {
+    "message": "There is unsent text on this screen, so the $S$ post screen was not opened (opening it would erase the text). Nothing was filled in. $HINT$",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
   "sns_screen_busy": {
     "message": "Already filling the $S$ screen. Check the notice at the bottom right.",
     "placeholders": {

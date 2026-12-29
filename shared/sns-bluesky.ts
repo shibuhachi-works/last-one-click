@@ -32,6 +32,9 @@ export function blueskyWeight(text: string): number {
   return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(shown)].length;
 }
 
+/** 投稿の画面の欄 */
+const FIELD = ['div[role="dialog"] [data-testid="composePostView"] [contenteditable="true"]', 'div[role="dialog"] .ProseMirror[contenteditable="true"]'];
+
 export const BLUESKY_SERVICE: SnsService = {
   id: "bluesky",
   name: "Bluesky",
@@ -43,7 +46,7 @@ export const BLUESKY_SERVICE: SnsService = {
       label: "投稿の文",
       labelEn: "Post text",
       // TipTap(ProseMirror)の欄。どちらも dialog の中だけを見る
-      selectors: ['div[role="dialog"] [data-testid="composePostView"] [contenteditable="true"]', 'div[role="dialog"] .ProseMirror[contenteditable="true"]'],
+      selectors: FIELD,
     },
   ],
   // ログイン中のアカウント。左の欄の「プロフィール」のリンク(/profile/<ハンドル>)と、アカウントを切り替えるボタンのアイコンから読む。
@@ -58,6 +61,8 @@ export const BLUESKY_SERVICE: SnsService = {
     },
     namePrefix: "@",
   },
+  // 公式の説明にある、投稿の画面を開く URL(docs.bsky.app の Action Intent Links)。文は URL に付けず、開いた欄に入れる。実機ではまだ確かめていない
+  openUrl: { url: "https://bsky.app/intent/compose", ready: FIELD },
   postLabel: "投稿",
   postLabelEn: "Post",
   openHint: "Bluesky で「新しい投稿」を押して投稿の画面を開いてから、もう一度押してください。",

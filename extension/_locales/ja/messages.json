@@ -2156,6 +2156,28 @@
       }
     }
   },
+  "sns_open_url_failed": {
+    "message": "$S$ の投稿の画面が開くのを待ちましたが、投稿の欄が出ませんでした。何も入れていません。$HINT$",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_open_url_typed": {
+    "message": "書きかけの文字があるため、$S$ の投稿の画面に移りませんでした(移ると消えるため)。何も入れていません。$HINT$",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
   "sns_screen_busy": {
     "message": "$S$ の画面に入れている途中です。右下の知らせを確かめてください。",
     "placeholders": {

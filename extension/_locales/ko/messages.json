@@ -2156,6 +2156,28 @@
       }
     }
   },
+  "sns_open_url_failed": {
+    "message": "$S$ 게시 화면이 열리기를 기다렸지만 게시 입력란이 나타나지 않았습니다. 아무것도 넣지 않았습니다. $HINT$",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
+  "sns_open_url_typed": {
+    "message": "작성 중인 글이 있어 $S$ 게시 화면으로 이동하지 않았습니다(이동하면 글이 사라집니다). 아무것도 넣지 않았습니다. $HINT$",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
   "sns_screen_busy": {
     "message": "이미 $S$ 화면을 채우는 중입니다. 오른쪽 아래 알림을 확인해 주세요.",
     "placeholders": {
