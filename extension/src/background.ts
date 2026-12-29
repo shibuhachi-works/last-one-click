@@ -176,7 +176,31 @@ async function startSnsFill(plan: SnsPlan): Promise<SnsFillResponse> {
         (globalThis as unknown as { __lastOneClickYoutubeListAuto?: (t: string, k: string, ti: string, c: string, i: unknown) => void }).__lastOneClickYoutubeListAuto?.(t, k, ti, c, i),
       args: [text, kind, title, service.color, input],
     });
-  void runSnsFill(plan, exec)
+  // 投稿の画面の URL に、同じタブで移る(X・Bluesky)。前のページの知らせは消えるので、新しいページに置き直す
+  const navigate = async (url: string): Promise<boolean> => {
+    try {
+      // 前のページにいるあいだを見分ける印
+      await exec({ func: () => void ((globalThis as unknown as { __lastOneClickLeaving?: boolean }).__lastOneClickLeaving = true) });
+      await chrome.tabs.update(tabId, { url });
+    } catch (e) {
+      console.warn("投稿の画面に移れませんでした", e);
+      return false;
+    }
+    for (let i = 0; i < 60; i++) {
+      await new Promise((r) => setTimeout(r, 300));
+      try {
+        const ready = await exec({ func: () => !(globalThis as unknown as { __lastOneClickLeaving?: boolean }).__lastOneClickLeaving && document.readyState !== "loading" });
+        if (ready !== true) continue;
+        await exec({ files: [SNS_PAGE_SCRIPT] });
+        await banner(t("sns_filling_post", [service.name]), "info");
+        return true;
+      } catch {
+        // 移っている途中は動かせないので、次の回でもう一度
+      }
+    }
+    return false;
+  };
+  void runSnsFill(plan, exec, navigate)
     // null は、ページの側が知らせをもう出した(Instagram の段ごとの知らせ。「次へ」のボタン付き)
     .then((out) =>
       out

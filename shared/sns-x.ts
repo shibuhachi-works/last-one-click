@@ -69,6 +69,8 @@ export const X_SERVICE: SnsService = {
       },
     },
   ],
+  // 左の「ポストする」で開く画面の URL。ボタンは投稿するボタンと同じ文字なので押さない。公式の説明には無い URL で、実機ではまだ確かめていない
+  openUrl: { url: "https://x.com/compose/post", ready: ['[data-testid="tweetTextarea_0"]'], replyPath: "/status/" },
   postLabel: "ポストする",
   postLabelEn: "Post",
   openHint: "投稿の画面(ホームの上の欄か「ポストする」で開く画面)だけを開いてから、もう一度押してください。",

@@ -5,6 +5,7 @@
 // - ツールバーのアイコンを押したタブにだけ、activeTab で 1 回動かす(ホストの権限は増やさない)
 // - サービスごとの欄(セレクタ)は shared/sns-<サービス>.ts に書き、shared/sns-services.ts で並べる
 
+import type { SnsOpenUrl } from "./sns-open-url.js";
 import { getUiLang, listSep, t } from "./messages";
 import { YOUTUBE_LANGUAGES, youtubeLanguageCode, youtubeLanguageNames, type YoutubeLanguage } from "./youtube-languages";
 
@@ -369,6 +370,8 @@ export type SnsService = {
   account?: SnsAccountSpec;
   /** 投稿の画面が開いていないときに、入れる前に拡張が開くためのボタン(Threads の「新しいスレッド」)。無ければ開かずに openHint で案内する */
   openPost?: SnsOpenPost;
+  /** 投稿の画面が開いていないときに、同じタブで移って開く URL(X・Bluesky。shared/sns-open-url.ts)。openPost とはどちらか片方だけ */
+  openUrl?: SnsOpenUrl;
   /** 欄が見つからないときに、開く画面を案内する文 */
   openHint: string;
   /** ブラウザの表示言語が日本語以外のときの openHint。無ければ openHint */

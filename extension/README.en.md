@@ -60,7 +60,7 @@ x: |
 ---
 ```
 
-1. Open X's post screen (the field at the top of Home, or the screen opened with "Post"), and press the toolbar icon on that tab
+1. Open X's post screen (the field at the top of Home, or the screen opened with "Post"), and press the toolbar icon on that tab. If the screen has no post field (such as Notifications), it moves the same tab to the post screen (`https://x.com/compose/post`) before filling (from v0.2.8; it presses no button, and if there is unsent text it stays and tells you)
 2. Drop the md onto the popup, and "Create X draft" appears in ③ (opened on an X tab, "Fill into" at the top becomes X automatically; ② shows the md's `x:` text)
 3. Press it: the popup closes and the text goes into the post field. Progress and results are shown in the notice at the bottom right of X's screen (the same form as note). If the field already has text, it stops without erasing it
 4. Choose the video on X's screen yourself, check the content, and press "Post" (the extension doesn't press it)
@@ -89,7 +89,7 @@ Press "Create Threads draft" on a tab with the post screen opened by pressing "N
 
 ### Bluesky (from v0.2.8)
 
-Press "Create Bluesky draft" on a tab with the post screen opened by pressing "New post" on Bluesky for the web (`bsky.app`), and it fills in the md's `bluesky:` text. It fills only the field inside the opened post screen (dialog). The reply screen is built the same way, so open "New post", not a reply, before pressing. If the field already has text, it stops without erasing it. Add images yourself, and press "Post" yourself. The character limit is 300; the popup shows an approximate count, with an emoji as 1 and URLs in the short form shown in the post (it doesn't stop even past the limit). The field's selector was decided from Bluesky's public source code and hasn't been checked on the real screen yet (`shared/sns-bluesky.ts`)
+Press "Create Bluesky draft" on a tab with the post screen opened by pressing "New post" on Bluesky for the web (`bsky.app`), and it fills in the md's `bluesky:` text. If the post screen is not open, it moves the same tab to the post screen (`https://bsky.app/intent/compose`) first (if there is unsent text, it stays and tells you). It fills only the field inside the opened post screen (dialog). The reply screen is built the same way, so open "New post", not a reply, before pressing. If the field already has text, it stops without erasing it. Add images yourself, and press "Post" yourself. The character limit is 300; the popup shows an approximate count, with an emoji as 1 and URLs in the short form shown in the post (it doesn't stop even past the limit). The field's selector was decided from Bluesky's public source code and hasn't been checked on the real screen yet (`shared/sns-bluesky.ts`)
 
 ### Instagram
 

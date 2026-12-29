@@ -8,6 +8,7 @@ import { YOUTUBE_SUBTITLE_LANGUAGE_SELECTORS } from "./sns-youtube-subtitles.js"
 import { readYoutubeTranslationLanguage } from "./sns-youtube-translations.js";
 import { readYoutubeStepsBusy, readYoutubeUploadStep } from "./sns-youtube-steps.js";
 import { readPageLang } from "./sns-ui-language.js";
+import { readSnsPostState } from "./sns-open-url.js";
 
 /** 段に分かれていないサービスは、いつも知らせる文を返す(null にならない) */
 async function runSnsFill(plan: SnsPlan, exec: SnsExec) {
@@ -78,6 +79,56 @@ function fakeTab(
 
 const plan = (serviceId: string, rest: Partial<SnsPlan> = {}): SnsPlan => ({ tabId: 1, serviceId, texts: {}, files: {}, ...rest });
 const srt: SnsImageFile = { name: "clip.ar.srt", mimeType: "application/x-subrip", base64: "MQ==" };
+
+describe("投稿の画面を URL で開く(X・Bluesky)", () => {
+  /** states: 投稿の画面が開いているかの答え(最後のものを続けて返す)。Error は、移っている途中で動かせないとき */
+  async function run(serviceId: "x" | "bluesky", states: Array<string | Error>, { moved = true, texts }: { moved?: boolean; texts?: SnsPlan["texts"] } = {}) {
+    const tab = fakeTab();
+    const log: string[] = [];
+    const left = [...states];
+    const exec: SnsExec = async (i) => {
+      if (i.func === readSnsPostState) {
+        const v = left.length > 1 ? left.shift()! : left[0]!;
+        log.push(`read:${i.args![1] ? "dialog" : "any"}`);
+        if (v instanceof Error) throw v;
+        return v;
+      }
+      if (i.func === fillSnsFields) log.push("fill");
+      return tab.exec(i);
+    };
+    const out = await runSnsFillOrNull(plan(serviceId, { texts: texts ?? { x: "X の文", bluesky: "Bluesky の文" } }), exec, async (url) => (log.push(url), moved), async () => {});
+    return { out, log };
+  }
+
+  it("開いていれば移らずに入れる", async () => {
+    const { out, log } = await run("x", ["open"]);
+    assert.deepEqual(log, ["read:any", "fill"]);
+    assert.equal(out?.kind, "ok");
+  });
+
+  it("開いていなければ移り、ダイアログの欄が続けて 2 回見えてから入れる。md の文は URL に付けない", async () => {
+    for (const [id, url] of [["x", "https://x.com/compose/post"], ["bluesky", "https://bsky.app/intent/compose"]] as const) {
+      const { out, log } = await run(id, ["closed", new Error("Frame was removed"), "closed", "open", "closed", "open"]);
+      assert.deepEqual(log, ["read:any", url, ...Array(6).fill("read:dialog"), "fill"], id);
+      assert.equal(out?.kind, "ok");
+    }
+  });
+
+  it("書きかけの文字があれば、移らず・何も入れずに知らせる(「不具合を報告」は出さない)", async () => {
+    const { out, log } = await run("x", ["typed"]);
+    assert.deepEqual(log, ["read:any"]);
+    assert.equal(out?.kind, "error");
+    assert.equal(out?.fixable, true);
+    assert.match(out!.text, /書きかけの文字がある/);
+  });
+
+  it("別のオリジン・移れないとき・md に入れるものが無いときは、待たない。欄が出ないときは待つのをやめて先へ進む", async () => {
+    assert.deepEqual((await run("x", ["other"])).log, ["read:any", "fill"]);
+    assert.deepEqual((await run("x", ["closed"], { moved: false })).log, ["read:any", "https://x.com/compose/post", "fill"]);
+    assert.deepEqual((await run("x", ["closed"], { texts: { bluesky: "文" } })).log, []);
+    assert.equal((await run("bluesky", ["closed"])).log.filter((l) => l === "read:dialog").length, 30);
+  });
+});
 
 describe("runSnsFill(SNS の投稿画面に入れる)", () => {
   it("Threads: 入れる前に投稿の画面を開く。文とアンケートはそのあとに入れる。開くボタンを持たない X では呼ばない", async () => {

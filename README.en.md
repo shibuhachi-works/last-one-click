@@ -103,7 +103,7 @@ The filling flow, detailed rules for values, and character limits are in [templa
 
 | Key | Description |
 |---|---|
-| `x` | The caption for X. Filled into the post field |
+| `x` | The caption for X. Filled into the post field. If the screen has no post field, it opens the post screen in the same tab first (from v0.2.8) |
 | `x_poll`, `x_poll_duration` | X poll. 2 to 4 choices as `[a, b]` (up to 25 characters each). It presses "Add poll" and fills the choices. The duration is like `1d`, `2h30m` or `30m`, between 5 minutes and 7 days (if omitted, X's default of 1 day). A post with images or a video can't take a poll (put it in a reply or another post) |
 
 #### Threads
@@ -117,7 +117,7 @@ The filling flow, detailed rules for values, and character limits are in [templa
 
 | Key | Description |
 |---|---|
-| `bluesky` | The text of the Bluesky post (up to 300 characters). If the field already has text, it stops without erasing it. Add images yourself on Bluesky's screen |
+| `bluesky` | The text of the Bluesky post (up to 300 characters). If the field already has text, it stops without erasing it. If the post screen is not open, it opens it in the same tab first. Add images yourself on Bluesky's screen |
 
 #### YouTube
 
