@@ -68,3 +68,35 @@ export function readLastSource(raw: unknown, now: number): LastSource | null {
   if (now < s.at || now - s.at >= LAST_SOURCE_TTL_MS) return null;
   return s as LastSource;
 }
+
+/** 最後に読み込んだ GitHub の URL(chrome.storage.session に置く。次に開いたポップアップの欄に入れておき、貼り直さなくてよいように) */
+export type LastGitHub = {
+  url: string;
+  /** リリースに md が 2 つ以上あって、どれを読むか選んだときの、その md の名前。同じ URL をもう一度読むときは聞かずに使う */
+  mdPath?: string;
+};
+
+/**
+ * 覚えてよい URL か。よければ前後の空白を除いて返す。
+ * private の raw の URL に付く ?token= などを残さないよう、? か ユーザー名・パスワードの付いた URL は覚えない
+ */
+export function rememberableGitHubUrl(input: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(input.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" || !["github.com", "raw.githubusercontent.com"].includes(u.hostname)) return null;
+  if (u.search || u.username || u.password) return null;
+  return input.trim();
+}
+
+/** 覚えた URL を読む。形が違えば null */
+export function readLastGitHub(raw: unknown): LastGitHub | null {
+  const s = raw as Partial<LastGitHub> | null | undefined;
+  if (!s || !isString(s.url)) return null;
+  const url = rememberableGitHubUrl(s.url);
+  if (!url) return null;
+  return { url, ...(isString(s.mdPath) && s.mdPath ? { mdPath: s.mdPath } : {}) };
+}

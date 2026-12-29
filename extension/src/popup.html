@@ -25,6 +25,11 @@
     <div id="dest-picker" class="dest-picker" role="group" aria-label="入れる先" data-i18n-aria-label="popup_dest_head"></div>
   </div>
   <h2 id="step-source" class="step first" data-i18n="popup_step_source">① ファイルを入れる</h2>
+  <!-- 前に読み込んだ md を戻したときだけ出す(#356)。入れ直さなくてよいと分かるよう、読み込む欄より上に置く -->
+  <div id="last-source" class="last-source" hidden>
+    <p><span id="last-source-text"></span> <button id="last-source-clear" type="button" class="small" data-i18n="popup_last_source_clear">消す</button></p>
+    <p id="last-source-missing" class="hint" hidden></p>
+  </div>
   <!-- 上級者向けの設定を表示しているときは、GitHub から読み込む前提で ① の先頭に出す。ファイル・貼り付けはたたむ(押すと出る) -->
   <div id="advanced-github" class="github-source" hidden>
     <details id="github-fold">
@@ -45,11 +50,6 @@
       <p id="status-github" class="status" hidden></p>
     </details>
     <button id="file-source-toggle" type="button" class="link-button" aria-expanded="false" data-i18n="popup_file_source_open">ファイル・貼り付けで入れる</button>
-  </div>
-  <!-- 前に読み込んだ md を戻したときだけ出す(#356) -->
-  <div id="last-source" class="last-source" hidden>
-    <p><span id="last-source-text"></span> <button id="last-source-clear" type="button" class="small" data-i18n="popup_last_source_clear">消す</button></p>
-    <p id="last-source-missing" class="hint" hidden></p>
   </div>
   <div id="dropzone" class="dropzone">
     <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
