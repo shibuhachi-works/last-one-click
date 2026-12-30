@@ -107,7 +107,7 @@ LOC_WATCH_BRANCH=main
 LOC_WATCH_DRY_RUN=1 tools/linux/watch.sh
 ```
 
-よければ、一度ふつうに動かします。1 回目は、いまの位置を覚えるだけで、過去の記事は下書きにしません。
+よければ、一度ふつうに動かします。1 回目は、今の位置を覚えるだけで、過去の記事は下書きにしません。
 
 ```bash
 tools/linux/watch.sh
