@@ -61,11 +61,11 @@ const state = readState();
 
 if (!state || state.repo !== repo || state.branch !== branch) {
   if (DRY_RUN) {
-    log(`まだ見張りを始めていません。DRY_RUN なので位置は覚えずに終わります(いまの位置 ${head.slice(0, 7)})。`);
+    log(`まだ見張りを始めていません。DRY_RUN なので位置は覚えずに終わります(今の位置 ${head.slice(0, 7)})。`);
     process.exit(0);
   }
   writeState({ repo, branch, lastSha: head, done: [] });
-  log(`見張りを始めました(${repo} の ${branch}、${prefix} の下)。いまの位置 ${head.slice(0, 7)} から後に足された記事を下書きにします。`);
+  log(`見張りを始めました(${repo} の ${branch}、${prefix} の下)。今の位置 ${head.slice(0, 7)} から後に足された記事を下書きにします。`);
   process.exit(0);
 }
 if (state.lastSha === head) {

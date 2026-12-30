@@ -1115,7 +1115,7 @@
     }
   },
   "msg_price_bad": {
-    "message": "price は 1 以上の整数(円)で書いてください(例: price: 300)。いまの値: $VALUE$",
+    "message": "price は 1 以上の整数(円)で書いてください(例: price: 300)。今の値: $VALUE$",
     "placeholders": {
       "value": {
         "content": "$1"
