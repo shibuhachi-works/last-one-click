@@ -16,7 +16,7 @@
     "check-screenshots": "node store/check-screenshots.mjs"
   },
   "dependencies": {
-    "marked": "^18.4.2",
+    "marked": "^18.4.4",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
